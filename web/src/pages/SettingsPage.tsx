@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Button, Card, Col, Descriptions, Form, Input, Row, Space, Tag, Typography, message } from 'antd';
-import { CheckCircleOutlined, SaveOutlined } from '@ant-design/icons';
-import { getBrandSettings, MeResponse, saveBrandSettings } from '../lib/api';
+import { CheckCircleOutlined, SafetyCertificateOutlined, SaveOutlined } from '@ant-design/icons';
+import { apiFetch, getBrandSettings, MeResponse, saveBrandSettings } from '../lib/api';
 
 interface Props {
   me: MeResponse | null;
@@ -9,10 +9,23 @@ interface Props {
 
 export const SettingsPage: React.FC<Props> = ({ me }) => {
   const [brand, setBrand] = useState(getBrandSettings());
+  const [diag, setDiag] = useState<any>(null);
+  const [checking, setChecking] = useState(false);
 
   const handleSave = () => {
     saveBrandSettings(brand);
     message.success('Đã lưu thông tin thương hiệu mặc định trên trình duyệt!');
+  };
+
+  const handleCheck = async () => {
+    setChecking(true);
+    try {
+      setDiag(await apiFetch('/api/gh-check'));
+    } catch (e: any) {
+      setDiag({ ok: false, detail: e.message });
+    } finally {
+      setChecking(false);
+    }
   };
 
   return (
@@ -40,7 +53,29 @@ export const SettingsPage: React.FC<Props> = ({ me }) => {
       </Col>
 
       <Col xs={24} lg={12}>
-        <Card title="Cấu hình Cloudflare Workers & GitHub Actions">
+        <Card
+          title="Cấu hình Cloudflare Workers & GitHub Actions"
+          extra={
+            <Button icon={<SafetyCertificateOutlined />} loading={checking} onClick={handleCheck}>
+              Kiểm tra GitHub PAT
+            </Button>
+          }
+        >
+          {diag && (
+            <Alert
+              style={{ marginBottom: 16 }}
+              type={diag.ok ? 'success' : 'error'}
+              showIcon
+              message={diag.ok ? 'Token hoạt động chính xác!' : `Lỗi xác thực (${diag.status || 'PAT'})`}
+              description={
+                <>
+                  <div>{diag.detail}</div>
+                  {diag.fixHint && <div style={{ marginTop: 4, fontWeight: 600 }}>{diag.fixHint}</div>}
+                </>
+              }
+            />
+          )}
+
           <Descriptions column={1} bordered size="small" style={{ marginBottom: 16 }}>
             <Descriptions.Item label="GitHub Repository">
               <code>{me?.repo || 'Letankim/video-generate-ai'}</code>
@@ -63,14 +98,15 @@ export const SettingsPage: React.FC<Props> = ({ me }) => {
             type="info"
             showIcon
             icon={<CheckCircleOutlined />}
-            message="Tự động deploy mỗi khi push vào web/"
+            message="Nếu gặp lỗi 'GitHub không nhận lệnh (403/404)'"
             description={
               <Typography.Paragraph style={{ margin: '6px 0 0', fontSize: 13 }}>
-                Vào GitHub repo <b>Letankim/video-generate-ai → Settings → Secrets and variables → Actions</b> và tạo:
-                <br />• <code>CF_API_TOKEN</code> (quyền Edit Cloudflare Workers)
-                <br />• <code>GH_PAT</code> (Fine-grained token, repo này, quyền Actions & Contents: Read/Write)
-                <br />• <code>APP_PASSWORD</code> (mật khẩu đăng nhập web)
-                <br />• Tùy chọn: <code>CLAUDE_KEY</code>, <code>SUPADATA_KEY</code>
+                1. Vào <b>GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens</b>.
+                <br />2. Chọn <b>Only select repositories → Letankim/video-generate-ai</b>.
+                <br />3. Trong <b>Repository permissions</b>, bật:
+                <br />   • <b>Actions</b> = <code>Read and write</code>
+                <br />   • <b>Contents</b> = <code>Read and write</code>
+                <br />4. Dán token mới vào Secret <b>GH_PAT</b> của repo → chạy lại workflow <b>Deploy Web</b>.
               </Typography.Paragraph>
             }
           />

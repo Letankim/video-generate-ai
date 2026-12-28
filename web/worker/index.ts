@@ -49,16 +49,41 @@ async function isAuthed(req: Request, env: Env): Promise<boolean> {
 }
 
 function gh(env: Env, path: string, opt: RequestInit = {}): Promise<Response> {
+  const token = (env.GH_TOKEN || '').trim();
+  const baseHeaders: Record<string, string> = {
+    authorization: `Bearer ${token}`,
+    'user-agent': 'ai-video-studio-pro',
+    'x-github-api-version': '2022-11-28',
+    accept: 'application/vnd.github+json',
+  };
+  if (opt.body) baseHeaders['content-type'] = 'application/json';
   return fetch(`https://api.github.com/repos/${env.REPO}${path}`, {
     ...opt,
     headers: {
-      authorization: `Bearer ${env.GH_TOKEN || ''}`,
-      'user-agent': 'ai-video-studio-pro',
-      'x-github-api-version': '2022-11-28',
-      accept: 'application/vnd.github+json',
+      ...baseHeaders,
       ...(opt.headers as Record<string, string> | undefined),
     },
   });
+}
+
+async function ghDispatchError(r: Response, wf: string): Promise<Response> {
+  const raw = await r.text().catch(() => '');
+  let detail = raw.slice(0, 220);
+  try {
+    const j = JSON.parse(raw);
+    if (j?.message) detail = j.message;
+  } catch {}
+  let hint = '';
+  if (r.status === 401) {
+    hint = 'GH_PAT không hợp lệ hoặc đã hết hạn. Hãy tạo token mới trên GitHub và cập nhật Secret GH_PAT rồi chạy lại Deploy Web.';
+  } else if (r.status === 403) {
+    hint = 'GH_PAT thiếu quyền! Vào GitHub Fine-grained token → Repository permissions → bật Actions = Read and write & Contents = Read and write cho repo Letankim/video-generate-ai.';
+  } else if (r.status === 404) {
+    hint = `Không tìm thấy workflow "${wf}" hoặc GH_PAT chưa được cấp quyền truy cập repo Letankim/video-generate-ai.`;
+  } else if (r.status === 422) {
+    hint = `Tham số workflow "${wf}" không hợp lệ (kiểm tra dung lượng kịch bản hoặc nhánh main).`;
+  }
+  return errRes(`GitHub không nhận lệnh (${r.status}): ${hint ? hint + ' — ' : ''}Chi tiết: ${detail}`, 502);
 }
 
 async function ghJson<T = any>(env: Env, path: string): Promise<T | null> {
@@ -361,6 +386,50 @@ export default {
     }
 
     try {
+      // ---------- GITHUB DIAGNOSTICS ----------
+      if (p === '/api/gh-check' && req.method === 'GET') {
+        if (!(env.GH_TOKEN || '').trim()) {
+          return jsonRes({
+            ok: false,
+            status: 0,
+            repoAccess: false,
+            actionsAccess: false,
+            permissions: null,
+            detail: 'Chưa cấu hình Secret GH_PAT trên Cloudflare Worker.',
+            fixHint: 'Thêm Secret GH_PAT trên GitHub rồi chạy lại workflow Deploy Web.',
+          });
+        }
+        const [repoRes, wfRes] = await Promise.all([
+          gh(env, ''),
+          gh(env, '/actions/workflows'),
+        ]);
+        const repoJson = (await repoRes.json().catch(() => ({}))) as any;
+        const wfJson = (await wfRes.json().catch(() => ({}))) as any;
+        const repoAccess = repoRes.ok;
+        const actionsAccess = wfRes.ok;
+        const perms = repoJson?.permissions || null;
+        let fixHint = '';
+        if (repoRes.status === 401 || wfRes.status === 401) {
+          fixHint = 'GH_PAT bị sai hoặc đã hết hạn. Hãy tạo Fine-grained token mới và cập nhật Secret GH_PAT.';
+        } else if (!repoAccess) {
+          fixHint = 'GH_PAT chưa được chọn đúng repo Letankim/video-generate-ai (hoặc token Classic thiếu scope repo).';
+        } else if (!actionsAccess) {
+          fixHint = 'Token chưa có quyền Actions! Mở GitHub Token → Repository permissions → bật Actions = Read and write & Contents = Read and write.';
+        }
+        return jsonRes({
+          ok: repoAccess && actionsAccess,
+          status: !repoAccess ? repoRes.status : wfRes.status,
+          repoAccess,
+          actionsAccess,
+          workflowCount: Array.isArray(wfJson?.workflows) ? wfJson.workflows.length : 0,
+          permissions: perms,
+          detail: repoAccess && actionsAccess
+            ? `Đã kết nối thành công tới ${env.REPO} (${wfJson?.workflows?.length || 0} workflow sẵn sàng).`
+            : (repoJson?.message || wfJson?.message || 'Không xác thực được quyền GitHub Actions.'),
+          fixHint,
+        });
+      }
+
       // ---------- WHITEBOARD ENGINE ----------
       if (p === '/api/tao' && req.method === 'POST') {
         const d = (await req.json()) as any;
@@ -382,7 +451,7 @@ export default {
           method: 'POST',
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
-        if (!r.ok) return errRes(`GitHub không nhận lệnh (${r.status}): ${(await r.text()).slice(0, 200)}`, 502);
+        if (!r.ok) return ghDispatchError(r, WF_WHITEBOARD);
         return jsonRes({ ok: true, id });
       }
       let m = p.match(/^\/api\/trangthai\/([a-z0-9]+)$/);
@@ -476,7 +545,7 @@ export default {
           method: 'POST',
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
-        if (!r.ok) return errRes(`GitHub không nhận lệnh (${r.status}).`, 502);
+        if (!r.ok) return ghDispatchError(r, WF_STORY);
         return jsonRes({ ok: true, id });
       }
       m = p.match(/^\/api\/kc\/trangthai\/([a-z0-9]+)$/);
@@ -535,7 +604,7 @@ export default {
           method: 'POST',
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
-        if (!r.ok) return errRes(`GitHub không nhận lệnh (${r.status}).`, 502);
+        if (!r.ok) return ghDispatchError(r, WF_DRAMA);
         return jsonRes({ ok: true, id });
       }
       m = p.match(/^\/api\/kt\/trangthai\/([a-z0-9]+)$/);
@@ -574,14 +643,29 @@ export default {
       if (p === '/api/anime/tao' && req.method === 'POST') {
         const d = (await req.json()) as any;
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const shots = Array.isArray(d.shots)
+          ? d.shots.slice(0, 8).map((s: any) => ({
+              scene: String(s.scene || 'van_phong_ai').replace(/[^a-z0-9_]/g, ''),
+              buoi: String(s.buoi || '').replace(/[^a-zA-Z]/g, ''),
+              camera: String(s.camera || 'zoom_in').replace(/[^a-z_]/g, ''),
+              character: String(s.character || 'nam').replace(/[^a-z_]/g, ''),
+              seconds: Math.max(2, Math.min(20, Number(s.seconds) || 4)),
+              title: String(s.title || '').slice(0, 80),
+              sub: String(s.sub || '').slice(0, 120),
+            }))
+          : undefined;
+        const totalSec = shots?.length
+          ? shots.reduce((acc: number, s: any) => acc + s.seconds, 0)
+          : Math.max(4, Math.min(60, Number(d.seconds) || 10));
         const job = JSON.stringify({
           id,
-          title: String(d.title || d.scene || 'Anime 3D').slice(0, 80),
-          scene: String(d.scene || 'van_phong_ai').replace(/[^a-z0-9_]/g, ''),
+          title: String(d.title || shots?.[0]?.scene || d.scene || 'Anime 3D').slice(0, 80),
+          scene: String(shots?.[0]?.scene || d.scene || 'van_phong_ai').replace(/[^a-z0-9_]/g, ''),
           buoi: String(d.buoi || '').replace(/[^a-zA-Z]/g, ''),
           camera: String(d.camera || 'zoom_in').replace(/[^a-z_]/g, ''),
           character: String(d.character || 'nam').replace(/[^a-z_]/g, ''),
-          seconds: Math.max(4, Math.min(60, Number(d.seconds) || 10)),
+          seconds: totalSec,
+          shots,
           captions: Array.isArray(d.captions) ? d.captions.slice(0, 12) : [],
           nhac: String(d.nhac || 'cong_nghe').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 55) || 0)),
@@ -591,7 +675,7 @@ export default {
           method: 'POST',
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
-        if (!r.ok) return errRes(`GitHub không nhận lệnh (${r.status}).`, 502);
+        if (!r.ok) return ghDispatchError(r, WF_ANIME);
         return jsonRes({ ok: true, id });
       }
       m = p.match(/^\/api\/anime\/trangthai\/([a-z0-9]+)$/);

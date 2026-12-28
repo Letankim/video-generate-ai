@@ -16,9 +16,14 @@ import {
   Typography,
   message,
 } from 'antd';
-import { EyeOutlined, RocketOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined, RocketOutlined } from '@ant-design/icons';
 import { apiFetch, getBrandSettings, MusicTrack } from '../lib/api';
-import { ANIME_3D_SCENES, MUSIC_OPTIONS_FALLBACK } from '../data/templates';
+import {
+  ANIME_3D_PRESETS,
+  ANIME_3D_SCENES,
+  Anime3DShot,
+  MUSIC_OPTIONS_FALLBACK,
+} from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
 
 interface Props {
@@ -28,58 +33,72 @@ interface Props {
 
 export const Anime3DStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
   const brand = getBrandSettings();
+  const [title, setTitle] = useState(ANIME_3D_PRESETS[0].name);
+  const [shots, setShots] = useState<Anime3DShot[]>(ANIME_3D_PRESETS[0].shots);
   const [category, setCategory] = useState<'all' | 'hien_dai' | 'duhoc' | 'cotich'>('all');
-  const [scene, setScene] = useState('van_phong_ai');
-  const [buoi, setBuoi] = useState('nhaSang');
-  const [camera, setCamera] = useState('zoom_in');
-  const [character, setCharacter] = useState('nam');
-  const [seconds, setSeconds] = useState(10);
-  const [title, setTitle] = useState('Giới thiệu AI Video Studio 3D');
-  const [captionText, setCaptionText] = useState('Tạo phim 3D bằng code!\nChạy thẳng trên WebGL2\nKhông cần phần mềm nặng');
-  const [music, setMusic] = useState('cong_nghe');
+  const [music, setMusic] = useState(ANIME_3D_PRESETS[0].music);
   const [musicVol, setMusicVol] = useState(55);
   const [submitting, setSubmitting] = useState(false);
+  const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [activeJob, setActiveJob] = useState<string | null>(null);
-  const [previewKey, setPreviewKey] = useState(0);
 
-  const selectedScene = ANIME_3D_SCENES.find((s) => s.id === scene) || ANIME_3D_SCENES[0];
-  const filtered = ANIME_3D_SCENES.filter((s) => category === 'all' || s.kenh === category);
+  const totalSec = shots.reduce((a, s) => a + (Number(s.seconds) || 0), 0);
+  const filteredScenes = ANIME_3D_SCENES.filter((s) => category === 'all' || s.kenh === category);
 
   const musicOptions = (musicList.length ? musicList : MUSIC_OPTIONS_FALLBACK).map((m) => ({
     value: m.key,
     label: m.ten,
   }));
 
+  const updateShot = (idx: number, patch: Partial<Anime3DShot>) => {
+    setShots((prev) => prev.map((s, i) => (i === idx ? { ...s, ...patch } : s)));
+  };
+
+  const addShotFromScene = (sceneId: string) => {
+    if (shots.length >= 8) {
+      message.warning('Tối đa 8 cảnh 3D trong 1 video.');
+      return;
+    }
+    const meta = ANIME_3D_SCENES.find((s) => s.id === sceneId) || ANIME_3D_SCENES[0];
+    setShots((prev) => [
+      ...prev,
+      {
+        scene: meta.id,
+        buoi: meta.buoi[0],
+        camera: prev.length % 2 === 0 ? 'zoom_in' : 'pan',
+        character: 'nam',
+        seconds: 4,
+        title: meta.ten,
+        sub: 'Chuyển cảnh 3D mượt mà',
+      },
+    ]);
+    message.success(`Đã thêm cảnh: ${meta.ten}`);
+  };
+
   const handleRender = async () => {
+    if (shots.length === 0) {
+      message.warning('Hãy thêm ít nhất 1 cảnh 3D!');
+      return;
+    }
     setSubmitting(true);
+    setSubmitErr(null);
     try {
-      const captions = captionText
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .map((l) => {
-          const [t, sub = ''] = l.split('|').map((x) => x.trim());
-          return { title: t, sub };
-        });
       const res = await apiFetch<{ id: string }>('/api/anime/tao', {
         method: 'POST',
         body: JSON.stringify({
           title,
-          scene,
-          buoi,
-          camera,
-          character,
-          seconds,
-          captions,
+          shots,
+          seconds: totalSec,
           nhac: music,
           nhac_vol: musicVol,
           brand: brand.brandName,
         }),
       });
       setActiveJob(res.id);
-      message.success(`Đã gửi lệnh dựng Anime 3D #${res.id}`);
+      message.success(`Đã gửi lệnh dựng Anime 3D đa cảnh #${res.id}`);
     } catch (e: any) {
-      message.error(e.message);
+      setSubmitErr(e.message);
+      message.error('Không gửi được lệnh dựng — xem chi tiết lỗi bên trên.');
     } finally {
       setSubmitting(false);
     }
@@ -87,175 +106,234 @@ export const Anime3DStudio: React.FC<Props> = ({ musicList, onVideoCreated }) =>
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
+      {submitErr && <Alert type="error" showIcon closable onClose={() => setSubmitErr(null)} message={submitErr} />}
       {activeJob && (
         <JobProgressCard engine="anime" jobId={activeJob} onDone={onVideoCreated} onReset={() => setActiveJob(null)} />
       )}
 
-      <Alert
-        type="info"
-        showIcon
-        message="Kho 31 cảnh 3D WebGL2 dựng hoàn toàn bằng GLSL ES 300 shader"
-        description="Đã bổ sung 8 bối cảnh Hiện đại / Studio / Công nghệ mới. Chọn bất kỳ cảnh nào bên dưới, tùy chỉnh ánh sáng, góc máy, nhân vật và phụ đề rồi bấm Render MP4."
-      />
+      <Card
+        title="10 Preset phim Anime 3D đa cảnh (chọn 1 chạm)"
+        extra={<Tag color="purple">{shots.length} cảnh · {totalSec.toFixed(1)}s</Tag>}
+      >
+        <Select
+          style={{ width: '100%' }}
+          size="large"
+          showSearch
+          optionFilterProp="label"
+          placeholder="Chọn 1 trong 10 kịch bản đa cảnh 3D..."
+          onChange={(id) => {
+            const p = ANIME_3D_PRESETS.find((x) => x.id === id);
+            if (p) {
+              setTitle(p.name);
+              setShots(p.shots.map((s) => ({ ...s })));
+              setMusic(p.music);
+              message.success(`Đã nạp preset: ${p.name}`);
+            }
+          }}
+          options={ANIME_3D_PRESETS.map((p) => ({
+            value: p.id,
+            label: `[${p.category}] ${p.name} — ${p.description}`,
+          }))}
+        />
+      </Card>
 
       <Row gutter={[16, 16]}>
-        <Col xs={24} lg={14}>
+        <Col xs={24} lg={13}>
           <Card
-            title="Chọn bối cảnh 3D (31 cảnh)"
+            title={`Timeline đa cảnh (${shots.length}/8 cảnh)`}
             extra={
-              <Segmented
-                value={category}
-                onChange={(v) => setCategory(v as any)}
-                options={[
-                  { value: 'all', label: 'Tất cả (31)' },
-                  { value: 'hien_dai', label: 'Hiện đại (8 mới)' },
-                  { value: 'duhoc', label: 'Du học (11)' },
-                  { value: 'cotich', label: 'Cổ tích (12)' },
-                ]}
-              />
+              <Button size="small" icon={<PlusOutlined />} onClick={() => addShotFromScene('van_phong_ai')}>
+                Thêm cảnh
+              </Button>
             }
           >
-            <Row gutter={[10, 10]} style={{ maxHeight: 540, overflowY: 'auto', paddingRight: 4 }}>
-              {filtered.map((s) => {
-                const active = s.id === scene;
+            <Space direction="vertical" size={12} style={{ width: '100%' }}>
+              {shots.map((sh, idx) => {
+                const scMeta = ANIME_3D_SCENES.find((s) => s.id === sh.scene) || ANIME_3D_SCENES[0];
                 return (
-                  <Col xs={12} sm={8} key={s.id}>
+                  <Card
+                    size="small"
+                    key={idx}
+                    title={
+                      <Space>
+                        <Tag color="purple">Cảnh {idx + 1}</Tag>
+                        <Typography.Text strong>{scMeta.ten}</Typography.Text>
+                      </Space>
+                    }
+                    extra={
+                      <Button
+                        size="small"
+                        danger
+                        type="text"
+                        icon={<DeleteOutlined />}
+                        disabled={shots.length <= 1}
+                        onClick={() => setShots((prev) => prev.filter((_, i) => i !== idx))}
+                      />
+                    }
+                  >
+                    <Row gutter={[8, 8]}>
+                      <Col xs={24} sm={12}>
+                        <Select
+                          size="small"
+                          style={{ width: '100%' }}
+                          value={sh.scene}
+                          showSearch
+                          optionFilterProp="label"
+                          onChange={(val) => {
+                            const m = ANIME_3D_SCENES.find((x) => x.id === val);
+                            updateShot(idx, { scene: val, buoi: m?.buoi[0] || 'sang' });
+                          }}
+                          options={ANIME_3D_SCENES.map((s) => ({ value: s.id, label: `${s.isNew ? '★ ' : ''}${s.ten}` }))}
+                        />
+                      </Col>
+                      <Col xs={8} sm={4}>
+                        <Select
+                          size="small"
+                          style={{ width: '100%' }}
+                          value={sh.buoi}
+                          onChange={(v) => updateShot(idx, { buoi: v })}
+                          options={scMeta.buoi.map((b) => ({ value: b, label: b }))}
+                        />
+                      </Col>
+                      <Col xs={8} sm={4}>
+                        <Select
+                          size="small"
+                          style={{ width: '100%' }}
+                          value={sh.camera}
+                          onChange={(v) => updateShot(idx, { camera: v })}
+                          options={[
+                            { value: 'zoom_in', label: 'Zoom in' },
+                            { value: 'zoom_out', label: 'Zoom out' },
+                            { value: 'pan', label: 'Pan' },
+                            { value: 'orbit', label: 'Orbit' },
+                            { value: 'static', label: 'Tĩnh' },
+                          ]}
+                        />
+                      </Col>
+                      <Col xs={8} sm={4}>
+                        <InputNumber
+                          size="small"
+                          min={2}
+                          max={20}
+                          step={0.5}
+                          value={sh.seconds}
+                          addonAfter="s"
+                          style={{ width: '100%' }}
+                          onChange={(v) => updateShot(idx, { seconds: Number(v) || 4 })}
+                        />
+                      </Col>
+                      <Col xs={24} sm={10}>
+                        <Input
+                          size="small"
+                          placeholder="Tiêu đề phụ đề chính"
+                          value={sh.title}
+                          onChange={(e) => updateShot(idx, { title: e.target.value })}
+                        />
+                      </Col>
+                      <Col xs={16} sm={9}>
+                        <Input
+                          size="small"
+                          placeholder="Dòng mô tả nhỏ"
+                          value={sh.sub}
+                          onChange={(e) => updateShot(idx, { sub: e.target.value })}
+                        />
+                      </Col>
+                      <Col xs={8} sm={5}>
+                        <Select
+                          size="small"
+                          style={{ width: '100%' }}
+                          value={sh.character}
+                          onChange={(v) => updateShot(idx, { character: v })}
+                          options={[
+                            { value: 'nam', label: 'Nam' },
+                            { value: 'nam_balo', label: 'Balo' },
+                            { value: 'me', label: 'Mẹ' },
+                            { value: 'none', label: 'Trống' },
+                          ]}
+                        />
+                      </Col>
+                    </Row>
+                  </Card>
+                );
+              })}
+            </Space>
+          </Card>
+        </Col>
+
+        <Col xs={24} lg={11}>
+          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+            <Card title="Cấu hình xuất video 3D">
+              <Form layout="vertical">
+                <Form.Item label="Tên video">
+                  <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+                </Form.Item>
+                <Row gutter={12}>
+                  <Col span={14}>
+                    <Form.Item label="Nhạc nền">
+                      <Select value={music} onChange={setMusic} options={musicOptions} />
+                    </Form.Item>
+                  </Col>
+                  <Col span={10}>
+                    <Form.Item label={`Âm lượng: ${musicVol}%`}>
+                      <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
+                    </Form.Item>
+                  </Col>
+                </Row>
+                <Button type="primary" size="large" block icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
+                  Kết xuất Anime 3D ({shots.length} cảnh · {totalSec.toFixed(1)}s)
+                </Button>
+              </Form>
+            </Card>
+
+            <Card
+              title="Kho 31 bối cảnh 3D (bấm để thêm vào Timeline)"
+              extra={
+                <Segmented
+                  size="small"
+                  value={category}
+                  onChange={(v) => setCategory(v as any)}
+                  options={[
+                    { value: 'all', label: 'Tất cả' },
+                    { value: 'hien_dai', label: 'Hiện đại' },
+                    { value: 'duhoc', label: 'Du học' },
+                    { value: 'cotich', label: 'Cổ tích' },
+                  ]}
+                />
+              }
+              styles={{ body: { maxHeight: 380, overflowY: 'auto' } }}
+            >
+              <Row gutter={[8, 8]}>
+                {filteredScenes.map((s) => (
+                  <Col span={12} key={s.id}>
                     <Card
                       size="small"
                       hoverable
-                      onClick={() => {
-                        setScene(s.id);
-                        setBuoi(s.buoi[0]);
-                        setPreviewKey((k) => k + 1);
-                      }}
-                      style={{
-                        borderColor: active ? '#7c3aed' : undefined,
-                        borderWidth: active ? 2 : 1,
-                      }}
+                      onClick={() => addShotFromScene(s.id)}
                       cover={
                         <div
                           style={{
-                            height: 68,
+                            height: 44,
                             background: `linear-gradient(135deg, ${s.color}, #0f172a)`,
                             display: 'flex',
-                            alignItems: 'flex-end',
+                            alignItems: 'center',
                             justifyContent: 'space-between',
-                            padding: 8,
+                            paddingInline: 8,
                           }}
                         >
-                          <Tag bordered={false} style={{ margin: 0, fontSize: 10 }}>
-                            {s.kenh}
-                          </Tag>
+                          <Tag bordered={false} style={{ margin: 0, fontSize: 10 }}>{s.kenh}</Tag>
                           {s.isNew && <Tag color="green" style={{ margin: 0, fontSize: 10 }}>MỚI</Tag>}
                         </div>
                       }
                     >
-                      <Typography.Text strong style={{ fontSize: 12 }} ellipsis>
-                        {s.ten}
+                      <Typography.Text strong style={{ fontSize: 11 }} ellipsis>
+                        + {s.ten}
                       </Typography.Text>
                     </Card>
                   </Col>
-                );
-              })}
-            </Row>
-          </Card>
-        </Col>
-
-        <Col xs={24} lg={10}>
-          <Card title={`Cấu hình cảnh: ${selectedScene.ten}`}>
-            <Form layout="vertical">
-              <Form.Item label="Tiêu đề video">
-                <Input value={title} onChange={(e) => setTitle(e.target.value)} />
-              </Form.Item>
-              <Row gutter={12}>
-                <Col span={12}>
-                  <Form.Item label="Ánh sáng / Thời điểm">
-                    <Select
-                      value={buoi}
-                      onChange={setBuoi}
-                      options={selectedScene.buoi.map((b) => ({
-                        value: b,
-                        label:
-                          b === 'sang'
-                            ? 'Buổi sáng'
-                            : b === 'chieu'
-                            ? 'Hoàng hôn / Chiều'
-                            : b === 'dem'
-                            ? 'Ban đêm'
-                            : b === 'nhaSang'
-                            ? 'Trong nhà (sáng)'
-                            : 'Trong nhà (ấm)',
-                      }))}
-                    />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Chuyển động camera">
-                    <Select
-                      value={camera}
-                      onChange={setCamera}
-                      options={[
-                        { value: 'zoom_in', label: 'Zoom tiến vào' },
-                        { value: 'zoom_out', label: 'Zoom lùi ra' },
-                        { value: 'pan', label: 'Lia ngang mượt' },
-                        { value: 'orbit', label: 'Xoay cung tròn' },
-                        { value: 'static', label: 'Cố định' },
-                      ]}
-                    />
-                  </Form.Item>
-                </Col>
+                ))}
               </Row>
-              <Row gutter={12}>
-                <Col span={12}>
-                  <Form.Item label="Nhân vật 3D">
-                    <Select
-                      value={character}
-                      onChange={setCharacter}
-                      options={[
-                        { value: 'nam', label: 'Nhân vật Nam' },
-                        { value: 'nam_balo', label: 'Nam đeo balo' },
-                        { value: 'me', label: 'Người mẹ' },
-                        { value: 'none', label: 'Chỉ cảnh (không người)' },
-                      ]}
-                    />
-                  </Form.Item>
-                </Col>
-                <Col span={12}>
-                  <Form.Item label="Thời lượng (giây)">
-                    <InputNumber min={4} max={60} value={seconds} onChange={(v) => setSeconds(v || 10)} style={{ width: '100%' }} />
-                  </Form.Item>
-                </Col>
-              </Row>
-              <Form.Item label="Phụ đề theo đoạn (mỗi dòng 1 cảnh, dùng | để thêm dòng phụ)">
-                <Input.TextArea
-                  rows={4}
-                  value={captionText}
-                  onChange={(e) => setCaptionText(e.target.value)}
-                  placeholder="Tiêu đề chính | Dòng phụ nhỏ"
-                />
-              </Form.Item>
-              <Row gutter={12}>
-                <Col span={14}>
-                  <Form.Item label="Nhạc nền">
-                    <Select value={music} onChange={setMusic} options={musicOptions} />
-                  </Form.Item>
-                </Col>
-                <Col span={10}>
-                  <Form.Item label={`Âm lượng: ${musicVol}%`}>
-                    <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
-                  </Form.Item>
-                </Col>
-              </Row>
-              <Space direction="vertical" style={{ width: '100%' }}>
-                <Button type="primary" size="large" block icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
-                  Kết xuất Video Anime 3D (MP4)
-                </Button>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  <EyeOutlined /> Preview ID #{previewKey}: <code>{selectedScene.id}</code> · {buoi} · {camera}
-                </Typography.Text>
-              </Space>
-            </Form>
-          </Card>
+            </Card>
+          </Space>
         </Col>
       </Row>
     </Space>

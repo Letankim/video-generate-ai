@@ -79,13 +79,14 @@ export const WhiteboardStudio: React.FC<Props> = ({ me, musicList, voices, clone
   const brandDefaults = getBrandSettings();
   const [script, setScript] = useState(WHITEBOARD_TEMPLATES[0].script);
   const [voice, setVoice] = useState('auto:nam');
-  const [music, setMusic] = useState('cong_nghe');
+  const [music, setMusic] = useState(WHITEBOARD_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
   const [colorMode, setColorMode] = useState<'it' | 'het'>('it');
   const [brand, setBrand] = useState(brandDefaults.brandName);
   const [phone, setPhone] = useState(brandDefaults.hotline);
   const [cta, setCta] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [activeJob, setActiveJob] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
   const [aiTopic, setAiTopic] = useState('');
@@ -115,6 +116,7 @@ export const WhiteboardStudio: React.FC<Props> = ({ me, musicList, voices, clone
       return;
     }
     setSubmitting(true);
+    setSubmitErr(null);
     try {
       const res = await apiFetch<{ id: string }>('/api/tao', {
         method: 'POST',
@@ -123,7 +125,8 @@ export const WhiteboardStudio: React.FC<Props> = ({ me, musicList, voices, clone
       setActiveJob(res.id);
       message.success(`Đã gửi lệnh dựng video #${res.id}`);
     } catch (e: any) {
-      message.error(e.message);
+      setSubmitErr(e.message);
+      message.error('Không gửi được lệnh dựng — xem hướng dẫn chi tiết bên trên.');
     } finally {
       setSubmitting(false);
     }
@@ -179,6 +182,7 @@ export const WhiteboardStudio: React.FC<Props> = ({ me, musicList, voices, clone
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
+      {submitErr && <Alert type="error" showIcon closable onClose={() => setSubmitErr(null)} message={submitErr} />}
       {activeJob && (
         <JobProgressCard
           engine="vetay"
@@ -194,19 +198,25 @@ export const WhiteboardStudio: React.FC<Props> = ({ me, musicList, voices, clone
             title={
               <Space>
                 <EditOutlined />
-                <span>Soạn kịch bản Video Vẽ Tay</span>
+                <span>Soạn kịch bản Video Vẽ Tay (10 chủ đề không trùng)</span>
               </Space>
             }
             extra={
               <Space wrap>
                 <Select
-                  placeholder="Chọn mẫu kịch bản"
-                  style={{ width: 220 }}
+                  placeholder="Chọn 1 trong 10 mẫu"
+                  style={{ width: 250 }}
+                  showSearch
+                  optionFilterProp="label"
                   onChange={(id) => {
                     const t = WHITEBOARD_TEMPLATES.find((x) => x.id === id);
-                    if (t) setScript(t.script);
+                    if (t) {
+                      setScript(t.script);
+                      if (t.music) setMusic(t.music);
+                      message.success(`Đã nạp mẫu: ${t.name}`);
+                    }
                   }}
-                  options={WHITEBOARD_TEMPLATES.map((t) => ({ value: t.id, label: `${t.category}: ${t.name}` }))}
+                  options={WHITEBOARD_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
                 />
                 <Button icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
                   AI viết kịch bản

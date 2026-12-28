@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Button, Card, Col, Drawer, Form, Input, Row, Select, Slider, Space, Tag, Typography, message } from 'antd';
-import { RocketOutlined, TeamOutlined, PictureOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Col, Drawer, Form, Input, Row, Select, Slider, Space, Tag, Typography, message } from 'antd';
+import { PictureOutlined, RocketOutlined, TeamOutlined } from '@ant-design/icons';
 import { apiFetch, MusicTrack } from '../lib/api';
-import { DRAMA_CHARACTERS, DRAMA_SAMPLE_SCRIPT, DRAMA_SCENES, MUSIC_OPTIONS_FALLBACK } from '../data/templates';
+import { DRAMA_CHARACTERS, DRAMA_SCENES, DRAMA_TEMPLATES, MUSIC_OPTIONS_FALLBACK } from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
 
 interface Props {
@@ -11,13 +11,14 @@ interface Props {
 }
 
 export const DramaStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
-  const [script, setScript] = useState(DRAMA_SAMPLE_SCRIPT);
-  const [music, setMusic] = useState('kich_tinh');
+  const [script, setScript] = useState(DRAMA_TEMPLATES[0].script);
+  const [music, setMusic] = useState(DRAMA_TEMPLATES[0].music || 'kich_tinh');
   const [musicVol, setMusicVol] = useState(50);
   const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca'>('doc');
   const [charDrawer, setCharDrawer] = useState(false);
   const [sceneDrawer, setSceneDrawer] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [activeJob, setActiveJob] = useState<string | null>(null);
 
   const musicOptions = (musicList.length ? musicList : MUSIC_OPTIONS_FALLBACK).map((m) => ({
@@ -27,6 +28,7 @@ export const DramaStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
 
   const handleRender = async () => {
     setSubmitting(true);
+    setSubmitErr(null);
     try {
       const res = await apiFetch<{ id: string }>('/api/kt/tao', {
         method: 'POST',
@@ -35,7 +37,8 @@ export const DramaStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
       setActiveJob(res.id);
       message.success(`Đã gửi lệnh dựng Phim Kịch Tính #${res.id}`);
     } catch (e: any) {
-      message.error(e.message);
+      setSubmitErr(e.message);
+      message.error('Không gửi được lệnh dựng — xem chi tiết lỗi bên trên.');
     } finally {
       setSubmitting(false);
     }
@@ -43,6 +46,7 @@ export const DramaStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
+      {submitErr && <Alert type="error" showIcon closable onClose={() => setSubmitErr(null)} message={submitErr} />}
       {activeJob && (
         <JobProgressCard engine="kich_tinh" jobId={activeJob} onDone={onVideoCreated} onReset={() => setActiveJob(null)} />
       )}
@@ -50,14 +54,29 @@ export const DramaStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={15}>
           <Card
-            title="Biên kịch Phim Kịch Tính / Hội Thoại"
+            title="Biên kịch Phim Kịch Tính (8 chủ đề riêng biệt)"
             extra={
-              <Space>
+              <Space wrap>
+                <Select
+                  placeholder="Chọn 1 trong 8 kịch bản"
+                  style={{ width: 250 }}
+                  showSearch
+                  optionFilterProp="label"
+                  onChange={(id) => {
+                    const t = DRAMA_TEMPLATES.find((x) => x.id === id);
+                    if (t) {
+                      setScript(t.script);
+                      if (t.music) setMusic(t.music);
+                      message.success(`Đã nạp kịch bản: ${t.name}`);
+                    }
+                  }}
+                  options={DRAMA_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
+                />
                 <Button icon={<TeamOutlined />} onClick={() => setCharDrawer(true)}>
                   50+ Nhân vật
                 </Button>
                 <Button icon={<PictureOutlined />} onClick={() => setSceneDrawer(true)}>
-                  Kho bối cảnh
+                  Bối cảnh
                 </Button>
               </Space>
             }

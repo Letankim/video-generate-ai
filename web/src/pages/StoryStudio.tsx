@@ -7,6 +7,8 @@ import {
   Drawer,
   Form,
   Input,
+  InputNumber,
+  Modal,
   Row,
   Segmented,
   Select,
@@ -22,9 +24,11 @@ import {
   PlayCircleOutlined,
   RedoOutlined,
   RocketOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import { apiFetch, getBrandSettings, MusicTrack } from '../lib/api';
 import {
+  generateCreativeStoryScript,
   MUSIC_OPTIONS_FALLBACK,
   STORY_BLOCKS,
   STORY_SCENES_CATALOG,
@@ -62,13 +66,21 @@ export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
   const [script, setScript] = useState(STORY_TEMPLATES[0].script);
   const [mode, setMode] = useState<'yt' | 'phim' | 'sankhau' | 'duhoc'>('yt');
   const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca_hai'>('doc');
-  const [music, setMusic] = useState('cong_nghe');
+  const [music, setMusic] = useState(STORY_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
   const [channel, setChannel] = useState(brand.channelName);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sceneFilter, setSceneFilter] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [activeJob, setActiveJob] = useState<string | null>(null);
+
+  // Creative Multi-Scene Generator Modal
+  const [genOpen, setGenOpen] = useState(false);
+  const [genTopic, setGenTopic] = useState('');
+  const [genNiche, setGenNiche] = useState('cong_nghe');
+  const [genAngle, setGenAngle] = useState<'story' | 'compare' | 'warning' | 'howto'>('story');
+  const [genCount, setGenCount] = useState(4);
 
   // Live Canvas Preview
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -78,7 +90,6 @@ export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
   const [duration, setDuration] = useState(1);
   const [previewErr, setPreviewErr] = useState<string | null>(null);
   const tlRef = useRef<any>(null);
-  const speedRef = useRef(1);
 
   useEffect(() => {
     loadScriptOnce('/kc/may_dien.js')
@@ -120,7 +131,7 @@ export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
     const loop = (now: number) => {
       const dt = (now - last) / 1000;
       last = now;
-      t = (t + dt * speedRef.current) % Math.max(1, tlRef.current.T);
+      t = (t + dt) % Math.max(1, tlRef.current.T);
       const ctx = canvasRef.current?.getContext('2d', { alpha: false });
       if (ctx) window.KC.draw(ctx, tlRef.current, t, null, isWide ? 1 : 0);
       setCurTime(t);
@@ -137,6 +148,7 @@ export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
 
   const handleRender = async () => {
     setSubmitting(true);
+    setSubmitErr(null);
     try {
       const res = await apiFetch<{ id: string }>('/api/kc/tao', {
         method: 'POST',
@@ -153,10 +165,18 @@ export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
       setActiveJob(res.id);
       message.success(`Đã gửi lệnh dựng Kể Chuyện 2D #${res.id}`);
     } catch (e: any) {
-      message.error(e.message);
+      setSubmitErr(e.message);
+      message.error('Không gửi được lệnh dựng — xem chi tiết lỗi bên trên.');
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleGenerate = () => {
+    const out = generateCreativeStoryScript(genTopic, genNiche, genAngle, genCount);
+    setScript(out);
+    setGenOpen(false);
+    message.success(`Đã sinh kịch bản ${genCount} cảnh không trùng bối cảnh!`);
   };
 
   const musicOptions = (musicList.length ? musicList : MUSIC_OPTIONS_FALLBACK).map((m) => ({
@@ -174,6 +194,7 @@ export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
+      {submitErr && <Alert type="error" showIcon closable onClose={() => setSubmitErr(null)} message={submitErr} />}
       {activeJob && (
         <JobProgressCard
           engine="ke_chuyen"
@@ -186,20 +207,29 @@ export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={13}>
           <Card
-            title="Soạn kịch bản Kể Chuyện 2D"
+            title="Soạn kịch bản Kể Chuyện 2D (10 mẫu · 4–5 cảnh/video)"
             extra={
               <Space wrap>
                 <Select
-                  placeholder="Mẫu kịch bản"
-                  style={{ width: 220 }}
+                  placeholder="Chọn 1 trong 10 mẫu"
+                  style={{ width: 230 }}
+                  showSearch
+                  optionFilterProp="label"
                   onChange={(id) => {
                     const t = STORY_TEMPLATES.find((x) => x.id === id);
-                    if (t) setScript(t.script);
+                    if (t) {
+                      setScript(t.script);
+                      if (t.music) setMusic(t.music);
+                      message.success(`Đã nạp mẫu: ${t.name}`);
+                    }
                   }}
-                  options={STORY_TEMPLATES.map((t) => ({ value: t.id, label: t.name }))}
+                  options={STORY_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
                 />
+                <Button type="primary" ghost icon={<ThunderboltOutlined />} onClick={() => setGenOpen(true)}>
+                  Sinh đa cảnh
+                </Button>
                 <Button icon={<AppstoreAddOutlined />} onClick={() => setDrawerOpen(true)}>
-                  Kho 95+ bối cảnh & khối
+                  Kho bối cảnh
                 </Button>
               </Space>
             }
@@ -307,6 +337,59 @@ export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
           </Space>
         </Col>
       </Row>
+
+      <Modal
+        title="Sinh kịch bản đa cảnh sáng tạo (không trùng bối cảnh)"
+        open={genOpen}
+        onCancel={() => setGenOpen(false)}
+        onOk={handleGenerate}
+        okText="Tạo kịch bản ngay"
+      >
+        <Form layout="vertical">
+          <Form.Item label="Chủ đề video bạn muốn làm">
+            <Input
+              value={genTopic}
+              onChange={(e) => setGenTopic(e.target.value)}
+              placeholder="VD: 5 sai lầm khi bắt đầu kinh doanh online"
+            />
+          </Form.Item>
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item label="Lĩnh vực (chọn bộ cảnh phù hợp)">
+                <Select
+                  value={genNiche}
+                  onChange={setGenNiche}
+                  options={[
+                    { value: 'cong_nghe', label: 'Công nghệ & AI' },
+                    { value: 'tai_chinh', label: 'Tài chính & Đầu tư' },
+                    { value: 'marketing', label: 'Marketing & Bán hàng' },
+                    { value: 'suc_khoe', label: 'Sức khỏe & Kỷ luật' },
+                    { value: 'doi_song', label: 'Đời sống & Tư duy' },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item label="Số cảnh khác nhau">
+                <InputNumber min={3} max={6} value={genCount} onChange={(v) => setGenCount(v || 4)} style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item label="Góc kể sáng tạo">
+            <Segmented
+              block
+              value={genAngle}
+              onChange={(v) => setGenAngle(v as any)}
+              options={[
+                { value: 'story', label: 'Kể chuyện' },
+                { value: 'compare', label: 'So sánh' },
+                { value: 'warning', label: 'Cảnh báo' },
+                { value: 'howto', label: 'Hướng dẫn' },
+              ]}
+            />
+          </Form.Item>
+        </Form>
+      </Modal>
 
       <Drawer
         title="Kho bối cảnh Kể Chuyện 2D (gồm 12 cảnh thương mại mới)"

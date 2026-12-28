@@ -1,16 +1,18 @@
-import React from 'react';
-import { Badge, Button, Card, Col, Row, Space, Statistic, Tag, Typography } from 'antd';
+import React, { useState } from 'react';
+import { Alert, Badge, Button, Card, Col, Row, Space, Statistic, Tag, Typography } from 'antd';
 import {
   ArrowRightOutlined,
   BgColorsOutlined,
+  CheckCircleOutlined,
   CloudServerOutlined,
   CustomerServiceOutlined,
   EditOutlined,
   PlayCircleOutlined,
   RocketOutlined,
+  SafetyCertificateOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons';
-import { MeResponse, VideoItem } from '../lib/api';
+import { apiFetch, MeResponse, VideoItem } from '../lib/api';
 
 interface Props {
   me: MeResponse | null;
@@ -22,43 +24,56 @@ const ENGINES = [
   {
     key: 'vetay',
     title: 'HD Vẽ Tay (Whiteboard)',
-    tag: 'TikTok / Reels 9:16',
+    tag: '10 chủ đề mới',
     color: '#2563eb',
     icon: <EditOutlined style={{ fontSize: 22 }} />,
-    desc: 'Bàn tay cầm bút vẽ từng nét, tự khoanh tròn con số, phụ đề karaoke & nhạc nền auto-ducking.',
-    features: ['Bố cục nhiều bảng', 'Từ điển phát âm', 'Voice Cloning'],
+    desc: 'Bàn tay cầm bút vẽ từng nét, tự khoanh số, 10 mẫu đa ngành không trùng lặp & nhạc nền auto-ducking.',
+    features: ['10 mẫu riêng biệt', 'Từ điển phát âm', 'Voice Cloning'],
   },
   {
     key: 'ke_chuyen',
     title: 'Kể Chuyện 2D (Người que)',
-    tag: '95+ Bối cảnh',
+    tag: '95+ cảnh · 10 mẫu',
     color: '#16a34a',
     icon: <BgColorsOutlined style={{ fontSize: 22 }} />,
-    desc: 'Hoạt hình Canvas 2D có sẵn 12 bối cảnh thương mại mới, bảng số liệu, so sánh, hóa đơn & xem trước trực tiếp.',
-    features: ['Xem trước ngay', 'Xuất 9:16 & 16:9', 'Ảnh bìa tự động'],
+    desc: 'Hoạt hình Canvas 2D đa cảnh, 10 kịch bản mẫu (4–5 cảnh/video) + trình sinh kịch bản ngẫu nhiên sáng tạo.',
+    features: ['Sinh đa cảnh AI', 'Xem trước trực tiếp', 'Xuất 9:16 & 16:9'],
   },
   {
     key: 'kich_tinh',
     title: 'Phim Kịch Tính & Hội Thoại',
-    tag: '50+ Nhân vật',
+    tag: '50+ vai · 8 mẫu',
     color: '#db2777',
     icon: <VideoCameraOutlined style={{ fontSize: 22 }} />,
-    desc: 'Đa vai hội thoại hoặc một người kể. Thêm 8 vai mới: CEO, MC, Chuyên gia tài chính, Streamer, HLV...',
-    features: ['Góc máy tự động', 'Lồng tiếng nhiều vai', 'Render song song'],
+    desc: '8 kịch bản thương chiến, tổng tài, cổ trang, y khoa, pháp lý, ẩm thực & động lực với hơn 50 nhân vật.',
+    features: ['Góc máy tự động', 'Lồng tiếng đa vai', 'Render song song'],
   },
   {
     key: 'anime',
     title: 'Anime 3D (WebGL2)',
-    tag: '31 Cảnh 3D mới',
+    tag: '31 cảnh · 10 preset',
     color: '#7c3aed',
     icon: <RocketOutlined style={{ fontSize: 22 }} />,
-    desc: 'Dựng 100% bằng shader WebGL2 GLSL ES 300 không cần Three.js. Gồm 8 cảnh hiện đại/studio, 11 du học, 12 cổ tích.',
-    features: ['Preview WebGL2 thật', 'Camera chuyển động', 'Cel-shading 3D'],
+    desc: 'Hỗ trợ ghép chuỗi 3–6 cảnh 3D khác nhau có chuyển cảnh mượt, ánh sáng & góc quay riêng từng shot.',
+    features: ['Timeline đa cảnh', '31 bối cảnh 3D', 'Cel-shading GLSL'],
   },
 ];
 
 export const DashboardPage: React.FC<Props> = ({ me, videos, onNavigate }) => {
   const byEngine = (k: VideoItem['engine']) => videos.filter((v) => v.engine === k).length;
+  const [ghDiag, setGhDiag] = useState<any>(null);
+  const [checking, setChecking] = useState(false);
+
+  const checkGitHub = async () => {
+    setChecking(true);
+    try {
+      setGhDiag(await apiFetch('/api/gh-check'));
+    } catch (e: any) {
+      setGhDiag({ ok: false, detail: e.message });
+    } finally {
+      setChecking(false);
+    }
+  };
 
   return (
     <Space direction="vertical" size={20} style={{ width: '100%' }}>
@@ -73,15 +88,15 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, onNavigate }) => {
                 Chào mừng đến với {me?.studioName || 'AI Video Studio Pro'}
               </Typography.Title>
               <Typography.Paragraph style={{ color: 'rgba(226,232,240,0.82)', margin: 0, maxWidth: 640 }}>
-                Sản xuất video thương mại hàng loạt từ kịch bản văn bản với 4 engine chuyên nghiệp,
-                6 bản nhạc nền tự tổng hợp không bản quyền, giọng đọc VieNeu-TTS & Faster-Whisper kiểm định chất lượng.
+                38+ mẫu kịch bản độc lập không trùng chủ đề, 126+ bối cảnh 2D/3D, ghép chuỗi Anime 3D đa cảnh,
+                6 bản nhạc nền không bản quyền và giọng đọc VieNeu-TTS kiểm định bằng Faster-Whisper.
               </Typography.Paragraph>
               <Space wrap style={{ marginTop: 6 }}>
                 <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => onNavigate('ke_chuyen')}>
-                  Tạo video kể chuyện ngay
+                  Mở Kể Chuyện 2D
                 </Button>
                 <Button size="large" ghost icon={<RocketOutlined />} onClick={() => onNavigate('anime')}>
-                  Mở Anime 3D Studio
+                  Timeline Anime 3D
                 </Button>
               </Space>
             </Space>
@@ -91,8 +106,9 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, onNavigate }) => {
               <Col span={12}>
                 <Card size="small" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
                   <Statistic
-                    title={<span style={{ color: '#cbd5e1' }}>Tổng video</span>}
-                    value={videos.length}
+                    title={<span style={{ color: '#cbd5e1' }}>Mẫu kịch bản</span>}
+                    value={38}
+                    suffix="+"
                     valueStyle={{ color: '#fff', fontWeight: 700 }}
                   />
                 </Card>
@@ -131,6 +147,23 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, onNavigate }) => {
           </Col>
         </Row>
       </Card>
+
+      {ghDiag && (
+        <Alert
+          type={ghDiag.ok ? 'success' : 'error'}
+          showIcon
+          icon={ghDiag.ok ? <CheckCircleOutlined /> : undefined}
+          closable
+          onClose={() => setGhDiag(null)}
+          message={ghDiag.ok ? 'Kết nối GitHub Actions hoạt động tốt!' : `Lỗi kết nối GitHub (${ghDiag.status || 'PAT'})`}
+          description={
+            <>
+              <div>{ghDiag.detail}</div>
+              {ghDiag.fixHint && <div style={{ marginTop: 4, fontWeight: 600 }}>{ghDiag.fixHint}</div>}
+            </>
+          }
+        />
+      )}
 
       <Row gutter={[16, 16]}>
         {ENGINES.map((eng) => (
@@ -217,7 +250,7 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, onNavigate }) => {
             <Space direction="vertical" size={12} style={{ width: '100%' }}>
               <Space style={{ width: '100%', justifyContent: 'space-between' }}>
                 <span>GitHub Actions Dispatch</span>
-                <Tag color={me?.hasGitHub ? 'success' : 'warning'}>{me?.hasGitHub ? 'Đã kết nối' : 'Chưa đặt GH_PAT'}</Tag>
+                <Tag color={me?.hasGitHub ? 'success' : 'warning'}>{me?.hasGitHub ? 'Đã đặt GH_PAT' : 'Chưa đặt GH_PAT'}</Tag>
               </Space>
               <Space style={{ width: '100%', justifyContent: 'space-between' }}>
                 <span>Claude AI Writer</span>
@@ -227,6 +260,9 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, onNavigate }) => {
                 <span>Chép lời từ URL</span>
                 <Tag color={me?.capabilities.link ? 'success' : 'default'}>{me?.capabilities.link ? 'Sẵn sàng' : 'Tùy chọn'}</Tag>
               </Space>
+              <Button icon={<SafetyCertificateOutlined />} block loading={checking} onClick={checkGitHub}>
+                Kiểm tra quyền GitHub PAT
+              </Button>
               <Button block onClick={() => onNavigate('settings')}>
                 Cấu hình thương hiệu & Secrets
               </Button>

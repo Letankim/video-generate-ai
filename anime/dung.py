@@ -76,8 +76,23 @@ def main():
     if job:
         nhac = job.get('nhac', 'cong_nghe')
         vol = float(job.get('nhac_vol', 55))
-        canh = [(0, T, job.get('amb', 'pho' if 'pho' in job.get('scene', '') else 'que'))]
-        am = [(0.15, 'vut_nhe', .5), (T * 0.5, 'ting', .45)]
+        shots = job.get('shots') or []
+        if shots:
+            canh = []
+            am = [(0.15, 'vut_nhe', .55)]
+            acc = 0.0
+            for i, s in enumerate(shots):
+                dur = max(1.5, min(30.0, float(s.get('seconds', 4))))
+                sc = s.get('scene', '')
+                amb = 'pho' if any(k in sc for k in ('pho', 'san_thuong', 'ga_tau', 'cho')) else ('bep' if 'cafe' in sc or 'quan' in sc else ('mua' if 'mua' in sc else 'que'))
+                canh.append((acc, acc + dur, amb))
+                if i > 0:
+                    am.append((acc, 'vut_nhe', .5))
+                    am.append((acc + 0.25, 'ting', .35))
+                acc += dur
+        else:
+            canh = [(0, T, job.get('amb', 'pho' if 'pho' in job.get('scene', '') else 'que'))]
+            am = [(0.15, 'vut_nhe', .5), (T * 0.5, 'ting', .45)]
         title = job.get('title') or job.get('scene') or 'Anime 3D'
     else:
         nhac, vol, canh, am = TIENG.get(src, ('cong_nghe', 55, [(0, T, 'que')], [(0.2, 'vut_nhe', .5)]))
