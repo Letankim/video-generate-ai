@@ -13,16 +13,60 @@ const NOI = { // tên gọi trong kịch bản -> hình nền
   'cu/san_bay': ['sân bay'], 'cu/ky_tuc_xa': ['ký túc xá'], 'cu/phong_tro_dai': ['phòng trọ'], 'cu/phong_tro_dai_dem': ['phòng trọ đêm', 'phòng trọ, đêm'], 'cu/lop_hoc': ['lớp học'], 'cu/cong_dai_hoc': ['cổng trường', 'trường đại học'], 'cu/thu_vien': ['thư viện'], 'cu/bep_quan': ['bếp quán', 'bếp nhà hàng'], 'cu/quan_an_dai': ['quán mì', 'quán ăn'], 'cu/quan_tra_sua': ['quán trà sữa'], 'cu/cua_hang': ['cửa hàng tiện lợi', 'siêu thị'], 'cu/kho_dong_hang': ['kho hàng', 'xưởng'], 'cu/cho_dem': ['chợ đêm'], 'cu/pho_dai': ['phố đêm đài loan', 'phố đêm'], 'cu/pho_dai_ngay': ['phố đài loan'], 'cu/san_ga': ['sân ga', 'ga tàu'],
   'cu/van_phong_trong': ['văn phòng nhân viên', 'công sở', 'bàn làm việc'], 'cu/phong_khach': ['phòng khách', 'nhà riêng', 'nhà chung cư'], 'cu/phong_ngu': ['phòng ngủ', 'giường ngủ'], 'cu/benh_vien': ['hành lang bệnh viện', 'phòng khám'], 'cu/cong_vien': ['công viên', 'ghế đá', 'vườn cây'], 'cu/quan_nhau': ['quán nhậu', 'quán bia', 'nhà hàng bình dân'], 'cu/can_tin': ['căng tin', 'nhà ăn'], 'cu/han_pho_dem': ['phố đêm hàn quốc', 'phố mua sắm đêm'], 'cu/han_san_thuong': ['sân thượng thành phố', 'tầng thượng'], 'cu/han_quan_thit': ['quán nướng', 'nhà hàng hàn quốc'], 'cu/dai_bac_101': ['trung tâm thành phố', 'tòa nhà chọc trời', 'quảng trường'], 'cu/bien_dai': ['bãi biển', 'bờ biển', 'biển'], 'cu/doi_che': ['đồi núi', 'đà lạt', 'rừng thông', 'đồi chè'], 'cu/pho_mua_bao': ['phố mưa bão', 'trời mưa', 'đường mưa'], 'cu/tau_dien': ['tàu điện', 'toa tàu'], 'cu/so_di_dan': ['cơ quan nhà nước', 'sảnh hành chính', 'văn phòng hành chính'],
   'proc/van_phong_hien_dai': ['văn phòng hiện đại', 'startup', 'workspace'], 'proc/studio_quay_phim': ['studio quay phim', 'studio', 'podcast', 'phòng thu'], 'proc/san_giao_dich': ['sàn giao dịch', 'chứng khoán', 'tài chính'], 'proc/phong_lab_ai': ['phòng lab', 'ai lab', 'phòng thí nghiệm', 'khoa học'], 'proc/san_khau_dien_thuyet': ['sân khấu diễn thuyết', 'diễn thuyết', 'hội thảo', 'keynote', 'sân khấu'], 'proc/phong_livestream': ['phòng livestream', 'livestream', 'bán hàng online'],
-  'proc/toa_an': ['tòa án', 'pháp đình', 'phiên tòa'], 'proc/khoang_may_bay': ['khoang máy bay', 'trên máy bay', 'máy bay'], 'proc/cua_hang_thoi_trang': ['cửa hàng thời trang', 'shop thời trang', 'boutique', 'cửa hàng quần áo'], 'proc/phong_tam_ly': ['phòng tâm lý', 'phòng tư vấn', 'tư vấn tâm lý'], 'proc/phong_gym': ['phòng gym', 'gym', 'phòng tập'], 'proc/truong_quay_thoi_su': ['trường quay thời sự', 'trường quay', 'bản tin', 'truyền hình'], 'proc/nha_hang_sang': ['nhà hàng sang', 'nhà hàng cao cấp', 'tiệc tối'], 'proc/penthouse': ['penthouse', 'căn hộ cao cấp', 'căn hộ sang trọng'] };
+  'proc/toa_an': ['tòa án', 'pháp đình', 'phiên tòa'], 'proc/khoang_may_bay': ['khoang máy bay', 'trên máy bay', 'máy bay'], 'proc/cua_hang_thoi_trang': ['cửa hàng thời trang', 'shop thời trang', 'boutique', 'cửa hàng quần áo'], 'proc/phong_tam_ly': ['phòng tâm lý', 'phòng tư vấn', 'tư vấn tâm lý'], 'proc/phong_gym': ['phòng gym', 'gym', 'phòng tập'], 'proc/truong_quay_thoi_su': ['trường quay thời sự', 'trường quay', 'bản tin', 'truyền hình'], 'proc/nha_hang_sang': ['nhà hàng sang', 'nhà hàng cao cấp', 'tiệc tối'], 'proc/penthouse': ['penthouse', 'căn hộ cao cấp', 'căn hộ sang trọng'],
+  // 34 bối cảnh nhiều góc quay (chống trùng lặp bối cảnh)
+  'proc/van_phong_dem': ['văn phòng đêm', 'văn phòng tăng ca', 'tăng ca đêm', 'công ty đêm'],
+  'proc/van_phong_open_space': ['văn phòng mở', 'open space', 'khu làm việc nhóm', 'văn phòng startup', 'khu nhân viên'],
+  'proc/van_phong_hanh_lang': ['hành lang văn phòng', 'hành lang công ty', 'cửa thang máy văn phòng', 'thang máy công ty'],
+  'proc/van_phong_le_tan': ['sảnh lễ tân', 'lễ tân công ty', 'sảnh công ty', 'quầy lễ tân'],
+  'proc/van_phong_pantry': ['pantry văn phòng', 'góc cà phê văn phòng', 'khu nghỉ văn phòng', 'pantry'],
+  'proc/van_phong_ban_cong': ['ban công văn phòng', 'sân vườn văn phòng', 'ban công công ty'],
+  'proc/phong_giam_doc_goc_nghieng': ['phòng giám đốc', 'phòng sếp', 'văn phòng giám đốc', 'phòng điều hành'],
+  'proc/phong_hop_kinh': ['phòng họp kính', 'phòng họp startup', 'phòng họp nhóm', 'phòng họp sáng'],
+  'proc/phong_hop_hoi_dong': ['phòng họp hội đồng', 'phòng họp vip', 'phòng họp lớn', 'phòng họp ban giám đốc'],
+  'proc/phong_hop_nho': ['phòng họp nhỏ', 'phòng phỏng vấn', 'phòng trao đổi', 'phòng họp 1-1'],
+  'proc/cafe_cua_so_mua': ['quán cà phê mưa', 'cà phê ngày mưa', 'góc cửa sổ cà phê', 'cà phê đêm mưa'],
+  'proc/cafe_san_vuon': ['cà phê sân vườn', 'quán cà phê sân vườn', 'cà phê ngoài trời', 'vườn cà phê'],
+  'proc/cafe_quay_bar': ['quầy cà phê', 'quầy pha chế', 'quán bánh cà phê', 'tiệm bánh'],
+  'proc/nha_hang_nhat': ['nhà hàng nhật', 'quán ăn nhật', 'quán izakaya', 'quán sushi'],
+  'proc/hanh_lang_benh_vien_dem': ['hành lang bệnh viện đêm', 'bệnh viện đêm', 'cấp cứu đêm'],
+  'proc/phong_kham_bac_si': ['phòng khám bác sĩ', 'phòng bác sĩ', 'bàn khám bệnh', 'phòng tư vấn y tế'],
+  'proc/phong_cap_cuu': ['phòng cấp cứu', 'phòng hồi sức', 'phòng icu', 'khu cấp cứu'],
+  'proc/chung_cu_hien_dai': ['chung cư hiện đại', 'phòng khách chung cư', 'căn hộ hiện đại', 'nhà chung cư sáng'],
+  'proc/phong_bep_hien_dai': ['bếp hiện đại', 'phòng bếp hiện đại', 'nhà bếp sáng', 'đảo bếp'],
+  'proc/phong_lam_viec_tai_nha': ['phòng làm việc tại nhà', 'góc làm việc tại nhà', 'home office', 'phòng máy tính'],
+  'proc/ban_cong_chung_cu_dem': ['ban công chung cư', 'ban công đêm', 'ban công nhà'],
+  'proc/hanh_lang_chung_cu': ['hành lang chung cư', 'cửa căn hộ', 'trước cửa nhà chung cư', 'thang máy chung cư'],
+  'proc/trong_xe_hoi': ['trong xe hơi', 'trong ô tô', 'trên xe hơi', 'ghế sau ô tô', 'trong xe'],
+  'proc/san_thuong_hoang_hon': ['sân thượng hoàng hôn', 'tầng thượng chiều', 'sân thượng chiều'],
+  'proc/hem_nho_dem': ['hẻm nhỏ đêm', 'con hẻm đêm', 'ngõ hẻm tối', 'hẻm cụt'],
+  'proc/bai_do_xe_ngam': ['bãi đỗ xe ngầm', 'tầng hầm b2', 'hầm xe tòa nhà', 'bãi xe tầng hầm'],
+  'proc/cong_vien_chieu': ['công viên chiều', 'công viên nắng vàng', 'lối đi công viên'],
+  'proc/bo_bien_hoang_hon': ['bờ biển hoàng hôn', 'bãi biển chiều', 'hoàng hôn biển'],
+  'proc/phong_tham_van': ['phòng thẩm vấn', 'phòng điều tra', 'phòng hỏi cung', 'đồn công an'],
+  'proc/hanh_lang_toa_an': ['sảnh tòa án', 'hành lang tòa án', 'bên ngoài phòng xử án'],
+  'proc/van_phong_luat_su': ['văn phòng luật sư', 'phòng luật sư', 'công ty luật'],
+  'proc/sanh_khach_san': ['sảnh khách sạn', 'khách sạn 5 sao', 'lễ tân khách sạn'],
+  'proc/phong_khach_san_dem': ['phòng khách sạn', 'phòng khách sạn đêm', 'phòng suite'],
+  'proc/lop_hoc_hien_dai': ['lớp học hiện đại', 'giảng đường đại học', 'phòng học sáng'],
+  'proc/showroom_oto': ['showroom ô tô', 'showroom xe', 'đại lý siêu xe', 'triển lãm xe'],
+  'proc/nha_sach_hien_dai': ['nhà sách hiện đại', 'hiệu sách', 'thư viện hiện đại'] };
 // VÙNG ĐỨNG của từng nền: [x trái, x phải, y bàn chân, cỡ người]. Chỉ gồm chỗ sàn trống (thảm, đường, sân), không có đồ đạc.
 const DUNG = { biet_thu_trong: [660, 1760, 1080, .82], cong_biet_thu_mua: [640, 1780, 1100, .84], cua_khach_san: [730, 1690, 1110, .8], dai_dien: [690, 1730, 1120, .8], dao_quan: [560, 1860, 1120, .82], ham_xe: [640, 1780, 1080, .82], hieu_thuoc_nam: [640, 1800, 1150, .88], khue_phong: [660, 1720, 1140, .88], le_duong: [780, 1640, 1110, .78], ngu_hoa_vien: [600, 1820, 1140, .84], nha_kho_hoang: [640, 1780, 1110, .84], nha_lao_co: [640, 1780, 1100, .84], pho_co: [660, 1600, 1110, .82], phong_benh_vip: [1090, 1690, 1120, .84], phong_co_dau: [640, 1780, 1130, .86], phong_hop: [620, 1780, 1120, .84], phong_tong_tai: [620, 1800, 1120, .86], quan_ca_phe: [640, 1780, 1110, .85], san_hoang_cung: [600, 1820, 1130, .78], sanh_tiec: [720, 1700, 1110, .8],
   'cu/nha_que': [900, 1760, 1120, .84], 'cu/lang_que': [560, 1300, 1190, .8], 'cu/cho': [700, 1740, 1130, .84], 'cu/cong_truong': [520, 1800, 1130, .84], 'cu/xom_tro': [980, 1580, 1210, .92], 'cu/pho_viet': [580, 1840, 1130, .84], 'cu/san_thuong': [480, 1880, 1090, .84], 'cu/ruong_lua': [640, 1700, 1140, .8], 'cu/ngan_hang': [520, 1740, 1120, .84], 'cu/bep_nha': [540, 1760, 1130, .92],
   'cu/san_bay': [600, 1820, 1120, .84], 'cu/ky_tuc_xa': [860, 1560, 1200, .86], 'cu/phong_tro_dai': [900, 1800, 1150, .88], 'cu/phong_tro_dai_dem': [900, 1800, 1150, .88], 'cu/lop_hoc': [640, 1780, 1130, .84], 'cu/cong_dai_hoc': [620, 1800, 1140, .82], 'cu/thu_vien': [860, 1560, 1150, .82], 'cu/bep_quan': [640, 1780, 1130, .86], 'cu/quan_an_dai': [760, 1660, 1140, .86], 'cu/quan_tra_sua': [560, 1860, 1150, .86], 'cu/cua_hang': [660, 1700, 1130, .86], 'cu/kho_dong_hang': [700, 1720, 1130, .82], 'cu/cho_dem': [720, 1700, 1130, .82], 'cu/pho_dai': [640, 1780, 1140, .82], 'cu/pho_dai_ngay': [640, 1780, 1140, .82], 'cu/san_ga': [440, 1180, 1140, .82],
   'cu/van_phong_trong': [620, 1800, 1130, .84], 'cu/phong_khach': [640, 1780, 1130, .85], 'cu/phong_ngu': [660, 1760, 1140, .86], 'cu/benh_vien': [640, 1780, 1130, .84], 'cu/cong_vien': [580, 1840, 1130, .84], 'cu/quan_nhau': [620, 1800, 1130, .84], 'cu/can_tin': [640, 1780, 1130, .84], 'cu/han_pho_dem': [600, 1820, 1130, .84], 'cu/han_san_thuong': [580, 1840, 1120, .84], 'cu/han_quan_thit': [640, 1780, 1130, .85], 'cu/dai_bac_101': [580, 1840, 1130, .82], 'cu/bien_dai': [560, 1860, 1140, .84], 'cu/doi_che': [580, 1840, 1140, .82], 'cu/pho_mua_bao': [600, 1820, 1130, .84], 'cu/tau_dien': [620, 1800, 1140, .84], 'cu/so_di_dan': [600, 1820, 1130, .84],
   'proc/van_phong_hien_dai': [600, 1820, 1135, .86], 'proc/studio_quay_phim': [600, 1820, 1135, .86], 'proc/san_giao_dich': [600, 1820, 1135, .86], 'proc/phong_lab_ai': [600, 1820, 1135, .86], 'proc/san_khau_dien_thuyet': [600, 1820, 1135, .86], 'proc/phong_livestream': [600, 1820, 1135, .86],
-  'proc/toa_an': [600, 1820, 1135, .86], 'proc/khoang_may_bay': [660, 1760, 1145, .84], 'proc/cua_hang_thoi_trang': [600, 1820, 1135, .86], 'proc/phong_tam_ly': [620, 1800, 1135, .86], 'proc/phong_gym': [600, 1820, 1135, .86], 'proc/truong_quay_thoi_su': [600, 1820, 1135, .86], 'proc/nha_hang_sang': [600, 1820, 1135, .86], 'proc/penthouse': [600, 1820, 1135, .86] };
-const TOI = { cong_biet_thu_mua: .3, cua_khach_san: .16, ham_xe: .2, nha_kho_hoang: .24, nha_lao_co: .22, 'cu/san_thuong': .28, 'cu/pho_mua_bao': .26 };
-const TIENG = { cong_biet_thu_mua: 'mua', cua_khach_san: 'pho', 'cu/pho_viet': 'pho', pho_co: 'que', ngu_hoa_vien: 'que', dao_quan: 'que', 'cu/nha_que': 'que', 'cu/lang_que': 'que', 'cu/ruong_lua': 'que', 'cu/cho': 'pho', 'cu/cho_dem': 'pho', 'cu/pho_dai': 'pho', 'cu/pho_dai_ngay': 'pho', 'cu/cong_dai_hoc': 'que', 'cu/phong_tro_dai_dem': 'dem', 'cu/san_thuong': 'dem', 'cu/san_bay': 'san_bay', 'cu/bep_quan': 'bep', 'cu/pho_mua_bao': 'mua', 'cu/doi_che': 'que', 'cu/bien_dai': 'que', 'cu/cong_vien': 'que', 'cu/han_pho_dem': 'pho', 'cu/han_san_thuong': 'dem', 'cu/dai_bac_101': 'pho', quan_ca_phe: 'cafe', 'proc/khoang_may_bay': 'may_bay', 'proc/san_khau_dien_thuyet': 'hoi_truong', 'proc/nha_hang_sang': 'cafe' };
+  'proc/toa_an': [600, 1820, 1135, .86], 'proc/khoang_may_bay': [660, 1760, 1145, .84], 'proc/cua_hang_thoi_trang': [600, 1820, 1135, .86], 'proc/phong_tam_ly': [620, 1800, 1135, .86], 'proc/phong_gym': [600, 1820, 1135, .86], 'proc/truong_quay_thoi_su': [600, 1820, 1135, .86], 'proc/nha_hang_sang': [600, 1820, 1135, .86], 'proc/penthouse': [600, 1820, 1135, .86],
+  'proc/van_phong_dem': [600, 1820, 1135, .86], 'proc/van_phong_open_space': [600, 1820, 1135, .86], 'proc/van_phong_hanh_lang': [600, 1820, 1135, .86], 'proc/van_phong_le_tan': [600, 1820, 1135, .86], 'proc/van_phong_pantry': [600, 1820, 1135, .86], 'proc/van_phong_ban_cong': [600, 1820, 1135, .86], 'proc/phong_giam_doc_goc_nghieng': [600, 1820, 1135, .86],
+  'proc/phong_hop_kinh': [600, 1820, 1135, .86], 'proc/phong_hop_hoi_dong': [600, 1820, 1135, .86], 'proc/phong_hop_nho': [600, 1820, 1135, .86],
+  'proc/cafe_cua_so_mua': [600, 1820, 1135, .86], 'proc/cafe_san_vuon': [600, 1820, 1135, .86], 'proc/cafe_quay_bar': [600, 1820, 1135, .86], 'proc/nha_hang_nhat': [600, 1820, 1135, .86],
+  'proc/hanh_lang_benh_vien_dem': [600, 1820, 1135, .86], 'proc/phong_kham_bac_si': [600, 1820, 1135, .86], 'proc/phong_cap_cuu': [600, 1820, 1135, .86],
+  'proc/chung_cu_hien_dai': [600, 1820, 1135, .86], 'proc/phong_bep_hien_dai': [600, 1820, 1135, .86], 'proc/phong_lam_viec_tai_nha': [600, 1820, 1135, .86], 'proc/ban_cong_chung_cu_dem': [600, 1820, 1135, .86], 'proc/hanh_lang_chung_cu': [600, 1820, 1135, .86],
+  'proc/trong_xe_hoi': [680, 1740, 1160, .88], 'proc/san_thuong_hoang_hon': [600, 1820, 1135, .86], 'proc/hem_nho_dem': [600, 1820, 1135, .86], 'proc/bai_do_xe_ngam': [600, 1820, 1135, .86], 'proc/cong_vien_chieu': [600, 1820, 1135, .86], 'proc/bo_bien_hoang_hon': [600, 1820, 1135, .86],
+  'proc/phong_tham_van': [600, 1820, 1135, .86], 'proc/hanh_lang_toa_an': [600, 1820, 1135, .86], 'proc/van_phong_luat_su': [600, 1820, 1135, .86], 'proc/sanh_khach_san': [600, 1820, 1135, .86], 'proc/phong_khach_san_dem': [600, 1820, 1135, .86], 'proc/lop_hoc_hien_dai': [600, 1820, 1135, .86], 'proc/showroom_oto': [600, 1820, 1135, .86], 'proc/nha_sach_hien_dai': [600, 1820, 1135, .86] };
+const TOI = { cong_biet_thu_mua: .3, cua_khach_san: .16, ham_xe: .2, nha_kho_hoang: .24, nha_lao_co: .22, 'cu/san_thuong': .28, 'cu/pho_mua_bao': .26, 'proc/van_phong_dem': .14, 'proc/phong_hop_hoi_dong': .10, 'proc/cafe_cua_so_mua': .12, 'proc/hanh_lang_benh_vien_dem': .18, 'proc/ban_cong_chung_cu_dem': .18, 'proc/trong_xe_hoi': .14, 'proc/hem_nho_dem': .24, 'proc/bai_do_xe_ngam': .18, 'proc/phong_tham_van': .16, 'proc/phong_khach_san_dem': .14 };
+const TIENG = { cong_biet_thu_mua: 'mua', cua_khach_san: 'pho', 'cu/pho_viet': 'pho', pho_co: 'que', ngu_hoa_vien: 'que', dao_quan: 'que', 'cu/nha_que': 'que', 'cu/lang_que': 'que', 'cu/ruong_lua': 'que', 'cu/cho': 'pho', 'cu/cho_dem': 'pho', 'cu/pho_dai': 'pho', 'cu/pho_dai_ngay': 'pho', 'cu/cong_dai_hoc': 'que', 'cu/phong_tro_dai_dem': 'dem', 'cu/san_thuong': 'dem', 'cu/san_bay': 'san_bay', 'cu/bep_quan': 'bep', 'cu/pho_mua_bao': 'mua', 'cu/doi_che': 'que', 'cu/bien_dai': 'que', 'cu/cong_vien': 'que', 'cu/han_pho_dem': 'pho', 'cu/han_san_thuong': 'dem', 'cu/dai_bac_101': 'pho', quan_ca_phe: 'cafe', 'proc/khoang_may_bay': 'may_bay', 'proc/san_khau_dien_thuyet': 'hoi_truong', 'proc/nha_hang_sang': 'cafe', 'proc/van_phong_pantry': 'cafe', 'proc/van_phong_ban_cong': 'pho', 'proc/cafe_cua_so_mua': 'mua', 'proc/cafe_san_vuon': 'que', 'proc/cafe_quay_bar': 'cafe', 'proc/nha_hang_nhat': 'cafe', 'proc/phong_bep_hien_dai': 'bep', 'proc/ban_cong_chung_cu_dem': 'dem', 'proc/trong_xe_hoi': 'pho', 'proc/san_thuong_hoang_hon': 'pho', 'proc/hem_nho_dem': 'dem', 'proc/cong_vien_chieu': 'que', 'proc/bo_bien_hoang_hon': 'que' };
 const MAT = [['soc', ['sốc', 'hoảng', 'giật mình', 'sợ', 'kinh ngạc', 'bàng hoàng']], ['gian', ['giận', 'tức', 'quát', 'gằn', 'độc ác', 'phẫn nộ', 'căm phẫn']], ['khoc', ['khóc', 'đau', 'nức nở', 'rưng rưng']], ['vua', ['vênh', 'nhếch', 'khinh', 'kiêu', 'mỉa', 'đắc ý', 'tự hào']], ['cuoi', ['cười', 'vui', 'hào hứng', 'phấn khích', 'rạng rỡ', 'tươi']], ['lanh', ['lạnh', 'nghiêm', 'bình tĩnh', 'điềm tĩnh', 'tự tin', 'kiên quyết', 'dứt khoát']], ['ngo', ['ngơ', 'khó hiểu', 'ngạc nhiên', 'tò mò', 'nghi ngờ']], ['thuong', ['ái ngại', 'lo', 'buồn', 'thương', 'mệt', 'thở dài', 'tiếc']], ['yeu', ['yêu', 'xao xuyến', 'dịu dàng', 'ấm áp', 'ấm']], ['n', ['bình thường', 'nhẹ nhàng']]];
 const S_ = Math.sin;
 const CU = { // cử chỉ: hàm theo giờ t, trả về dáng tay, thân
@@ -43,8 +87,48 @@ const VAI_ALIAS = [
 ];
 const maVai = s => { s = bo(s); let b = null, d = 0; for (const [, L] of KHO) for (const [ma, ten] of L) { const n = bo(ten); if (n === s) return ma; const k = n.startsWith(s) || s.startsWith(n) || n.includes(s) ? s.length : 0; if (k > d) { d = k; b = ma; } } if (b) return b; for (const [rx, target] of VAI_ALIAS) if (rx.test(s)) return target; return null; };
 const maNoi = s => { s = bo(s); let b = null, d = 0; for (const [ma, L] of Object.entries(NOI)) for (const n of [ma, ...L]) if (s.includes(n) && n.length > d) { d = n.length; b = ma; } return b; };
-const NEN_XOAY = ['proc/van_phong_hien_dai', 'quan_ca_phe', 'cu/phong_khach', 'proc/penthouse', 'phong_hop', 'proc/studio_quay_phim'];
+const NEN_XOAY = [
+  'proc/van_phong_hien_dai', 'proc/van_phong_open_space', 'proc/phong_hop_kinh',
+  'proc/cafe_cua_so_mua', 'proc/chung_cu_hien_dai', 'proc/van_phong_pantry',
+  'proc/penthouse', 'proc/van_phong_hanh_lang', 'proc/studio_quay_phim', 'proc/van_phong_dem',
+];
+const NEN_NHOM = {
+  van_phong: ['proc/van_phong_hien_dai', 'proc/van_phong_open_space', 'proc/van_phong_hanh_lang', 'proc/van_phong_le_tan', 'proc/van_phong_pantry', 'proc/phong_giam_doc_goc_nghieng', 'proc/van_phong_ban_cong', 'proc/van_phong_dem', 'phong_tong_tai', 'cu/van_phong_trong'],
+  phong_hop: ['phong_hop', 'proc/phong_hop_kinh', 'proc/phong_hop_hoi_dong', 'proc/phong_hop_nho'],
+  cafe: ['quan_ca_phe', 'proc/cafe_cua_so_mua', 'proc/cafe_san_vuon', 'proc/cafe_quay_bar'],
+  nha_hang: ['proc/nha_hang_sang', 'proc/nha_hang_nhat', 'cu/quan_nhau', 'cu/quan_an_dai'],
+  benh_vien: ['phong_benh_vip', 'cu/benh_vien', 'proc/hanh_lang_benh_vien_dem', 'proc/phong_kham_bac_si', 'proc/phong_cap_cuu'],
+  nha_o: ['biet_thu_trong', 'proc/chung_cu_hien_dai', 'proc/penthouse', 'proc/phong_bep_hien_dai', 'proc/phong_lam_viec_tai_nha', 'proc/ban_cong_chung_cu_dem', 'proc/hanh_lang_chung_cu', 'cu/phong_khach'],
+  toa_an: ['proc/toa_an', 'proc/hanh_lang_toa_an', 'proc/van_phong_luat_su', 'proc/phong_tham_van'],
+  khach_san: ['cua_khach_san', 'proc/sanh_khach_san', 'proc/phong_khach_san_dem'],
+  ham_xe: ['ham_xe', 'proc/bai_do_xe_ngam'],
+  duong_pho: ['cu/pho_viet', 'proc/hem_nho_dem', 'proc/cong_vien_chieu', 'cu/pho_mua_bao', 'cu/dai_bac_101'],
+  san_thuong: ['proc/san_thuong_hoang_hon', 'cu/han_san_thuong', 'cu/san_thuong'],
+  lop_hoc: ['proc/lop_hoc_hien_dai', 'cu/lop_hoc', 'proc/nha_sach_hien_dai', 'cu/thu_vien'],
+};
+function xoayNenTrung(q, usedList) {
+  if (!usedList.includes(q)) return q;
+  for (const pool of Object.values(NEN_NHOM)) {
+    if (!pool.includes(q)) continue;
+    const fresh = pool.find(item => !usedList.includes(item));
+    if (fresh) return fresh;
+    // Nếu đã dùng hết mọi góc trong nhóm, chọn góc ít dùng gần đây nhất
+    let best = pool[0], bestIdx = Infinity;
+    for (const item of pool) {
+      const li = usedList.lastIndexOf(item);
+      if (li < bestIdx) { bestIdx = li; best = item; }
+    }
+    return best;
+  }
+  return q;
+}
 const DOAN_NEN_MAP = [
+  [/thẩm vấn|hỏi cung|điều tra|đồn công an/, 'proc/phong_tham_van'],
+  [/trong xe|trong ô tô|ghế sau|xe hơi/, 'proc/trong_xe_hoi'],
+  [/hành lang văn phòng|thang máy công ty/, 'proc/van_phong_hanh_lang'],
+  [/sảnh khách sạn|lễ tân khách sạn/, 'proc/sanh_khach_san'],
+  [/showroom|siêu xe|đại lý xe/, 'proc/showroom_oto'],
+  [/nhà sách|hiệu sách/, 'proc/nha_sach_hien_dai'],
   [/chứng khoán|tài chính|cổ phiếu|tiền ảo|đầu tư|lãi suất|ngân hàng/, 'proc/san_giao_dich'],
   [/trí tuệ nhân tạo|\bai\b|robot|máy chủ|lập trình|công nghệ|phòng lab/, 'proc/phong_lab_ai'],
   [/tòa án|pháp đình|kiện tụng|luật sư|thẩm phán|bồi thường/, 'proc/toa_an'],
@@ -56,12 +140,13 @@ const DOAN_NEN_MAP = [
   [/livestream|chốt đơn|bán hàng online|tiktok shop/, 'proc/phong_livestream'],
   [/podcast|thu âm|studio|ghi hình|ca sĩ/, 'proc/studio_quay_phim'],
   [/tâm lý|trầm cảm|áp lực|tư vấn|chữa lành/, 'proc/phong_tam_ly'],
+  [/nhà hàng nhật|sushi|izakaya/, 'proc/nha_hang_nhat'],
   [/nhà hàng|tiệc tối|đầu bếp|ẩm thực|rượu vang/, 'proc/nha_hang_sang'],
   [/startup|khởi nghiệp|gọi vốn|giám đốc|họp nhóm/, 'proc/van_phong_hien_dai'],
   [/hoàng cung|bệ hạ|hoàng thượng|vương gia|cung nữ|phi tần|cổ trang/, 'dai_dien'],
-  [/sinh viên|lớp học|giảng viên|trường học|thi cử/, 'cu/lop_hoc'],
+  [/sinh viên|lớp học|giảng viên|trường học|thi cử/, 'proc/lop_hoc_hien_dai'],
   [/mưa bão|bão|đêm mưa|sấm sét/, 'cong_biet_thu_mua'],
-  [/biển|du lịch|nghỉ dưỡng|resort/, 'cu/bien_dai'],
+  [/biển|du lịch|nghỉ dưỡng|resort/, 'proc/bo_bien_hoang_hon'],
   [/đà lạt|rừng thông|núi|đồi chè/, 'cu/doi_che'],
 ];
 const doanNen = (text, prev, idx = 0) => {
@@ -135,7 +220,7 @@ function doc(s) { // kịch bản chữ -> danh sách cảnh
       if (o.nguoi && o.nguoi.length > 3) kb.bao.push(`Dòng ${n + 1}: ${o.nguoi.length} người trong một hình, chỉ nên tối đa 3`);
       them(o); }
     else if (m = l.match(/^VAI\s*:\s*(.+)/i)) m[1].split(';').forEach(p => { const [a, b = a] = p.split('=').map(x => x.trim()); if (!a) return; const gi = b.match(/giọng\s+([^,()]+)/i), pk = b.match(/\(([^)]+)\)/); const baseRole = b.replace(/\(.*?\)/g, '').replace(/,?\s*giọng.*/i, '').trim(); const k = maVai(baseRole); if (!k) kb.bao.push(`Dòng ${n + 1}: chưa có kiểu nhân vật "${b}"`); let finalKey = k || 'tro_ly'; if (pk) { const ov = parsePhuKien(pk[1]); if (Object.keys(ov).length) { finalKey = `${finalKey}__${boDau(a).replace(/[^a-z0-9]+/g, '_')}`; AI[finalKey] = { ...AI[k || 'tro_ly'], ...ov }; GIONG[finalKey] = GIONG[k || 'tro_ly']; } } vai[a] = finalKey; if (gi) giong[a] = gi[1].trim(); });
-    else if (m = l.match(/^CẢNH\s*:\s*(.+)/i)) { const prev = kb.canh.length ? kb.canh[kb.canh.length - 1].nen : null; const q = maNoi(m[1]); if (!q) kb.bao.push(`Dòng ${n + 1}: chưa có bối cảnh "${m[1]}", máy tự chọn bối cảnh gần chủ đề`); c = { nen: q || doanNen(m[1], prev, kb.canh.length), nenTuChon: !q, moRaw: m[1], muc: cho, vai: { ...vai }, co: {} }; cho = []; kb.canh.push(c); }
+    else if (m = l.match(/^CẢNH\s*:\s*(.+)/i)) { const prev = kb.canh.length ? kb.canh[kb.canh.length - 1].nen : null; const q = maNoi(m[1]); if (!q) kb.bao.push(`Dòng ${n + 1}: chưa có bối cảnh "${m[1]}", máy tự chọn bối cảnh gần chủ đề`); const usedList = kb.canh.map(x => x.nen); const picked = q ? xoayNenTrung(q, usedList) : doanNen(m[1], prev, kb.canh.length); c = { nen: picked, nenTuChon: !q, moRaw: m[1], muc: cho, vai: { ...vai }, co: {} }; cho = []; kb.canh.push(c); }
     else if (m = l.match(/^CÓ\s*:\s*(.+)/i)) m[1].split(/;|,(?![^(]*\))/).forEach(p => { const z = p.match(/^\s*([^(]+?)\s*(?:\((.+)\))?\s*$/); if (z && c) { c.co[tim(z[1])] = ngoac(z[2]); c.vai[z[1].trim()] = vai[z[1].trim()]; } });
     else if (m = l.match(/^(VÀO|RA)\s*:\s*(.+)/i)) m[2].split(',').forEach(p => them({ k: bo(m[1]) === 'ra' ? 'ra' : 'vao', ai: tim(p) }));
     else if (m = l.match(/^KỂ\s*(?:\(([^)]+)\))?\s*:\s*(.+)/i)) noi({ k: 'ke', ai: m[1] ? tim(m[1]) : null }, m[2]);
@@ -671,6 +756,698 @@ function veNenProc(n) {
     // Khung LED trang trí giữa tường
     box(760, 210, 900, 460, 'rgba(255,255,255,.08)', 6, 28);
     san(1015, '#4c1d95', '#2e1065', 165, 'rgba(244,114,182,.2)');
+    return cv;
+  }
+
+  if (n === 'proc/van_phong_dem') {
+    // Văn phòng tăng ca đêm: cửa sổ thành phố lung linh, đèn bàn vàng ấm, bảng trắng & ghế công thái học
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#132038'], [1, '#1e3050']); g.fillRect(0, 0, BW, 1020);
+    citySky(300, 110, 1820, 650, 1);
+    g.strokeStyle = '#0f172a'; g.lineWidth = 12; [905, 1515].forEach(x => { g.beginPath(); g.moveTo(x, 110); g.lineTo(x, 760); g.stroke(); });
+    box(0, 0, 300, 1020, '#1a2740', 5); box(2120, 0, 300, 1020, '#1a2740', 5);
+    box(55, 250, 195, 360, '#f8fafc', 6, 8); g.strokeStyle = '#38bdf8'; g.lineWidth = 4; g.beginPath(); g.moveTo(80, 320); g.lineTo(220, 320); g.moveTo(80, 390); g.lineTo(185, 390); g.moveTo(80, 460); g.lineTo(210, 460); g.stroke();
+    box(2170, 260, 195, 680, '#2a364e', 6, 8); for (let r = 0; r < 4; r++) { box(2190, 310 + r * 140, 155, 90, r % 2 ? '#334155' : '#475569', 3, 6); }
+    // Bàn làm việc đêm + đèn bàn tỏa quầng vàng ấm ở hai cánh
+    [70, 1890].forEach(dx => {
+      box(dx, 780, 460, 235, '#2b3952', 6, 8); box(dx - 16, 755, 492, 34, '#3e4f6e', 6, 8);
+      box(dx + 145, 610, 175, 118, '#0f172a', 5, 6); g.fillStyle = '#38bdf8'; g.fillRect(dx + 157, 622, 151, 94);
+      g.fillStyle = 'rgba(254,240,138,.18)'; g.beginPath(); g.arc(dx + 85, 680, 160, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#fbbf24'; g.lineWidth = 6; g.beginPath(); g.moveTo(dx + 60, 755); g.lineTo(dx + 60, 650); g.lineTo(dx + 100, 650); g.stroke();
+      box(dx + 76, 636, 48, 22, '#f59e0b', 4, 6);
+    });
+    denTreo(820, 120, 180, '#fde68a'); denTreo(1600, 120, 180, '#fde68a');
+    cay(520, 995, .95); cay(1900, 995, .95);
+    san(1015, '#28344b', '#141c2c', 175, 'rgba(125,211,252,.10)');
+    return cv;
+  }
+
+  if (n === 'proc/van_phong_open_space') {
+    // Văn phòng mở Startup năng động: tường gạch sáng, bảng Kanban dán note màu, bàn dài màn hình kép 2 cánh
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f8fafc'], [1, '#e2e8f0']); g.fillRect(0, 0, BW, 1020);
+    // Dải gạch trắng xám bên trái
+    g.strokeStyle = '#cbd5e1'; g.lineWidth = 2;
+    for (let y = 100; y < 820; y += 52) for (let x = (y % 104 ? 0 : -45); x < 640; x += 90) g.strokeRect(x, y, 90, 52);
+    // Cửa kính lớn bên phải nhìn thành phố sáng
+    citySky(1720, 130, 580, 640, 0);
+    // Bảng trắng Kanban dán sticky note màu ở giữa
+    box(760, 165, 900, 440, '#ffffff', 10, 14);
+    const kCols = ['#f87171', '#fbbf24', '#34d399', '#60a5fa'];
+    for (let c = 0; c < 3; c++) {
+      g.strokeStyle = '#cbd5e1'; g.lineWidth = 4; if (c) { g.beginPath(); g.moveTo(760 + c * 300, 195); g.lineTo(760 + c * 300, 580); g.stroke(); }
+      for (let r = 0; r < 3; r++) box(795 + c * 300 + (r % 2) * 115, 225 + r * 112, 102, 76, kCols[(c + r) % 4], 3, 6);
+    }
+    // Dãy bàn làm việc mở hai cánh
+    [[70, '#38bdf8'], [1870, '#4ade80']].forEach(([dx, sc]) => {
+      box(dx, 780, 480, 220, '#e2e8f0', 6, 8); box(dx - 12, 756, 504, 34, '#cbd5e1', 6, 8);
+      box(dx + 60, 610, 168, 114, '#1e293b', 5, 6); g.fillStyle = sc; g.fillRect(dx + 72, 622, 144, 90);
+      box(dx + 255, 610, 168, 114, '#1e293b', 5, 6); g.fillStyle = '#fef08a'; g.fillRect(dx + 267, 622, 144, 90);
+    });
+    // Đèn công nghiệp trần & cây xanh
+    [680, 1210, 1740].forEach(lx => denTreo(lx, 95, 160, '#fef9c3'));
+    cay(580, 995, 1.0); cay(1840, 995, 1.0);
+    san(1015, '#cbd5e1', '#94a3b8', 175, 'rgba(30,41,59,.10)');
+    g.beginPath(); g.roundRect(700, 1050, 1020, 220, 32); g.fillStyle = 'rgba(59,130,246,.16)'; g.fill();
+    return cv;
+  }
+
+  if (n === 'proc/van_phong_hanh_lang') {
+    // Hành lang công ty & cửa thang máy inox bóng, vách kính mờ chia phòng ban
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#e2e8f0'], [1, '#cbd5e1']); g.fillRect(0, 0, BW, 1020);
+    // Trần thả ánh sáng LED dài
+    for (let x = 220; x < 2200; x += 480) box(x, 42, 320, 24, '#fef9c3', 3, 12);
+    // Vách kính phòng ban hai cánh
+    [90, 1850].forEach(wx => {
+      box(wx, 180, 480, 810, '#bae6fd', 7, 6);
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(wx + 24, 420, 432, 220);
+      g.strokeStyle = '#334155'; g.lineWidth = 8; g.beginPath(); g.moveTo(wx + 240, 180); g.lineTo(wx + 240, 990); g.stroke();
+    });
+    // Cặp cửa thang máy kim loại xước ở giữa nền sau
+    [820, 1240].forEach(ex => {
+      box(ex, 260, 360, 755, '#64748b', 8, 8);
+      box(ex + 22, 282, 152, 730, lin(ex, 282, ex + 152, 990, [0, '#cbd5e1'], [.5, '#e2e8f0'], [1, '#94a3b8']), 5);
+      box(ex + 186, 282, 152, 730, lin(ex + 186, 282, ex + 338, 990, [0, '#cbd5e1'], [.5, '#e2e8f0'], [1, '#94a3b8']), 5);
+      box(ex + 120, 190, 120, 48, '#0f172a', 4, 8); g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(ex + 158, 214, 10, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#f59e0b'; g.fillRect(ex + 182, 204, 34, 20);
+    });
+    // Bảng nút bấm giữa 2 thang máy
+    box(1192, 560, 36, 110, '#1e293b', 4, 6); g.fillStyle = '#4ade80'; g.beginPath(); g.arc(1210, 594, 8, 0, Math.PI * 2); g.fill();
+    cay(660, 995, 1.0); cay(1760, 995, 1.0);
+    san(1015, '#e5e7eb', '#9ca3af', 180, 'rgba(30,41,59,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/van_phong_le_tan') {
+    // Sảnh lễ tân công ty hạng A: vách gỗ nan dọc sang trọng, quầy đá cẩm thạch cong, đèn chùm hiện đại
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f8f5f0'], [1, '#e7dfd3']); g.fillRect(0, 0, BW, 1020);
+    // Vách lam gỗ dọc phía sau
+    box(520, 90, 1380, 740, '#5b3a24', 7, 10);
+    for (let x = 555; x < 1880; x += 56) box(x, 102, 28, 716, '#8b5e3c', 2);
+    // Huy hiệu/biểu tượng vòng tròn vàng đồng trừu tượng (không chữ)
+    g.save(); g.translate(1210, 360); g.beginPath(); g.arc(0, 0, 102, 0, Math.PI * 2); g.fillStyle = '#1e293b'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#d4a373'; g.stroke();
+    g.fillStyle = '#fbbf24'; g.beginPath(); g.moveTo(0, -56); g.lineTo(48, 36); g.lineTo(-48, 36); g.closePath(); g.fill(); g.restore();
+    // Cửa kính sảnh hai bên
+    citySky(70, 120, 380, 760, 0); citySky(1970, 120, 380, 760, 0);
+    // Quầy lễ tân đá cẩm thạch ở phía sau giữa (thấp gọn)
+    box(760, 710, 900, 305, '#e2e8f0', 7, 16); box(736, 686, 948, 38, '#f8fafc', 6, 12);
+    g.fillStyle = '#d4a373'; g.fillRect(800, 756, 820, 16);
+    // Đèn chùm vòng vàng tối giản & chậu cây lớn
+    g.strokeStyle = '#d97706'; g.lineWidth = 8; g.beginPath(); g.ellipse(1210, 120, 290, 36, 0, 0, Math.PI * 2); g.stroke();
+    cay(560, 995, 1.05); cay(1860, 995, 1.05);
+    san(1015, '#ede8e0', '#c8beaf', 185, 'rgba(92,59,38,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/van_phong_pantry') {
+    // Pantry văn phòng ấm cúng: tủ bếp xanh mint & gỗ sáng, máy pha cà phê, kệ cốc, cửa sổ nắng
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#fffbeb'], [1, '#fef3c7']); g.fillRect(0, 0, BW, 1020);
+    // Tường gạch thẻ trắng giữa
+    g.strokeStyle = '#e5e7eb'; g.lineWidth = 2;
+    for (let y = 420; y < 740; y += 44) for (let x = 760 + (y % 88 ? 0 : -36); x < 1660; x += 72) g.strokeRect(x, y, 72, 44);
+    // Cửa sổ nắng sáng bên trái
+    g.save(); g.beginPath(); g.rect(120, 140, 520, 560); g.clip();
+    g.fillStyle = lin(0, 140, 0, 700, [0, '#7dd3fc'], [1, '#fef9c3']); g.fillRect(120, 140, 520, 560);
+    g.fillStyle = '#4ade80'; g.beginPath(); g.arc(240, 650, 190, 0, Math.PI * 2); g.arc(500, 680, 170, 0, Math.PI * 2); g.fill();
+    g.restore(); box(120, 140, 520, 560, null, 10);
+    // Hệ tủ bếp xanh sage & gỗ bên phải và sau
+    box(760, 170, 880, 210, '#6b9080', 6, 10);
+    box(760, 700, 880, 310, '#6b9080', 6, 8); box(740, 672, 920, 36, '#f8fafc', 6, 8);
+    // Máy pha cà phê & ly sứ trên kệ
+    box(920, 525, 160, 150, '#334155', 5, 10); box(955, 550, 90, 42, '#0ea5e9', 3, 4);
+    [1220, 1320, 1420, 1520].forEach((cx, i) => box(cx, 622, 46, 52, ['#f43f5e', '#f59e0b', '#38bdf8', '#f8fafc'][i], 4, 8));
+    // Tủ lạnh pastel xanh bên phải
+    box(1780, 240, 420, 770, '#a4c3b2', 7, 26); g.strokeStyle = '#6b9080'; g.lineWidth = 6; g.beginPath(); g.moveTo(1780, 520); g.lineTo(2200, 520); g.stroke();
+    box(1820, 360, 22, 110, '#e2e8f0', 4, 8); box(1820, 580, 22, 140, '#e2e8f0', 4, 8);
+    [900, 1210, 1520].forEach(lx => denTreo(lx, 125, 170, '#fef08a'));
+    cay(620, 995, .95);
+    san(1015, '#e6ccb2', '#c8a27c', 165, 'rgba(92,59,38,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/van_phong_ban_cong') {
+    // Ban công văn phòng tầng cao buổi chiều: trời cam vàng, tòa nhà kính phía xa, lan can kính & cây xanh
+    g.fillStyle = lin(0, 0, 0, 860, [0, '#2563eb'], [.52, '#f97316'], [1, '#fde68a']); g.fillRect(0, 0, BW, 860);
+    // Mặt trời chiều thấp
+    g.fillStyle = '#fef08a'; g.beginPath(); g.arc(1210, 560, 120, 0, Math.PI * 2); g.fill();
+    // Dãy cao ốc hoàng hôn
+    for (let bx = 0; bx < BW; bx += 130) {
+      const bh = 160 + Math.abs(Math.sin(bx * .013)) * 320;
+      g.fillStyle = bx % 260 ? '#334155' : '#475569'; g.fillRect(bx, 860 - bh, 112, bh);
+      for (let wy = 860 - bh + 22; wy < 820; wy += 36) for (let wx = bx + 14; wx < bx + 98; wx += 26) {
+        if ((wx + wy) % 3 !== 0) { g.fillStyle = 'rgba(253,224,71,.7)'; g.fillRect(wx, wy, 14, 18); }
+      }
+    }
+    // Lan can kính trong suốt
+    g.fillStyle = 'rgba(224,242,254,.24)'; g.fillRect(0, 740, BW, 275);
+    g.fillStyle = '#1e293b'; g.fillRect(0, 728, BW, 22);
+    for (let x = 240; x < BW; x += 480) box(x, 740, 22, 275, '#334155', 4);
+    // Bàn cocktail & ghế hai cánh + bồn cây
+    [180, 1980].forEach(bx => {
+      box(bx, 830, 260, 24, '#e2e8f0', 5, 6); box(bx + 116, 854, 28, 160, '#334155', 4);
+      box(bx + 60, 995, 140, 22, '#1e293b', 4);
+    });
+    cay(480, 1005, 1.05); cay(1920, 1005, 1.05);
+    san(1015, '#c4a484', '#9c7c5c', 170, 'rgba(69,26,3,.14)');
+    return cv;
+  }
+
+  if (n === 'proc/phong_giam_doc_goc_nghieng') {
+    // Phòng giám đốc góc nghiêng ấm sang: ốp tường gỗ óc chó, tranh trừu tượng vàng, kệ sách & bàn kính
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#3b2b20'], [1, '#241912']); g.fillRect(0, 0, BW, 1020);
+    // Cửa kính lớn chếch bên trái nhìn thành phố xanh
+    citySky(100, 100, 920, 740, 0);
+    g.strokeStyle = '#1c1917'; g.lineWidth = 12; g.beginPath(); g.moveTo(560, 100); g.lineTo(560, 840); g.stroke();
+    // Vách gỗ sọc bên phải + tranh trừu tượng lớn
+    for (let x = 1120; x < BW; x += 68) box(x, 0, 42, 1020, '#4a3525', 2);
+    box(1340, 170, 560, 390, '#fafaf9', 10, 8);
+    g.fillStyle = '#0f172a'; g.beginPath(); g.arc(1540, 365, 110, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#d97706'; g.beginPath(); g.moveTo(1560, 210); g.lineTo(1820, 490); g.lineTo(1520, 490); g.closePath(); g.fill();
+    // Kệ cúp & sách bên phải ngoài cùng
+    box(1990, 210, 360, 780, '#291c14', 6, 8);
+    [350, 530, 710].forEach(sy => { box(2005, sy, 330, 18, '#b48a3e', 3); box(2050, sy - 64, 42, 64, '#fbbf24', 3, 4); box(2130, sy - 86, 46, 86, '#3b82f6', 3, 4); box(2200, sy - 72, 46, 72, '#e2e8f0', 3, 4); });
+    // Ghế sofa da nâu góc trái
+    box(110, 780, 460, 230, '#78350f', 6, 26); box(95, 890, 490, 120, '#5c280b', 6, 18);
+    cay(660, 995, 1.0); cay(1910, 995, .95);
+    san(1015, '#6b4c35', '#3e2b1d', 175, 'rgba(251,191,36,.10)');
+    g.beginPath(); g.ellipse(1210, 1145, 540, 82, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(245,235,220,.24)'; g.fill();
+    return cv;
+  }
+
+  if (n === 'proc/phong_hop_kinh') {
+    // Phòng họp vách kính sáng kiểu startup: kính trong suốt nhìn ra văn phòng, màn hình biểu đồ tròn, bảng kính
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#e0f2fe'], [1, '#f1f5f9']); g.fillRect(0, 0, BW, 1020);
+    // Dãy kính trong suốt mờ phía sau thấy dáng văn phòng
+    box(120, 120, 2180, 760, 'rgba(186,230,253,.45)', 10, 8);
+    for (let x = 560; x < 2100; x += 440) { g.strokeStyle = '#334155'; g.lineWidth = 10; g.beginPath(); g.moveTo(x, 120); g.lineTo(x, 880); g.stroke(); }
+    // Màn hình TV trình chiếu biểu đồ ở giữa
+    box(820, 210, 780, 430, '#0f172a', 10, 14); box(846, 236, 728, 378, '#f8fafc', 4, 6);
+    g.fillStyle = '#3b82f6'; g.beginPath(); g.moveTo(1060, 425); g.arc(1060, 425, 110, 0, 4.1); g.closePath(); g.fill();
+    g.fillStyle = '#10b981'; g.beginPath(); g.moveTo(1060, 425); g.arc(1060, 425, 110, 4.1, 5.5); g.closePath(); g.fill();
+    g.fillStyle = '#f59e0b'; g.beginPath(); g.moveTo(1060, 425); g.arc(1060, 425, 110, 5.5, Math.PI * 2); g.closePath(); g.fill();
+    [295, 365, 435, 505].forEach((by, i) => { box(1240, by, 260 - i * 32, 34, ['#3b82f6', '#10b981', '#f59e0b', '#cbd5e1'][i], 3, 6); });
+    // Ghế & bàn kính nhẹ hai cánh
+    box(40, 820, 480, 185, '#cbd5e1', 5, 10); box(1900, 820, 480, 185, '#cbd5e1', 5, 10);
+    cay(580, 995, .95); cay(1840, 995, .95);
+    san(1015, '#dbeafe', '#94a3b8', 175, 'rgba(30,58,138,.10)');
+    return cv;
+  }
+
+  if (n === 'proc/phong_hop_hoi_dong') {
+    // Phòng họp hội đồng VIP trầm uy nghiêm: tường gỗ sẫm, đèn chùm thanh vàng, màn hình rộng & rèm cao
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#1e293b'], [1, '#0f172a']); g.fillRect(0, 0, BW, 1020);
+    box(0, 0, 320, 1020, '#3e2723', 6); box(2100, 0, 320, 1020, '#3e2723', 6);
+    for (let x = 360; x < 2060; x += 180) { g.strokeStyle = 'rgba(212,163,115,.22)'; g.lineWidth = 4; g.strokeRect(x, 120, 150, 840); }
+    // Màn chiếu rộng viền vàng đồng
+    box(600, 180, 1220, 520, '#020617', 12, 12); g.strokeStyle = '#d97706'; g.lineWidth = 6; g.strokeRect(612, 192, 1196, 496);
+    g.strokeStyle = '#22c55e'; g.lineWidth = 8; g.beginPath(); g.moveTo(700, 560); g.lineTo(940, 480); g.lineTo(1160, 520); g.lineTo(1440, 340); g.lineTo(1720, 260); g.stroke();
+    // Đèn thanh vàng sang trọng trên trần
+    box(660, 72, 1100, 26, '#fde68a', 4, 13);
+    // Hàng ghế da đen hai cánh
+    [130, 340, 1910, 2120].forEach(gx => { box(gx, 690, 165, 290, '#111827', 6, 22); box(gx + 16, 708, 133, 60, '#1f2937', 3, 12); });
+    san(1015, '#334155', '#0f172a', 180, 'rgba(251,191,36,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/phong_hop_nho') {
+    // Phòng họp nhỏ / phỏng vấn 1-1: tường xanh pastel dịu, đèn thả gỗ ấm, kệ cây & bảng ghim tròn
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#e0f2fe'], [1, '#bae6fd']); g.fillRect(0, 0, BW, 1020);
+    // Bảng gỗ tròn & tranh nhỏ giữa tường
+    box(860, 180, 700, 430, '#fffdf5', 10, 16);
+    g.fillStyle = '#0284c7'; g.fillRect(920, 260, 260, 34); g.fillStyle = '#94a3b8'; g.fillRect(920, 330, 460, 22); g.fillRect(920, 382, 420, 22); g.fillRect(920, 434, 340, 22);
+    g.fillStyle = '#f59e0b'; g.beginPath(); g.arc(1460, 450, 56, 0, Math.PI * 2); g.fill();
+    // Cửa sổ rèm sáo gỗ bên trái
+    box(130, 170, 480, 560, '#f8fafc', 10, 8);
+    for (let y = 200; y < 710; y += 36) box(142, y, 456, 18, '#e2e8f0', 2);
+    // Kệ trang trí bên phải
+    box(1810, 220, 450, 760, '#8d6e63', 6, 10);
+    [390, 570, 750].forEach(sy => { box(1830, sy, 410, 20, '#5d4037', 3); box(1880, sy - 92, 62, 92, '#38bdf8', 4, 8); box(1980, sy - 74, 140, 74, '#f59e0b', 4, 6); });
+    denTreo(1210, 90, 160, '#fef9c3');
+    cay(660, 995, .95); cay(1740, 995, .95);
+    san(1015, '#e8d5bd', '#c7ad8d', 165, 'rgba(92,59,38,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/cafe_cua_so_mua') {
+    // Quán cà phê ngày mưa lãng mạn: khung cửa kính vòm lớn nhìn ra mưa rơi, ánh đèn Edison vàng ấm
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#2c221e'], [1, '#443229']); g.fillRect(0, 0, BW, 1020);
+    // Khung kính rộng nhìn phố mưa mờ
+    g.save(); g.beginPath(); g.roundRect(220, 90, 1980, 680, [48, 48, 8, 8]); g.clip();
+    g.fillStyle = lin(0, 90, 0, 770, [0, '#0f172a'], [.6, '#1e3a5f'], [1, '#334155']); g.fillRect(220, 90, 1980, 680);
+    // Bokeh đèn đường ấm ngoài kính
+    [[480, 520, '#fbbf24'], [900, 440, '#fb7185'], [1420, 490, '#fde047'], [1820, 540, '#38bdf8']].forEach(([bx, by, c]) => {
+      g.fillStyle = c; g.globalAlpha = .35; g.beginPath(); g.arc(bx, by, 72, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    });
+    // Vệt mưa trên kính
+    g.strokeStyle = 'rgba(224,242,254,.45)'; g.lineWidth = 4;
+    for (let i = 0; i < 65; i++) { const rx = 240 + (i * 97) % 1940, ry = 100 + (i * 151) % 620; g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - 14, ry + 58); g.stroke(); }
+    g.restore(); g.beginPath(); g.roundRect(220, 90, 1980, 680, [48, 48, 8, 8]); g.lineWidth = 14; g.strokeStyle = '#1c1917'; g.stroke();
+    [880, 1540].forEach(x => { g.strokeStyle = '#1c1917'; g.lineWidth = 12; g.beginPath(); g.moveTo(x, 90); g.lineTo(x, 770); g.stroke(); });
+    // Đèn thả Edison vàng ấm
+    [540, 1210, 1880].forEach(lx => denTreo(lx, 180, 210, '#fbbf24'));
+    // Ghế gỗ & chậu cây hai cánh
+    cay(400, 995, 1.0); cay(2020, 995, 1.0);
+    san(1015, '#6b4730', '#3d2518', 170, 'rgba(251,191,36,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/cafe_san_vuon') {
+    // Quán cà phê sân vườn xanh mát: mái gỗ giàn cây, dây đèn vàng, tường gạch cổ & bồn hoa hai bên
+    g.fillStyle = lin(0, 0, 0, 820, [0, '#38bdf8'], [.7, '#bae6fd'], [1, '#fef9c3']); g.fillRect(0, 0, BW, 820);
+    // Dàn mái gỗ & dây đèn trang trí
+    for (let x = 0; x < BW; x += 180) box(x, 0, 48, 120, '#78350f', 4);
+    g.strokeStyle = '#1e293b'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 120); g.quadraticCurveTo(605, 250, 1210, 130); g.quadraticCurveTo(1815, 250, BW, 120); g.stroke();
+    for (let i = 1; i <= 11; i++) { const bx = i * 200, by = 140 + Math.sin(i * .6) * 48; g.fillStyle = '#fef08a'; g.beginPath(); g.arc(bx, by, 14, 0, Math.PI * 2); g.fill(); }
+    // Tường gạch thấp & hàng rào cây xanh xen kẽ hai tông
+    box(0, 620, BW, 400, '#e6ccb2', 6);
+    for (let i = 0; i < 11; i++) { const bx = 120 + i * 220; g.beginPath(); g.arc(bx, 620, i % 2 ? 104 : 88, 0, Math.PI * 2); g.fillStyle = i % 2 ? '#2d7a47' : '#40916c'; g.fill(); g.lineWidth = 5; g.strokeStyle = OL; g.stroke(); }
+    // Bàn ô gỗ hai cánh
+    [220, 1940].forEach(tx => {
+      g.strokeStyle = '#78350f'; g.lineWidth = 10; g.beginPath(); g.moveTo(tx + 120, 400); g.lineTo(tx + 120, 990); g.stroke();
+      g.beginPath(); g.moveTo(tx - 60, 440); g.quadraticCurveTo(tx + 120, 300, tx + 300, 440); g.closePath(); g.fillStyle = '#f8fafc'; g.fill(); g.lineWidth = 5; g.strokeStyle = OL; g.stroke();
+      box(tx + 30, 820, 180, 26, '#a47148', 5, 6);
+    });
+    san(1015, '#c9b79c', '#9c8a70', 160, 'rgba(69,26,3,.14)');
+    return cv;
+  }
+
+  if (n === 'proc/cafe_quay_bar') {
+    // Quầy pha chế cà phê / tiệm bánh ấm áp: kệ ly cốc, máy espresso, tủ bánh ngọt & bảng menu đen tinh tế
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#44322a'], [1, '#2c1e18']); g.fillRect(0, 0, BW, 1020);
+    // Kệ gỗ treo tường phía sau
+    [280, 460].forEach(sy => {
+      box(360, sy, 1700, 24, '#a47148', 5);
+      for (let i = 0; i < 8; i++) box(430 + i * 200, sy - 68, 54, 68, ['#fef3c7', '#e0f2fe', '#f43f5e', '#d97706'][i % 4], 4, 8);
+    });
+    // Quầy gỗ pha chế dài phía sau giữa
+    box(300, 680, 1820, 335, '#6c4830', 7, 10); box(270, 650, 1880, 40, '#ddb892', 6, 8);
+    // Máy pha Espresso bóng
+    box(760, 470, 290, 182, '#94a3b8', 6, 14); box(790, 510, 230, 48, '#334155', 4);
+    // Tủ kính bánh ngọt bên phải
+    box(1440, 480, 420, 175, 'rgba(224,242,254,.55)', 6, 10);
+    [1485, 1610, 1735].forEach((bx, i) => { box(bx, 595, 76, 48, ['#f59e0b', '#ec4899', '#8b5cf6'][i], 4, 18); });
+    [560, 1000, 1440, 1880].forEach(lx => denTreo(lx, 120, 170, '#fde68a'));
+    san(1015, '#9c6644', '#6c4228', 165, 'rgba(44,30,24,.22)');
+    return cv;
+  }
+
+  if (n === 'proc/nha_hang_nhat') {
+    // Nhà hàng Nhật Izakaya ấm cúng: đèn lồng đỏ, rèm Noren xanh navy, vách gỗ nan & cửa Shoji sáng dịu
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#3b2416'], [1, '#26160d']); g.fillRect(0, 0, BW, 1020);
+    // Vách cửa kéo giấy Shoji hai cánh
+    [100, 1820].forEach(sx => {
+      box(sx, 180, 500, 760, '#fef3c7', 8);
+      for (let gx = sx + 125; gx < sx + 500; gx += 125) { g.strokeStyle = '#5c3317'; g.lineWidth = 6; g.beginPath(); g.moveTo(gx, 180); g.lineTo(gx, 940); g.stroke(); }
+      for (let gy = 330; gy < 940; gy += 150) { g.strokeStyle = '#5c3317'; g.lineWidth = 6; g.beginPath(); g.moveTo(sx, gy); g.lineTo(sx + 500, gy); g.stroke(); }
+    });
+    // Rèm Noren xanh indigo chính giữa
+    for (let i = 0; i < 4; i++) { box(740 + i * 240, 120, 215, 290, '#1e3a8a', 6, 6); g.strokeStyle = '#fef3c7'; g.lineWidth = 5; g.beginPath(); g.arc(847 + i * 240, 265, 42, 0, Math.PI * 2); g.stroke(); }
+    // Đèn lồng giấy đỏ hai bên
+    [660, 1760].forEach(lx => {
+      g.strokeStyle = '#1c1917'; g.lineWidth = 6; g.beginPath(); g.moveTo(lx, 0); g.lineTo(lx, 170); g.stroke();
+      g.beginPath(); g.ellipse(lx, 260, 68, 96, 0, 0, Math.PI * 2); g.fillStyle = '#dc2626'; g.fill(); g.lineWidth = 6; g.strokeStyle = OL; g.stroke();
+      g.strokeStyle = '#7f1d1d'; g.lineWidth = 3; [220, 260, 300].forEach(ly => { g.beginPath(); g.moveTo(lx - 62, ly); g.lineTo(lx + 62, ly); g.stroke(); });
+    });
+    box(660, 740, 1100, 270, '#8b5a2b', 6, 8); box(630, 710, 1160, 38, '#d4a373', 6, 8);
+    san(1015, '#c4a484', '#9c7c5c', 175, 'rgba(69,26,3,.18)');
+    return cv;
+  }
+
+  if (n === 'proc/hanh_lang_benh_vien_dem') {
+    // Hành lang bệnh viện ca đêm: đèn huỳnh quang xanh lạnh, cửa phòng cấp cứu & băng ghế chờ
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#cbd5e1'], [1, '#94a3b8']); g.fillRect(0, 0, BW, 1020);
+    g.fillStyle = '#0f766e'; g.fillRect(0, 640, BW, 380);
+    // Dải đèn huỳnh quang lạnh trên trần
+    [400, 1210, 2020].forEach(lx => box(lx - 180, 56, 360, 22, '#e0f2fe', 3, 10));
+    // Cửa phòng bệnh 2 bên + dấu thập xanh
+    [160, 1860].forEach(dx => {
+      box(dx, 260, 380, 755, '#e2e8f0', 7, 6);
+      box(dx + 100, 350, 180, 210, '#64748b', 5, 6);
+      g.fillStyle = '#0d9488'; g.fillRect(dx + 168, 286, 44, 14); g.fillRect(dx + 183, 271, 14, 44);
+    });
+    // Cửa kính cuối hành lang ở giữa
+    box(860, 240, 700, 775, '#475569', 8, 8); box(890, 270, 310, 740, '#64748b', 5); box(1220, 270, 310, 740, '#64748b', 5);
+    box(1060, 155, 300, 54, '#dc2626', 5, 8);
+    san(1015, '#cbd5e1', '#64748b', 180, 'rgba(15,23,42,.14)');
+    return cv;
+  }
+
+  if (n === 'proc/phong_kham_bac_si') {
+    // Phòng khám bác sĩ ban ngày sáng sạch: phim X-quang trên hộp đèn, tủ thuốc kính & bàn tư vấn
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f0fdfa'], [1, '#ccfbf1']); g.fillRect(0, 0, BW, 1020);
+    // Hộp đèn xem phim X-quang ở giữa tường
+    box(860, 210, 700, 410, '#e0f2fe', 10, 12);
+    g.fillStyle = '#0f172a'; g.fillRect(920, 250, 260, 330); g.fillRect(1240, 250, 260, 330);
+    g.strokeStyle = '#e2e8f0'; g.lineWidth = 6;
+    for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(1050, 340 + i * 48, 82 - i * 8, 16, 0, 0, Math.PI * 2); g.stroke(); }
+    // Biểu tượng chữ thập y tế đỏ nhẹ
+    g.fillStyle = '#ef4444'; g.fillRect(1345, 385, 50, 16); g.fillRect(1362, 368, 16, 50);
+    // Tủ kính đựng dụng cụ y tế bên trái
+    box(110, 220, 420, 780, '#f8fafc', 7, 10); box(136, 250, 368, 420, '#bae6fd', 4, 6);
+    [390, 520].forEach(sy => { box(142, sy, 356, 12, '#64748b', 2); box(200, sy - 62, 38, 62, '#0ea5e9', 3, 6); box(290, sy - 76, 48, 76, '#f43f5e', 3, 6); });
+    // Cửa sổ nắng bên phải
+    box(1890, 170, 410, 490, '#bae6fd', 8, 8);
+    cay(620, 995, .95);
+    san(1015, '#e2e8f0', '#cbd5e1', 165, 'rgba(13,148,136,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/phong_cap_cuu') {
+    // Phòng cấp cứu / ICU kịch tính: màn hình nhịp tim ECG xanh sáng, rèm y tế & đèn phẫu thuật trên trần
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#1e293b'], [1, '#334155']); g.fillRect(0, 0, BW, 1020);
+    // Đèn mổ tròn lớn trên trần
+    g.strokeStyle = '#94a3b8'; g.lineWidth = 10; g.beginPath(); g.moveTo(1210, 0); g.lineTo(1210, 165); g.stroke();
+    box(990, 160, 440, 62, '#e2e8f0', 6, 30); g.fillStyle = '#fef9c3'; g.fillRect(1020, 198, 380, 18);
+    // Màn hình theo dõi nhịp tim ECG bên phải
+    box(1740, 260, 540, 360, '#0f172a', 10, 16);
+    g.strokeStyle = '#22c55e'; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(1775, 440); g.lineTo(1890, 440); g.lineTo(1920, 350); g.lineTo(1960, 520); g.lineTo(1995, 390); g.lineTo(2030, 440); g.lineTo(2245, 440); g.stroke();
+    // Rèm y tế xanh nhạt bên trái
+    box(80, 120, 420, 890, '#67e8f9', 6, 10);
+    for (let x = 150; x < 480; x += 70) { g.strokeStyle = '#0891b2'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, 120); g.lineTo(x, 1010); g.stroke(); }
+    // Giường cấp cứu thấp ở nền sau
+    box(760, 740, 900, 190, '#f8fafc', 7, 14); box(780, 720, 220, 70, '#e0f2fe', 5, 16);
+    san(1015, '#475569', '#1e293b', 175, 'rgba(34,197,94,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/chung_cu_hien_dai') {
+    // Phòng khách chung cư hiện đại ấm sáng: cửa kính ban công, sofa kem & TV treo tường
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f8f6f2'], [1, '#eae3d8']); g.fillRect(0, 0, BW, 1020);
+    citySky(110, 130, 780, 740, 0);
+    box(90, 110, 86, 905, '#e7e5e4', 4, 8); box(825, 110, 86, 905, '#e7e5e4', 4, 8);
+    // Kệ TV ốp gỗ giữa phải
+    box(1140, 240, 780, 420, '#0f172a', 10, 14); g.fillStyle = '#38bdf8'; g.fillRect(1168, 268, 724, 364);
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(1220, 268); g.lineTo(1380, 268); g.lineTo(1168, 560); g.closePath(); g.fill();
+    box(1060, 790, 940, 210, '#8d6e63', 6, 10);
+    cay(2120, 995, 1.05); cay(970, 995, .9);
+    san(1015, '#dfc5a8', '#be9b75', 165, 'rgba(92,59,38,.12)');
+    g.beginPath(); g.ellipse(1210, 1150, 560, 86, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.55)'; g.fill();
+    return cv;
+  }
+
+  if (n === 'proc/phong_bep_hien_dai') {
+    // Bếp hiện đại sáng sạch: tủ bếp chữ I màu trắng & gỗ, máy hút mùi, đảo bếp đá marble
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f8fafc'], [1, '#e2e8f0']); g.fillRect(0, 0, BW, 1020);
+    // Hệ tủ trên & máy hút mùi
+    box(220, 150, 620, 250, '#ffffff', 6, 8); box(1580, 150, 620, 250, '#ffffff', 6, 8);
+    box(1020, 0, 380, 360, '#cbd5e1', 6, 8); box(920, 340, 580, 64, '#94a3b8', 6, 8);
+    // Mặt bếp dưới & tủ lạnh âm
+    box(220, 700, 1980, 315, '#d4a373', 6, 8); box(200, 668, 2020, 38, '#f8fafc', 6, 8);
+    // Cửa kính ngoài vườn bên trái
+    g.fillStyle = lin(0, 420, 0, 660, [0, '#bae6fd'], [1, '#86efac']); g.fillRect(310, 420, 420, 240); box(310, 420, 420, 240, null, 6);
+    [760, 1210, 1660].forEach(lx => denTreo(lx, 110, 150, '#fef08a'));
+    san(1015, '#f1f5f9', '#cbd5e1', 175, 'rgba(30,41,59,.10)');
+    return cv;
+  }
+
+  if (n === 'proc/phong_lam_viec_tai_nha') {
+    // Home office ấm áp của creator/developer: bàn gỗ màn hình kép, kệ đèn LED, bảng pegboard & ghế gaming
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#1e293b'], [1, '#0f172a']); g.fillRect(0, 0, BW, 1020);
+    // Đèn lục giác LED trên tường
+    [[1020, 240, '#38bdf8'], [1140, 240, '#a855f7'], [1260, 240, '#ec4899'], [1380, 240, '#38bdf8']].forEach(([hx, hy, c]) => {
+      g.beginPath(); g.arc(hx, hy, 48, 0, Math.PI * 2); g.fillStyle = c; g.globalAlpha = .35; g.fill(); g.globalAlpha = 1; g.lineWidth = 6; g.strokeStyle = c; g.stroke();
+    });
+    // Cửa sổ đêm bên trái
+    citySky(120, 140, 560, 560, 1);
+    // Kệ sách + decor bên phải
+    box(1760, 180, 520, 790, '#334155', 6, 10);
+    [340, 520, 700].forEach(sy => { box(1780, sy, 480, 18, '#fbbf24', 3); box(1820, sy - 76, 48, 76, '#38bdf8', 3, 4); box(1920, sy - 64, 140, 64, '#ec4899', 3, 6); });
+    // Màn hình kép trên bàn gỗ phía sau
+    box(800, 760, 820, 250, '#78350f', 6, 8); box(770, 735, 880, 34, '#a47148', 6, 8);
+    box(860, 520, 320, 196, '#020617', 6, 8); g.fillStyle = '#38bdf8'; g.fillRect(876, 536, 288, 164);
+    box(1230, 520, 320, 196, '#020617', 6, 8); g.fillStyle = '#4ade80'; g.fillRect(1246, 536, 288, 164);
+    cay(620, 995, .9);
+    san(1015, '#334155', '#1e293b', 165, 'rgba(56,189,248,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/ban_cong_chung_cu_dem') {
+    // Ban công chung cư đêm đầy sao & trăng, đèn dây vàng & đường chân trời thành phố
+    g.fillStyle = lin(0, 0, 0, 860, [0, '#020617'], [.55, '#0f172a'], [1, '#1e3a8a']); g.fillRect(0, 0, BW, 860);
+    g.fillStyle = '#fef08a'; g.beginPath(); g.arc(1820, 210, 84, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 48; i++) { g.fillStyle = 'rgba(255,255,255,.78)'; g.fillRect((i * 197) % BW, (i * 73) % 340, 4, 4); }
+    for (let bx = 0; bx < BW; bx += 120) {
+      const bh = 180 + Math.abs(Math.sin(bx * .02)) * 280;
+      g.fillStyle = '#0f172a'; g.fillRect(bx, 860 - bh, 102, bh);
+      for (let wy = 860 - bh + 22; wy < 820; wy += 34) for (let wx = bx + 12; wx < bx + 90; wx += 24) if ((wx * wy) % 3 === 0) { g.fillStyle = '#fde68a'; g.fillRect(wx, wy, 12, 16); }
+    }
+    g.fillStyle = '#1e293b'; g.fillRect(0, 740, BW, 24);
+    for (let x = 160; x < BW; x += 260) box(x, 764, 18, 250, '#334155', 4);
+    g.strokeStyle = '#fbbf24'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 140); g.quadraticCurveTo(1210, 310, BW, 140); g.stroke();
+    for (let i = 1; i < 12; i++) { const bx = i * 200; g.fillStyle = '#fef08a'; g.beginPath(); g.arc(bx, 180 + Math.sin(i * .28) * 58, 12, 0, Math.PI * 2); g.fill(); }
+    cay(400, 1005, 1.0); cay(2020, 1005, 1.0);
+    san(1015, '#475569', '#1e293b', 170, 'rgba(255,255,255,.08)');
+    return cv;
+  }
+
+  if (n === 'proc/hanh_lang_chung_cu') {
+    // Hành lang chung cư sang: cửa gỗ căn hộ hai bên, thảm chạy giữa & đèn áp tường ấm
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f3ede4'], [1, '#dcd1c2']); g.fillRect(0, 0, BW, 1020);
+    [220, 1840].forEach(dx => {
+      box(dx, 240, 360, 775, '#78350f', 7, 6); box(dx + 40, 290, 280, 320, '#92400e', 4, 4);
+      g.fillStyle = '#fbbf24'; g.beginPath(); g.arc(dx + 300, 620, 14, 0, Math.PI * 2); g.fill();
+    });
+    // Cửa sổ cuối hành lang
+    citySky(980, 190, 460, 620, 0);
+    [680, 1740].forEach(lx => { box(lx - 24, 340, 48, 96, '#fef08a', 4, 16); });
+    san(1015, '#d6c3ad', '#b0987c', 175, 'rgba(69,26,3,.12)');
+    g.fillStyle = '#7f1d1d'; g.beginPath(); g.moveTo(960, 1015); g.lineTo(1460, 1015); g.lineTo(1760, BH); g.lineTo(660, BH); g.closePath(); g.fill();
+    return cv;
+  }
+
+  if (n === 'proc/trong_xe_hoi') {
+    // Nội thất ghế sau xe hơi sang trọng nhìn ra đường phố đêm bokeh lung linh
+    g.fillStyle = '#0f172a'; g.fillRect(0, 0, BW, 1020);
+    // Kính chắn gió rộng & đường đêm mờ
+    g.save(); g.beginPath(); g.roundRect(140, 120, 2140, 640, [80, 80, 20, 20]); g.clip();
+    g.fillStyle = lin(0, 120, 0, 760, [0, '#020617'], [.55, '#1e293b'], [1, '#334155']); g.fillRect(140, 120, 2140, 640);
+    [[340, 440, '#f87171', 56], [620, 410, '#fbbf24', 44], [1180, 470, '#fef08a', 68], [1640, 420, '#38bdf8', 52], [2020, 460, '#fb7185', 60]].forEach(([bx, by, c, r]) => {
+      g.fillStyle = c; g.globalAlpha = .42; g.beginPath(); g.arc(bx, by, r, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    });
+    // Dải đường phố chạy vào giữa & ánh đèn pha
+    g.fillStyle = '#334155'; g.beginPath(); g.moveTo(920, 470); g.lineTo(1500, 470); g.lineTo(2220, 760); g.lineTo(200, 760); g.closePath(); g.fill();
+    g.strokeStyle = '#fbbf24'; g.lineWidth = 6; g.setLineDash([36, 28]); g.beginPath(); g.moveTo(1210, 480); g.lineTo(1210, 760); g.stroke(); g.setLineDash([]);
+    g.restore(); g.beginPath(); g.roundRect(140, 120, 2140, 640, [80, 80, 20, 20]); g.lineWidth = 22; g.strokeStyle = '#18181b'; g.stroke();
+    // Khung trần xe & viền cửa da
+    box(0, 0, BW, 120, '#18181b', 0); box(0, 760, BW, 260, '#1e1b24', 6);
+    // Vô lăng nhẹ phía trước & tựa đầu ghế da nâu sang hai bên
+    g.strokeStyle = '#475569'; g.lineWidth = 10; g.beginPath(); g.arc(720, 760, 88, Math.PI, 0); g.stroke();
+    [220, 1860].forEach(sx => { box(sx, 670, 340, 340, '#3f2e21', 8, 42); box(sx + 54, 575, 232, 108, '#5c4331', 6, 30); });
+    // Sàn xe tối có đường LED ambient xanh tinh tế
+    san(1015, '#1f2937', '#09090b', 180, 'rgba(56,189,248,.16)');
+    g.fillStyle = '#38bdf8'; g.globalAlpha = .4; g.fillRect(160, 778, 2100, 10); g.globalAlpha = 1;
+    return cv;
+  }
+
+  if (n === 'proc/san_thuong_hoang_hon') {
+    // Sân thượng hoàng hôn rực rỡ: mây hồng cam tím, skyline xa, đèn dây & bàn gỗ nhỏ
+    g.fillStyle = lin(0, 0, 0, 860, [0, '#4c1d95'], [.45, '#db2777'], [.78, '#fb923c'], [1, '#fef08a']); g.fillRect(0, 0, BW, 860);
+    g.fillStyle = '#fef08a'; g.beginPath(); g.arc(1210, 640, 150, 0, Math.PI * 2); g.fill();
+    for (let bx = 0; bx < BW; bx += 135) {
+      const bh = 160 + Math.abs(Math.sin(bx * .018)) * 300;
+      g.fillStyle = '#1e1b4b'; g.fillRect(bx, 860 - bh, 118, bh);
+    }
+    box(0, 770, BW, 20, '#1e293b', 4);
+    for (let x = 220; x < BW; x += 320) box(x, 790, 18, 225, '#334155', 4);
+    cay(380, 1005, 1.0); cay(2040, 1005, 1.0);
+    san(1015, '#5b4b5c', '#2e2530', 170, 'rgba(251,146,60,.16)');
+    return cv;
+  }
+
+  if (n === 'proc/hem_nho_dem') {
+    // Hẻm nhỏ đêm kịch tính: tường gạch cũ hai bên, cột đèn đường vàng hắt xuống mặt nhựa ẩm
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#020617'], [1, '#1e293b']); g.fillRect(0, 0, BW, 1020);
+    // Tường nhà hẹp hai cánh tạo chiều sâu
+    box(0, 80, 560, 940, '#334155', 8); box(1860, 80, 560, 940, '#273449', 8);
+    // Cửa sổ sáng vàng lác đác
+    [[140, 260], [340, 480], [1980, 280], [2180, 520]].forEach(([wx, wy]) => box(wx, wy, 90, 120, '#fde68a', 5, 4));
+    // Cột đèn đường giữa hẻm tỏa sáng vàng ấm
+    g.strokeStyle = '#64748b'; g.lineWidth = 14; g.beginPath(); g.moveTo(760, 175); g.lineTo(760, 1015); g.stroke();
+    g.fillStyle = 'rgba(254,240,138,.24)'; g.beginPath(); g.moveTo(760, 200); g.lineTo(1160, 1020); g.lineTo(560, 1020); g.closePath(); g.fill();
+    box(714, 156, 94, 34, '#fef08a', 4, 8);
+    san(1015, '#1e293b', '#09090b', 170, 'rgba(253,224,71,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/bai_do_xe_ngam') {
+    // Tầng hầm đỗ xe ngầm B2: cột bê tông vạch sọc vàng đen, đèn huỳnh quang & dáng xe phía sau
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#1e293b'], [1, '#334155']); g.fillRect(0, 0, BW, 1020);
+    // Ống kỹ thuật trần & dải đèn lạnh
+    box(0, 62, BW, 28, '#475569', 4);
+    [420, 1210, 2000].forEach(lx => box(lx - 170, 96, 340, 24, '#e0f2fe', 3, 8));
+    // Hai cột bê tông sọc vàng đen cảnh báo
+    [220, 2020].forEach(cx => {
+      box(cx, 120, 180, 900, '#64748b', 7);
+      for (let sy = 760; sy < 980; sy += 44) box(cx, sy, 180, 22, '#facc15', 2);
+    });
+    // Hai chiếc xe đỗ mờ hai bên xa
+    [[540, '#991b1b'], [1560, '#1e3a8a']].forEach(([vx, vc]) => {
+      box(vx, 790, 320, 160, vc, 6, 26); box(vx + 46, 730, 228, 72, '#94a3b8', 5, 22);
+      g.fillStyle = '#fef08a'; g.fillRect(vx + 18, 860, 44, 24); g.fillRect(vx + 258, 860, 44, 24);
+    });
+    san(1015, '#475569', '#1e293b', 180, 'rgba(250,204,21,.22)');
+    return cv;
+  }
+
+  if (n === 'proc/cong_vien_chieu') {
+    // Công viên nắng chiều vàng ấm: hàng cây lá vàng, đường dạo bộ lát đá, ghế gỗ & đèn công viên
+    g.fillStyle = lin(0, 0, 0, 820, [0, '#60a5fa'], [.65, '#fde68a'], [1, '#fed7aa']); g.fillRect(0, 0, BW, 820);
+    g.fillStyle = '#fef08a'; g.beginPath(); g.arc(1780, 260, 110, 0, Math.PI * 2); g.fill();
+    // Hàng cây xanh vàng xen kẽ tự nhiên phía sau
+    for (let i = 0; i < 8; i++) {
+      const tx = 160 + i * 300, ty = i % 2 ? 430 : 475, tr = i % 2 ? 142 : 122;
+      g.fillStyle = '#78350f'; g.fillRect(tx - 18, ty + 60, 36, 990 - ty - 60);
+      g.beginPath(); g.arc(tx, ty, tr, 0, Math.PI * 2); g.fillStyle = i % 2 ? '#f59e0b' : '#22c55e'; g.fill(); g.lineWidth = 6; g.strokeStyle = OL; g.stroke();
+    }
+    // Bãi cỏ xanh & ghế gỗ hai cánh
+    g.fillStyle = '#65a30d'; g.fillRect(0, 820, BW, 195);
+    [180, 1920].forEach(bx => { box(bx, 850, 320, 110, '#92400e', 6, 8); box(bx - 10, 910, 340, 26, '#b45309', 5, 6); });
+    san(1015, '#e7d5be', '#cbb08e', 175, 'rgba(92,59,38,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/bo_bien_hoang_hon') {
+    // Bờ biển hoàng hôn rực rỡ: mặt trời lặn, sóng ánh cam, hai hàng dừa & cát mịn
+    g.fillStyle = lin(0, 0, 0, 620, [0, '#4f46e5'], [.5, '#f97316'], [1, '#fef08a']); g.fillRect(0, 0, BW, 620);
+    g.fillStyle = '#fef08a'; g.beginPath(); g.arc(1210, 560, 160, 0, Math.PI * 2); g.fill();
+    g.fillStyle = lin(0, 620, 0, 980, [0, '#f97316'], [.4, '#0284c7'], [1, '#0ea5e9']); g.fillRect(0, 620, BW, 360);
+    for (let i = 0; i < 12; i++) { g.fillStyle = 'rgba(254,240,138,.55)'; g.fillRect(1020 + (i % 4) * 32, 650 + i * 24, 380 - (i % 4) * 64, 12); }
+    // Cây dừa nghiêng hai mép
+    [[260, 1], [2160, -1]].forEach(([px, d]) => {
+      g.strokeStyle = '#78350f'; g.lineWidth = 34; g.beginPath(); g.moveTo(px, 1020); g.quadraticCurveTo(px + d * 60, 680, px + d * 120, 390); g.stroke();
+      for (const a of [-120, -50, 40, 110]) { g.strokeStyle = '#15803d'; g.lineWidth = 24; g.beginPath(); g.moveTo(px + d * 120, 390); g.lineTo(px + d * 120 + a * 1.4, 340 + Math.abs(a) * .55); g.stroke(); }
+    });
+    san(980, '#fde68a', '#eab308', 180, 'rgba(180,83,9,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/phong_tham_van') {
+    // Phòng thẩm vấn / điều tra căng thẳng: tường bê tông xám lạnh, kính một chiều & đèn treo rọi thẳng
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#374151'], [1, '#1f2937']); g.fillRect(0, 0, BW, 1020);
+    // Kính một chiều tối phản sáng
+    box(660, 210, 1100, 480, '#111827', 12, 8);
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(760, 210); g.lineTo(940, 210); g.lineTo(680, 690); g.lineTo(660, 690); g.closePath(); g.fill();
+    // Đèn rọi thẳng ở giữa
+    denTreo(1210, 140, 260, '#fef08a');
+    // Cửa sắt bên trái
+    box(110, 230, 340, 785, '#4b5563', 8, 6); box(180, 340, 200, 120, '#111827', 5);
+    // Bàn sắt nhỏ phía sau
+    box(860, 770, 700, 235, '#4b5563', 6, 6);
+    san(1015, '#374151', '#111827', 180, 'rgba(255,255,255,.08)');
+    return cv;
+  }
+
+  if (n === 'proc/hanh_lang_toa_an') {
+    // Sảnh/Hành lang tòa án cẩm thạch trang nghiêm: cột đá cổ điển, cửa gỗ lớn & cửa sổ vòm cao
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f3ede4'], [1, '#d8cbb8']); g.fillRect(0, 0, BW, 1020);
+    [260, 740, 1600, 2080].forEach(cx => { box(cx, 80, 96, 935, '#e7dfd3', 6); box(cx - 18, 60, 132, 36, '#d6c7b2', 5); });
+    // Cặp cửa gỗ nặng giữa sảnh
+    box(940, 260, 540, 755, '#5c3317', 10, 12);
+    box(972, 292, 224, 690, '#783f1d', 5); box(1224, 292, 224, 690, '#783f1d', 5);
+    g.fillStyle = '#fbbf24'; g.beginPath(); g.arc(1165, 650, 14, 0, Math.PI * 2); g.arc(1255, 650, 14, 0, Math.PI * 2); g.fill();
+    san(1015, '#ede4d8', '#c8b8a2', 180, 'rgba(92,51,23,.14)');
+    return cv;
+  }
+
+  if (n === 'proc/van_phong_luat_su') {
+    // Văn phòng luật sư uy tín: kệ sách luật đầy ắp gỗ gụ, cửa sổ rèm tối & đèn bàn xanh lá cổ điển
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#2c1d16'], [1, '#422c20']); g.fillRect(0, 0, BW, 1020);
+    // Kệ sách luật cao 2 bên
+    [80, 1780].forEach(bx => {
+      box(bx, 130, 560, 880, '#261710', 7, 8);
+      const bkC = ['#7f1d1d', '#1e3a8a', '#14532d', '#78350f', '#44403c'];
+      for (let r = 0; r < 5; r++) {
+        const sy = 180 + r * 155; box(bx + 20, sy + 120, 520, 18, '#5c3a24', 3);
+        for (let b = 0; b < 9; b++) box(bx + 32 + b * 54, sy + 20, 42, 100, bkC[(r + b) % 5], 3, 4);
+      }
+    });
+    // Cửa sổ vòm ở giữa & tượng cân công lý vàng
+    citySky(820, 120, 780, 620, 0);
+    box(860, 770, 700, 235, '#4a2f1d', 7, 8);
+    g.fillStyle = '#15803d'; g.fillRect(960, 710, 120, 52);
+    cay(730, 995, .95); cay(1690, 995, .95);
+    san(1015, '#5c3a24', '#332014', 175, 'rgba(251,191,36,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/sanh_khach_san') {
+    // Sảnh khách sạn 5 sao lộng lẫy: đèn chùm pha lê lớn, cột đá cẩm thạch vàng & cầu thang đôi phía sau
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#fef9c3'], [1, '#e7d5be']); g.fillRect(0, 0, BW, 1020);
+    [220, 1980].forEach(cx => { box(cx, 0, 150, 1015, '#f5ebe0', 6); box(cx - 18, 0, 186, 48, '#d4a373', 5); });
+    // Cổng vòm trung tâm
+    g.beginPath(); g.roundRect(780, 180, 860, 835, [430, 430, 0, 0]); g.fillStyle = '#d6c2a8'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#b48a3e'; g.stroke();
+    // Đèn chùm pha lê tỏa sáng rực
+    g.save(); g.translate(1210, 140);
+    g.fillStyle = 'rgba(254,240,138,.28)'; g.beginPath(); g.arc(0, 40, 260, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#d97706'; g.lineWidth = 8; g.beginPath(); g.ellipse(0, 0, 240, 42, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.ellipse(0, 72, 160, 32, 0, 0, Math.PI * 2); g.stroke();
+    g.restore();
+    cay(540, 995, 1.05); cay(1880, 995, 1.05);
+    san(1015, '#f5efe6', '#cbb69d', 180, 'rgba(180,138,62,.20)');
+    return cv;
+  }
+
+  if (n === 'proc/phong_khach_san_dem') {
+    // Phòng suite khách sạn đêm: cửa sổ thành phố đêm, đầu giường bọc nệm kem & đèn ngủ ấm
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#1e293b'], [1, '#334155']); g.fillRect(0, 0, BW, 1020);
+    citySky(1380, 120, 860, 700, 1);
+    box(1330, 90, 90, 920, '#cbd5e1', 5, 10); box(2200, 90, 90, 920, '#cbd5e1', 5, 10);
+    // Giường lớn đầu giường bọc nệm sang trọng bên trái
+    box(180, 420, 980, 390, '#475569', 7, 16);
+    box(220, 680, 900, 240, '#f8fafc', 6, 14);
+    box(280, 620, 340, 84, '#e2e8f0', 5, 20); box(660, 620, 340, 84, '#e2e8f0', 5, 20);
+    // Đèn ngủ vàng hai bên đầu giường
+    [120, 1190].forEach(lx => { box(lx, 560, 74, 86, '#fde68a', 5, 10); box(lx + 10, 646, 54, 150, '#1e293b', 5); });
+    san(1015, '#4c3e35', '#2a211b', 170, 'rgba(253,224,71,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/lop_hoc_hien_dai') {
+    // Giảng đường / lớp học hiện đại sáng sủa: bảng xanh rộng, cửa sổ nắng & kệ sách góc lớp
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#fefce8'], [1, '#e7e5e4']); g.fillRect(0, 0, BW, 1020);
+    box(520, 170, 1380, 560, '#14532d', 12, 12);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 4; g.beginPath(); g.moveTo(620, 310); g.lineTo(1320, 310); g.moveTo(620, 410); g.lineTo(1220, 410); g.stroke();
+    g.strokeStyle = '#fde047'; g.lineWidth = 5; g.beginPath(); g.arc(1580, 440, 110, 0, Math.PI * 2); g.stroke();
+    // Cửa sổ nắng bên trái
+    g.fillStyle = lin(0, 150, 0, 700, [0, '#bae6fd'], [1, '#fef9c3']); g.fillRect(80, 150, 340, 560); box(80, 150, 340, 560, null, 8);
+    // Kệ tủ gỗ bên phải
+    box(2000, 260, 340, 740, '#a47148', 6, 8);
+    for (let r = 0; r < 3; r++) box(2030, 350 + r * 180, 280, 90, ['#3b82f6', '#ef4444', '#f59e0b'][r], 4, 6);
+    cay(470, 995, .95);
+    san(1015, '#e6ccb2', '#c8a27c', 170, 'rgba(92,59,38,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/showroom_oto') {
+    // Showroom siêu xe hiện đại: sàn gương sáng, dải đèn lục giác trên trần & siêu xe đỏ phía sau
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f1f5f9'], [1, '#cbd5e1']); g.fillRect(0, 0, BW, 1020);
+    citySky(120, 110, 2180, 620, 0);
+    // Dải đèn LED showroom bóng trên trần
+    [420, 940, 1480, 2000].forEach(lx => box(lx - 180, 58, 360, 24, '#ffffff', 4, 12));
+    // Chiếc xe thể thao đỏ bóng nổi bật giữa nền sau
+    g.beginPath(); g.moveTo(640, 930); g.lineTo(740, 760); g.lineTo(1060, 700); g.lineTo(1420, 700); g.lineTo(1700, 800); g.lineTo(1820, 930); g.closePath();
+    g.fillStyle = '#dc2626'; g.fill(); g.lineWidth = 8; g.strokeStyle = OL; g.stroke();
+    g.fillStyle = '#0f172a'; g.beginPath(); g.moveTo(960, 790); g.lineTo(1090, 720); g.lineTo(1380, 720); g.lineTo(1540, 790); g.closePath(); g.fill();
+    [880, 1580].forEach(wx => { g.beginPath(); g.arc(wx, 940, 86, 0, Math.PI * 2); g.fillStyle = '#18181b'; g.fill(); g.lineWidth = 8; g.strokeStyle = OL; g.stroke(); g.beginPath(); g.arc(wx, 940, 44, 0, Math.PI * 2); g.fillStyle = '#cbd5e1'; g.fill(); });
+    san(1015, '#e2e8f0', '#94a3b8', 180, 'rgba(15,23,42,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/nha_sach_hien_dai') {
+    // Nhà sách / thư viện hiện đại ấm cúng: kệ sách vòm gỗ cao & đèn thả đọc sách vàng ấm
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#faf5ee'], [1, '#e8dccb']); g.fillRect(0, 0, BW, 1020);
+    const bkC = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#0f766e'];
+    [100, 620, 1440, 1960].forEach(bx => {
+      box(bx, 180, 360, 830, '#6c4228', 7, 10);
+      for (let r = 0; r < 4; r++) {
+        const sy = 240 + r * 185; box(bx + 18, sy + 130, 324, 18, '#4a2c16', 3);
+        for (let b = 0; b < 6; b++) box(bx + 26 + b * 51, sy + 20, 40, 110, bkC[(r + b) % 6], 3, 4);
+      }
+    });
+    // Cửa sổ vòm tròn ở giữa trên cao
+    g.beginPath(); g.arc(1210, 320, 130, 0, Math.PI * 2); g.fillStyle = '#bae6fd'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#6c4228'; g.stroke();
+    [1210].forEach(lx => denTreo(lx, 110, 190, '#fde68a'));
+    cay(520, 995, .95); cay(1900, 995, .95);
+    san(1015, '#d6b48e', '#b08968', 165, 'rgba(92,59,38,.12)');
     return cv;
   }
 

@@ -70,6 +70,42 @@ const DRAMA_SCENE_INDEX: { id: string; label: string; keys: string[] }[] = [
   { id: 'proc/truong_quay_thoi_su', label: 'Trường quay thời sự 24H', keys: ['trường quay thời sự', 'trường quay', 'bản tin', 'truyền hình'] },
   { id: 'proc/nha_hang_sang', label: 'Nhà hàng sang trọng', keys: ['nhà hàng sang', 'nhà hàng cao cấp', 'tiệc tối'] },
   { id: 'proc/penthouse', label: 'Căn hộ Penthouse đêm', keys: ['penthouse', 'căn hộ cao cấp', 'căn hộ sang trọng'] },
+  { id: 'proc/van_phong_dem', label: 'Văn phòng tăng ca đêm', keys: ['văn phòng đêm', 'văn phòng tăng ca', 'tăng ca đêm', 'công ty đêm'] },
+  { id: 'proc/van_phong_open_space', label: 'Văn phòng mở Startup', keys: ['văn phòng mở', 'open space', 'khu làm việc nhóm', 'văn phòng startup', 'khu nhân viên'] },
+  { id: 'proc/van_phong_hanh_lang', label: 'Hành lang văn phòng', keys: ['hành lang văn phòng', 'hành lang công ty', 'cửa thang máy văn phòng', 'thang máy công ty'] },
+  { id: 'proc/van_phong_le_tan', label: 'Sảnh lễ tân công ty', keys: ['sảnh lễ tân', 'lễ tân công ty', 'sảnh công ty', 'quầy lễ tân'] },
+  { id: 'proc/van_phong_pantry', label: 'Pantry văn phòng', keys: ['pantry văn phòng', 'góc cà phê văn phòng', 'khu nghỉ văn phòng', 'pantry'] },
+  { id: 'proc/van_phong_ban_cong', label: 'Ban công văn phòng', keys: ['ban công văn phòng', 'sân vườn văn phòng', 'ban công công ty'] },
+  { id: 'proc/phong_giam_doc_goc_nghieng', label: 'Phòng giám đốc', keys: ['phòng giám đốc', 'phòng sếp', 'văn phòng giám đốc', 'phòng điều hành'] },
+  { id: 'proc/phong_hop_kinh', label: 'Phòng họp kính', keys: ['phòng họp kính', 'phòng họp startup', 'phòng họp nhóm', 'phòng họp sáng'] },
+  { id: 'proc/phong_hop_hoi_dong', label: 'Phòng họp hội đồng VIP', keys: ['phòng họp hội đồng', 'phòng họp vip', 'phòng họp lớn', 'phòng họp ban giám đốc'] },
+  { id: 'proc/phong_hop_nho', label: 'Phòng họp nhỏ / Phỏng vấn', keys: ['phòng họp nhỏ', 'phòng phỏng vấn', 'phòng trao đổi', 'phòng họp 1-1'] },
+  { id: 'proc/cafe_cua_so_mua', label: 'Quán cà phê cửa sổ mưa', keys: ['quán cà phê mưa', 'cà phê ngày mưa', 'góc cửa sổ cà phê', 'cà phê đêm mưa'] },
+  { id: 'proc/cafe_san_vuon', label: 'Cà phê sân vườn', keys: ['cà phê sân vườn', 'quán cà phê sân vườn', 'cà phê ngoài trời', 'vườn cà phê'] },
+  { id: 'proc/cafe_quay_bar', label: 'Quầy pha chế cà phê', keys: ['quầy cà phê', 'quầy pha chế', 'quán bánh cà phê', 'tiệm bánh'] },
+  { id: 'proc/nha_hang_nhat', label: 'Nhà hàng Nhật', keys: ['nhà hàng nhật', 'quán ăn nhật', 'quán izakaya', 'quán sushi'] },
+  { id: 'proc/hanh_lang_benh_vien_dem', label: 'Hành lang bệnh viện đêm', keys: ['hành lang bệnh viện đêm', 'bệnh viện đêm', 'cấp cứu đêm'] },
+  { id: 'proc/phong_kham_bac_si', label: 'Phòng khám bác sĩ', keys: ['phòng khám bác sĩ', 'phòng bác sĩ', 'bàn khám bệnh', 'phòng tư vấn y tế'] },
+  { id: 'proc/phong_cap_cuu', label: 'Phòng cấp cứu / ICU', keys: ['phòng cấp cứu', 'phòng hồi sức', 'phòng icu', 'khu cấp cứu'] },
+  { id: 'proc/chung_cu_hien_dai', label: 'Chung cư hiện đại', keys: ['chung cư hiện đại', 'phòng khách chung cư', 'căn hộ hiện đại', 'nhà chung cư sáng'] },
+  { id: 'proc/phong_bep_hien_dai', label: 'Bếp hiện đại', keys: ['bếp hiện đại', 'phòng bếp hiện đại', 'nhà bếp sáng', 'đảo bếp'] },
+  { id: 'proc/phong_lam_viec_tai_nha', label: 'Home Office', keys: ['phòng làm việc tại nhà', 'góc làm việc tại nhà', 'home office', 'phòng máy tính'] },
+  { id: 'proc/ban_cong_chung_cu_dem', label: 'Ban công chung cư đêm', keys: ['ban công chung cư', 'ban công đêm', 'ban công nhà'] },
+  { id: 'proc/hanh_lang_chung_cu', label: 'Hành lang chung cư', keys: ['hành lang chung cư', 'cửa căn hộ', 'trước cửa nhà chung cư', 'thang máy chung cư'] },
+  { id: 'proc/trong_xe_hoi', label: 'Trong xe hơi đêm', keys: ['trong xe hơi', 'trong ô tô', 'trên xe hơi', 'ghế sau ô tô', 'trong xe'] },
+  { id: 'proc/san_thuong_hoang_hon', label: 'Sân thượng hoàng hôn', keys: ['sân thượng hoàng hôn', 'tầng thượng chiều', 'sân thượng chiều'] },
+  { id: 'proc/hem_nho_dem', label: 'Hẻm nhỏ đêm', keys: ['hẻm nhỏ đêm', 'con hẻm đêm', 'ngõ hẻm tối', 'hẻm cụt'] },
+  { id: 'proc/bai_do_xe_ngam', label: 'Bãi đỗ xe ngầm B2', keys: ['bãi đỗ xe ngầm', 'tầng hầm b2', 'hầm xe tòa nhà', 'bãi xe tầng hầm'] },
+  { id: 'proc/cong_vien_chieu', label: 'Công viên chiều', keys: ['công viên chiều', 'công viên nắng vàng', 'lối đi công viên'] },
+  { id: 'proc/bo_bien_hoang_hon', label: 'Bờ biển hoàng hôn', keys: ['bờ biển hoàng hôn', 'bãi biển chiều', 'hoàng hôn biển'] },
+  { id: 'proc/phong_tham_van', label: 'Phòng thẩm vấn', keys: ['phòng thẩm vấn', 'phòng điều tra', 'phòng hỏi cung', 'đồn công an'] },
+  { id: 'proc/hanh_lang_toa_an', label: 'Sảnh tòa án', keys: ['sảnh tòa án', 'hành lang tòa án', 'bên ngoài phòng xử án'] },
+  { id: 'proc/van_phong_luat_su', label: 'Văn phòng luật sư', keys: ['văn phòng luật sư', 'phòng luật sư', 'công ty luật'] },
+  { id: 'proc/sanh_khach_san', label: 'Sảnh khách sạn 5 sao', keys: ['sảnh khách sạn', 'khách sạn 5 sao', 'lễ tân khách sạn'] },
+  { id: 'proc/phong_khach_san_dem', label: 'Phòng khách sạn Suite', keys: ['phòng khách sạn', 'phòng khách sạn đêm', 'phòng suite'] },
+  { id: 'proc/lop_hoc_hien_dai', label: 'Giảng đường / Lớp học hiện đại', keys: ['lớp học hiện đại', 'giảng đường đại học', 'phòng học sáng'] },
+  { id: 'proc/showroom_oto', label: 'Showroom siêu xe', keys: ['showroom ô tô', 'showroom xe', 'đại lý siêu xe', 'triển lãm xe'] },
+  { id: 'proc/nha_sach_hien_dai', label: 'Nhà sách hiện đại', keys: ['nhà sách hiện đại', 'hiệu sách', 'thư viện hiện đại'] },
 ];
 
 const ALL_DRAMA_ROLES: { id: string; label: string }[] = [
@@ -175,7 +211,7 @@ export function validateDramaScript(script: string, musicKey: string): Validatio
       const found = resolveDramaScene(sceneRaw);
       matchedScenes.push({ raw: sceneRaw, resolved: found ? found.label : null });
       if (!found) {
-        errors.push(`Dòng ${idx + 1}: bối cảnh "${sceneRaw}" không khớp kho 50+ cảnh (sẽ bị rơi về Biệt thự!). Hãy chọn từ Kho bối cảnh.`);
+        errors.push(`Dòng ${idx + 1}: bối cảnh "${sceneRaw}" không khớp kho 80+ cảnh. Hãy chọn từ Kho bối cảnh.`);
       }
     } else if (/^KẾT\s*:/i.test(l)) {
       hasEnding = true;
@@ -233,7 +269,7 @@ export function validateStoryScript(script: string, musicKey: string): Validatio
   }
 
   const knownKeywords = STORY_SCENES_CATALOG.flatMap((s) => [bo(s.id), bo(s.label.split('/')[0]), bo(s.label)]);
-  const extraAliases = ['phòng khách', 'phòng ngủ', 'phố đêm', 'bệnh viện', 'quán trà đá', 'sân khấu', 'bếp quán', 'công viên', 'sân bay', 'thư viện', 'phòng họp', 'lớp học', 'phòng lab ai', 'rừng thông đà lạt', 'trường quay thời sự', 'tòa án', 'showroom ô tô', 'căn hộ penthouse', 'sân vận động', 'phòng thu âm', 'thành phố tương lai', 'phòng gym', 'cửa hàng thời trang', 'nhà hàng sang', 'bãi biển hoàng hôn', 'phòng livestream', 'quán cà phê hiện đại', 'văn phòng hiện đại', 'studio quay phim', 'sàn giao dịch', 'nhà sách'];
+  const extraAliases = ['phòng khách', 'phòng ngủ', 'phố đêm', 'bệnh viện', 'quán trà đá', 'sân khấu', 'bếp quán', 'công viên', 'sân bay', 'thư viện', 'phòng họp', 'lớp học', 'phòng lab ai', 'rừng thông đà lạt', 'trường quay thời sự', 'tòa án', 'showroom ô tô', 'căn hộ penthouse', 'sân vận động', 'phòng thu âm', 'thành phố tương lai', 'phòng gym', 'cửa hàng thời trang', 'nhà hàng sang', 'bãi biển hoàng hôn', 'phòng livestream', 'quán cà phê hiện đại', 'văn phòng hiện đại', 'studio quay phim', 'sàn giao dịch', 'nhà sách', 'văn phòng đêm', 'văn phòng mở', 'open space', 'hành lang văn phòng', 'sảnh lễ tân', 'pantry văn phòng', 'pantry', 'ban công văn phòng', 'phòng họp kính', 'phòng họp hội đồng', 'phòng họp nhỏ', 'phòng phỏng vấn', 'quán cà phê mưa', 'cà phê sân vườn', 'quầy cà phê', 'hành lang bệnh viện đêm', 'phòng khám bác sĩ', 'chung cư hiện đại', 'bếp hiện đại', 'phòng làm việc tại nhà', 'home office', 'trong xe hơi', 'hẻm nhỏ đêm', 'phòng thẩm vấn'];
   const allMatchKeys = [...knownKeywords, ...extraAliases];
 
   (script || '').split(/\r?\n/).forEach((rawLine, idx) => {

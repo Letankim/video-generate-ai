@@ -143,6 +143,27 @@ const NEN = {
   phong_nhac: { ve: 1, ten: 'Phòng thu âm / Âm nhạc', k: 'phòng thu âm|thu âm|âm nhạc|ca sĩ|guitar|piano|sáng tác', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
   khu_cong_nghe_cao: { ve: 1, ten: 'Thành phố tương lai / Smart City', k: 'thành phố tương lai|tương lai|đô thị|cao tầng|skyline|công nghệ cao|smart city', fx: 1210, gy: 1250, s: 1.5, amb: 'pho' },
   can_ho_penthouse: { ve: 1, ten: 'Căn hộ Penthouse sang trọng', k: 'penthouse|căn hộ cao cấp|chung cư cao cấp|nội thất|nhà đẹp|bất động sản', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  // 20 bối cảnh nhiều góc quay (chống trùng lặp trong Kể Chuyện 2D)
+  van_phong_dem: { ve: 1, ten: 'Văn phòng tăng ca đêm', k: 'văn phòng đêm|văn phòng tăng ca|tăng ca đêm|công ty đêm', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  van_phong_open_space: { ve: 1, ten: 'Văn phòng mở Startup', k: 'văn phòng mở|open space|khu làm việc nhóm|khu nhân viên', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  van_phong_hanh_lang: { ve: 1, ten: 'Hành lang văn phòng & thang máy', k: 'hành lang văn phòng|hành lang công ty|thang máy công ty', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  van_phong_le_tan: { ve: 1, ten: 'Sảnh lễ tân công ty', k: 'sảnh lễ tân|lễ tân công ty|sảnh công ty|quầy lễ tân', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  van_phong_pantry: { ve: 1, ten: 'Pantry văn phòng', k: 'pantry văn phòng|góc cà phê văn phòng|khu nghỉ văn phòng|pantry', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  van_phong_ban_cong: { ve: 1, ten: 'Ban công văn phòng chiều', k: 'ban công văn phòng|sân vườn văn phòng|ban công công ty', fx: 1210, gy: 1250, s: 1.5, amb: 'pho' },
+  phong_hop_kinh: { ve: 1, ten: 'Phòng họp vách kính sáng', k: 'phòng họp kính|phòng họp startup|phòng họp nhóm|phòng họp sáng', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  phong_hop_hoi_dong: { ve: 1, ten: 'Phòng họp hội đồng VIP', k: 'phòng họp hội đồng|phòng họp vip|phòng họp ban giám đốc', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  phong_hop_nho: { ve: 1, ten: 'Phòng họp nhỏ / Phỏng vấn 1-1', k: 'phòng họp nhỏ|phòng phỏng vấn|phòng trao đổi|phòng họp 1-1', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  cafe_cua_so_mua: { ve: 1, ten: 'Quán cà phê cửa sổ mưa', k: 'quán cà phê mưa|cà phê ngày mưa|góc cửa sổ cà phê|cà phê đêm mưa', fx: 1210, gy: 1250, s: 1.5, amb: 'mua' },
+  cafe_san_vuon: { ve: 1, ten: 'Cà phê sân vườn ngoài trời', k: 'cà phê sân vườn|quán cà phê sân vườn|cà phê ngoài trời|vườn cà phê', fx: 1210, gy: 1250, s: 1.5, amb: 'que' },
+  cafe_quay_bar: { ve: 1, ten: 'Quầy pha chế cà phê', k: 'quầy cà phê|quầy pha chế|quán bánh cà phê|tiệm bánh', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  hanh_lang_benh_vien_dem: { ve: 1, ten: 'Hành lang bệnh viện đêm', k: 'hành lang bệnh viện đêm|bệnh viện đêm|cấp cứu đêm', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  phong_kham_bac_si: { ve: 1, ten: 'Phòng khám bác sĩ', k: 'phòng khám bác sĩ|phòng bác sĩ|bàn khám bệnh|phòng tư vấn y tế', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  chung_cu_hien_dai: { ve: 1, ten: 'Phòng khách chung cư hiện đại', k: 'chung cư hiện đại|phòng khách chung cư|căn hộ hiện đại|nhà chung cư sáng', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  phong_bep_hien_dai: { ve: 1, ten: 'Phòng bếp hiện đại', k: 'bếp hiện đại|phòng bếp hiện đại|nhà bếp sáng|đảo bếp', fx: 1210, gy: 1250, s: 1.5, amb: 'bep' },
+  phong_lam_viec_tai_nha: { ve: 1, ten: 'Phòng làm việc tại nhà', k: 'phòng làm việc tại nhà|góc làm việc tại nhà|home office|phòng máy tính', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
+  trong_xe_hoi: { ve: 1, ten: 'Trong xe hơi đêm', k: 'trong xe hơi|trong ô tô|trên xe hơi|ghế sau ô tô|trong xe', fx: 1210, gy: 1250, s: 1.5, amb: 'pho' },
+  hem_nho_dem: { ve: 1, ten: 'Hẻm nhỏ đêm', k: 'hẻm nhỏ đêm|con hẻm đêm|ngõ hẻm tối|hẻm cụt', fx: 1210, gy: 1250, s: 1.5, amb: 'dem' },
+  phong_tham_van: { ve: 1, ten: 'Phòng thẩm vấn / Điều tra', k: 'phòng thẩm vấn|phòng điều tra|phòng hỏi cung|đồn công an', fx: 1210, gy: 1250, s: 1.5, amb: 'phong' },
 };
 
 /* ================= NHÂN VẬT ================= */
@@ -458,13 +479,39 @@ function parse(src) {
   if (!kb.ten) kb.ten = 'AI Video Studio';
   if (!kb.nhac) kb.nhac = /buồn|khóc|mẹ|nhớ|nợ/i.test(tatCa) ? 'tram_lang' : 'nhe_nhang';
   let truoc = null;
-  const NEN_2D_XOAY = ['van_phong_hien_dai', 'quan_ca_phe_hien_dai', 'phong_khach', 'pho_viet', 'studio_quay_phim', 'phong_hop_lon'];
+  const NEN_2D_XOAY = ['van_phong_hien_dai', 'van_phong_open_space', 'phong_hop_kinh', 'quan_ca_phe_hien_dai', 'chung_cu_hien_dai', 'van_phong_pantry', 'phong_khach', 'pho_viet', 'studio_quay_phim', 'phong_hop_lon', 'van_phong_dem'];
+  const NEN_NHOM_2D = {
+    van_phong: ['van_phong_hien_dai', 'van_phong_open_space', 'van_phong_hanh_lang', 'van_phong_le_tan', 'van_phong_pantry', 'van_phong_ban_cong', 'van_phong_dem', 'van_phong'],
+    phong_hop: ['phong_hop_lon', 'phong_hop_kinh', 'phong_hop_hoi_dong', 'phong_hop_nho'],
+    cafe: ['quan_ca_phe_hien_dai', 'cafe_cua_so_mua', 'cafe_san_vuon', 'cafe_quay_bar'],
+    benh_vien: ['benh_vien', 'hanh_lang_benh_vien_dem', 'phong_kham_bac_si', 'phong_kham_nha_khoa'],
+    nha_o: ['phong_khach', 'chung_cu_hien_dai', 'can_ho_penthouse', 'phong_bep_hien_dai', 'phong_lam_viec_tai_nha'],
+  };
+  const used2D = [];
+  const xoay2D = q => {
+    if (!used2D.includes(q)) return q;
+    for (const pool of Object.values(NEN_NHOM_2D)) {
+      if (!pool.includes(q)) continue;
+      const fresh = pool.find(item => !used2D.includes(item));
+      if (fresh) return fresh;
+      let best = pool[0], bestIdx = Infinity;
+      for (const item of pool) {
+        const li = used2D.lastIndexOf(item);
+        if (li < bestIdx) { bestIdx = li; best = item; }
+      }
+      return best;
+    }
+    return q;
+  };
   kb.canh.forEach((c, i) => {
     if (!c.nen) {
       const hit = timNen(c.tieu) || timNen(c.y.map(y => y.loi).join(' '));
-      if (hit && (hit !== truoc || i === 0)) c.nen = hit;
+      if (hit) c.nen = xoay2D(hit);
       else c.nen = NEN_2D_XOAY[(i + (NEN_2D_XOAY[i % NEN_2D_XOAY.length] === truoc ? 1 : 0)) % NEN_2D_XOAY.length];
+    } else {
+      c.nen = xoay2D(c.nen);
     }
+    used2D.push(c.nen);
     truoc = c.nen;
     c.y.forEach(y => { if (y.loai === 'ke') { const t = tenTrong(y.loi); if (!coCanh) t.slice(0, 3).forEach(n => { if (!c.co.includes(n) && c.co.length < 3) c.co.push(n); }); y.chu = t[0] || ((/(^|\s)(tôi|em|mình)(\s|,|$)/i.test(y.loi)) ? chinh : null); if (y.chu === chinh && !c.co.includes(chinh) && c.co.length < 3 && !coCanh) c.co.push(chinh); } });
     if (!c.co.length) c.co.push(chinh);
@@ -1168,6 +1215,26 @@ const NQ = {
   phong_nhac() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#1f1633', '#3b1f5e')); datQ('#171026'); for (let i = 0; i < 14; i++) R(120 + i * 160, 160, 110, 480, i % 2 ? '#2b1b47' : '#311e52', 6); R(860, 720, 700, 120, '#111', 8); for (let i = 0; i < 18; i++) FR(880 + i * 36, 740, 28, 84, '#fff'); P([[420, 780], [420, 1080]], { w: 12, col: '#94a3b8' }); E(420, 760, 36, 48, '#cbd5e1', 5); },
   khu_cong_nghe_cao() { FR(0, 0, WW, 760, grad(0, 0, 0, 760, '#020617', '#0e7490')); for (let i = 0; i < 18; i++) { const x = i * 140, h = 240 + ((i * 97) % 420); R(x, 820 - h, 120, h, '#0f172a', 4); for (let r = 0; r < 6; r++) FR(x + 22, 850 - h + r * 52, 76, 12, (i + r) % 2 ? '#38bdf8' : '#22c55e'); } datQ('#0f172a', 820); for (let x = 0; x < WW; x += 140) P([[x, 820], [x - 80, WH]], { w: 3, col: 'rgba(56,189,248,.28)' }); },
   can_ho_penthouse() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#0f172a', '#1e293b')); R(220, 140, 1980, 680, '#0b1530', 10); E(1820, 270, 64, 64, '#fef08a', 0); for (let i = 0; i < 16; i++) { const h = 120 + (i * 67) % 260; FR(240 + i * 122, 820 - h, 96, h, '#1e293b'); for (let r = 0; r < 4; r++) FR(260 + i * 122, 840 - h + r * 36, 20, 14, '#fde68a'); } datQ('#334155'); R(680, 820, 1060, 210, '#f1f5f9', 14); R(740, 760, 220, 90, '#38bdf8', 8); R(1460, 760, 220, 90, '#38bdf8', 8); },
+  van_phong_dem() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#0f172a', '#1e293b')); R(260, 130, 1900, 620, '#091124', 10); for (let i = 0; i < 14; i++) { const h = 140 + (i * 83) % 280; FR(280 + i * 135, 750 - h, 110, h, '#1e293b'); for (let r = 0; r < 5; r++) FR(296 + i * 135, 720 - h + r * 42, 22, 16, (i + r) % 2 ? '#fde68a' : '#38bdf8'); } datQ('#1e293b'); R(220, 800, 480, 220, '#334155', 7); R(1720, 800, 480, 220, '#334155', 7); R(360, 660, 190, 120, '#0f172a', 7); R(376, 676, 158, 88, '#38bdf8', 4); R(1860, 660, 190, 120, '#0f172a', 7); R(1876, 676, 158, 88, '#fde047', 4); },
+  van_phong_open_space() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#f8fafc', '#e2e8f0')); R(760, 170, 900, 430, '#fff', 10); for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) R(800 + c * 290 + (r % 2) * 100, 220 + r * 115, 92, 68, ['#f87171', '#fbbf24', '#34d399', '#60a5fa'][(c + r) % 4], 4); datQ('#cbd5e1'); R(120, 810, 500, 44, '#e2e8f0', 7); R(1800, 810, 500, 44, '#e2e8f0', 7); R(260, 680, 180, 120, '#1e293b', 6); R(1980, 680, 180, 120, '#1e293b', 6); },
+  van_phong_hanh_lang() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#e2e8f0', '#cbd5e1')); R(820, 240, 360, 840, '#94a3b8', 8); R(1240, 240, 360, 840, '#94a3b8', 8); R(940, 165, 120, 44, '#0f172a', 4); R(1360, 165, 120, 44, '#0f172a', 4); R(120, 220, 500, 760, '#bae6fd', 7); R(1800, 220, 500, 760, '#bae6fd', 7); datQ('#e5e7eb'); },
+  van_phong_le_tan() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#f8f5f0', '#e7dfd3')); R(540, 110, 1340, 680, '#6b4423', 8); for (let x = 590; x < 1850; x += 65) FR(x, 120, 28, 660, '#8d5b34'); E(1210, 360, 96, 96, '#1e293b', 8); R(740, 760, 940, 320, '#f1f5f9', 8); R(710, 730, 1000, 40, '#d4a373', 6); datQ('#ede8e0'); },
+  van_phong_pantry() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#fffbeb', '#fef3c7')); cuaSo(140, 160, 480, 480, 'ngay'); R(780, 190, 860, 190, '#6b9080', 7); R(780, 730, 860, 350, '#6b9080', 7); R(920, 560, 160, 170, '#334155', 6); R(1800, 260, 400, 820, '#a4c3b2', 8); datQ('#e6ccb2'); },
+  van_phong_ban_cong() { FR(0, 0, WW, 840, grad(0, 0, 0, 840, '#2563eb', '#fb923c')); E(1210, 580, 120, 120, '#fef08a', 0); for (let bx = 0; bx < WW; bx += 140) FR(bx, 840 - 150 - (bx * 3) % 240, 118, 150 + (bx * 3) % 240, '#334155'); FR(0, 740, WW, 22, '#1e293b'); datQ('#c4a484', 990); },
+  phong_hop_kinh() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#e0f2fe', '#f8fafc')); R(140, 140, 2140, 740, 'rgba(186,230,253,.5)', 9); R(820, 220, 780, 430, '#0f172a', 10); R(850, 250, 720, 370, '#fff', 4); E(1060, 435, 100, 100, '#3b82f6', 0); R(1230, 330, 260, 36, '#3b82f6', 3); R(1230, 395, 210, 36, '#10b981', 3); R(1230, 460, 160, 36, '#f59e0b', 3); datQ('#cbd5e1'); },
+  phong_hop_hoi_dong() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#1e293b', '#0f172a')); R(580, 170, 1260, 520, '#020617', 12); P([[700, 540], [960, 460], [1220, 500], [1500, 320], [1740, 250]], { w: 10, col: '#22c55e' }); R(680, 72, 1060, 24, '#fde68a', 4); datQ('#334155'); },
+  phong_hop_nho() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#e0f2fe', '#bae6fd')); R(840, 190, 740, 440, '#fffdf5', 9); FR(900, 260, 260, 32, '#0284c7'); FR(900, 330, 460, 22, '#94a3b8'); FR(900, 385, 380, 22, '#94a3b8'); cuaSo(140, 180, 460, 480, 'ngay'); R(1820, 240, 420, 820, '#8d6e63', 7); datQ('#e8d5bd'); },
+  cafe_cua_so_mua() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#2c221e', '#443229')); R(220, 120, 1980, 660, '#1e3a5f', 12); g.strokeStyle = 'rgba(224,242,254,.5)'; g.lineWidth = 4; for (let i = 0; i < 40; i++) P([[260 + (i * 113) % 1900, 140 + (i * 97) % 560], [246 + (i * 113) % 1900, 190 + (i * 97) % 560]], { w: 4, col: 'rgba(224,242,254,.5)' }); for (const lx of [580, 1210, 1840]) { P([[lx, 0], [lx, 180]], { w: 5 }); E(lx, 200, 44, 24, '#fbbf24', 5); } datQ('#6b4730'); },
+  cafe_san_vuon() { FR(0, 0, WW, 820, grad(0, 0, 0, 820, '#38bdf8', '#fef9c3')); R(0, 620, WW, 400, '#e6ccb2', 6); for (let bx = 120; bx < WW; bx += 240) E(bx, 620, 92, 86, '#2d7a47', 6); for (let i = 1; i < 12; i++) E(i * 200, 150 + Math.sin(i * .6) * 44, 14, 14, '#fef08a', 0); datQ('#c9b79c'); },
+  cafe_quay_bar() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#44322a', '#2c1e18')); R(360, 290, 1700, 24, '#a47148', 5); R(360, 450, 1700, 24, '#a47148', 5); R(300, 720, 1820, 360, '#6c4830', 8); R(270, 686, 1880, 40, '#ddb892', 6); R(780, 510, 280, 176, '#94a3b8', 6); R(1460, 520, 380, 166, '#bae6fd', 6); datQ('#9c6644'); },
+  hanh_lang_benh_vien_dem() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#cbd5e1', '#94a3b8')); FR(0, 660, WW, 420, '#0f766e'); R(860, 240, 700, 840, '#475569', 8); R(1060, 150, 300, 54, '#dc2626', 5); R(180, 280, 360, 760, '#e2e8f0', 7); R(1880, 280, 360, 760, '#e2e8f0', 7); datQ('#cbd5e1'); },
+  phong_kham_bac_si() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#f0fdfa', '#ccfbf1')); R(860, 210, 700, 400, '#e0f2fe', 9); FR(920, 250, 260, 320, '#0f172a'); FR(1240, 250, 260, 320, '#0f172a'); R(1345, 380, 50, 16, '#ef4444', 0); R(1362, 363, 16, 50, '#ef4444', 0); R(120, 230, 420, 790, '#f8fafc', 7); cuaSo(1860, 180, 420, 440, 'ngay'); datQ('#e2e8f0'); },
+  chung_cu_hien_dai() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#f8f6f2', '#eae3d8')); cuaSo(140, 150, 720, 620, 'ngay'); R(1140, 250, 780, 410, '#0f172a', 10); FR(1168, 278, 724, 354, '#38bdf8'); R(1060, 820, 940, 210, '#8d6e63', 7); datQ('#dfc5a8'); },
+  phong_bep_hien_dai() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#f8fafc', '#e2e8f0')); R(220, 150, 620, 240, '#fff', 7); R(1580, 150, 620, 240, '#fff', 7); R(940, 340, 540, 64, '#94a3b8', 6); R(220, 720, 1980, 360, '#d4a373', 7); R(200, 686, 2020, 40, '#fff', 6); datQ('#f1f5f9'); },
+  phong_lam_viec_tai_nha() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#1e293b', '#0f172a')); cuaSo(140, 160, 520, 480, 'dem'); R(800, 770, 820, 260, '#78350f', 7); R(860, 540, 310, 190, '#020617', 7); FR(876, 556, 278, 158, '#38bdf8'); R(1240, 540, 310, 190, '#020617', 7); FR(1256, 556, 278, 158, '#4ade80'); E(1080, 250, 42, 42, '#a855f7', 5); E(1210, 250, 42, 42, '#38bdf8', 5); E(1340, 250, 42, 42, '#ec4899', 5); datQ('#334155'); },
+  trong_xe_hoi() { FR(0, 0, WW, WH, '#0f172a'); R(140, 120, 2140, 620, '#1e293b', 16); E(620, 410, 48, 48, '#fbbf24', 0); E(1210, 450, 62, 62, '#fde047', 0); E(1760, 420, 52, 52, '#38bdf8', 0); R(220, 660, 340, 400, '#27272a', 8); R(1860, 660, 340, 400, '#27272a', 8); datQ('#18181b'); },
+  hem_nho_dem() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#020617', '#1e293b')); R(0, 80, 560, 980, '#334155', 8); R(1860, 80, 560, 980, '#273449', 8); R(160, 280, 90, 120, '#fde68a', 5); R(1980, 320, 90, 120, '#fde68a', 5); P([[640, 160], [640, 1080]], { w: 12, col: '#64748b' }); R(600, 150, 90, 34, '#fef08a', 4); datQ('#1e293b'); },
+  phong_tham_van() { FR(0, 0, WW, WH, grad(0, 0, 0, QN, '#374151', '#1f2937')); R(660, 210, 1100, 460, '#111827', 12); P([[1210, 0], [1210, 170]], { w: 8 }); E(1210, 195, 58, 28, '#fef08a', 5); R(860, 790, 700, 260, '#4b5563', 7); datQ('#374151'); },
 };
 const NHA = (x, w, h, c) => { R(x, QN - h, w, h, c, 8); for (let r = 0; r < Math.floor((h - 60) / 105); r++) for (let i = 0; i < Math.floor(w / 100); i++) FR(x + 34 + i * 96, QN - h + 44 + r * 105, 46, 56, (i * 5 + r * 3 + x) % 4 == 0 ? '#f5cf6a' : '#4c5a8c'); };
 /* ---------- ánh sáng: bóng tối dồn về góc, quầng sáng quanh đèn và cửa sổ ---------- */

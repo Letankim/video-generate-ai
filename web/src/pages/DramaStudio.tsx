@@ -41,6 +41,7 @@ export const DramaStudio: React.FC<Props> = ({
   const [charDrawer, setCharDrawer] = useState(false);
   const [sceneDrawer, setSceneDrawer] = useState(false);
   const [sceneFilter, setSceneFilter] = useState('');
+  const [sceneGroup, setSceneGroup] = useState('Tất cả');
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
 
@@ -56,18 +57,24 @@ export const DramaStudio: React.FC<Props> = ({
     [voices, clones]
   );
 
+  const sceneGroups = useMemo(
+    () => ['Tất cả', ...Array.from(new Set(DRAMA_SCENES.map((s) => s.group)))],
+    []
+  );
+
   const filteredScenes = DRAMA_SCENES.filter(
     (sc) =>
-      !sceneFilter ||
-      sc.label.toLowerCase().includes(sceneFilter.toLowerCase()) ||
-      sc.keyword.toLowerCase().includes(sceneFilter.toLowerCase()) ||
-      sc.group.toLowerCase().includes(sceneFilter.toLowerCase())
+      (sceneGroup === 'Tất cả' || sc.group === sceneGroup) &&
+      (!sceneFilter ||
+        sc.label.toLowerCase().includes(sceneFilter.toLowerCase()) ||
+        sc.keyword.toLowerCase().includes(sceneFilter.toLowerCase()) ||
+        sc.group.toLowerCase().includes(sceneFilter.toLowerCase()))
   );
 
   const handleCopyPrompt = () => {
     const prompt = buildExternalAIPrompt({ engine: 'kich_tinh', musicList });
     navigator.clipboard.writeText(prompt);
-    message.success('Đã chép Prompt kèm đủ 62 nhân vật, 50 bối cảnh & 14 nhạc nền!');
+    message.success(`Đã chép Prompt kèm đủ 62 nhân vật, ${DRAMA_SCENES.length} bối cảnh nhiều góc & 14 nhạc nền!`);
   };
 
   const handleRender = async () => {
@@ -314,14 +321,26 @@ export const DramaStudio: React.FC<Props> = ({
         </Space>
       </Drawer>
 
-      <Drawer title={`Kho ${DRAMA_SCENES.length} bối cảnh khớp chủ đề`} open={sceneDrawer} onClose={() => setSceneDrawer(false)} width={440}>
+      <Drawer title={`Kho ${DRAMA_SCENES.length} bối cảnh nhiều góc quay`} open={sceneDrawer} onClose={() => setSceneDrawer(false)} width={480}>
         <Space direction="vertical" size={10} style={{ width: '100%' }}>
           <Input
             allowClear
-            placeholder="Tìm bối cảnh (vd: máy bay, tòa án, gym, thời trang...)"
+            placeholder="Tìm bối cảnh (vd: văn phòng đêm, phòng họp kính, xe hơi, thẩm vấn...)"
             value={sceneFilter}
             onChange={(e) => setSceneFilter(e.target.value)}
           />
+          <Space size={[6, 6]} wrap>
+            {sceneGroups.map((grp) => (
+              <Tag.CheckableTag
+                key={grp}
+                checked={sceneGroup === grp}
+                onChange={() => setSceneGroup(grp)}
+                style={{ border: '1px solid rgba(148,163,184,.35)', borderRadius: 6, padding: '2px 8px', margin: 0 }}
+              >
+                {grp}
+              </Tag.CheckableTag>
+            ))}
+          </Space>
           {filteredScenes.map((sc) => (
             <Card size="small" key={sc.id}>
               <Space style={{ width: '100%', justifyContent: 'space-between' }}>

@@ -98,6 +98,7 @@ export const StoryStudio: React.FC<Props> = ({
   const [channel, setChannel] = useState(brand.channelName);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sceneFilter, setSceneFilter] = useState('');
+  const [sceneGroup, setSceneGroup] = useState('Tất cả');
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
 
@@ -226,12 +227,18 @@ export const StoryStudio: React.FC<Props> = ({
     message.success('Đã chép Prompt Kể Chuyện 2D kèm đủ bối cảnh, nhân vật, khối hình & 14 nhạc nền!');
   };
 
+  const storySceneGroups = useMemo(
+    () => ['Tất cả', ...Array.from(new Set(STORY_SCENES_CATALOG.map((s) => s.group)))],
+    []
+  );
+
   const filteredScenes = STORY_SCENES_CATALOG.filter(
     (s) =>
-      !sceneFilter ||
-      s.label.toLowerCase().includes(sceneFilter.toLowerCase()) ||
-      s.id.toLowerCase().includes(sceneFilter.toLowerCase()) ||
-      s.group.toLowerCase().includes(sceneFilter.toLowerCase())
+      (sceneGroup === 'Tất cả' || s.group === sceneGroup) &&
+      (!sceneFilter ||
+        s.label.toLowerCase().includes(sceneFilter.toLowerCase()) ||
+        s.id.toLowerCase().includes(sceneFilter.toLowerCase()) ||
+        s.group.toLowerCase().includes(sceneFilter.toLowerCase()))
   );
 
   return (
@@ -501,17 +508,29 @@ export const StoryStudio: React.FC<Props> = ({
       </Modal>
 
       <Drawer
-        title="Kho bối cảnh Kể Chuyện 2D (40+ cảnh, gồm 22 cảnh hiện đại mới)"
+        title={`Kho bối cảnh Kể Chuyện 2D (${STORY_SCENES_CATALOG.length} cảnh nhiều góc quay)`}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        width={480}
+        width={500}
       >
         <Input.Search
-          placeholder="Tìm bối cảnh (vd: văn phòng, livestream, cà phê, sàn giao dịch...)"
+          placeholder="Tìm bối cảnh (vd: văn phòng đêm, phòng họp kính, cà phê mưa, xe hơi...)"
           allowClear
           onChange={(e) => setSceneFilter(e.target.value)}
-          style={{ marginBottom: 14 }}
+          style={{ marginBottom: 10 }}
         />
+        <Space size={[6, 6]} wrap style={{ marginBottom: 12 }}>
+          {storySceneGroups.map((grp) => (
+            <Tag.CheckableTag
+              key={grp}
+              checked={sceneGroup === grp}
+              onChange={() => setSceneGroup(grp)}
+              style={{ border: '1px solid rgba(148,163,184,.35)', borderRadius: 6, padding: '2px 8px', margin: 0 }}
+            >
+              {grp}
+            </Tag.CheckableTag>
+          ))}
+        </Space>
         <Space direction="vertical" size={8} style={{ width: '100%' }}>
           {filteredScenes.map((s) => (
             <Card size="small" key={s.id}>

@@ -55,6 +55,7 @@ NGUYÊN TẮC BẮT BUỘC:
 2. 3 giây đầu phải có hook gây tò mò hoặc tình huống bất ngờ.
 3. CHỈ SỬ DỤNG ĐÚNG tên bối cảnh, tên nhân vật, mã nhạc nền, biểu cảm và khối hình có trong THƯ VIỆN HỆ THỐNG bên dưới (tuyệt đối KHÔNG tự bịa tên ngoài danh sách).
 4. Bối cảnh mỗi cảnh PHẢI KHỚP 100% với nội dung lời thoại của cảnh đó (ví dụ: chuyện trên máy bay → "khoang máy bay", chuyện kiện tụng → "tòa án", chuyện tập luyện → "phòng gym", chuyện shop quần áo → "cửa hàng thời trang").
+5. Nếu câu chuyện diễn ra ở CÙNG MỘT ĐỊA ĐIỂM qua nhiều cảnh, BẮT BUỘC ĐỔI GÓC MÁY khác nhau để không bị lặp khung hình (ví dụ: "văn phòng hiện đại" → "phòng họp kính" → "hành lang văn phòng" → "pantry văn phòng" → "văn phòng đêm").
 
 === THƯ VIỆN NHẠC NỀN (chọn 1 mã phù hợp nhất) ===
 ${musicSection}
