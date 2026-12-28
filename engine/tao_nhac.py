@@ -337,6 +337,214 @@ def bai_hao_hung():
                     {'uke': 0.22, 'pad': 0.32, 'lead': 0.28})
 
 
+def bai_lofi_chill():
+    """Lo-fi Chill & Cà phê: hợp âm 7 ấm áp, nhịp lười thư giãn."""
+    s = Song(80, 16)
+    prog = [('D F A C', 'D'), ('G B D F', 'G'), ('C E G B', 'C'), ('A C E G', 'A')]
+    rng = np.random.default_rng(17)
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 4)
+        for k, m in enumerate(ms):
+            s.add('piano', t0 + k * 0.045, epiano(midi_hz(m), 3.1, 0.22))
+        s.add('piano', t0 + 2.5 * s.spb, epiano(midi_hz(ms[2] + 12), 1.8, 0.12))
+        s.add('pad', t0, pad([midi_hz(m - 12) for m in ms[:3]], 4 * s.spb + 0.4, 0.22))
+        s.add('bass', t0, bass(hz(root, 2), 2.4 * s.spb, 0.46))
+        s.add('bass', t0 + 2.75 * s.spb, bass(hz(root, 2), 1.1 * s.spb, 0.36))
+        if bar >= 1:
+            s.add('drum', t0, kick(0.46))
+            s.add('drum', t0 + 2.5 * s.spb, kick(0.36))
+            s.add('drum', t0 + 1 * s.spb, snap(0.22, bar + 301))
+            s.add('drum', t0 + 3 * s.spb, snap(0.24, bar + 341))
+            for h in range(8):
+                sw = 0.04 if h % 2 else 0.0
+                s.add('hat', t0 + (h * 0.5 + sw) * s.spb, shaker(0.28 if h % 2 else 0.15, bar * 8 + h + 30))
+        if bar >= 4 and bar % 2 == 0:
+            for st, idx in ((0.5, 3), (1.75, 2), (3.25, 1)):
+                if rng.random() > 0.15:
+                    s.add('lead', t0 + st * s.spb, epiano(midi_hz(ms[idx] + 12), 1.3, 0.09))
+    return s.render({'piano': 1.05, 'pad': 0.65, 'bass': 0.28, 'drum': 0.28, 'hat': 0.9, 'lead': 1.0},
+                    {'piano': 0.32, 'pad': 0.35, 'lead': 0.38})
+
+
+def bai_tin_tuc():
+    """Bản tin & Thời sự 24H: pulse điện tử gọn, nhịp đều hiện đại."""
+    s = Song(114, 16)
+    prog = [('E G B', 'E'), ('C E G', 'C'), ('G B D', 'G'), ('D F# A', 'D')]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 4)
+        s.add('pad', t0, pad([midi_hz(m - 12) for m in ms], 4 * s.spb + 0.15, 0.24))
+        for k in range(16):
+            st = k * 0.25 * s.spb
+            vel = 0.18 if k % 4 == 0 else 0.10 if k % 2 == 0 else 0.07
+            s.add('arp', t0 + st, pluck(midi_hz(ms[k % 3] + (12 if k in (7, 15) else 0)), 0.26, vel, bright=0.82, seed=bar * 16 + k + 50))
+        for k in (0, 1, 2, 3):
+            s.add('bass', t0 + k * s.spb, bass(hz(root, 2), 0.7 * s.spb, 0.44 if k % 2 == 0 else 0.34))
+        if bar >= 1:
+            for k in (0, 2):
+                s.add('drum', t0 + k * s.spb, kick(0.5))
+            for k in (1, 3):
+                s.add('drum', t0 + k * s.spb, snap(0.24, bar + 400))
+            for h in range(8):
+                s.add('hat', t0 + h * 0.5 * s.spb, shaker(0.26 if h % 2 else 0.14, bar * 8 + h + 40))
+    return s.render({'pad': 0.7, 'arp': 1.5, 'bass': 0.32, 'drum': 0.34, 'hat': 0.85},
+                    {'pad': 0.22, 'arp': 0.18})
+
+
+def bai_co_trang():
+    """Cổ trang & Á Đông: đàn tranh ngũ cung Karplus-Strong + sáo pad mềm."""
+    s = Song(82, 16)
+    penta = [midi_hz(m) for m in (62, 64, 66, 69, 71, 74, 76, 78, 81)]  # D E F# A B
+    prog = [('D A', 'D'), ('B F#', 'B'), ('G D', 'G'), ('A E', 'A')]
+    motifs = [[0, 2, 3, 5, 3, 2], [4, 3, 2, 0, 2, 3], [5, 6, 5, 3, 2, 3], [3, 2, 0, 2, 4, 3]]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 3)
+        s.add('pad', t0, pad([midi_hz(m) for m in ms] + [midi_hz(ms[0] + 12)], 4 * s.spb + 0.6, 0.32))
+        s.add('bass', t0, bass(hz(root, 2), 3.6 * s.spb, 0.42))
+        pat = motifs[bar % 4]
+        for k, idx in enumerate(pat):
+            st = (k * 0.65) * s.spb
+            s.add('zither', t0 + st, pluck(penta[idx], 1.8, 0.38 if k % 2 == 0 else 0.28, bright=0.72, seed=bar * 7 + k + 70))
+        if bar % 4 == 0:
+            s.add('gong', t0, bass(hz(root, 1), 3.8 * s.spb, 0.55))
+            s.add('gong', t0, epiano(hz(root, 2), 3.0, 0.14))
+        if bar >= 2:
+            s.add('drum', t0, kick(0.32))
+            s.add('drum', t0 + 2.5 * s.spb, kick(0.24))
+    return s.render({'pad': 0.85, 'zither': 2.0, 'bass': 0.24, 'gong': 0.4, 'drum': 0.24},
+                    {'zither': 0.36, 'pad': 0.42, 'gong': 0.5})
+
+
+def bai_kinh_di_bi_an():
+    """Bí ẩn & Điều tra: nền thứ u ám, nhịp tim trầm & chuông cao lạnh."""
+    s = Song(92, 16)
+    prog = [('C D# G', 'C'), ('G# C D#', 'G#'), ('F G# C', 'F'), ('G B D', 'G')]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 3)
+        s.add('pad', t0, pad([midi_hz(m) for m in ms] + [midi_hz(ms[0] - 12)], 4 * s.spb + 0.5, 0.45))
+        s.add('bass', t0, bass(hz(root, 2), 1.8 * s.spb, 0.52))
+        s.add('bass', t0 + 2.0 * s.spb, bass(hz(root, 2), 1.8 * s.spb, 0.42))
+        s.add('drum', t0, kick(0.55))
+        s.add('drum', t0 + 0.35 * s.spb, kick(0.32))
+        if bar >= 2:
+            for k in (1, 3):
+                s.add('drum', t0 + k * s.spb, kick(0.26))
+        if bar % 2 == 0:
+            s.add('bell', t0 + 1.5 * s.spb, epiano(midi_hz(ms[1] + 36), 2.2, 0.08))
+        else:
+            s.add('bell', t0 + 2.5 * s.spb, epiano(midi_hz(ms[2] + 24), 2.0, 0.09))
+        if bar >= 4:
+            for k in range(8):
+                s.add('hat', t0 + k * 0.5 * s.spb, shaker(0.18 if k % 2 else 0.1, bar * 8 + k + 90))
+    return s.render({'pad': 0.95, 'bass': 0.34, 'drum': 0.4, 'bell': 1.25, 'hat': 0.75},
+                    {'pad': 0.42, 'bell': 0.52})
+
+
+def bai_lang_man():
+    """Lãng mạn & Cảm xúc: piano rải sâu lắng cùng lớp pad dịu dàng."""
+    s = Song(76, 16)
+    prog = [('F A C', 'F'), ('C E G', 'C'), ('D F A', 'D'), ('A# D F', 'A#')]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 4)
+        s.add('pad', t0, pad([midi_hz(m - 12) for m in ms], 4 * s.spb + 0.6, 0.38))
+        s.add('bass', t0, bass(hz(root, 2), 3.6 * s.spb, 0.4))
+        arp = [ms[0], ms[1], ms[2], ms[1] + 12, ms[2], ms[1], ms[0], ms[2]]
+        for k, m in enumerate(arp):
+            s.add('piano', t0 + k * 0.5 * s.spb, epiano(midi_hz(m), 2.2, 0.18 if k % 2 == 0 else 0.13))
+        if bar >= 4 and bar % 2 == 0:
+            for k, m in enumerate((ms[2] + 12, ms[1] + 12, ms[0] + 12)):
+                s.add('lead', t0 + (k * 1.25 + 0.25) * s.spb, epiano(midi_hz(m), 1.9, 0.12))
+    return s.render({'pad': 0.85, 'piano': 1.0, 'bass': 0.24, 'lead': 1.05},
+                    {'pad': 0.42, 'piano': 0.36, 'lead': 0.42})
+
+
+def bai_the_thao():
+    """Thể thao & Bứt phá: four-on-the-floor sôi động, bass đẩy năng lượng."""
+    s = Song(126, 16)
+    prog = [('E G B', 'E'), ('G B D', 'G'), ('D F# A', 'D'), ('C E G', 'C')]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 4)
+        s.add('pad', t0, pad([midi_hz(m - 12) for m in ms], 4 * s.spb + 0.15, 0.28))
+        for k in range(4):
+            s.add('drum', t0 + k * s.spb, kick(0.72))
+            s.add('bass', t0 + (k + 0.5) * s.spb, bass(hz(root, 2), 0.45 * s.spb, 0.6))
+        for k in (1, 3):
+            s.add('drum', t0 + k * s.spb, snap(0.42, bar + 500))
+        for h in range(8):
+            s.add('hat', t0 + h * 0.5 * s.spb, shaker(0.42 if h % 2 else 0.18, bar * 8 + h + 50))
+        for k in range(8):
+            m = ms[k % 3] + (12 if k in (2, 5, 7) else 0)
+            s.add('lead', t0 + k * 0.5 * s.spb, pluck(midi_hz(m), 0.35, 0.22, bright=0.82, seed=bar * 11 + k + 500))
+    return s.render({'pad': 0.72, 'bass': 0.36, 'drum': 0.46, 'hat': 1.0, 'lead': 1.3},
+                    {'pad': 0.25, 'lead': 0.18})
+
+
+def bai_sang_trong():
+    """Sang trọng & Lifestyle: Rhodes jazz mượt mà, walking bass thanh lịch."""
+    s = Song(98, 16)
+    prog = [('C E G B', 'C'), ('A C E G', 'A'), ('D F A C', 'D'), ('G B D F', 'G')]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 4)
+        for st in (0.0, 1.5, 2.5):
+            for m in ms:
+                s.add('piano', t0 + st * s.spb, epiano(midi_hz(m), 1.4, 0.14))
+        walk = [0, 4, 7, 5]
+        for k, off in enumerate(walk):
+            s.add('bass', t0 + k * s.spb, bass(midi_hz(NOTE[root] + 12 * 3 + off), 0.85 * s.spb, 0.45))
+        if bar >= 1:
+            for k in (0, 2):
+                s.add('drum', t0 + k * s.spb, kick(0.38))
+            for k in (1, 3):
+                s.add('drum', t0 + k * s.spb, snap(0.24, bar + 600))
+            for h in range(8):
+                sw = 0.05 if h % 2 else 0.0
+                s.add('hat', t0 + (h * 0.5 + sw) * s.spb, shaker(0.32 if h % 2 else 0.16, bar * 8 + h + 60))
+        if bar >= 4 and bar % 2 == 1:
+            for k, m in enumerate((ms[3] + 12, ms[2] + 12, ms[1] + 12)):
+                s.add('lead', t0 + (k + 0.5) * s.spb, epiano(midi_hz(m), 0.9, 0.11))
+    return s.render({'piano': 1.0, 'bass': 0.3, 'drum': 0.28, 'hat': 1.0, 'lead': 1.0},
+                    {'piano': 0.3, 'lead': 0.32})
+
+
+def bai_hai_huoc():
+    """Vui nhộn & Hài hước: giai điệu tưng tửng, staccato bắt tai."""
+    s = Song(112, 16)
+    prog = [('F A C', 'F'), ('C E G', 'C'), ('D F A', 'D'), ('A# D F', 'A#')]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 4)
+        for k in (0, 1, 2, 3):
+            s.add('bass', t0 + k * s.spb, bass(hz(root, 2) * (1.5 if k == 2 else 1.0), 0.4 * s.spb, 0.5))
+        for k in (0.5, 1.5, 2.5, 3.5):
+            for m in ms:
+                s.add('uke', t0 + k * s.spb, pluck(midi_hz(m), 0.28, 0.24, bright=0.82, seed=bar * 12 + int(k * 2) + 700))
+        bounce = [ms[0] + 12, ms[2] + 12, ms[1] + 12, ms[2] + 12, ms[0] + 24, ms[2] + 12]
+        for k, m in enumerate(bounce):
+            if k < 4 or bar % 2 == 1:
+                s.add('lead', t0 + (k * 0.5 + (0.25 if k % 2 else 0)) * s.spb,
+                      epiano(midi_hz(m), 0.3, 0.12))
+        s.add('drum', t0, kick(0.48))
+        s.add('drum', t0 + 2 * s.spb, kick(0.44))
+        s.add('drum', t0 + 1 * s.spb, snap(0.32, bar + 700))
+        s.add('drum', t0 + 3 * s.spb, snap(0.32, bar + 740))
+    return s.render({'uke': 1.55, 'bass': 0.28, 'drum': 0.3, 'lead': 1.15},
+                    {'uke': 0.18, 'lead': 0.2})
+
+
 BAI = {
     'nhe_nhang': ('Nhẹ nhàng (mặc định)', 'Piano ấm, trống rất nhẹ. Hợp video chia sẻ, giáo dục, giải thích.', bai_nhe_nhang),
     'tuoi_sang': ('Tươi sáng', 'Ukulele vui tươi. Hợp tin vui, mẹo hay, du lịch, đời sống.', bai_tuoi_sang),
@@ -344,6 +552,14 @@ BAI = {
     'kich_tinh': ('Kịch tính', 'Bass dồn dập, arpeggio thứ căng thẳng. Hợp phim tổng tài, plot twist.', bai_kich_tinh),
     'cong_nghe': ('Công nghệ & Kinh doanh', 'Synth hiện đại, nhịp gọn sạch. Hợp AI, tài chính, khởi nghiệp, review.', bai_cong_nghe),
     'hao_hung': ('Hào hứng & Truyền cảm hứng', 'Hợp âm trưởng rộng mở, năng lượng cao. Hợp bán hàng, giới thiệu sản phẩm.', bai_hao_hung),
+    'lofi_chill': ('Lo-fi Chill & Cà phê', 'Rhodes 7th ấm áp, nhịp chậm thư giãn. Hợp Đà Lạt, chữa lành, tâm sự.', bai_lofi_chill),
+    'tin_tuc': ('Bản tin & Thời sự 24H', 'Synth xung nhịp đều, sắc nét. Hợp tin nóng, công nghệ, phân tích thị trường.', bai_tin_tuc),
+    'co_trang': ('Cổ trang & Á Đông', 'Đàn tranh ngũ cung, pad bay bổng, cồng trầm. Hợp cổ trang, xuyên không.', bai_co_trang),
+    'kinh_di_bi_an': ('Bí ẩn & Điều tra', 'Nền thứ u ám, nhịp tim & chuông lạnh. Hợp điều tra, pháp lý, cảnh báo.', bai_kinh_di_bi_an),
+    'lang_man': ('Lãng mạn & Cảm xúc', 'Piano rải dịu dàng, pad sâu lắng. Hợp gia đình, du học, tâm lý.', bai_lang_man),
+    'the_thao': ('Thể thao & Bứt phá', 'Four-on-the-floor sôi động. Hợp gym, kỷ luật, khởi nghiệp, năng lượng.', bai_the_thao),
+    'sang_trong': ('Sang trọng & Lifestyle', 'Jazz điện tử thanh lịch. Hợp bất động sản, penthouse, xe sang, thời trang.', bai_sang_trong),
+    'hai_huoc': ('Vui nhộn & Hài hước', 'Staccato tưng tửng bắt tai. Hợp review ẩm thực, bắt trend, đời thường.', bai_hai_huoc),
 }
 
 

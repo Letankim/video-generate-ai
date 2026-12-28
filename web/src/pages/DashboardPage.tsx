@@ -78,8 +78,8 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 Chào mừng đến với {me?.studioName || 'AI Video Studio Pro'}
               </Typography.Title>
               <Typography.Paragraph style={{ color: 'rgba(226,232,240,0.86)', margin: 0, maxWidth: 640 }}>
-                54+ mẫu kịch bản thương mại không trùng chủ đề, 144+ bối cảnh 2D/3D, 60+ tạo hình nhân vật,
-                6 giao diện Studio cao cấp và giọng đọc Neural tự nhiên chuẩn phát thanh.
+                54+ mẫu kịch bản thương mại không trùng chủ đề, 144+ bối cảnh 2D/3D, 62 nhân vật,
+                14 bản nhạc nền tự tổng hợp, 6 giao diện Studio và giọng đọc Neural tự nhiên.
               </Typography.Paragraph>
               <Space wrap style={{ marginTop: 6 }}>
                 <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => onNavigate('ke_chuyen')}>

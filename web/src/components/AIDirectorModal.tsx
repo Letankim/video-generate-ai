@@ -3,6 +3,7 @@ import {
   Alert,
   Button,
   Col,
+  Collapse,
   Form,
   Input,
   Modal,
@@ -15,8 +16,9 @@ import {
   message,
 } from 'antd';
 import { CopyOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { apiFetch, getAISettings, getUsedHistory, MeResponse, recordUsedHistory } from '../lib/api';
+import { apiFetch, getAISettings, getUsedHistory, MeResponse, MusicTrack, recordUsedHistory } from '../lib/api';
 import { Anime3DShot, VIRAL_IDEA_CHIPS } from '../data/templates';
+import { buildExternalAIPrompt } from '../lib/promptBuilder';
 
 export interface AIDirectorResult {
   title?: string;
@@ -33,11 +35,12 @@ interface Props {
   onClose: () => void;
   engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime';
   me: MeResponse | null;
+  musicList?: MusicTrack[];
   onApply: (result: AIDirectorResult) => void;
   onOpenSettings?: () => void;
 }
 
-export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, onApply }) => {
+export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, musicList, onApply }) => {
   const [topic, setTopic] = useState('');
   const [niche, setNiche] = useState('Công nghệ & AI');
   const [tone, setTone] = useState('Kể chuyện tự nhiên, cuốn hút như người thật');
@@ -86,10 +89,21 @@ export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, on
     }
   };
 
+  const builtPrompt = buildExternalAIPrompt({
+    engine,
+    topic,
+    niche,
+    tone,
+    durationSec,
+    extraNotes,
+    avoidTitles: history.titles,
+    avoidScenes: history.scenes,
+    musicList,
+  });
+
   const handleCopyPrompt = () => {
-    const prompt = `Bạn là Đạo diễn AI chuyên làm video ngắn tiếng Việt tự nhiên cho engine "${engine}".\nChủ đề: ${topic || '(tự chọn chủ đề mới lạ không trùng)'}\nLĩnh vực: ${niche}\nPhong cách: ${tone}\nĐộ dài: ~${durationSec} giây.\n${history.titles.length ? 'Tránh trùng: ' + history.titles.slice(0, 8).join(', ') + '\n' : ''}${extraNotes ? 'Ghi chú: ' + extraNotes + '\n' : ''}Hãy viết lời thoại ngắn gọn, tự nhiên như người nói chuyện, đổi nhiều bối cảnh khác nhau và chọn nhạc nền phù hợp.`;
-    navigator.clipboard.writeText(prompt);
-    message.success('Đã chép Prompt Đạo diễn AI! Bạn có thể dán vào Gemini hoặc ChatGPT web miễn phí.');
+    navigator.clipboard.writeText(builtPrompt);
+    message.success('Đã chép Prompt đầy đủ toàn bộ thư viện (bối cảnh, nhân vật, 14 nhạc nền)! Dán thẳng vào ChatGPT / Gemini / Claude.');
   };
 
   return (
@@ -220,6 +234,24 @@ export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, on
             Bộ nhớ chống lặp đang loại trừ {history.titles.length} chủ đề & {history.scenes.length} bối cảnh vừa dùng.
           </Typography.Text>
         )}
+
+        <Collapse
+          size="small"
+          items={[
+            {
+              key: 'preview',
+              label: 'Xem trước Prompt đầy đủ thư viện (bối cảnh, nhân vật, 14 nhạc nền)',
+              children: (
+                <Input.TextArea
+                  readOnly
+                  value={builtPrompt}
+                  autoSize={{ minRows: 8, maxRows: 14 }}
+                  style={{ fontFamily: 'Consolas, monospace', fontSize: 12 }}
+                />
+              ),
+            },
+          ]}
+        />
       </Space>
     </Modal>
   );

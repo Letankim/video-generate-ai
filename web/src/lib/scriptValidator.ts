@@ -1,0 +1,347 @@
+import {
+  ANIME_3D_SCENES,
+  Anime3DShot,
+  DRAMA_CHARACTERS,
+  DRAMA_GESTURES,
+  DRAMA_SCENES,
+  MUSIC_OPTIONS_FALLBACK,
+  STORY_SCENES_CATALOG,
+} from '../data/templates';
+
+export interface ValidationReport {
+  ok: boolean;
+  errors: string[];
+  warnings: string[];
+  summary: string[];
+  matchedScenes?: { raw: string; resolved: string | null }[];
+  matchedRoles?: { alias: string; roleRaw: string; resolved: string | null }[];
+}
+
+const VALID_MUSIC_KEYS = new Set(MUSIC_OPTIONS_FALLBACK.map((m) => m.key));
+
+const bo = (s: string) => s.normalize('NFC').toLowerCase().trim();
+
+const DRAMA_SCENE_INDEX: { id: string; label: string; keys: string[] }[] = [
+  ...DRAMA_SCENES.map((s) => ({
+    id: s.id,
+    label: s.label,
+    keys: [bo(s.id), bo(s.keyword), bo(s.label)],
+  })),
+  { id: 'phong_tong_tai', label: 'Phòng tổng tài', keys: ['phòng làm việc', 'văn phòng'] },
+  { id: 'biet_thu_trong', label: 'Phòng khách biệt thự', keys: ['biệt thự', 'phòng khách biệt thự'] },
+  { id: 'cong_biet_thu_mua', label: 'Cổng biệt thự đêm mưa', keys: ['cổng biệt thự', 'đêm mưa'] },
+  { id: 'phong_hop', label: 'Phòng họp công ty', keys: ['phòng họp', 'công ty'] },
+  { id: 'le_duong', label: 'Lễ đường đám cưới', keys: ['lễ đường', 'đám cưới'] },
+  { id: 'sanh_tiec', label: 'Sảnh tiệc sang trọng', keys: ['sảnh tiệc', 'tiệc'] },
+  { id: 'phong_co_dau', label: 'Phòng cô dâu', keys: ['phòng cô dâu', 'phòng trang điểm'] },
+  { id: 'cua_khach_san', label: 'Khách sạn', keys: ['khách sạn', 'cửa khách sạn'] },
+  { id: 'dao_quan', label: 'Đạo quán', keys: ['đạo quán', 'trên núi'] },
+  { id: 'hieu_thuoc_nam', label: 'Hiệu thuốc nam', keys: ['hiệu thuốc'] },
+  { id: 'cu/nha_que', label: 'Nhà quê', keys: ['nhà quê'] },
+  { id: 'cu/lang_que', label: 'Làng quê', keys: ['làng quê', 'cổng làng'] },
+  { id: 'cu/cho', label: 'Chợ', keys: ['chợ'] },
+  { id: 'cu/ngan_hang', label: 'Ngân hàng', keys: ['ngân hàng'] },
+  { id: 'cu/bep_nha', label: 'Bếp nhà', keys: ['bếp'] },
+  { id: 'cu/san_ga', label: 'Sân ga', keys: ['sân ga', 'ga tàu'] },
+  { id: 'cu/cua_hang', label: 'Cửa hàng tiện lợi', keys: ['cửa hàng tiện lợi', 'siêu thị'] },
+  { id: 'cu/kho_dong_hang', label: 'Kho hàng / Xưởng', keys: ['kho hàng', 'xưởng'] },
+  { id: 'cu/quan_tra_sua', label: 'Quán trà sữa', keys: ['quán trà sữa'] },
+  { id: 'cu/phong_tro_dai', label: 'Phòng trọ', keys: ['phòng trọ'] },
+  { id: 'cu/cong_dai_hoc', label: 'Cổng trường đại học', keys: ['cổng trường', 'trường đại học'] },
+  { id: 'cu/ky_tuc_xa', label: 'Ký túc xá', keys: ['ký túc xá'] },
+  { id: 'cu/pho_dai', label: 'Phố đêm Đài Loan', keys: ['phố đêm đài loan', 'phố đêm'] },
+  { id: 'cu/pho_dai_ngay', label: 'Phố Đài Loan', keys: ['phố đài loan'] },
+  { id: 'cu/pho_viet', label: 'Phố Việt Nam', keys: ['phố', 'đường phố'] },
+  { id: 'cu/ruong_lua', label: 'Ruộng lúa', keys: ['ruộng lúa'] },
+  { id: 'cu/cong_truong', label: 'Công trường', keys: ['công trường'] },
+  { id: 'cu/can_tin', label: 'Căng tin', keys: ['căng tin', 'nhà ăn'] },
+  { id: 'cu/han_quan_thit', label: 'Quán nướng Hàn Quốc', keys: ['quán nướng', 'nhà hàng hàn quốc'] },
+  { id: 'proc/van_phong_hien_dai', label: 'Văn phòng hiện đại', keys: ['startup', 'workspace'] },
+  { id: 'proc/studio_quay_phim', label: 'Studio Podcast / Quay phim', keys: ['studio', 'podcast', 'phòng thu'] },
+  { id: 'proc/san_giao_dich', label: 'Sàn giao dịch / Tài chính', keys: ['chứng khoán', 'tài chính'] },
+  { id: 'proc/phong_lab_ai', label: 'Phòng Lab AI / Công nghệ', keys: ['phòng lab', 'ai lab', 'phòng thí nghiệm', 'khoa học'] },
+  { id: 'proc/san_khau_dien_thuyet', label: 'Sân khấu Keynote', keys: ['diễn thuyết', 'hội thảo', 'keynote', 'sân khấu'] },
+  { id: 'proc/phong_livestream', label: 'Phòng Livestream bán hàng', keys: ['livestream', 'bán hàng online'] },
+  { id: 'proc/toa_an', label: 'Tòa án / Pháp đình', keys: ['tòa án', 'pháp đình', 'phiên tòa'] },
+  { id: 'proc/khoang_may_bay', label: 'Khoang máy bay', keys: ['khoang máy bay', 'trên máy bay', 'máy bay'] },
+  { id: 'proc/cua_hang_thoi_trang', label: 'Cửa hàng thời trang / Boutique', keys: ['cửa hàng thời trang', 'shop thời trang', 'boutique', 'cửa hàng quần áo'] },
+  { id: 'proc/phong_tam_ly', label: 'Phòng tư vấn tâm lý', keys: ['phòng tâm lý', 'phòng tư vấn', 'tư vấn tâm lý'] },
+  { id: 'proc/phong_gym', label: 'Phòng gym / Tập luyện', keys: ['phòng gym', 'gym', 'phòng tập'] },
+  { id: 'proc/truong_quay_thoi_su', label: 'Trường quay thời sự 24H', keys: ['trường quay thời sự', 'trường quay', 'bản tin', 'truyền hình'] },
+  { id: 'proc/nha_hang_sang', label: 'Nhà hàng sang trọng', keys: ['nhà hàng sang', 'nhà hàng cao cấp', 'tiệc tối'] },
+  { id: 'proc/penthouse', label: 'Căn hộ Penthouse đêm', keys: ['penthouse', 'căn hộ cao cấp', 'căn hộ sang trọng'] },
+];
+
+const ALL_DRAMA_ROLES: { id: string; label: string }[] = [
+  ...DRAMA_CHARACTERS.flatMap((g) => g.items),
+  { id: 'chang_re', label: 'Chàng rể bị khinh' },
+  { id: 'quan_gia', label: 'Quản gia' },
+  { id: 'dai_ca', label: 'Đại ca xã hội' },
+  { id: 'dhs_nam_nha', label: 'Du học sinh nam ở phòng' },
+  { id: 'dhs_nu_nha', label: 'Du học sinh nữ ở phòng' },
+  { id: 'ban_cung_phong', label: 'Bạn cùng phòng' },
+  { id: 'tu_van_vien', label: 'Anh tư vấn' },
+  { id: 'bao_mau', label: 'Bảo mẫu' },
+  { id: 'y_ta', label: 'Y tá' },
+  { id: 'be_trai', label: 'Bé trai thiên tài' },
+  { id: 'be_gai', label: 'Bé gái' },
+  { id: 'su_phu', label: 'Sư phụ' },
+  { id: 'chien_than', label: 'Chiến thần' },
+  { id: 'sat_thu', label: 'Sát thủ' },
+  { id: 'bao_ve', label: 'Bảo vệ' },
+  { id: 'co_hang_xom', label: 'Cô hàng xóm' },
+  { id: 'ong_hang_xom', label: 'Ông hàng xóm' },
+  { id: 'quy_phi', label: 'Quý phi độc ác' },
+  { id: 'cung_nu', label: 'Cung nữ' },
+  { id: 'thai_giam', label: 'Thái giám' },
+  { id: 'thai_tu', label: 'Thái tử' },
+];
+
+const resolveDramaScene = (raw: string): { id: string; label: string } | null => {
+  const s = bo(raw);
+  let best: { id: string; label: string } | null = null;
+  let bestLen = 0;
+  for (const item of DRAMA_SCENE_INDEX) {
+    for (const k of item.keys) {
+      if (k && s.includes(k) && k.length > bestLen) {
+        bestLen = k.length;
+        best = { id: item.id, label: item.label };
+      }
+    }
+  }
+  return best;
+};
+
+const resolveDramaRole = (raw: string): { id: string; label: string } | null => {
+  const s = bo(raw.replace(/,?\s*giọng.*/i, ''));
+  let best: { id: string; label: string } | null = null;
+  let bestLen = 0;
+  for (const item of ALL_DRAMA_ROLES) {
+    const n = bo(item.label);
+    if (n === s) return item;
+    const score = n.startsWith(s) || s.startsWith(n) || n.includes(s) ? s.length : 0;
+    if (score > bestLen) {
+      bestLen = score;
+      best = item;
+    }
+  }
+  return best;
+};
+
+export function validateDramaScript(script: string, musicKey: string): ValidationReport {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const matchedScenes: { raw: string; resolved: string | null }[] = [];
+  const matchedRoles: { alias: string; roleRaw: string; resolved: string | null }[] = [];
+  const usedRoleIds = new Map<string, string>();
+  let lineCount = 0;
+  let hasTitle = false;
+  let hasEnding = false;
+
+  if (musicKey && !VALID_MUSIC_KEYS.has(musicKey)) {
+    warnings.push(`Mã nhạc nền "${musicKey}" không có trong danh sách 14 bài mặc định (hệ thống sẽ bỏ qua nếu chưa tải lên).`);
+  }
+
+  const lines = (script || '').split(/\r?\n/);
+  lines.forEach((rawLine, idx) => {
+    const l = rawLine.trim();
+    if (!l || l.startsWith('#')) return;
+    let m: RegExpMatchArray | null;
+    if (/^TÊN\s*:/i.test(l)) {
+      hasTitle = true;
+    } else if (/^NHẠC\s*:\s*(.+)/i.test(l)) {
+      const mk = l.replace(/^NHẠC\s*:\s*/i, '').trim();
+      if (mk && !VALID_MUSIC_KEYS.has(mk)) {
+        warnings.push(`Dòng ${idx + 1}: mã nhạc "${mk}" chưa khớp thư viện 14 bài có sẵn.`);
+      }
+    } else if ((m = l.match(/^VAI\s*:\s*(.+)/i))) {
+      m[1].split(';').forEach((part) => {
+        const [alias, roleRaw = alias] = part.split('=').map((x) => x.trim());
+        if (!alias) return;
+        const found = resolveDramaRole(roleRaw);
+        matchedRoles.push({ alias, roleRaw, resolved: found ? found.label : null });
+        if (!found) {
+          errors.push(`Dòng ${idx + 1}: chưa có nhân vật "${roleRaw}" trong kho 62 vai (sẽ bị tạm thay bằng Trợ lý).`);
+        } else {
+          const prev = usedRoleIds.get(found.id);
+          if (prev && prev !== alias) {
+            warnings.push(`"${alias}" và "${prev}" dùng chung tạo hình "${found.label}" — nên đổi vai khác để không giống nhau.`);
+          }
+          usedRoleIds.set(found.id, alias);
+        }
+      });
+    } else if ((m = l.match(/^CẢNH\s*:\s*(.+)/i))) {
+      const sceneRaw = m[1].trim();
+      const found = resolveDramaScene(sceneRaw);
+      matchedScenes.push({ raw: sceneRaw, resolved: found ? found.label : null });
+      if (!found) {
+        errors.push(`Dòng ${idx + 1}: bối cảnh "${sceneRaw}" không khớp kho 50+ cảnh (sẽ bị rơi về Biệt thự!). Hãy chọn từ Kho bối cảnh.`);
+      }
+    } else if (/^KẾT\s*:/i.test(l)) {
+      hasEnding = true;
+    } else if (/^KỂ\s*(?:\([^)]*\))?\s*:\s*(.+)/i.test(l)) {
+      lineCount++;
+    } else if ((m = l.match(/^([^:(]{1,30}?)\s*(?:\(([^)]*)\))?\s*:\s*(.+)$/))) {
+      const key = bo(m[1]);
+      if (!['kiểu', 'khung', 'người kể', 'có', 'vào', 'ra', 'chữ', 'xoáy', 'bài đăng'].includes(key)) {
+        lineCount++;
+        const words = m[3].trim().split(/\s+/).length;
+        if (words > 32) {
+          warnings.push(`Dòng ${idx + 1}: câu thoại hơi dài (${words} từ), nên tách 2 câu để nhịp phim nhanh hơn.`);
+        }
+        if (m[2]) {
+          m[2]
+            .split(',')
+            .map(bo)
+            .filter(Boolean)
+            .forEach((tok) => {
+              if (tok.includes('chỉ') && !DRAMA_GESTURES.includes(tok)) return;
+              // Basic sanity hint only for long unknown tags
+              if (tok.length > 18) warnings.push(`Dòng ${idx + 1}: biểu cảm/cử chỉ "${tok}" có thể không được nhận diện.`);
+            });
+        }
+      }
+    }
+  });
+
+  if (!hasTitle) warnings.push('Thiếu dòng "TÊN: ..." ở đầu kịch bản.');
+  if (matchedScenes.length === 0) errors.push('Chưa có dòng "CẢNH: ..." nào — hãy chọn ít nhất 1 bối cảnh phù hợp chủ đề.');
+  if (lineCount === 0) errors.push('Chưa có câu thoại hoặc lời kể hợp lệ.');
+  if (!hasEnding) warnings.push('Nên thêm dòng "KẾT: Dòng 1 | Dòng 2" ở cuối video để tăng giữ chân.');
+
+  const validScenes = matchedScenes.filter((s) => s.resolved).length;
+  const validRoles = matchedRoles.filter((r) => r.resolved).length;
+  const summary = [
+    `${validScenes}/${matchedScenes.length} bối cảnh khớp`,
+    `${validRoles}/${matchedRoles.length} vai khớp`,
+    `${lineCount} câu thoại/kể`,
+  ];
+
+  return { ok: errors.length === 0, errors, warnings, summary, matchedScenes, matchedRoles };
+}
+
+export function validateStoryScript(script: string, musicKey: string): ValidationReport {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const sceneLines: string[] = [];
+  let spokenLines = 0;
+  let hasTitle = false;
+  let hasEnding = false;
+
+  if (musicKey && !VALID_MUSIC_KEYS.has(musicKey)) {
+    warnings.push(`Mã nhạc "${musicKey}" không có trong 14 bài mặc định.`);
+  }
+
+  const knownKeywords = STORY_SCENES_CATALOG.flatMap((s) => [bo(s.id), bo(s.label.split('/')[0]), bo(s.label)]);
+  const extraAliases = ['phòng khách', 'phòng ngủ', 'phố đêm', 'bệnh viện', 'quán trà đá', 'sân khấu', 'bếp quán', 'công viên', 'sân bay', 'thư viện', 'phòng họp', 'lớp học', 'phòng lab ai', 'rừng thông đà lạt', 'trường quay thời sự', 'tòa án', 'showroom ô tô', 'căn hộ penthouse', 'sân vận động', 'phòng thu âm', 'thành phố tương lai', 'phòng gym', 'cửa hàng thời trang', 'nhà hàng sang', 'bãi biển hoàng hôn', 'phòng livestream', 'quán cà phê hiện đại', 'văn phòng hiện đại', 'studio quay phim', 'sàn giao dịch', 'nhà sách'];
+  const allMatchKeys = [...knownKeywords, ...extraAliases];
+
+  (script || '').split(/\r?\n/).forEach((rawLine, idx) => {
+    const l = rawLine.trim();
+    if (!l || l.startsWith('#')) return;
+    let m: RegExpMatchArray | null;
+    if (/^TÊN\s*:/i.test(l)) hasTitle = true;
+    else if (/^KẾT\s*:/i.test(l)) hasEnding = true;
+    else if ((m = l.match(/^CẢNH\s*:\s*([^|]+)/i))) {
+      const sc = bo(m[1]);
+      sceneLines.push(m[1].trim());
+      if (!allMatchKeys.some((k) => k && (sc.includes(k) || k.includes(sc)))) {
+        warnings.push(`Dòng ${idx + 1}: cảnh "${m[1].trim()}" có thể chưa khớp chính xác — kiểm tra Kho bối cảnh 2D.`);
+      }
+    } else if (/^(KỂ|[^:(]{1,25}\s*(?:\([^)]*\))?)\s*:/i.test(l) && !/^(NHẠC|BẢNG|SO SÁNH|HÓA ĐƠN|THẺ|ĐÁ RƠI|NGÃ RẼ|BẬC THANG|DANH SÁCH|CHỮ|KHUNG|HẤT ĐÁ)/i.test(l)) {
+      spokenLines++;
+    }
+  });
+
+  if (!hasTitle) warnings.push('Thiếu dòng "TÊN: ..." ở đầu kịch bản.');
+  if (sceneLines.length === 0) errors.push('Chưa có dòng "CẢNH: ..." nào.');
+  else if (new Set(sceneLines.map(bo)).size < 2) warnings.push('Video chỉ có 1 bối cảnh — nên dùng 3–4 cảnh khác nhau cho sinh động.');
+  if (spokenLines === 0) errors.push('Chưa có lời kể hoặc lời thoại nào.');
+  if (!hasEnding) warnings.push('Nên thêm dòng "KẾT: ..." ở cuối kịch bản.');
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    warnings,
+    summary: [`${sceneLines.length} cảnh`, `${new Set(sceneLines.map(bo)).size} bối cảnh khác nhau`, `${spokenLines} câu đọc`],
+  };
+}
+
+export function validateWhiteboardScript(script: string): ValidationReport {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const blocks = (script || '')
+    .trim()
+    .split(/\n\s*\n+/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  let hasTitle = false;
+  let slideCount = 0;
+  blocks.forEach((b) => {
+    const lines = b.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    if (lines.some((l) => /^TIÊU ĐỀ\s*:/i.test(l))) {
+      hasTitle = true;
+      return;
+    }
+    if (lines.length >= 2) {
+      slideCount++;
+      const heading = lines[0].split('|')[0].trim();
+      if (heading.length > 32) {
+        warnings.push(`Ô #${slideCount}: chữ to hơi dài (${heading.length} ký tự), nên rút gọn dưới 24 ký tự cho đẹp bảng vẽ.`);
+      }
+    } else if (lines.length === 1 && !/^(TIÊU ĐỀ|NGUỒN)\s*:/i.test(lines[0])) {
+      warnings.push(`Có ô thiếu lời đọc bên dưới: "${lines[0].slice(0, 32)}..."`);
+    }
+  });
+
+  if (!hasTitle) warnings.push('Nên có dòng "TIÊU ĐỀ: ..." ở đầu kịch bản.');
+  if (slideCount === 0) errors.push('Chưa có ô vẽ nào (mỗi ô cần dòng tiêu đề ở trên và lời đọc ở dưới, cách nhau 1 dòng trống).');
+  else if (slideCount < 3) warnings.push(`Mới có ${slideCount} ô vẽ — nên có 4–7 ô để video đủ hấp dẫn.`);
+
+  return {
+    ok: errors.length === 0,
+    errors,
+    warnings,
+    summary: [`${slideCount} ô vẽ hợp lệ`],
+  };
+}
+
+export function validateAnime3DShots(shots: Anime3DShot[], musicKey: string): ValidationReport {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const sceneMap = new Map(ANIME_3D_SCENES.map((s) => [s.id, s]));
+
+  if (!shots.length) {
+    errors.push('Chưa có cảnh 3D nào trong Timeline.');
+    return { ok: false, errors, warnings, summary: ['0 cảnh'] };
+  }
+  if (musicKey && !VALID_MUSIC_KEYS.has(musicKey)) {
+    warnings.push(`Mã nhạc "${musicKey}" không có trong 14 bài mặc định.`);
+  }
+
+  shots.forEach((s, idx) => {
+    const meta = sceneMap.get(s.scene);
+    if (!meta) {
+      errors.push(`Shot #${idx + 1}: mã cảnh "${s.scene}" không tồn tại trong kho 39 cảnh 3D.`);
+      return;
+    }
+    if (!meta.buoi.includes(s.buoi)) {
+      warnings.push(`Shot #${idx + 1} (${meta.ten}): ánh sáng "${s.buoi}" không được khuyến nghị (hỗ trợ: ${meta.buoi.join(', ')}).`);
+    }
+    if (s.seconds < 2 || s.seconds > 12) {
+      warnings.push(`Shot #${idx + 1}: thời lượng ${s.seconds}s nên nằm trong khoảng 2–12s.`);
+    }
+    if (idx > 0 && shots[idx - 1].scene === s.scene) {
+      warnings.push(`Shot #${idx} và #${idx + 1} đang lặp lại cùng 1 cảnh "${meta.ten}".`);
+    }
+  });
+
+  const totalSec = shots.reduce((a, s) => a + (Number(s.seconds) || 0), 0);
+  return {
+    ok: errors.length === 0,
+    errors,
+    warnings,
+    summary: [`${shots.length} cảnh 3D`, `${totalSec.toFixed(1)}s tổng thời lượng`],
+  };
+}

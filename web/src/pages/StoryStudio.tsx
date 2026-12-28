@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -20,11 +20,14 @@ import {
 } from 'antd';
 import {
   AppstoreAddOutlined,
+  CheckCircleOutlined,
+  CopyOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined,
   RedoOutlined,
   RocketOutlined,
   ThunderboltOutlined,
+  WarningOutlined,
 } from '@ant-design/icons';
 import { apiFetch, getBrandSettings, MeResponse, MusicTrack } from '../lib/api';
 import {
@@ -36,6 +39,8 @@ import {
 } from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
+import { validateStoryScript } from '../lib/scriptValidator';
+import { buildExternalAIPrompt } from '../lib/promptBuilder';
 
 interface Props {
   me: MeResponse | null;
@@ -193,6 +198,13 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
     label: m.ten,
   }));
 
+  const storyReport = useMemo(() => validateStoryScript(script, music), [script, music]);
+
+  const handleCopyPrompt = () => {
+    navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'ke_chuyen', musicList }));
+    message.success('Đã chép Prompt Kể Chuyện 2D kèm đủ bối cảnh, nhân vật, khối hình & 14 nhạc nền!');
+  };
+
   const filteredScenes = STORY_SCENES_CATALOG.filter(
     (s) =>
       !sceneFilter ||
@@ -216,12 +228,12 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={13}>
           <Card
-            title="Soạn kịch bản Kể Chuyện 2D (10 mẫu · 4–5 cảnh/video)"
+            title="Soạn kịch bản Kể Chuyện 2D (14 mẫu · 4–5 cảnh/video)"
             extra={
               <Space wrap>
                 <Select
-                  placeholder="Chọn 1 trong 10 mẫu"
-                  style={{ width: 230 }}
+                  placeholder="Chọn 1 trong 14 mẫu"
+                  style={{ width: 220 }}
                   showSearch
                   optionFilterProp="label"
                   onChange={(id) => {
@@ -234,6 +246,9 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
                   }}
                   options={STORY_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
                 />
+                <Button icon={<CopyOutlined />} onClick={handleCopyPrompt}>
+                  Chép Prompt AI
+                </Button>
                 <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
                   Đạo diễn AI
                 </Button>
@@ -259,6 +274,16 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
               onChange={(e) => setScript(e.target.value)}
               autoSize={{ minRows: 18, maxRows: 28 }}
             />
+            <Space size={6} wrap style={{ marginTop: 10 }}>
+              <Tag
+                icon={storyReport.ok ? <CheckCircleOutlined /> : <WarningOutlined />}
+                color={storyReport.ok ? 'success' : 'error'}
+              >
+                {storyReport.summary.join(' · ')}
+              </Tag>
+              {storyReport.errors.map((e, i) => <Tag key={`e${i}`} color="red">{e}</Tag>)}
+              {storyReport.warnings.slice(0, 2).map((w, i) => <Tag key={`w${i}`} color="orange">{w}</Tag>)}
+            </Space>
           </Card>
         </Col>
 
@@ -382,6 +407,7 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
         onClose={() => setAiModal(false)}
         engine="ke_chuyen"
         me={me}
+        musicList={musicList}
         onApply={(res) => {
           if (res.script) setScript(res.script);
           if (res.recommendedMusic) setMusic(res.recommendedMusic);

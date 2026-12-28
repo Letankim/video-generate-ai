@@ -34,5 +34,53 @@
   "mo_ta": "Hợp âm trưởng rộng mở, năng lượng cao. Hợp bán hàng, giới thiệu sản phẩm.",
   "giay": 33.1,
   "tu_soan": true
+ },
+ "lofi_chill": {
+  "ten": "Lo-fi Chill & Cà phê",
+  "mo_ta": "Rhodes 7th ấm áp, nhịp chậm thư giãn. Hợp Đà Lạt, chữa lành, tâm sự.",
+  "giay": 48.0,
+  "tu_soan": true
+ },
+ "tin_tuc": {
+  "ten": "Bản tin & Thời sự 24H",
+  "mo_ta": "Synth xung nhịp đều, sắc nét. Hợp tin nóng, công nghệ, phân tích thị trường.",
+  "giay": 33.7,
+  "tu_soan": true
+ },
+ "co_trang": {
+  "ten": "Cổ trang & Á Đông",
+  "mo_ta": "Đàn tranh ngũ cung, pad bay bổng, cồng trầm. Hợp cổ trang, xuyên không.",
+  "giay": 46.8,
+  "tu_soan": true
+ },
+ "kinh_di_bi_an": {
+  "ten": "Bí ẩn & Điều tra",
+  "mo_ta": "Nền thứ u ám, nhịp tim & chuông lạnh. Hợp điều tra, pháp lý, cảnh báo.",
+  "giay": 41.7,
+  "tu_soan": true
+ },
+ "lang_man": {
+  "ten": "Lãng mạn & Cảm xúc",
+  "mo_ta": "Piano rải dịu dàng, pad sâu lắng. Hợp gia đình, du học, tâm lý.",
+  "giay": 50.5,
+  "tu_soan": true
+ },
+ "the_thao": {
+  "ten": "Thể thao & Bứt phá",
+  "mo_ta": "Four-on-the-floor sôi động. Hợp gym, kỷ luật, khởi nghiệp, năng lượng.",
+  "giay": 30.5,
+  "tu_soan": true
+ },
+ "sang_trong": {
+  "ten": "Sang trọng & Lifestyle",
+  "mo_ta": "Jazz điện tử thanh lịch. Hợp bất động sản, penthouse, xe sang, thời trang.",
+  "giay": 39.2,
+  "tu_soan": true
+ },
+ "hai_huoc": {
+  "ten": "Vui nhộn & Hài hước",
+  "mo_ta": "Staccato tưng tửng bắt tai. Hợp review ẩm thực, bắt trend, đời thường.",
+  "giay": 34.3,
+  "tu_soan": true
  }
 }

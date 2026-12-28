@@ -34,6 +34,14 @@ export const MUSIC_OPTIONS_FALLBACK = [
   { key: 'kich_tinh', ten: 'Kịch tính (Bass & Arp)', mo_ta: 'Tổng tài, plot twist, cao trào' },
   { key: 'cong_nghe', ten: 'Công nghệ & Kinh doanh', mo_ta: 'AI, tài chính, khởi nghiệp, review' },
   { key: 'hao_hung', ten: 'Hào hứng & Truyền cảm hứng', mo_ta: 'Bán hàng, ra mắt sản phẩm, động lực' },
+  { key: 'lofi_chill', ten: 'Lo-fi Chill & Cà phê', mo_ta: 'Đà Lạt, chữa lành, tâm sự nhẹ nhàng' },
+  { key: 'tin_tuc', ten: 'Bản tin & Thời sự 24H', mo_ta: 'Tin nóng, thị trường, phân tích công nghệ' },
+  { key: 'co_trang', ten: 'Cổ trang & Á Đông', mo_ta: 'Cung đình, xuyên không, truyền thuyết' },
+  { key: 'kinh_di_bi_an', ten: 'Bí ẩn & Điều tra', mo_ta: 'Pháp lý, vạch trần, điều tra, cảnh báo' },
+  { key: 'lang_man', ten: 'Lãng mạn & Cảm xúc', mo_ta: 'Gia đình, du học, tâm lý, chữa lành' },
+  { key: 'the_thao', ten: 'Thể thao & Bứt phá', mo_ta: 'Gym, kỷ luật, năng lượng cao' },
+  { key: 'sang_trong', ten: 'Sang trọng & Lifestyle', mo_ta: 'Bất động sản, penthouse, xe sang, thời trang' },
+  { key: 'hai_huoc', ten: 'Vui nhộn & Hài hước', mo_ta: 'Ẩm thực, bắt trend, đời thường dí dỏm' },
   { key: 'tat', ten: 'Tắt nhạc nền', mo_ta: 'Chỉ giữ giọng đọc và hiệu ứng âm thanh' },
 ];
 
@@ -687,7 +695,7 @@ KẾT: Sức khỏe là số 1, | tiền là những số 0, | tối nay đừng
     name: 'Đêm cuối trước giờ ra sân bay (4 cảnh)',
     category: 'Du học & Hành trình',
     engine: 'ke_chuyen',
-    music: 'nhe_nhang',
+    music: 'lang_man',
     description: 'Phòng khách → Sân bay → Phố đêm Đài Loan → Sân trường hoa anh đào',
     script: `TÊN: Câu nói của mẹ trước giờ bay
 NHẠC: nhe_nhang
@@ -742,10 +750,10 @@ KẾT: Khác biệt không ở ngày một, | mà ở 1.000 ngày lặp lại.`,
     name: 'Bản tin 24H: AI đổi 5 ngành nghề (4 cảnh)',
     category: 'Bản tin & Công nghệ',
     engine: 'ke_chuyen',
-    music: 'cong_nghe',
+    music: 'tin_tuc',
     description: 'Trường quay thời sự → Thành phố tương lai → Phòng lab AI → Nhà sách',
     script: `TÊN: Bản tin 24H AI thay đổi thị trường lao động
-NHẠC: cong_nghe
+NHẠC: tin_tuc
 
 CẢNH: trường quay thời sự | Linh
 Linh (nghiêm): Bản tin nóng hôm nay: trí tuệ nhân tạo đang viết lại luật chơi của năm ngành nghề lớn.
@@ -802,10 +810,10 @@ KẾT: Sáng tạo cần đam mê, | giữ thành quả cần pháp lý.`,
     name: 'Có 1 tỷ: Mua xe hay đặt cọc căn hộ? (4 cảnh)',
     category: 'Tài chính & Đời sống',
     engine: 'ke_chuyen',
-    music: 'cong_nghe',
+    music: 'sang_trong',
     description: 'Showroom ô tô → Căn hộ penthouse → Sàn giao dịch → Quán cà phê hiện đại',
     script: `TÊN: Có 1 tỷ nên mua xe sang hay mua căn hộ?
-NHẠC: cong_nghe
+NHẠC: sang_trong
 
 CẢNH: showroom ô tô | Hùng, Trang
 Hùng (cười): Có đúng một tỷ rồi, rước chiếc xe sang này về đi gặp khách cho oách!
@@ -834,10 +842,10 @@ KẾT: Mua thứ tăng giá trước, | tận hưởng sau sẽ bền vững hơ
     name: '48 giờ rời phố lên Đà Lạt (4 cảnh)',
     category: 'Du lịch & Chữa lành',
     engine: 'ke_chuyen',
-    music: 'nhe_nhang',
+    music: 'lofi_chill',
     description: 'Thành phố tương lai → Rừng thông Đà Lạt → Quán cà phê → Sân vận động',
     script: `TÊN: 48 giờ rời phố để tìm lại năng lượng
-NHẠC: nhe_nhang
+NHẠC: lofi_chill
 
 CẢNH: thành phố tương lai | An
 KỂ: Đã bao lâu rồi bạn không thực sự rời mắt khỏi màn hình máy tính?
@@ -866,10 +874,10 @@ export const DRAMA_TEMPLATES: ScriptTemplate[] = [
     name: 'Thương chiến AI & buổi ra mắt keynote',
     category: 'Công nghệ',
     engine: 'kich_tinh',
-    music: 'kich_tinh',
+    music: 'cong_nghe',
     description: 'CEO Công nghệ vs Đối thủ ngay trước giờ lên sóng Keynote',
     script: `TÊN: Đêm trước giờ ra mắt siêu AI
-NHẠC: kich_tinh
+NHẠC: cong_nghe
 VAI: Khôi = CEO Công nghệ; Linh = MC Bản tin; Hùng = Chuyên gia tài chính
 
 CẢNH: phòng họp công ty
@@ -890,10 +898,10 @@ KẾT: Làm chủ công nghệ | Dẫn đầu xu hướng`,
     name: 'Sàn giao dịch & cú đảo chiều phút chót',
     category: 'Tài chính',
     engine: 'kich_tinh',
-    music: 'kich_tinh',
+    music: 'tin_tuc',
     description: 'Chuyên gia tài chính đối đầu áp lực bán tháo',
     script: `TÊN: 5 phút cuối trên sàn giao dịch
-NHẠC: kich_tinh
+NHẠC: tin_tuc
 VAI: Minh = Chuyên gia tài chính; Bảo = Thiếu gia ăn chơi; Tuấn = Trợ lý
 
 CẢNH: sàn giao dịch
@@ -919,7 +927,7 @@ NHẠC: kich_tinh
 VAI: Hạ = Nữ chính nghèo; Mai = Nữ phụ trà xanh; Phong = Tổng tài
 
 CẢNH: sảnh tiệc sang trọng
-CÓ: Mai (vênh), Hạ (thuong)
+CÓ: Mai (vênh), Hạ (lo)
 Mai (cười, chỉ tay): Ở đây toàn doanh nhân lớn, cô nhân viên cũ tới đây làm gì?
 Hạ (lạnh): Tôi đến ký hợp đồng tài trợ năm trăm tỷ cho buổi tiệc này.
 VÀO: Phong
@@ -934,14 +942,14 @@ KẾT: Đừng bao giờ khinh thường | người đang im lặng nỗ lực`,
     name: 'Tiểu thư xuyên không đối đáp trên triều',
     category: 'Cổ trang',
     engine: 'kich_tinh',
-    music: 'kich_tinh',
+    music: 'co_trang',
     description: 'Mang tư duy kinh doanh hiện đại về đại điện hoàng cung',
     script: `TÊN: Tiểu thư hiện đại mở chợ đêm hoàng cung
-NHẠC: kich_tinh
+NHẠC: co_trang
 VAI: Vua = Hoàng đế; Lan = Tiểu thư xuyên không; Phi = Quý phi độc ác
 
 CẢNH: đại điện hoàng cung
-CÓ: Vua (lạnh), Phi (gian), Lan (cuoi)
+CÓ: Vua (lạnh), Phi (giận), Lan (cười)
 Phi (giận, chỉ tay): Hoàng thượng! Nàng ta dám đề xuất mở buôn bán ban đêm, thật phá lệ!
 Lan (cúi chào): Tâu Hoàng thượng, thần thiếp xin ba ngày để ngân khố tăng gấp đôi!
 KỂ: Ba đêm sau, đèn lồng thắp sáng kín phố cổ, thương nhân khắp nơi kéo về tấp nập.
@@ -962,12 +970,12 @@ NHẠC: tram_lang
 VAI: Lâm = Thần y xuống núi; Bác = Bác sĩ; Chủ = Lão gia chủ tịch
 
 CẢNH: phòng bệnh VIP
-CÓ: Bác (lo), Chủ (nằm), Lâm (lanh)
+CÓ: Bác (lo), Chủ (nằm), Lâm (lạnh)
 Bác (lo): Thiết bị hiện đại nhất cũng không tìm ra nguyên nhân, chúng tôi bó tay rồi!
 Lâm (lạnh): Tránh ra cho tôi. Chỉ cần đúng một châm cứu giải huyệt.
 Bác (giận): Cậu dựa vào đâu mà dám thử?
 KỂ: Chưa đầy ba phút, nhịp tim trên màn hình bỗng đều đặn trở lại.
-Chủ (cuoi): Chàng trai, từ hôm nay cậu là ân nhân của cả tập đoàn này!
+Chủ (cười): Chàng trai, từ hôm nay cậu là ân nhân của cả tập đoàn này!
 
 KẾT: Tài năng thật sự | Luôn lên tiếng đúng lúc`,
   },
@@ -976,16 +984,20 @@ KẾT: Tài năng thật sự | Luôn lên tiếng đúng lúc`,
     name: 'Luật sư lật kèo hợp đồng 10 tỷ',
     category: 'Pháp lý & Đàm phán',
     engine: 'kich_tinh',
-    music: 'cong_nghe',
-    description: 'Màn bóc tách điều khoản ẩn đầy thuyết phục',
+    music: 'kinh_di_bi_an',
+    description: 'Đối chất tại phòng họp & tòa án bóc tách điều khoản ẩn',
     script: `TÊN: Dòng chữ nhỏ cứu công ty 10 tỷ
-NHẠC: cong_nghe
+NHẠC: kinh_di_bi_an
 VAI: Đức = Luật sư; Sếp = CEO Công nghệ; Đối = Đại ca xã hội
 
 CẢNH: phòng họp công ty
-CÓ: Đối (vênh), Sếp (lo), Đức (lanh)
+CÓ: Đối (vênh), Sếp (lo), Đức (lạnh)
 Đối (cười): Ký rồi thì phải đền mười tỷ theo điều khoản sáu đi!
-Đức (chỉ tay): Xin mời ông đọc kỹ phụ lục ba, dòng cuối cùng. Ông mới là bên vi phạm trước!
+Đức (chỉ tay): Xin mời ông đến pháp đình xem phụ lục ba, dòng cuối cùng.
+
+CẢNH: tòa án
+CÓ: Đối (lo), Sếp (nghiêm), Đức (lanh)
+Đức (lạnh): Chính ông mới là bên vi phạm hợp đồng trước khi đòi bồi thường!
 Đối (sốc): Không thể nào! Ai soi được dòng nhỏ xíu đó?
 Sếp (cười): Không bao giờ tiết kiệm tiền thuê luật sư giỏi!
 
@@ -996,16 +1008,19 @@ KẾT: Hiểu luật | Bảo vệ thành quả của bạn`,
     name: 'Đầu bếp trưởng thách đấu Streamer ẩm thực',
     category: 'Ẩm thực & Đời sống',
     engine: 'kich_tinh',
-    music: 'tuoi_sang',
-    description: 'Màn review trực tiếp đầy bất ngờ và hài hước',
+    music: 'hai_huoc',
+    description: 'Màn review trực tiếp đầy bất ngờ ngay tại quán ăn & bếp quán',
     script: `TÊN: Bát mì 35 nghìn khiến streamer nín lặng
-NHẠC: tuoi_sang
+NHẠC: hai_huoc
 VAI: Tùng = Đầu bếp trưởng; Vy = Streamer / Reviewer
 
-CẢNH: studio quay phim
-CÓ: Vy (vênh), Tùng (cuoi)
+CẢNH: quán ăn
+CÓ: Vy (vênh), Tùng (cười)
 Vy (cười): Quán nhỏ thế này mà dám tự tin gọi là nước dùng chuẩn vị á? Để mình review thật cho khán giả nhé!
-Tùng (ấm áp): Cháu cứ ăn thử một thìa nước dùng trước đã.
+Tùng (cười): Cháu cứ ăn thử một thìa nước dùng trước đã.
+
+CẢNH: bếp nhà hàng
+CÓ: Vy (sốc), Tùng (cười)
 KỂ: Vy nếm một thìa, đôi mắt bỗng mở to không nói nên lời.
 Vy (sốc): Mọi người ơi... đây là bát mì ngon nhất mình từng ăn trong năm nay!
 Tùng (cười): Ninh xương mười sáu tiếng, chẳng cần chiêu trò gì đâu cháu.
@@ -1017,20 +1032,22 @@ KẾT: Chất lượng thật | Là cách quảng cáo mạnh nhất`,
     name: 'Một người kể: Hành trình vượt ngưỡng',
     category: 'Động lực (1 người kể)',
     engine: 'kich_tinh',
-    music: 'hao_hung',
-    description: 'Phong cách kể chuyện dồn dập giữ chân người xem',
+    music: 'the_thao',
+    description: 'Phòng ngủ → Phòng gym → Sân khấu diễn thuyết',
     script: `TÊN: Sáu giờ sáng thay đổi cả năm
 KIỂU: một người kể
-NHẠC: hao_hung
+NHẠC: the_thao
 VAI: Hùng = HLV Gym
 
-CẢNH: văn phòng hiện đại
+CẢNH: phòng ngủ
 KỂ: Năm ngoái tôi luôn thức đến hai giờ sáng rồi dậy trong mệt mỏi. | Hùng (lo)
 KỂ: Cả ngày trôi qua chỉ để chạy theo hạn chót không bao giờ hết. | Hùng (ôm đầu)
 
-CẢNH: sân khấu diễn thuyết
+CẢNH: phòng gym
 KỂ: Cho tới khi tôi thử dậy sớm hơn đúng sáu mươi phút mỗi sáng. | NỔI BẬT: Hùng (cười)
-KỂ: Không điện thoại, không tin nhắn, chỉ tập luyện và đọc sách. | Hùng (chỉ tay)
+KỂ: Không điện thoại, không tin nhắn, chỉ tập luyện và giữ kỷ luật thép. | Hùng (chỉ tay)
+
+CẢNH: sân khấu diễn thuyết
 KỂ: Ba tháng sau, mọi thứ từ sức khỏe tới công việc đều đổi hướng hoàn toàn. | Hùng (cười)
 
 KẾT: Thay đổi buổi sáng | Thay đổi cả năm`,
@@ -1041,12 +1058,12 @@ KẾT: Thay đổi buổi sáng | Thay đổi cả năm`,
     category: 'Khởi nghiệp & Đầu tư',
     engine: 'kich_tinh',
     music: 'cong_nghe',
-    description: 'Kỹ sư AI và Kiến trúc sư gọi vốn trước Nhà đầu tư sắc bén',
+    description: 'Kỹ sư AI và Kiến trúc sư gọi vốn tại phòng họp công ty',
     script: `TÊN: Chốt deal gọi vốn 20 tỷ trong 3 phút
 NHẠC: cong_nghe
 VAI: Quân = Nhà đầu tư; Lâm = Kỹ sư AI; Thảo = Kiến trúc sư
 
-CẢNH: sàn giao dịch
+CẢNH: phòng họp công ty
 CÓ: Quân (lạnh); Lâm (lo); Thảo (nói)
 Quân (vênh): Tôi chỉ có ba phút. Nói thẳng lý do tôi phải rót hai mươi tỷ vào dự án của các bạn.
 Thảo (bình thường): Đây là mô hình thiết kế nội thất tự động giúp chủ nhà tiết kiệm ba mươi phần trăm chi phí thi công.
@@ -1061,13 +1078,13 @@ KẾT: Dữ liệu thuyết phục | Không cần hứa hẹn`,
     name: 'Phóng viên điều tra vạch trần hàng giả',
     category: 'Điều tra & Pháp lý',
     engine: 'kich_tinh',
-    music: 'kich_tinh',
-    description: 'Đối chất kịch tính giữa phóng viên điều tra, chủ shop và luật sư',
+    music: 'kinh_di_bi_an',
+    description: 'Đối chất kịch tính ngay tại cửa hàng thời trang',
     script: `TÊN: Sự thật đằng sau lô hàng gắn mác cao cấp
-NHẠC: kich_tinh
+NHẠC: kinh_di_bi_an
 VAI: Kiên = Phóng viên điều tra; Trang = Chủ shop thời trang; Hưng = Luật sư
 
-CẢNH: văn phòng hiện đại
+CẢNH: cửa hàng thời trang
 CÓ: Kiên (lạnh); Trang (vênh); Hưng (nói)
 Trang (giận): Anh lấy quyền gì vào cửa hàng của tôi quay chụp? Hàng này đều là hàng xách tay chính hãng!
 Kiên (lạnh): Vậy cô giải thích sao về hóa đơn nhập sỉ giá chỉ bằng một phần mười giá niêm yết ở đây?
@@ -1082,13 +1099,13 @@ KẾT: Uy tín mất một lần | Cả đời khó xây lại`,
     name: 'Chuyên gia tâm lý gỡ rối áp lực tuổi 30',
     category: 'Tâm lý & Chữa lành',
     engine: 'kich_tinh',
-    music: 'nhe_nhang',
-    description: 'Cuộc trò chuyện sâu lắng giúp nhân vật nổi tiếng tìm lại cân bằng',
+    music: 'lang_man',
+    description: 'Cuộc trò chuyện sâu lắng trong phòng tư vấn tâm lý ấm áp',
     script: `TÊN: Phía sau ánh hào quang và nỗi sợ bị lãng quên
-NHẠC: nhe_nhang
+NHẠC: lang_man
 VAI: Diệp = Chuyên gia tâm lý; Ly = Ca sĩ thần tượng; My = Nhà thiết kế
 
-CẢNH: studio quay phim
+CẢNH: phòng tâm lý
 CÓ: Diệp (cười); Ly (buồn); My (nói)
 Ly (khóc): Ai cũng nghĩ em đứng trên sân khấu là hạnh phúc lắm, nhưng mỗi đêm em chỉ sợ ngày mai khán giả quên tên mình.
 My (lo): Em cũng từng ép mình thức xuyên đêm chạy theo xu hướng tới mức mất sạch cảm hứng sáng tạo.
@@ -1104,17 +1121,20 @@ KẾT: Bình yên từ bên trong | Mới bền lâu nhất`,
     category: 'Nghị lực & Trách nhiệm',
     engine: 'kich_tinh',
     music: 'kich_tinh',
-    description: 'Cơ trưởng xử lý sự cố thời tiết xấu cùng hành khách bản lĩnh',
+    description: 'Khoang máy bay giữa cơn giông → Hạ cánh an toàn tại sân bay',
     script: `TÊN: Chín mươi giây nghẹt thở giữa bầu trời giông
 NHẠC: kich_tinh
 VAI: Nam = Cơ trưởng phi công; Lan = Cô giáo trẻ; Minh = Bác sĩ
 
-CẢNH: sân bay
+CẢNH: khoang máy bay
 CÓ: Nam (lạnh); Lan (sốc); Minh (nói)
 Lan (sốc): Máy bay rung mạnh quá, liệu chúng ta có qua khỏi cơn bão này không anh?
 Nam (lạnh): Quý khách bình tĩnh thắt chặt dây an toàn. Tổ bay đang chuyển hướng lên độ cao an toàn hơn.
 Minh (nghiêm): Phía sau có một hành khách lớn tuổi bị khó thở, tôi là bác sĩ, để tôi hỗ trợ ngay.
 Nam (vênh): Phối hợp tuyệt vời! Chỉ còn hai phút nữa chúng ta vượt qua vùng nhiễu động.
+
+CẢNH: sân bay
+CÓ: Nam (cười); Lan (cười); Minh (cười)
 Lan (cười): Nghe giọng cơ trưởng vững vàng thế này, cả khoang hành khách yên tâm hẳn!
 Nam (cười): Cảm ơn mọi người đã tin tưởng. Chúc mừng chuyến bay đã hạ cánh an toàn.
 KẾT: Bản lĩnh trong bão tố | Dẫn lối mọi người về nhà`,
@@ -1249,7 +1269,7 @@ export const ANIME_3D_PRESETS: Anime3DPreset[] = [
     id: 'an3d_news_24h',
     name: 'Bản tin Công nghệ 24H (3 cảnh)',
     category: 'Công nghệ & Tin tức',
-    music: 'cong_nghe',
+    music: 'tin_tuc',
     description: 'Trường quay Tin tức → Showroom Công nghệ → Đại lộ Tương lai',
     shots: [
       { scene: 'truong_quay_tin_tuc', buoi: 'nha', camera: 'zoom_in', character: 'nam', seconds: 4, title: 'Bản Tin Công Nghệ 24H', sub: 'Xu hướng AI dẫn dắt năm nay' },
@@ -1261,7 +1281,7 @@ export const ANIME_3D_PRESETS: Anime3DPreset[] = [
     id: 'an3d_penthouse_life',
     name: 'Penthouse & Phòng họp VIP (3 cảnh)',
     category: 'Kinh doanh & Sang trọng',
-    music: 'kich_tinh',
+    music: 'sang_trong',
     description: 'Căn hộ Penthouse → Phòng họp VIP → Sân thượng thành phố đêm',
     shots: [
       { scene: 'can_ho_penthouse_3d', buoi: 'dem', camera: 'pan', character: 'nam', seconds: 4, title: 'Phong Cách Sống Đẳng Cấp', sub: 'Tầm nhìn toàn cảnh triệu đô' },
@@ -1273,7 +1293,7 @@ export const ANIME_3D_PRESETS: Anime3DPreset[] = [
     id: 'an3d_dalat_japan',
     name: 'Rừng thông Đà Lạt & Ẩm thực Nhật (3 cảnh)',
     category: 'Du lịch & Lifestyle',
-    music: 'tuoi_sang',
+    music: 'lofi_chill',
     description: 'Rừng thông Đà Lạt → Nhà hàng Nhật → Quán cà phê chill',
     shots: [
       { scene: 'rung_thong_da_lat', buoi: 'sang', camera: 'pan', character: 'nu', seconds: 4, title: 'Bình Minh Rừng Thông', sub: 'Chút se lạnh giữa đại ngàn' },
@@ -1285,7 +1305,7 @@ export const ANIME_3D_PRESETS: Anime3DPreset[] = [
     id: 'an3d_gym_discipline',
     name: 'Kỷ luật Phòng Gym & Thành công (3 cảnh)',
     category: 'Động lực & Sức khỏe',
-    music: 'hao_hung',
+    music: 'the_thao',
     description: 'Phòng Gym 3D → Văn phòng AI → Sân khấu ánh sáng',
     shots: [
       { scene: 'phong_gym_3d', buoi: 'nha', camera: 'zoom_in', character: 'nam', seconds: 4, title: '6 Giờ Sáng Kỷ Luật', sub: 'Rèn thân trước khi rèn trí' },
@@ -1549,27 +1569,70 @@ export const DRAMA_CHARACTERS = [
   ]},
 ];
 
-export const DRAMA_SCENES = [
-  { id: 'proc/van_phong_hien_dai', label: 'Văn phòng hiện đại (Mới)', group: 'Thương mại' },
-  { id: 'proc/studio_quay_phim', label: 'Studio Podcast / ON AIR (Mới)', group: 'Thương mại' },
-  { id: 'proc/san_giao_dich', label: 'Sàn giao dịch / Tài chính (Mới)', group: 'Thương mại' },
-  { id: 'proc/phong_lab_ai', label: 'Phòng Lab AI (Mới)', group: 'Thương mại' },
-  { id: 'proc/san_khau_dien_thuyet', label: 'Sân khấu Keynote (Mới)', group: 'Thương mại' },
-  { id: 'proc/phong_livestream', label: 'Phòng Livestream (Mới)', group: 'Thương mại' },
-  { id: 'phong_tong_tai', label: 'Phòng tổng tài', group: 'Kịch tính' },
-  { id: 'biet_thu_trong', label: 'Phòng khách biệt thự', group: 'Kịch tính' },
-  { id: 'cong_biet_thu_mua', label: 'Cổng biệt thự đêm mưa', group: 'Kịch tính' },
-  { id: 'phong_hop', label: 'Phòng họp công ty', group: 'Kịch tính' },
-  { id: 'le_duong', label: 'Lễ đường đám cưới', group: 'Kịch tính' },
-  { id: 'sanh_tiec', label: 'Sảnh tiệc sang trọng', group: 'Kịch tính' },
-  { id: 'quan_ca_phe', label: 'Quán cà phê', group: 'Kịch tính' },
-  { id: 'phong_benh_vip', label: 'Phòng bệnh VIP', group: 'Kịch tính' },
-  { id: 'dai_dien', label: 'Đại điện hoàng cung', group: 'Cổ trang' },
-  { id: 'ngu_hoa_vien', label: 'Ngự hoa viên', group: 'Cổ trang' },
-  { id: 'pho_co', label: 'Phố cổ', group: 'Cổ trang' },
-  { id: 'cu/san_bay', label: 'Sân bay', group: 'Du học' },
-  { id: 'cu/cho_dem', label: 'Chợ đêm Đài Loan', group: 'Du học' },
-  { id: 'cu/lop_hoc', label: 'Lớp học', group: 'Du học' },
+export const DRAMA_SCENES: { id: string; keyword: string; label: string; group: string }[] = [
+  // Kinh doanh & Công nghệ (illustrated architectural rooms)
+  { id: 'proc/van_phong_hien_dai', keyword: 'văn phòng hiện đại', label: 'Văn phòng hiện đại', group: 'Kinh doanh & Công nghệ' },
+  { id: 'proc/studio_quay_phim', keyword: 'studio quay phim', label: 'Studio Podcast / Quay phim', group: 'Kinh doanh & Công nghệ' },
+  { id: 'proc/san_giao_dich', keyword: 'sàn giao dịch', label: 'Sàn giao dịch / Tài chính', group: 'Kinh doanh & Công nghệ' },
+  { id: 'proc/phong_lab_ai', keyword: 'phòng lab ai', label: 'Phòng Lab AI / Công nghệ', group: 'Kinh doanh & Công nghệ' },
+  { id: 'proc/san_khau_dien_thuyet', keyword: 'sân khấu diễn thuyết', label: 'Sân khấu Keynote', group: 'Kinh doanh & Công nghệ' },
+  { id: 'proc/phong_livestream', keyword: 'phòng livestream', label: 'Phòng Livestream bán hàng', group: 'Kinh doanh & Công nghệ' },
+  { id: 'proc/truong_quay_thoi_su', keyword: 'trường quay thời sự', label: 'Trường quay thời sự 24H', group: 'Kinh doanh & Công nghệ' },
+  { id: 'cu/van_phong_trong', keyword: 'văn phòng nhân viên', label: 'Văn phòng công sở', group: 'Kinh doanh & Công nghệ' },
+  // Pháp lý, Đời sống & Chuyên ngành
+  { id: 'proc/toa_an', keyword: 'tòa án', label: 'Tòa án / Pháp đình', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'proc/khoang_may_bay', keyword: 'khoang máy bay', label: 'Khoang máy bay (trong chuyến bay)', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'proc/cua_hang_thoi_trang', keyword: 'cửa hàng thời trang', label: 'Cửa hàng thời trang / Boutique', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'proc/phong_tam_ly', keyword: 'phòng tâm lý', label: 'Phòng tư vấn tâm lý', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'proc/phong_gym', keyword: 'phòng gym', label: 'Phòng gym / Tập luyện', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'proc/nha_hang_sang', keyword: 'nhà hàng sang', label: 'Nhà hàng sang trọng', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'proc/penthouse', keyword: 'penthouse', label: 'Căn hộ Penthouse đêm', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'cu/phong_khach', keyword: 'phòng khách', label: 'Phòng khách gia đình', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'cu/phong_ngu', keyword: 'phòng ngủ', label: 'Phòng ngủ', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'cu/benh_vien', keyword: 'hành lang bệnh viện', label: 'Hành lang bệnh viện / Phòng khám', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'cu/cong_vien', keyword: 'công viên', label: 'Công viên', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'cu/quan_nhau', keyword: 'quán nhậu', label: 'Quán nhậu bình dân', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'cu/bep_quan', keyword: 'bếp nhà hàng', label: 'Bếp quán / Bếp nhà hàng', group: 'Pháp lý & Chuyên ngành' },
+  { id: 'cu/quan_an_dai', keyword: 'quán ăn', label: 'Quán ăn / Quán mì', group: 'Pháp lý & Chuyên ngành' },
+  // Tổng tài & Kịch tính
+  { id: 'phong_tong_tai', keyword: 'phòng tổng tài', label: 'Phòng tổng tài', group: 'Tổng tài & Kịch tính' },
+  { id: 'biet_thu_trong', keyword: 'biệt thự', label: 'Phòng khách biệt thự', group: 'Tổng tài & Kịch tính' },
+  { id: 'cong_biet_thu_mua', keyword: 'cổng biệt thự', label: 'Cổng biệt thự đêm mưa', group: 'Tổng tài & Kịch tính' },
+  { id: 'phong_hop', keyword: 'phòng họp công ty', label: 'Phòng họp công ty', group: 'Tổng tài & Kịch tính' },
+  { id: 'le_duong', keyword: 'lễ đường', label: 'Lễ đường đám cưới', group: 'Tổng tài & Kịch tính' },
+  { id: 'sanh_tiec', keyword: 'sảnh tiệc sang trọng', label: 'Sảnh tiệc sang trọng', group: 'Tổng tài & Kịch tính' },
+  { id: 'quan_ca_phe', keyword: 'quán cà phê', label: 'Quán cà phê', group: 'Tổng tài & Kịch tính' },
+  { id: 'phong_benh_vip', keyword: 'phòng bệnh VIP', label: 'Phòng bệnh VIP', group: 'Tổng tài & Kịch tính' },
+  { id: 'ham_xe', keyword: 'hầm xe', label: 'Hầm để xe', group: 'Tổng tài & Kịch tính' },
+  { id: 'nha_kho_hoang', keyword: 'nhà kho hoang', label: 'Nhà kho hoang', group: 'Tổng tài & Kịch tính' },
+  // Cổ trang
+  { id: 'dai_dien', keyword: 'đại điện hoàng cung', label: 'Đại điện hoàng cung', group: 'Cổ trang' },
+  { id: 'ngu_hoa_vien', keyword: 'ngự hoa viên', label: 'Ngự hoa viên', group: 'Cổ trang' },
+  { id: 'pho_co', keyword: 'phố cổ', label: 'Phố cổ', group: 'Cổ trang' },
+  { id: 'khue_phong', keyword: 'khuê phòng', label: 'Khuê phòng cổ trang', group: 'Cổ trang' },
+  { id: 'san_hoang_cung', keyword: 'sân hoàng cung', label: 'Sân hoàng cung', group: 'Cổ trang' },
+  { id: 'nha_lao_co', keyword: 'nhà lao', label: 'Nhà lao / Ngục cổ', group: 'Cổ trang' },
+  // Du học, Du lịch & Đời thường
+  { id: 'cu/san_bay', keyword: 'sân bay', label: 'Sân bay', group: 'Du học & Du lịch' },
+  { id: 'cu/cho_dem', keyword: 'chợ đêm', label: 'Chợ đêm Đài Loan', group: 'Du học & Du lịch' },
+  { id: 'cu/lop_hoc', keyword: 'lớp học', label: 'Lớp học', group: 'Du học & Du lịch' },
+  { id: 'cu/thu_vien', keyword: 'thư viện', label: 'Thư viện', group: 'Du học & Du lịch' },
+  { id: 'cu/bien_dai', keyword: 'bãi biển', label: 'Bãi biển', group: 'Du học & Du lịch' },
+  { id: 'cu/doi_che', keyword: 'đà lạt', label: 'Rừng thông / Đồi núi Đà Lạt', group: 'Du học & Du lịch' },
+  { id: 'cu/han_pho_dem', keyword: 'phố đêm hàn quốc', label: 'Phố đêm Hàn Quốc', group: 'Du học & Du lịch' },
+  { id: 'cu/han_san_thuong', keyword: 'sân thượng thành phố', label: 'Sân thượng thành phố', group: 'Du học & Du lịch' },
+  { id: 'cu/dai_bac_101', keyword: 'trung tâm thành phố', label: 'Trung tâm thành phố', group: 'Du học & Du lịch' },
+  { id: 'cu/pho_mua_bao', keyword: 'phố mưa bão', label: 'Phố mưa bão', group: 'Du học & Du lịch' },
+  { id: 'cu/tau_dien', keyword: 'tàu điện', label: 'Toa tàu điện', group: 'Du học & Du lịch' },
+  { id: 'cu/so_di_dan', keyword: 'cơ quan nhà nước', label: 'Sảnh hành chính / Cơ quan', group: 'Du học & Du lịch' },
+];
+
+export const DRAMA_EMOTIONS = ['bình thường', 'cười', 'lạnh', 'nghiêm', 'giận', 'sốc', 'lo', 'khóc', 'buồn', 'vênh', 'ngạc nhiên', 'ấm áp'];
+export const DRAMA_GESTURES = ['chỉ tay', 'khoanh tay', 'chống nạnh', 'ôm đầu', 'giơ tay', 'đưa tay', 'đút túi', 'che miệng', 'nhìn tay', 'cúi chào', 'quỳ', 'nằm', 'run', 'nói'];
+export const STORY_CHARACTER_PRESETS = [
+  'CEO', 'MC / Phóng viên', 'Chuyên gia / Diễn giả', 'Bác sĩ / Nhà khoa học', 'Luật sư / Thẩm phán',
+  'Streamer / Kỹ sư', 'HLV / Cầu thủ', 'Ca sĩ / Nhà thiết kế / Chủ shop', 'Mẹ', 'Bố', 'Bà', 'Ông',
+  'Thầy giáo', 'Cô giáo', 'Nhân viên', 'Tư vấn viên', 'Bạn nam / Tuấn / Hùng / Minh', 'Bạn nữ / Lan / Mai / Linh',
 ];
 
 export const DRAMA_SAMPLE_SCRIPT = DRAMA_TEMPLATES[0].script;

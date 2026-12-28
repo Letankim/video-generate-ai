@@ -174,6 +174,10 @@ def tieng(ten):
         'tu': lambda: ghep((0, hinh(np.sin(2 * np.pi * (210 * t_(.6) + 60 * np.sin(5 * t_(.6)))) * .3 + on(.6, 200, 900) * .6), .18), (.55, np.sin(2 * np.pi * 95 * t) * np.exp(-16 * t), .4)),
         'tram': lambda: ghep((0, np.sin(2 * np.pi * (58 * t_(1.6) + 14 * np.exp(-9 * t_(1.6)))) * np.exp(-2.6 * t_(1.6)), .5), (0, hinh(on(1.2, 80, 400), 2), .12)), 'tach': lambda: not_(160, .25, 18) * .5, 'ting': lambda: ghep((0, not_(1046, .9), .24), (.09, not_(1318, .9), .24)),
         'dau': lambda: ghep((0, np.sin(2 * np.pi * (70 * t + 25 * np.exp(-20 * t))) * np.exp(-11 * t), .75), (0, hinh(on(.08, 300, 3000)), .3)), 'boong': lambda: np.sin(2 * np.pi * (300 * t + 500 * t * t)) * np.exp(-9 * t) * .4, 'chot': lambda: ghep((0, hinh(on(.08, 300, 3000)), .25), (0, not_(233, .3, 9), .4), (.17, not_(175, 1.1, 3.2), .5)), 'nuoc': lambda: hinh(on(2.6, 900, 6000), .5) * .13, 'may': lambda: ghep(*[(k * .5, not_(95, .2, 20) + on(.2, 300, 2000) * np.exp(-30 * t_(.2)) * .5, .2) for k in range(5)]), 'vali': lambda: hinh(on(1.1, 150, 1200), .6) * .14,
+        'bua_toa': lambda: ghep(*[(k * .24, hinh(on(.06, 220, 1800), .4) * .55 + np.sin(2 * np.pi * (145 - 60 * t_(.12)) * t_(.12)) * np.exp(-24 * t_(.12)) * .6, .9) for k in (0, 1)]),
+        'vo_tay': lambda: ghep(*[(k * .035, hinh(on(.08, 700, 4800), 1.5), .09 * np.sin(np.pi * k / 48)) for k in range(48)]),
+        'tin_tuc': lambda: ghep((0, not_(880, .35, 6), .22), (.14, not_(1175, .35, 6), .22), (.28, not_(1568, .7, 4), .24)),
+        'cang_thang': lambda: hinh(np.sin(2 * np.pi * (55 * t_(1.8) + 28 * t_(1.8) ** 2)) * .38 + on(1.8, 120, 900) * .16, 1.8),
     }.get(ten, lambda: np.zeros(10))()
 def nen_tieng(loai, d):
     """Tiếng nền của từng nơi: chim, dế, mưa, xưởng máy, phố..."""
@@ -194,6 +198,11 @@ def nen_tieng(loai, d):
             if i < n: y[i:e] += s[:e - i]
     elif loai == 'may_bay': y += on(d, 70, 420) * .16 + on(d, 600, 2500) * .02
     elif loai == 'bep': y += on(d, 1500, 7000) * .035 + on(d, 100, 600) * .04
+    elif loai == 'hoi_truong': y += on(d, 180, 950) * (.045 + .02 * np.sin(2 * np.pi * .2 * t)) + on(d, 900, 2600) * .01
+    elif loai == 'cafe':
+        y += on(d, 200, 1100) * (.04 + .018 * np.sin(2 * np.pi * .17 * t))
+        for _ in range(int(d * .5)):
+            i = int(rg.uniform(0, max(.1, d - .3)) * SR); s = not_(rg.uniform(2400, 3800), .22, 16) * .03; e = min(n, i + len(s)); y[i:e] += s[:max(0, e - i)]
     k = min(int(.3 * SR), n // 3); y[:k] *= np.linspace(0, 1, k); y[-k:] *= np.linspace(1, 0, k); return y
 
 def tron_tieng(tl, giong, nhac, vol, work):
@@ -264,5 +273,5 @@ if __name__ == '__main__':
     job = json.load(open(sys.argv[1], encoding='utf-8')); out = sys.argv[2]; os.makedirs(out, exist_ok=True)
     try: info = dung(job, out)
     except Exception as e:
-        import traceback; traceback.print_exc(); info = {'ok': False, 'loai': 'ke_chuyen', 'error': ('' if isinstance(e, RuntimeError) else 'Máy dựng gặp lỗi, hãy gửi dòng này cho Claude: ') + str(e)[:400]}
+        import traceback; traceback.print_exc(); info = {'ok': False, 'loai': 'ke_chuyen', 'error': ('' if isinstance(e, RuntimeError) else 'Hệ thống kết xuất gặp sự cố: ') + str(e)[:400]}
     json.dump(info, open(os.path.join(out, 'info.json'), 'w', encoding='utf-8'), ensure_ascii=False); log(json.dumps({k: v for k, v in info.items() if k != 'script'}, ensure_ascii=False)); sys.exit(0 if info['ok'] else 1)

@@ -11,14 +11,18 @@ const NOI = { // tên gọi trong kịch bản -> hình nền
   dao_quan: ['đạo quán', 'trên núi'], hieu_thuoc_nam: ['hiệu thuốc'], dai_dien: ['đại điện', 'hoàng cung'], ngu_hoa_vien: ['ngự hoa viên'], khue_phong: ['khuê phòng', 'phòng cổ trang'], pho_co: ['phố cổ'], san_hoang_cung: ['sân hoàng cung', 'cổng hoàng cung'], nha_lao_co: ['nhà lao', 'ngục'],
   'cu/nha_que': ['nhà quê'], 'cu/lang_que': ['làng quê', 'cổng làng'], 'cu/cho': ['chợ'], 'cu/cong_truong': ['công trường'], 'cu/xom_tro': ['xóm trọ'], 'cu/pho_viet': ['phố', 'đường phố'], 'cu/san_thuong': ['sân thượng'], 'cu/ruong_lua': ['ruộng lúa'], 'cu/ngan_hang': ['ngân hàng'], 'cu/bep_nha': ['bếp'],
   'cu/san_bay': ['sân bay'], 'cu/ky_tuc_xa': ['ký túc xá'], 'cu/phong_tro_dai': ['phòng trọ'], 'cu/phong_tro_dai_dem': ['phòng trọ đêm', 'phòng trọ, đêm'], 'cu/lop_hoc': ['lớp học'], 'cu/cong_dai_hoc': ['cổng trường', 'trường đại học'], 'cu/thu_vien': ['thư viện'], 'cu/bep_quan': ['bếp quán', 'bếp nhà hàng'], 'cu/quan_an_dai': ['quán mì', 'quán ăn'], 'cu/quan_tra_sua': ['quán trà sữa'], 'cu/cua_hang': ['cửa hàng tiện lợi', 'siêu thị'], 'cu/kho_dong_hang': ['kho hàng', 'xưởng'], 'cu/cho_dem': ['chợ đêm'], 'cu/pho_dai': ['phố đêm đài loan', 'phố đêm'], 'cu/pho_dai_ngay': ['phố đài loan'], 'cu/san_ga': ['sân ga', 'ga tàu'],
-  'proc/van_phong_hien_dai': ['văn phòng hiện đại', 'startup', 'workspace'], 'proc/studio_quay_phim': ['studio', 'podcast', 'phòng thu'], 'proc/san_giao_dich': ['sàn giao dịch', 'chứng khoán', 'tài chính'], 'proc/phong_lab_ai': ['phòng lab', 'ai lab', 'khoa học'], 'proc/san_khau_dien_thuyet': ['diễn thuyết', 'hội thảo', 'keynote'], 'proc/phong_livestream': ['livestream', 'bán hàng online'] };
+  'cu/van_phong_trong': ['văn phòng nhân viên', 'công sở', 'bàn làm việc'], 'cu/phong_khach': ['phòng khách', 'nhà riêng', 'nhà chung cư'], 'cu/phong_ngu': ['phòng ngủ', 'giường ngủ'], 'cu/benh_vien': ['hành lang bệnh viện', 'phòng khám'], 'cu/cong_vien': ['công viên', 'ghế đá', 'vườn cây'], 'cu/quan_nhau': ['quán nhậu', 'quán bia', 'nhà hàng bình dân'], 'cu/can_tin': ['căng tin', 'nhà ăn'], 'cu/han_pho_dem': ['phố đêm hàn quốc', 'phố mua sắm đêm'], 'cu/han_san_thuong': ['sân thượng thành phố', 'tầng thượng'], 'cu/han_quan_thit': ['quán nướng', 'nhà hàng hàn quốc'], 'cu/dai_bac_101': ['trung tâm thành phố', 'tòa nhà chọc trời', 'quảng trường'], 'cu/bien_dai': ['bãi biển', 'bờ biển', 'biển'], 'cu/doi_che': ['đồi núi', 'đà lạt', 'rừng thông', 'đồi chè'], 'cu/pho_mua_bao': ['phố mưa bão', 'trời mưa', 'đường mưa'], 'cu/tau_dien': ['tàu điện', 'toa tàu'], 'cu/so_di_dan': ['cơ quan nhà nước', 'sảnh hành chính', 'văn phòng hành chính'],
+  'proc/van_phong_hien_dai': ['văn phòng hiện đại', 'startup', 'workspace'], 'proc/studio_quay_phim': ['studio quay phim', 'studio', 'podcast', 'phòng thu'], 'proc/san_giao_dich': ['sàn giao dịch', 'chứng khoán', 'tài chính'], 'proc/phong_lab_ai': ['phòng lab', 'ai lab', 'phòng thí nghiệm', 'khoa học'], 'proc/san_khau_dien_thuyet': ['sân khấu diễn thuyết', 'diễn thuyết', 'hội thảo', 'keynote', 'sân khấu'], 'proc/phong_livestream': ['phòng livestream', 'livestream', 'bán hàng online'],
+  'proc/toa_an': ['tòa án', 'pháp đình', 'phiên tòa'], 'proc/khoang_may_bay': ['khoang máy bay', 'trên máy bay', 'máy bay'], 'proc/cua_hang_thoi_trang': ['cửa hàng thời trang', 'shop thời trang', 'boutique', 'cửa hàng quần áo'], 'proc/phong_tam_ly': ['phòng tâm lý', 'phòng tư vấn', 'tư vấn tâm lý'], 'proc/phong_gym': ['phòng gym', 'gym', 'phòng tập'], 'proc/truong_quay_thoi_su': ['trường quay thời sự', 'trường quay', 'bản tin', 'truyền hình'], 'proc/nha_hang_sang': ['nhà hàng sang', 'nhà hàng cao cấp', 'tiệc tối'], 'proc/penthouse': ['penthouse', 'căn hộ cao cấp', 'căn hộ sang trọng'] };
 // VÙNG ĐỨNG của từng nền: [x trái, x phải, y bàn chân, cỡ người]. Chỉ gồm chỗ sàn trống (thảm, đường, sân), không có đồ đạc.
 const DUNG = { biet_thu_trong: [660, 1760, 1080, .82], cong_biet_thu_mua: [640, 1780, 1100, .84], cua_khach_san: [730, 1690, 1110, .8], dai_dien: [690, 1730, 1120, .8], dao_quan: [560, 1860, 1120, .82], ham_xe: [640, 1780, 1080, .82], hieu_thuoc_nam: [640, 1800, 1150, .88], khue_phong: [660, 1720, 1140, .88], le_duong: [780, 1640, 1110, .78], ngu_hoa_vien: [600, 1820, 1140, .84], nha_kho_hoang: [640, 1780, 1110, .84], nha_lao_co: [640, 1780, 1100, .84], pho_co: [660, 1600, 1110, .82], phong_benh_vip: [1090, 1690, 1120, .84], phong_co_dau: [640, 1780, 1130, .86], phong_hop: [620, 1780, 1120, .84], phong_tong_tai: [620, 1800, 1120, .86], quan_ca_phe: [640, 1780, 1110, .85], san_hoang_cung: [600, 1820, 1130, .78], sanh_tiec: [720, 1700, 1110, .8],
   'cu/nha_que': [900, 1760, 1120, .84], 'cu/lang_que': [560, 1300, 1190, .8], 'cu/cho': [700, 1740, 1130, .84], 'cu/cong_truong': [520, 1800, 1130, .84], 'cu/xom_tro': [980, 1580, 1210, .92], 'cu/pho_viet': [580, 1840, 1130, .84], 'cu/san_thuong': [480, 1880, 1090, .84], 'cu/ruong_lua': [640, 1700, 1140, .8], 'cu/ngan_hang': [520, 1740, 1120, .84], 'cu/bep_nha': [540, 1760, 1130, .92],
   'cu/san_bay': [600, 1820, 1120, .84], 'cu/ky_tuc_xa': [860, 1560, 1200, .86], 'cu/phong_tro_dai': [900, 1800, 1150, .88], 'cu/phong_tro_dai_dem': [900, 1800, 1150, .88], 'cu/lop_hoc': [640, 1780, 1130, .84], 'cu/cong_dai_hoc': [620, 1800, 1140, .82], 'cu/thu_vien': [860, 1560, 1150, .82], 'cu/bep_quan': [640, 1780, 1130, .86], 'cu/quan_an_dai': [760, 1660, 1140, .86], 'cu/quan_tra_sua': [560, 1860, 1150, .86], 'cu/cua_hang': [660, 1700, 1130, .86], 'cu/kho_dong_hang': [700, 1720, 1130, .82], 'cu/cho_dem': [720, 1700, 1130, .82], 'cu/pho_dai': [640, 1780, 1140, .82], 'cu/pho_dai_ngay': [640, 1780, 1140, .82], 'cu/san_ga': [440, 1180, 1140, .82],
-  'proc/van_phong_hien_dai': [580, 1840, 1130, .86], 'proc/studio_quay_phim': [580, 1840, 1130, .86], 'proc/san_giao_dich': [580, 1840, 1130, .86], 'proc/phong_lab_ai': [580, 1840, 1130, .86], 'proc/san_khau_dien_thuyet': [580, 1840, 1130, .86], 'proc/phong_livestream': [580, 1840, 1130, .86] };
-const TOI = { cong_biet_thu_mua: .3, cua_khach_san: .16, ham_xe: .2, nha_kho_hoang: .24, nha_lao_co: .22, 'cu/san_thuong': .28 };
-const TIENG = { cong_biet_thu_mua: 'mua', cua_khach_san: 'pho', 'cu/pho_viet': 'pho', pho_co: 'que', ngu_hoa_vien: 'que', dao_quan: 'que', 'cu/nha_que': 'que', 'cu/lang_que': 'que', 'cu/ruong_lua': 'que', 'cu/cho': 'pho', 'cu/cho_dem': 'pho', 'cu/pho_dai': 'pho', 'cu/pho_dai_ngay': 'pho', 'cu/cong_dai_hoc': 'que', 'cu/phong_tro_dai_dem': 'dem', 'cu/san_thuong': 'dem' };
+  'cu/van_phong_trong': [620, 1800, 1130, .84], 'cu/phong_khach': [640, 1780, 1130, .85], 'cu/phong_ngu': [660, 1760, 1140, .86], 'cu/benh_vien': [640, 1780, 1130, .84], 'cu/cong_vien': [580, 1840, 1130, .84], 'cu/quan_nhau': [620, 1800, 1130, .84], 'cu/can_tin': [640, 1780, 1130, .84], 'cu/han_pho_dem': [600, 1820, 1130, .84], 'cu/han_san_thuong': [580, 1840, 1120, .84], 'cu/han_quan_thit': [640, 1780, 1130, .85], 'cu/dai_bac_101': [580, 1840, 1130, .82], 'cu/bien_dai': [560, 1860, 1140, .84], 'cu/doi_che': [580, 1840, 1140, .82], 'cu/pho_mua_bao': [600, 1820, 1130, .84], 'cu/tau_dien': [620, 1800, 1140, .84], 'cu/so_di_dan': [600, 1820, 1130, .84],
+  'proc/van_phong_hien_dai': [600, 1820, 1135, .86], 'proc/studio_quay_phim': [600, 1820, 1135, .86], 'proc/san_giao_dich': [600, 1820, 1135, .86], 'proc/phong_lab_ai': [600, 1820, 1135, .86], 'proc/san_khau_dien_thuyet': [600, 1820, 1135, .86], 'proc/phong_livestream': [600, 1820, 1135, .86],
+  'proc/toa_an': [600, 1820, 1135, .86], 'proc/khoang_may_bay': [660, 1760, 1145, .84], 'proc/cua_hang_thoi_trang': [600, 1820, 1135, .86], 'proc/phong_tam_ly': [620, 1800, 1135, .86], 'proc/phong_gym': [600, 1820, 1135, .86], 'proc/truong_quay_thoi_su': [600, 1820, 1135, .86], 'proc/nha_hang_sang': [600, 1820, 1135, .86], 'proc/penthouse': [600, 1820, 1135, .86] };
+const TOI = { cong_biet_thu_mua: .3, cua_khach_san: .16, ham_xe: .2, nha_kho_hoang: .24, nha_lao_co: .22, 'cu/san_thuong': .28, 'cu/pho_mua_bao': .26 };
+const TIENG = { cong_biet_thu_mua: 'mua', cua_khach_san: 'pho', 'cu/pho_viet': 'pho', pho_co: 'que', ngu_hoa_vien: 'que', dao_quan: 'que', 'cu/nha_que': 'que', 'cu/lang_que': 'que', 'cu/ruong_lua': 'que', 'cu/cho': 'pho', 'cu/cho_dem': 'pho', 'cu/pho_dai': 'pho', 'cu/pho_dai_ngay': 'pho', 'cu/cong_dai_hoc': 'que', 'cu/phong_tro_dai_dem': 'dem', 'cu/san_thuong': 'dem', 'cu/san_bay': 'san_bay', 'cu/bep_quan': 'bep', 'cu/pho_mua_bao': 'mua', 'cu/doi_che': 'que', 'cu/bien_dai': 'que', 'cu/cong_vien': 'que', 'cu/han_pho_dem': 'pho', 'cu/han_san_thuong': 'dem', 'cu/dai_bac_101': 'pho', quan_ca_phe: 'cafe', 'proc/khoang_may_bay': 'may_bay', 'proc/san_khau_dien_thuyet': 'hoi_truong', 'proc/nha_hang_sang': 'cafe' };
 const MAT = [['soc', ['sốc', 'hoảng', 'giật mình', 'sợ', 'kinh ngạc']], ['gian', ['giận', 'tức', 'quát', 'gằn', 'độc ác']], ['khoc', ['khóc', 'đau', 'nức nở']], ['vua', ['vênh', 'nhếch', 'khinh', 'kiêu', 'mỉa', 'đắc ý']], ['cuoi', ['cười', 'vui']], ['lanh', ['lạnh', 'nghiêm']], ['ngo', ['ngơ', 'khó hiểu', 'ngạc nhiên']], ['thuong', ['ái ngại', 'lo', 'buồn', 'thương']], ['yeu', ['yêu', 'xao xuyến', 'dịu dàng']], ['n', ['bình thường']]];
 const S_ = Math.sin;
 const CU = { // cử chỉ: hàm theo giờ t, trả về dáng tay, thân
@@ -79,6 +83,9 @@ function dung(kb, dai) { // danh sách cú máy với giờ
     const chup = nn => { const o = {}; for (const a of ten) { const p = P[a]; let nhin = nn && nn !== a ? nn : ban(a); const bx = nhin ? P[nhin].x : giua; o[a] = { ...p, lat: p.nam ? 0 : bx < p.x ? 1 : 0 }; } return o; };
     const them = (d, o) => { tl.cu.push({ t0: t, t1: t + d, c, nen: c.nen, P: chup(o.ai), giua, cs, sanY: V[2], moi, ...o }); moi = 0; t += d; };
     if (ci) am(t, 'vut', .8);
+    if (c.nen === 'proc/toa_an') am(t + .12, 'bua_toa', .95);
+    else if (c.nen === 'proc/truong_quay_thoi_su') am(t + .05, 'tin_tuc', .85);
+    else if (c.nen === 'proc/san_khau_dien_thuyet') am(t + .15, 'vo_tay', .65);
     c.muc.forEach((o, oi) => {
       const p = o.ai && P[o.ai], d = o.i !== undefined ? dai[o.i] : 0, sau = c.muc[oi + 1], q = c.muc.slice(0, oi).reverse().find(z => z.k === 'noi' && z.ai !== o.ai);
       if (o.k === 'noi') {
@@ -185,19 +192,426 @@ let DUONG = n => n.startsWith('cu/') ? `../ke_chuyen/nen/${n.slice(3)}.jpg` : `n
 function bia(ng) { const s = TL.cu.find(s => s.k === 'tat') || TL.cu.find(s => s.k === 'mat') || TL.cu.find(s => s.k === 'noi' && s.P[s.ai].e === 'soc' && s.t0 > 3) || TL.cu.find(s => s.P) || TL.cu[0], pd = TL.phude, ten = KB.ten; TL.phude = []; KB.ten = ' '; ve(s.t0 + Math.min(.62, (s.t1 - s.t0) * .5), ng); TL.phude = pd; KB.ten = ten; if (KB.kieu === 'ke' && !ng) return; const q = G.createLinearGradient(0, H * .55, 0, H); q.addColorStop(0, 'rgba(10,8,20,0)'); q.addColorStop(1, 'rgba(10,8,20,.9)'); G.fillStyle = q; G.fillRect(0, 0, W, H); const co_ = ng ? 130 : 124; G.font = CHU(co_); const tu = ten.toUpperCase().split(' '), D = []; for (const w of tu) { const d = D[D.length - 1]; if (d && G.measureText([...d, w].join(' ')).width < W * .88) d.push(w); else D.push([w]); } D.forEach((d, i) => vien(G, d.join(' '), W / 2, H * (ng ? .9 : .84) - (D.length - 1 - i) * co_ * 1.15, co_, i % 2 ? '#fff' : '#ffd93b', 30)); }
 function veNenProc(n) {
   const cv = document.createElement('canvas'); cv.width = BW; cv.height = BH; const g = cv.getContext('2d');
-  const pal = {
-    'proc/van_phong_hien_dai': ['#1e293b', '#3b82f6', '#dbeafe', 'STARTUP OFFICE'],
-    'proc/studio_quay_phim': ['#111827', '#ec4899', '#312e81', 'ON AIR STUDIO'],
-    'proc/san_giao_dich': ['#071124', '#22c55e', '#1e3a8a', 'LIVE MARKET'],
-    'proc/phong_lab_ai': ['#061428', '#38bdf8', '#0e7490', 'AI RESEARCH LAB'],
-    'proc/san_khau_dien_thuyet': ['#0f172a', '#0284c7', '#fde047', 'KEYNOTE 2026'],
-    'proc/phong_livestream': ['#2e1065', '#ec4899', '#a855f7', 'LIVE STREAM'],
-  }[n] || ['#1e293b', '#3b82f6', '#94a3b8', 'STUDIO'];
-  const q = g.createLinearGradient(0, 0, 0, 1020); q.addColorStop(0, pal[0]); q.addColorStop(1, pal[2]); g.fillStyle = q; g.fillRect(0, 0, BW, 1020);
-  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 1020, BW, BH - 1020);
-  g.strokeStyle = pal[1]; g.globalAlpha = .25; g.lineWidth = 4; for (let x = 0; x < BW; x += 140) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1020); g.stroke(); } g.globalAlpha = 1;
-  g.fillStyle = 'rgba(15,23,42,.55)'; g.beginPath(); g.roundRect(760, 170, 900, 160, 22); g.fill(); g.strokeStyle = pal[1]; g.lineWidth = 6; g.stroke();
-  g.fillStyle = '#fff'; g.font = '900 68px T'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pal[3], 1210, 252);
+  const OL = '#1e1b24';
+  const box = (x, y, w, h, f, lw = 5, r = 0) => {
+    g.beginPath(); if (r) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h);
+    if (f) { g.fillStyle = f; g.fill(); } if (lw) { g.lineWidth = lw; g.strokeStyle = OL; g.stroke(); }
+  };
+  const lin = (x0, y0, x1, y1, ...st) => {
+    const q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(([p, c]) => q.addColorStop(p, c)); return q;
+  };
+  const san = (y0, c1, c2, tile = 160, line = 'rgba(0,0,0,.12)') => {
+    g.fillStyle = lin(0, y0, 0, BH, [0, c1], [1, c2]); g.fillRect(0, y0, BW, BH - y0);
+    g.strokeStyle = line; g.lineWidth = 3;
+    for (let i = -8; i <= 8; i++) { g.beginPath(); g.moveTo(BW / 2 + i * tile, y0); g.lineTo(BW / 2 + i * tile * 2.15, BH); g.stroke(); }
+    for (let y = y0 + 55; y < BH; y += 78) { g.beginPath(); g.moveTo(0, y); g.lineTo(BW, y); g.stroke(); }
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, y0, BW, 12);
+    g.strokeStyle = OL; g.lineWidth = 5; g.beginPath(); g.moveTo(0, y0); g.lineTo(BW, y0); g.stroke();
+  };
+  const cay = (x, y, s = 1) => {
+    g.save(); g.translate(x, y); g.scale(s, s);
+    box(-38, -76, 76, 76, '#b06d46', 5, 10); box(-44, -88, 88, 18, '#c87e52', 5, 6);
+    g.lineWidth = 10; g.strokeStyle = '#6b4226'; g.beginPath(); g.moveTo(0, -86); g.lineTo(0, -210); g.stroke();
+    [[-36, -180, 44, '#2d7a47'], [34, -172, 42, '#349154'], [0, -238, 52, '#3da35d'], [-22, -218, 36, '#4cb86e'], [28, -220, 34, '#2c7545']].forEach(([cx, cy, r, c]) => {
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = c; g.fill(); g.lineWidth = 5; g.strokeStyle = OL; g.stroke();
+    }); g.restore();
+  };
+  const citySky = (x, y, w, h, night = 0) => {
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    g.fillStyle = night ? lin(0, y, 0, y + h, [0, '#091126'], [.65, '#1d2b57'], [1, '#314075']) : lin(0, y, 0, y + h, [0, '#4fa2df'], [.7, '#9dd5f7'], [1, '#ffe6be']);
+    g.fillRect(x, y, w, h);
+    if (night) {
+      g.fillStyle = '#fef3c7'; g.beginPath(); g.arc(x + w * .78, y + h * .22, 42, 0, Math.PI * 2); g.fill();
+      for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x + (i * 197) % w, y + (i * 73) % (h * .45), 4, 4); }
+    } else {
+      g.fillStyle = 'rgba(255,255,255,.78)';
+      [[.2, .22, 110], [.56, .18, 90], [.82, .3, 85]].forEach(([px, py, r]) => {
+        g.beginPath(); g.arc(x + w * px, y + h * py, r * .45, 0, Math.PI * 2); g.arc(x + w * px + 40, y + h * py - 10, r * .55, 0, Math.PI * 2); g.arc(x + w * px + 88, y + h * py + 4, r * .4, 0, Math.PI * 2); g.fill();
+      });
+    }
+    for (let bx = x - 20; bx < x + w + 20; bx += 92) {
+      const bh = 160 + Math.abs(Math.sin(bx * .017)) * 310, bw = 72 + (bx % 30);
+      g.fillStyle = night ? '#0f172a' : '#7b9ab8'; g.fillRect(bx, y + h - bh, bw, bh);
+      g.strokeStyle = night ? '#1e293b' : '#587491'; g.lineWidth = 3; g.strokeRect(bx, y + h - bh, bw, bh);
+      for (let wy = y + h - bh + 20; wy < y + h - 18; wy += 30) for (let wx = bx + 12; wx < bx + bw - 14; wx += 22) {
+        g.fillStyle = night ? (((wx + wy) * 7) % 5 === 0 ? '#fde68a' : '#1e3a5f') : 'rgba(235,248,255,.65)';
+        g.fillRect(wx, wy, 12, 16);
+      }
+    }
+    g.restore();
+    box(x, y, w, h, null, 10);
+  };
+  const denTreo = (x, y, l = 190, c = '#fef3c7') => {
+    g.lineWidth = 5; g.strokeStyle = OL; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, y); g.stroke();
+    g.fillStyle = lin(x, y, x, y + l, [0, 'rgba(255,245,190,.35)'], [1, 'rgba(255,245,190,0)']);
+    g.beginPath(); g.moveTo(x - 28, y + 18); g.lineTo(x + 28, y + 18); g.lineTo(x + 150, y + l + 240); g.lineTo(x - 150, y + l + 240); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(x - 42, y + 26); g.quadraticCurveTo(x, y - 16, x + 42, y + 26); g.closePath(); g.fillStyle = '#334155'; g.fill(); g.stroke();
+    g.beginPath(); g.arc(x, y + 26, 14, 0, Math.PI); g.fillStyle = c; g.fill();
+  };
+
+  if (n === 'proc/khoang_may_bay') {
+    // Nội thất khoang máy bay hiện đại nhìn dọc lối đi sạch thoáng, ngoài cửa sổ là mây giông kịch tính
+    g.fillStyle = lin(0, 0, 0, 1000, [0, '#cbd5e1'], [.5, '#e2e8f0'], [1, '#b8c4d4']); g.fillRect(0, 0, BW, 1020);
+    // Hộc hành lý cong hai bên trần
+    g.fillStyle = '#f1f5f9'; g.strokeStyle = OL; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(BW, 0); g.lineTo(BW, 250); g.quadraticCurveTo(BW / 2, 110, 0, 250); g.closePath(); g.fill(); g.stroke();
+    // Đèn trần dọc khoang
+    g.fillStyle = '#38bdf8'; g.globalAlpha = .42; g.beginPath(); g.moveTo(560, 165); g.lineTo(1860, 165); g.lineTo(1760, 220); g.lineTo(660, 220); g.closePath(); g.fill(); g.globalAlpha = 1;
+    // Đường phân chia hộc hành lý
+    for (let i = 1; i <= 7; i++) { const xx = i * BW / 8; g.beginPath(); g.moveTo(xx, 110); g.lineTo(xx, 238); g.strokeStyle = '#64748b'; g.lineWidth = 4; g.stroke(); }
+    // Cửa sổ máy bay bầu dục ngoài trời mây giông
+    [130, 340, 2000, 2210].forEach(wx => {
+      box(wx - 14, 340, 128, 196, '#94a3b8', 6, 56);
+      g.save(); g.beginPath(); g.roundRect(wx, 354, 100, 168, 46); g.clip();
+      g.fillStyle = lin(0, 354, 0, 522, [0, '#1e3a5f'], [.55, '#475569'], [1, '#cbd5e1']); g.fillRect(wx, 354, 100, 168);
+      g.fillStyle = '#f8fafc'; g.beginPath(); g.arc(wx + 20, 480, 42, 0, Math.PI * 2); g.arc(wx + 75, 490, 48, 0, Math.PI * 2); g.fill();
+      g.restore(); box(wx, 354, 100, 168, null, 5, 46);
+    });
+    // Cửa buồng lái phía sau giữa
+    box(970, 290, 480, 690, '#64748b', 7, 16); box(998, 318, 424, 650, '#475569', 5, 8);
+    box(1135, 380, 150, 96, '#1e293b', 4, 8); g.fillStyle = '#ef4444'; g.fillRect(1152, 412, 116, 16); g.fillStyle = '#f8fafc'; g.fillRect(1162, 438, 96, 10);
+    // Dải ghế máy bay xanh navy hai bên (không chắn vùng đứng giữa 660..1760)
+    const seat = (x, y, s = 1) => {
+      g.save(); g.translate(x, y); g.scale(s, s);
+      box(0, 0, 230, 360, '#1e3a8a', 6, 26); box(18, 22, 194, 78, '#f8fafc', 4, 16);
+      box(-14, 240, 258, 125, '#172554', 6, 20); box(-22, 260, 28, 110, '#334155', 4, 8); box(224, 260, 28, 110, '#334155', 4, 8);
+      g.restore();
+    };
+    [70, 320, 1870, 2120].forEach((sx, idx) => seat(sx, 540, idx === 1 || idx === 2 ? .96 : 1));
+    [10, 240, 1940, 2170].forEach(sx => seat(sx, 670, 1.06));
+    // Thảm lối đi máy bay
+    san(980, '#334155', '#1e293b', 180, 'rgba(255,255,255,.06)');
+    g.fillStyle = '#1e40af'; g.beginPath(); g.moveTo(860, 980); g.lineTo(1560, 980); g.lineTo(1820, BH); g.lineTo(600, BH); g.closePath(); g.fill();
+    g.strokeStyle = '#60a5fa'; g.lineWidth = 6; g.beginPath(); g.moveTo(890, 980); g.lineTo(660, BH); g.moveTo(1530, 980); g.lineTo(1760, BH); g.stroke();
+    return cv;
+  }
+
+  if (n === 'proc/toa_an') {
+    // Pháp đình uy nghiêm ốp gỗ gụ, cửa sổ vòm ánh sáng xiên, bàn thẩm phán & cán cân đồng
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f3e7d3'], [1, '#dfcfb4']); g.fillRect(0, 0, BW, 1020);
+    // Ốp tường gỗ bên dưới
+    g.fillStyle = '#5c3317'; g.fillRect(0, 560, BW, 460); g.strokeStyle = OL; g.lineWidth = 5; g.strokeRect(0, 560, BW, 460);
+    for (let x = 60; x < BW; x += 210) box(x, 600, 170, 360, '#6e3d1d', 4, 8);
+    // Cửa sổ vòm hai bên
+    [190, 1960].forEach(wx => {
+      g.save(); g.beginPath(); g.roundRect(wx, 110, 270, 420, [135, 135, 8, 8]); g.clip();
+      g.fillStyle = lin(0, 110, 0, 530, [0, '#bae6fd'], [1, '#fef9c3']); g.fillRect(wx, 110, 270, 420);
+      g.strokeStyle = '#451a03'; g.lineWidth = 10; g.beginPath(); g.moveTo(wx + 135, 110); g.lineTo(wx + 135, 530); g.moveTo(wx, 310); g.lineTo(wx + 270, 310); g.stroke();
+      g.restore(); g.beginPath(); g.roundRect(wx, 110, 270, 420, [135, 135, 8, 8]); g.lineWidth = 10; g.strokeStyle = '#451a03'; g.stroke();
+    });
+    // Cột gỗ trang trí
+    [620, 1740].forEach(cx => { box(cx, 60, 68, 960, '#7c431f', 5); box(cx - 12, 48, 92, 34, '#924f25', 5); });
+    // Huy hiệu cán cân công lý bằng đồng trên tường giữa
+    g.save(); g.translate(1210, 250);
+    g.beginPath(); g.arc(0, 0, 96, 0, Math.PI * 2); g.fillStyle = '#451a03'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#d97706'; g.stroke();
+    g.strokeStyle = '#fbbf24'; g.lineWidth = 8;
+    g.beginPath(); g.moveTo(0, -56); g.lineTo(0, 52); g.moveTo(-48, -28); g.lineTo(48, -28); g.moveTo(-26, 52); g.lineTo(26, 52); g.stroke();
+    [-48, 48].forEach(sx => { g.beginPath(); g.moveTo(sx, -28); g.lineTo(sx - 18, 12); g.moveTo(sx, -28); g.lineTo(sx + 18, 12); g.stroke(); g.beginPath(); g.arc(sx, 12, 18, 0, Math.PI); g.stroke(); });
+    g.restore();
+    // Bục thẩm phán chính diện phía sau (thấp gọn để không che nhân vật)
+    box(760, 620, 900, 390, '#783f1d', 6, 8); box(730, 595, 960, 40, '#9a5324', 6, 8);
+    box(810, 670, 370, 280, '#5e2f13', 4, 6); box(1240, 670, 370, 280, '#5e2f13', 4, 6);
+    // Cái búa gỗ trên mặt bàn thẩm phán
+    box(1165, 578, 86, 18, '#451a03', 3, 4); box(1180, 540, 22, 42, '#92400e', 3, 4);
+    // Lan can hai bên & sàn đá cẩm thạch
+    box(40, 810, 480, 210, '#6e3d1d', 5); box(20, 790, 520, 28, '#9a5324', 5, 6);
+    box(1900, 810, 480, 210, '#6e3d1d', 5); box(1880, 790, 520, 28, '#9a5324', 5, 6);
+    san(1015, '#e7d9c6', '#c9b69c', 175, 'rgba(69,26,3,.14)');
+    return cv;
+  }
+
+  if (n === 'proc/cua_hang_thoi_trang') {
+    // Boutique thời trang sáng sang trọng với giá treo quần áo hai bên, vòm tường kem & quầy kính
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#fff7ed'], [1, '#f3e5d8']); g.fillRect(0, 0, BW, 1020);
+    // Vòm tường kem trang trí
+    [220, 860, 1560].forEach(ax => {
+      g.fillStyle = '#ede0d4'; g.beginPath(); g.roundRect(ax, 140, 520, 880, [260, 260, 0, 0]); g.fill();
+      g.lineWidth = 4; g.strokeStyle = '#d6b89c'; g.stroke();
+    });
+    // Giá treo quần áo vàng đồng bên trái & phải
+    const rack = (x, cols) => {
+      g.strokeStyle = '#b48a3e'; g.lineWidth = 10;
+      g.beginPath(); g.moveTo(x, 340); g.lineTo(x + 420, 340); g.moveTo(x + 20, 340); g.lineTo(x + 20, 990); g.moveTo(x + 400, 340); g.lineTo(x + 400, 990); g.stroke();
+      cols.forEach((c, i) => {
+        const cx = x + 65 + i * 74;
+        g.strokeStyle = OL; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, 340); g.lineTo(cx, 376); g.stroke();
+        g.beginPath(); g.moveTo(cx - 26, 378); g.lineTo(cx + 26, 378); g.lineTo(cx + 34, 650 + (i % 2) * 80); g.lineTo(cx - 34, 650 + (i % 2) * 80); g.closePath();
+        g.fillStyle = c; g.fill(); g.stroke();
+      });
+    };
+    rack(90, ['#be123c', '#f59e0b', '#1e293b', '#f8fafc', '#ec4899']);
+    rack(1910, ['#0f766e', '#7c3aed', '#fda4af', '#334155', '#fef3c7']);
+    // Gương vòm sang trọng giữa nền sau
+    g.save(); g.beginPath(); g.roundRect(1040, 210, 340, 740, [170, 170, 10, 10]); g.clip();
+    g.fillStyle = lin(1040, 210, 1380, 950, [0, '#e0f2fe'], [.5, '#f8fafc'], [1, '#e2e8f0']); g.fillRect(1040, 210, 340, 740);
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(1060, 210); g.lineTo(1160, 210); g.lineTo(1040, 560); g.closePath(); g.fill();
+    g.restore(); g.beginPath(); g.roundRect(1040, 210, 340, 740, [170, 170, 10, 10]); g.lineWidth = 10; g.strokeStyle = '#b48a3e'; g.stroke();
+    // Đèn thả tròn & cây xanh
+    [660, 1210, 1760].forEach(lx => denTreo(lx, 170, 190, '#fef9c3'));
+    cay(650, 995, .95); cay(1770, 995, .95);
+    san(1015, '#e6cfb5', '#cfa982', 160, 'rgba(92,51,23,.13)');
+    g.beginPath(); g.ellipse(1210, 1140, 480, 82, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(255,247,237,.65)'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#d6b89c'; g.stroke();
+    return cv;
+  }
+
+  if (n === 'proc/phong_tam_ly') {
+    // Phòng tư vấn tâm lý ấm áp tông xanh xô thơm & kem, cửa sổ rèm voan, tủ sách & ghế bành
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#dcebe1'], [1, '#b9d6c4']); g.fillRect(0, 0, BW, 1020);
+    // Cửa sổ nắng dịu bên trái
+    g.save(); g.beginPath(); g.rect(180, 160, 580, 560); g.clip();
+    g.fillStyle = lin(0, 160, 0, 720, [0, '#bae6fd'], [1, '#fef9c3']); g.fillRect(180, 160, 580, 560);
+    g.fillStyle = '#4ade80'; g.beginPath(); g.arc(280, 660, 180, 0, Math.PI * 2); g.arc(540, 690, 210, 0, Math.PI * 2); g.fill();
+    g.restore(); box(180, 160, 580, 560, null, 10);
+    // Rèm voan kem hai mép cửa sổ
+    g.fillStyle = 'rgba(255,253,245,.88)'; box(150, 145, 96, 760, 'rgba(255,253,245,.88)', 4, 16); box(694, 145, 96, 760, 'rgba(255,253,245,.88)', 4, 16);
+    // Tủ sách gỗ ấm bên phải
+    box(1700, 200, 520, 790, '#7c5338', 6, 8);
+    const bkC = ['#ef4444', '#f59e0b', '#3b82f6', '#10b981', '#fef3c7', '#6366f1', '#ec4899'];
+    for (let r = 0; r < 4; r++) {
+      const sy = 250 + r * 175; box(1725, sy + 125, 470, 22, '#5c3b26', 4);
+      for (let b = 0; b < 9; b++) box(1738 + b * 48, sy + 20 + (b % 3) * 14, 38, 105 - (b % 3) * 14, bkC[(b + r * 2) % bkC.length], 3, 4);
+    }
+    // Tranh lá cây tối giản giữa tường
+    box(990, 230, 440, 340, '#fffdf7', 8, 8);
+    g.fillStyle = '#4d7c5f'; g.beginPath(); g.ellipse(1150, 400, 70, 115, -.3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#84a98c'; g.beginPath(); g.ellipse(1260, 420, 62, 102, .35, 0, Math.PI * 2); g.fill();
+    // Ghế bành êm ái hai góc & cây xanh
+    box(150, 740, 300, 250, '#d97757', 6, 36); box(130, 860, 340, 130, '#c86446', 6, 26);
+    box(1970, 740, 300, 250, '#d97757', 6, 36); box(1950, 860, 340, 130, '#c86446', 6, 26);
+    cay(560, 995, 1.0); cay(1610, 995, .95);
+    san(1015, '#e8d5bd', '#c7ad8d', 160, 'rgba(92,59,38,.12)');
+    g.beginPath(); g.ellipse(1210, 1145, 560, 90, 0, 0, Math.PI * 2); g.fillStyle = '#f5ebe0'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#d4a373'; g.stroke();
+    return cv;
+  }
+
+  if (n === 'proc/phong_gym') {
+    // Phòng tập gym hiện đại: tường gương sáng, gạch xám công nghiệp, giá tạ & bao cát hai bên
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#27272a'], [1, '#18181b']); g.fillRect(0, 0, BW, 1020);
+    // Dải gạch công nghiệp bên trên
+    g.strokeStyle = '#3f3f46'; g.lineWidth = 2;
+    for (let y = 0; y < 240; y += 40) for (let x = (y % 80 ? 0 : -45); x < BW; x += 90) g.strokeRect(x, y, 90, 40);
+    // Mảng gương lớn ở giữa tường
+    box(460, 210, 1500, 770, lin(460, 210, 1960, 980, [0, '#334155'], [.45, '#64748b'], [1, '#1e293b']), 10);
+    g.fillStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.moveTo(640, 210); g.lineTo(860, 210); g.lineTo(520, 980); g.lineTo(460, 980); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(1440, 210); g.lineTo(1560, 210); g.lineTo(1220, 980); g.lineTo(1100, 980); g.closePath(); g.fill();
+    // Đèn LED lục giác / thanh sáng trên trần
+    [400, 950, 1470, 2020].forEach(lx => { box(lx - 130, 80, 260, 18, '#fef08a', 0, 9); });
+    // Giá tạ đơn bên trái
+    box(80, 620, 340, 380, '#27272a', 6, 8);
+    for (let r = 0; r < 2; r++) {
+      const ry = 690 + r * 140;
+      for (let i = 0; i < 4; i++) { box(105 + i * 76, ry, 54, 42, '#09090b', 4, 8); box(122 + i * 76, ry + 14, 20, 14, '#71717a', 2); }
+    }
+    // Bao cát đỏ & khung tạ bên phải
+    g.lineWidth = 8; g.strokeStyle = '#71717a'; g.beginPath(); g.moveTo(2120, 0); g.lineTo(2120, 260); g.stroke();
+    box(2050, 260, 140, 470, '#dc2626', 7, 36); box(2050, 340, 140, 30, '#18181b', 4);
+    box(1960, 740, 300, 260, '#3f3f46', 6, 10);
+    // Sàn cao su tập gym + vạch đỏ thể thao
+    san(1015, '#27272a', '#09090b', 180, 'rgba(255,255,255,.06)');
+    g.fillStyle = '#dc2626'; g.globalAlpha = .5; g.fillRect(0, 1018, BW, 16); g.globalAlpha = 1;
+    return cv;
+  }
+
+  if (n === 'proc/truong_quay_thoi_su') {
+    // Trường quay bản tin truyền hình: màn hình LED bản đồ thế giới rực sáng, ánh đèn studio & sàn bóng
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#0b1938'], [.6, '#132f6b'], [1, '#09152e']); g.fillRect(0, 0, BW, 1020);
+    // Màn hình cong LED bản đồ thế giới cách điệu
+    box(180, 150, 2060, 690, lin(180, 150, 2240, 840, [0, '#0c4a6e'], [.5, '#0284c7'], [1, '#1e3a8a']), 10, 22);
+    g.strokeStyle = 'rgba(186,230,253,.22)'; g.lineWidth = 2;
+    for (let x = 260; x < 2200; x += 95) { g.beginPath(); g.moveTo(x, 155); g.lineTo(x, 835); g.stroke(); }
+    for (let y = 210; y < 835; y += 78) { g.beginPath(); g.moveTo(185, y); g.lineTo(2235, y); g.stroke(); }
+    // Các mảng lục địa cách điệu & vòng tròn radar
+    g.fillStyle = 'rgba(125,211,252,.28)';
+    [[540, 360, 220, 110], [1180, 350, 290, 130], [1760, 410, 210, 120], [820, 600, 130, 140], [1560, 620, 160, 95]].forEach(([x, y, rx, ry]) => {
+      g.beginPath(); g.ellipse(x, y, rx, ry, -.15, 0, Math.PI * 2); g.fill();
+    });
+    g.strokeStyle = 'rgba(248,113,113,.8)'; g.lineWidth = 6; g.beginPath(); g.arc(1210, 495, 220, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(56,189,248,.75)'; g.lineWidth = 4; g.beginPath(); g.arc(1210, 495, 295, -.4, 2.2); g.stroke();
+    // Dải đỏ truyền hình chạy ngang phía dưới màn LED
+    g.fillStyle = '#dc2626'; g.fillRect(184, 780, 2052, 34);
+    // Đèn studio trần
+    [420, 820, 1210, 1600, 2000].forEach(lx => denTreo(lx, 65, 160, '#7dd3fc'));
+    // Sàn bóng phản chiếu ánh xanh
+    san(1015, '#1e3a5f', '#091124', 180, 'rgba(125,211,252,.18)');
+    return cv;
+  }
+
+  if (n === 'proc/nha_hang_sang') {
+    // Nhà hàng fine dining ấm áp: cửa sổ đêm lung linh, đèn chùm pha lê, bàn trải khăn trắng hai bên
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#2a1215'], [1, '#4c1d24']); g.fillRect(0, 0, BW, 1020);
+    // Ốp gỗ nâu sẫm chân tường
+    g.fillStyle = '#361519'; g.fillRect(0, 620, BW, 400); g.strokeStyle = '#92400e'; g.lineWidth = 4; g.strokeRect(0, 620, BW, 400);
+    // Cửa sổ phố đêm hai bên
+    [130, 1650].forEach(wx => citySky(wx, 120, 640, 560, 1));
+    // Đèn chùm pha lê giữa trần
+    g.save(); g.translate(1210, 0);
+    g.lineWidth = 6; g.strokeStyle = '#d97706'; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 160); g.stroke();
+    g.fillStyle = '#fde68a'; g.globalAlpha = .16; g.beginPath(); g.arc(0, 210, 320, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    [-160, -80, 0, 80, 160].forEach((dx, i) => {
+      g.strokeStyle = '#f59e0b'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 140); g.quadraticCurveTo(dx * .5, 225, dx, 185); g.stroke();
+      g.fillStyle = '#fef3c7'; g.beginPath(); g.arc(dx, 175 - (i === 2 ? 12 : 0), 14, 0, Math.PI * 2); g.fill();
+    });
+    g.restore();
+    // Bàn ăn khăn trắng + nến & ly rượu ở hai cánh (vùng giữa 600..1820 để thoáng)
+    [110, 1930].forEach(tx => {
+      box(tx, 760, 380, 250, '#fafaf9', 5, 10); box(tx - 16, 745, 412, 34, '#ffffff', 5, 10);
+      box(tx + 178, 695, 24, 52, '#fef08a', 3); g.fillStyle = '#fb923c'; g.beginPath(); g.ellipse(tx + 190, 682, 8, 16, 0, 0, Math.PI * 2); g.fill();
+      // 2 ly rượu vang
+      [tx + 90, tx + 290].forEach(gx => { g.strokeStyle = '#e2e8f0'; g.lineWidth = 4; g.beginPath(); g.moveTo(gx, 745); g.lineTo(gx, 712); g.stroke(); g.fillStyle = '#9f1239'; g.beginPath(); g.arc(gx, 700, 15, 0, Math.PI); g.fill(); });
+    });
+    cay(620, 995, .9); cay(1800, 995, .9);
+    san(1015, '#4c2c24', '#271512', 175, 'rgba(251,191,36,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/penthouse') {
+    // Penthouse tầng cao về đêm: kính panorama nhìn toàn cảnh thành phố, đèn chùm hiện đại & kệ rượu
+    g.fillStyle = '#0f172a'; g.fillRect(0, 0, BW, 1020);
+    citySky(300, 90, 1820, 900, 1);
+    // Rèm cao cấp sang trọng hai mép kính
+    box(240, 60, 120, 960, '#cbd5e1', 5, 14); box(2060, 60, 120, 960, '#cbd5e1', 5, 14);
+    // Đèn chùm vòng vàng giữa trần
+    g.save(); g.translate(1210, 130); g.strokeStyle = '#fbbf24'; g.lineWidth = 8;
+    g.beginPath(); g.ellipse(0, 40, 260, 34, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.ellipse(0, 110, 150, 24, 0, 0, Math.PI * 2); g.stroke();
+    g.restore();
+    // Khung tường đá cẩm thạch & kệ rượu hai bên
+    box(0, 0, 260, 1020, '#1e293b', 5); box(2160, 0, 260, 1020, '#1e293b', 5);
+    [250, 410, 570, 730].forEach(sy => { box(32, sy, 196, 16, '#fbbf24', 3); box(2192, sy, 196, 16, '#fbbf24', 3); });
+    cay(500, 995, 1.0); cay(1920, 995, 1.0);
+    san(1015, '#334155', '#0f172a', 190, 'rgba(255,255,255,.12)');
+    g.beginPath(); g.ellipse(1210, 1150, 580, 92, 0, 0, Math.PI * 2); g.fillStyle = 'rgba(241,245,249,.22)'; g.fill();
+    return cv;
+  }
+
+  if (n === 'proc/san_giao_dich') {
+    // Sàn giao dịch tài chính: bảng biểu đồ nến xanh/đỏ trực quan lớn (không chữ banner thô)
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#071326'], [1, '#0f2547']); g.fillRect(0, 0, BW, 1020);
+    box(160, 110, 2100, 680, '#081a33', 10, 18);
+    g.strokeStyle = 'rgba(56,189,248,.16)'; g.lineWidth = 2;
+    for (let x = 250; x < 2220; x += 110) { g.beginPath(); g.moveTo(x, 120); g.lineTo(x, 780); g.stroke(); }
+    for (let y = 180; y < 780; y += 85) { g.beginPath(); g.moveTo(170, y); g.lineTo(2250, y); g.stroke(); }
+    // Biểu đồ nến tăng giảm & đường trung bình
+    let py = 560; g.beginPath();
+    for (let i = 0; i < 34; i++) {
+      const cx = 240 + i * 58, up = (i * 7 + 3) % 5 !== 0 && (i < 14 || i > 20), dy = up ? -26 : 32;
+      const ny = Math.max(190, Math.min(700, py + dy * (0.7 + Math.abs(Math.sin(i)))));
+      const col = ny < py ? '#22c55e' : '#ef4444';
+      g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, Math.min(py, ny) - 24); g.lineTo(cx, Math.max(py, ny) + 24); g.stroke();
+      g.fillStyle = col; g.fillRect(cx - 14, Math.min(py, ny), 28, Math.max(16, Math.abs(ny - py)));
+      py = ny;
+    }
+    // Đường trendline vàng rực
+    g.strokeStyle = '#fbbf24'; g.lineWidth = 6; g.beginPath(); g.moveTo(240, 600); g.lineTo(960, 420); g.lineTo(1350, 560); g.lineTo(2160, 230); g.stroke();
+    // Bàn giao dịch hai bên
+    box(80, 810, 440, 205, '#1e293b', 5, 10); box(1900, 810, 440, 205, '#1e293b', 5, 10);
+    [130, 260, 1950, 2080].forEach(mx => box(mx, 730, 110, 72, '#0ea5e9', 4, 6));
+    san(1015, '#1e293b', '#090f1d', 180, 'rgba(34,197,94,.16)');
+    return cv;
+  }
+
+  if (n === 'proc/san_khau_dien_thuyet') {
+    // Sân khấu Keynote: rèm xanh navy, màn hình vòm ánh sáng vàng/xanh, đèn spotlight rọi chéo
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#090d24'], [.55, '#172554'], [1, '#0c1938']); g.fillRect(0, 0, BW, 1020);
+    // Rèm hai cánh gà
+    g.fillStyle = '#0f172a'; g.fillRect(0, 0, 240, 1020); g.fillRect(2180, 0, 240, 1020);
+    g.strokeStyle = '#1e3a8a'; g.lineWidth = 6; [60, 120, 180, 2240, 2300, 2360].forEach(x => { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1020); g.stroke(); });
+    // Màn LED cong trung tâm ánh sáng gradient sang trọng
+    box(300, 120, 1820, 740, lin(300, 120, 2120, 860, [0, '#0369a1'], [.5, '#1d4ed8'], [1, '#4f46e5']), 10, 28);
+    g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 4;
+    for (let i = 1; i <= 5; i++) { g.beginPath(); g.arc(1210, 500, i * 160, 0, Math.PI * 2); g.stroke(); }
+    // Luồng đèn spotlight rọi chéo
+    [[480, '#fde047'], [1210, '#38bdf8'], [1940, '#fde047']].forEach(([lx, col]) => {
+      g.fillStyle = lin(lx, 0, lx, 1020, [0, col], [1, 'rgba(255,255,255,0)']); g.globalAlpha = .16;
+      g.beginPath(); g.moveTo(lx - 26, 0); g.lineTo(lx + 26, 0); g.lineTo(lx + 340, 1040); g.lineTo(lx - 340, 1040); g.closePath(); g.fill(); g.globalAlpha = 1;
+    });
+    san(1015, '#1e293b', '#070b14', 190, 'rgba(56,189,248,.18)');
+    return cv;
+  }
+
+  if (n === 'proc/studio_quay_phim') {
+    // Studio Podcast & Quay phim: tường tiêu âm hình thoi, đèn softbox hai bên, micro boom & đèn ON AIR nhỏ tinh tế
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#18181b'], [1, '#27272a']); g.fillRect(0, 0, BW, 1020);
+    // Mảng mút tiêu âm xám hình thoi
+    for (let y = 140; y < 860; y += 110) for (let x = 220; x < 2200; x += 120) {
+      box(x, y, 102, 92, (x + y) % 240 ? '#2f2f37' : '#3a3a45', 3, 12);
+    }
+    // Dải LED tím/hồng dọc hai cột
+    box(150, 90, 22, 900, '#ec4899', 0, 11); box(2248, 90, 22, 900, '#38bdf8', 0, 11);
+    // Hai đèn Softbox trên chân tripod hai góc
+    const softbox = (x, dir) => {
+      g.strokeStyle = OL; g.lineWidth = 10; g.beginPath(); g.moveTo(x, 420); g.lineTo(x, 995); g.moveTo(x, 900); g.lineTo(x - 85, 1010); g.moveTo(x, 900); g.lineTo(x + 85, 1010); g.stroke();
+      g.save(); g.translate(x, 360); g.rotate(dir * .22); box(-75, -110, 150, 220, '#fef9c3', 8, 14); g.restore();
+    };
+    softbox(340, 1); softbox(2080, -1);
+    // Kệ nhỏ trang trí & đèn neon đỏ tròn
+    g.fillStyle = '#dc2626'; g.beginPath(); g.arc(1210, 200, 38, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#fca5a5'; g.lineWidth = 6; g.stroke();
+    cay(560, 995, .9); cay(1860, 995, .9);
+    san(1015, '#3f3f46', '#18181b', 165, 'rgba(255,255,255,.08)');
+    return cv;
+  }
+
+  if (n === 'proc/phong_lab_ai') {
+    // Phòng Lab AI tương lai: tủ server phát sáng hai bên, màn hologram mạng nơ-ron giữa tường
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#0c2340'], [1, '#103558']); g.fillRect(0, 0, BW, 1020);
+    // Tủ máy chủ hai cánh
+    [90, 290, 1950, 2150].forEach(sx => {
+      box(sx, 140, 170, 860, '#1e293b', 6, 10);
+      for (let y = 185; y < 940; y += 64) {
+        box(sx + 18, y, 134, 44, '#0f172a', 3, 6);
+        g.fillStyle = (y + sx) % 128 ? '#22d3ee' : '#4ade80'; g.fillRect(sx + 32, y + 16, 14, 12); g.fillRect(sx + 56, y + 16, 52, 8);
+      }
+    });
+    // Màn kính Hologram mạng neural network ở giữa
+    box(640, 170, 1140, 560, 'rgba(14,116,144,.32)', 6, 20);
+    g.strokeStyle = 'rgba(125,211,252,.65)'; g.lineWidth = 3;
+    const pts = [[790, 310], [790, 460], [790, 610], [1060, 270], [1060, 440], [1060, 600], [1360, 270], [1360, 450], [1360, 600], [1630, 360], [1630, 530]];
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (Math.abs(pts[i][0] - pts[j][0]) < 340) {
+      g.beginPath(); g.moveTo(pts[i][0], pts[i][1]); g.lineTo(pts[j][0], pts[j][1]); g.stroke();
+    }
+    pts.forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 16, 0, Math.PI * 2); g.fillStyle = '#38bdf8'; g.fill(); g.strokeStyle = '#e0f2fe'; g.lineWidth = 4; g.stroke(); });
+    san(1015, '#1e3a5f', '#0a192f', 180, 'rgba(56,189,248,.22)');
+    return cv;
+  }
+
+  if (n === 'proc/phong_livestream') {
+    // Phòng Livestream creator năng động: tường pastel tím hồng, đèn ring light & kệ trưng bày sản phẩm
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#3b0764'], [1, '#6b21a8']); g.fillRect(0, 0, BW, 1020);
+    // Rèm nhung hồng góc trái & dải neon tím
+    box(0, 0, 260, 1020, '#831843', 5); box(270, 80, 16, 860, '#f472b6', 0, 8);
+    // Kệ trưng bày sản phẩm bên phải
+    box(1860, 210, 440, 740, '#fdf2f8', 6, 14);
+    const boxC = ['#ec4899', '#38bdf8', '#fbbf24', '#a855f7', '#34d399'];
+    for (let r = 0; r < 3; r++) {
+      const sy = 260 + r * 220; box(1876, sy + 140, 408, 18, '#f9a8d4', 3);
+      for (let i = 0; i < 3; i++) box(1905 + i * 124, sy + 42, 92, 98, boxC[(r + i) % boxC.length], 4, 10);
+    }
+    // Đèn Ring Light bên trái
+    g.strokeStyle = OL; g.lineWidth = 10; g.beginPath(); g.moveTo(430, 560); g.lineTo(430, 995); g.moveTo(430, 880); g.lineTo(340, 1010); g.moveTo(430, 880); g.lineTo(520, 1010); g.stroke();
+    g.beginPath(); g.arc(430, 450, 112, 0, Math.PI * 2); g.lineWidth = 28; g.strokeStyle = '#ffffff'; g.stroke(); g.lineWidth = 5; g.strokeStyle = '#f472b6'; g.stroke();
+    // Khung LED trang trí giữa tường
+    box(760, 210, 900, 460, 'rgba(255,255,255,.08)', 6, 28);
+    san(1015, '#4c1d95', '#2e1065', 165, 'rgba(244,114,182,.2)');
+    return cv;
+  }
+
+  // Mặc định: proc/van_phong_hien_dai — Văn phòng hiện đại tràn ngập ánh sáng, kính panorama, cây xanh & kệ sách
+  g.fillStyle = lin(0, 0, 0, 1020, [0, '#f1f5f9'], [1, '#dce5f0']); g.fillRect(0, 0, BW, 1020);
+  citySky(420, 120, 1580, 680, 0);
+  // Thanh chia khung kính hiện đại
+  g.strokeStyle = '#334155'; g.lineWidth = 12; [945, 1475].forEach(x => { g.beginPath(); g.moveTo(x, 120); g.lineTo(x, 800); g.stroke(); });
+  // Kệ sách gỗ bên trái
+  box(60, 240, 300, 740, '#8b5a2b', 5, 8);
+  ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#e2e8f0'].forEach((c, i) => {
+    for (let j = 0; j < 4; j++) box(86 + j * 62, 300 + i * 130, 48, 96, c, 3, 4);
+  });
+  // Tranh tối giản bên phải
+  box(2070, 220, 280, 360, '#fff', 7, 6); g.fillStyle = '#2563eb'; g.beginPath(); g.arc(2210, 380, 76, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f59e0b'; g.fillRect(2130, 480, 160, 48);
+  [760, 1210, 1660].forEach(lx => denTreo(lx, 120, 180, '#fff7ed'));
+  cay(500, 995, 1.0); cay(1950, 995, 1.05);
+  san(1015, '#d6b48e', '#b58d63', 165, 'rgba(92,59,38,.14)');
   return cv;
 }
 async function nap(kb) { await document.fonts.load('900 40px T', 'Ắ'); for (const n of new Set(kb.canh.map(c => c.nen))) { if (ANH[n]) continue; if (n.startsWith('proc/')) { ANH[n] = veNenProc(n); continue; } try { const i = new Image(); i.src = DUONG(n); await i.decode(); ANH[n] = i; } catch (e) { ANH[n] = veNenProc(n); } } }

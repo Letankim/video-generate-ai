@@ -998,30 +998,30 @@ Lời đọc tiếng Việt tự nhiên, như người nói chuyện.
             : engine === 'kich_tinh'
             ? `Định dạng kịch bản PHIM KỊCH TÍNH:
 TÊN: ...
-NHẠC: kich_tinh
-VAI: Tên = Vai trò (CEO Công nghệ / MC Bản tin / Chuyên gia tài chính / Streamer / HLV Gym / Luật sư / Nhà khoa học / Đầu bếp trưởng / Tổng tài / Nữ tổng tài / Hoàng đế / Thần y...)
+NHẠC: <chọn 1 mã nhạc hợp chủ đề trong 14 bài>
+VAI: Tên = Vai trò (CEO Công nghệ, MC Bản tin, Chuyên gia tài chính, Streamer / Reviewer, HLV Gym, Luật sư, Nhà khoa học, Đầu bếp trưởng, Nhà đầu tư, Cô giáo trẻ, Kỹ sư AI, Chuyên gia tâm lý, Ca sĩ thần tượng, Nhà thiết kế, Phóng viên điều tra, Cơ trưởng phi công, Kiến trúc sư, Chủ shop thời trang, Tổng tài, Nữ tổng tài, Nữ chính nghèo, Nữ chính lột xác, Nữ phụ trà xanh, Thiếu gia ăn chơi, Trợ lý, Vệ sĩ, Bác sĩ, Lão gia chủ tịch, Mẹ chồng phu nhân, Cô dâu, Hoàng đế, Hoàng hậu, Vương gia lạnh lùng, Tiểu thư xuyên không, Tướng quân, Thần y xuống núi, Du học sinh nam, Du học sinh nữ, Chủ quán Đài Loan, Mẹ quê, Bố quê)
 
-CẢNH: (chọn trong: phòng họp công ty, sàn giao dịch, sân khấu diễn thuyết, phòng livestream, văn phòng hiện đại, studio, phòng lab ai, phòng tổng tài, sảnh tiệc sang trọng, lễ đường, đại điện hoàng cung, phòng bệnh vip)
-CÓ: Nhân vật (lạnh/cười/lo/giận/sốc/vênh)
+CẢNH: (BẮT BUỘC chọn bối cảnh KHỚP 100% nội dung trong: văn phòng hiện đại, studio quay phim, sàn giao dịch, phòng lab ai, sân khấu diễn thuyết, phòng livestream, trường quay thời sự, văn phòng nhân viên, tòa án, khoang máy bay, cửa hàng thời trang, phòng tâm lý, phòng gym, nhà hàng sang, penthouse, phòng khách, phòng ngủ, hành lang bệnh viện, công viên, quán nhậu, bếp nhà hàng, quán ăn, phòng tổng tài, biệt thự, cổng biệt thự, phòng họp công ty, lễ đường, sảnh tiệc sang trọng, quán cà phê, phòng bệnh VIP, hầm xe, nhà kho hoang, đại điện hoàng cung, ngự hoa viên, phố cổ, khuê phòng, sân hoàng cung, nhà lao, sân bay, chợ đêm, lớp học, thư viện, bãi biển, đà lạt, phố đêm hàn quốc, sân thượng thành phố, trung tâm thành phố, phố mưa bão, tàu điện, cơ quan nhà nước)
+CÓ: Nhân vật (lạnh/cười/lo/giận/sốc/vênh/nghiêm/khóc/buồn)
 Nhân vật (biểu cảm, cử chỉ): Lời thoại tự nhiên ngắn gọn dưới 25 từ.
 KỂ: Lời dẫn chuyển cảnh.
 
 KẾT: Dòng chốt 1 | Dòng chốt 2`
             : engine === 'anime'
             ? `Trả về mảng JSON "shots" (4 đến 6 cảnh 3D khác nhau không lặp lại). Mỗi shot gồm:
-{"scene":"<id trong kho 3D>","buoi":"sang|chieu|dem|nhaSang|nha","camera":"zoom_in|zoom_out|pan|orbit|static","character":"nam|nam_balo|me|none","seconds":4,"title":"Tiêu đề ngắn","sub":"Mô tả ngắn"}
-Kho 3D IDs: van_phong_ai, quan_cafe_chill, san_thuong_thanh_pho, bai_bien_nang, san_khau_anh_sang, phong_livestream_3d, thu_vien_co_dien, cong_vien_anh_dao, truong_quay_tin_tuc, can_ho_penthouse_3d, showroom_cong_nghe, rung_thong_da_lat, phong_gym_3d, nha_hang_nhat, dai_lo_tuong_lai, phong_hop_vip_3d, san_bay, may_bay, pho_dem, cua_hang, ga_tau, lop_hoc, cong_truong, lang_da, rung_than, ao_sen, ben_song, cung_vua, san_rong, hang_kho_bau, thuy_cung, nui_tien.`
+{"scene":"<id trong kho 39 cảnh 3D>","buoi":"sang|chieu|dem|nhaSang|nha","camera":"zoom_in|zoom_out|pan|orbit|static","character":"nam|nam_balo|me|none","seconds":4,"title":"Tiêu đề ngắn","sub":"Mô tả ngắn"}
+Kho 3D IDs: van_phong_ai, quan_cafe_chill, san_thuong_thanh_pho, bai_bien_nang, san_khau_anh_sang, phong_livestream_3d, thu_vien_co_dien, cong_vien_anh_dao, truong_quay_tin_tuc, can_ho_penthouse_3d, showroom_cong_nghe, rung_thong_da_lat, phong_gym_3d, nha_hang_nhat, dai_lo_tuong_lai, phong_hop_vip_3d, san_nha_que, nha_que_trong, van_phong, san_bay, may_bay, pho_dem, cua_hang, ga_tau, lop_hoc, cong_truong, xuong, lang_da, nha_tranh, trong_nha_tranh, rung_than, ao_sen, ben_song, cho_que, cung_vua, san_rong, hang_kho_bau, thuy_cung, nui_tien.`
             : `Định dạng kịch bản KỂ CHUYỆN 2D (tối thiểu 4 cảnh khác nhau không lặp):
 TÊN: ...
-NHẠC: cong_nghe
+NHẠC: <chọn 1 mã nhạc hợp chủ đề trong 14 bài>
 CẢNH: <tên cảnh> | Nhân vật 1, Nhân vật 2
 (Danh sách cảnh đa dạng: văn phòng hiện đại, studio quay phim, quán cà phê hiện đại, sàn giao dịch, phòng họp, phòng lab ai, sân khấu diễn thuyết, phòng livestream, cửa hàng thời trang, phòng gym, nhà hàng sang, bãi biển hoàng hôn, trường quay thời sự, tòa án, phòng khám nha khoa, showroom ô tô, rừng thông đà lạt, sân vận động, nhà sách hiện đại, phòng thu âm, thành phố tương lai, căn hộ penthouse, sân bay, phố đêm đài loan, quán trà đá, thư viện, công viên).
 Có thể chèn các khối trực quan: BẢNG:, SO SÁNH:, HÓA ĐƠN:, THẺ:, ĐÁ RƠI:, NGÃ RẼ:, BẬC THANG:, DANH SÁCH:.
 Cuối kịch bản phải có dòng KẾT: Dòng 1 | Dòng 2 | Câu hỏi tương tác`;
 
         const systemPrompt = `Bạn là Đạo diễn AI chuyên sản xuất video ngắn triệu view bằng tiếng Việt tự nhiên (tránh văn mẫu máy móc, viết câu ngắn có nhịp thở như người thật nói).
-Nhiệm vụ: tự quyết định góc khai thác mới lạ, kịch bản, chuỗi bối cảnh KHÔNG lặp lại, nhạc nền và giọng đọc phù hợp nhất.
-Nhạc nền có sẵn: nhe_nhang, tuoi_sang, tram_lang, kich_tinh, cong_nghe, hao_hung.
+Nhiệm vụ: tự quyết định góc khai thác mới lạ, kịch bản, chuỗi bối cảnh KHỚP 100% NỘI DUNG & KHÔNG lặp lại, nhạc nền và giọng đọc phù hợp nhất.
+Nhạc nền có sẵn (14 bài): nhe_nhang, tuoi_sang, tram_lang, kich_tinh, cong_nghe, hao_hung, lofi_chill, tin_tuc, co_trang, kinh_di_bi_an, lang_man, the_thao, sang_trong, hai_huoc.
 Giọng đọc có sẵn: edge:vi-VN-HoaiMyNeural (Nữ tự nhiên), edge:vi-VN-NamMinhNeural (Nam tự nhiên).
 ${avoidTitles.length ? `TUYỆT ĐỐI KHÔNG TRÙNG các chủ đề gần đây: ${avoidTitles.join(' | ')}` : ''}
 ${avoidScenes.length ? `HẠN CHẾ dùng lại các bối cảnh vừa dùng: ${avoidScenes.join(', ')}` : ''}

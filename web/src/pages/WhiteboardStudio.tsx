@@ -18,16 +18,20 @@ import {
   message,
 } from 'antd';
 import {
+  CheckCircleOutlined,
   CopyOutlined,
   EditOutlined,
   LinkOutlined,
   RocketOutlined,
   ThunderboltOutlined,
+  WarningOutlined,
 } from '@ant-design/icons';
 import { apiFetch, getBrandSettings, MeResponse, MusicTrack } from '../lib/api';
 import { MUSIC_OPTIONS_FALLBACK, WHITEBOARD_TEMPLATES } from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
+import { validateWhiteboardScript } from '../lib/scriptValidator';
+import { buildExternalAIPrompt } from '../lib/promptBuilder';
 
 interface Props {
   me: MeResponse | null;
@@ -213,14 +217,14 @@ export const WhiteboardStudio: React.FC<Props> = ({
             title={
               <Space>
                 <EditOutlined />
-                <span>Soạn kịch bản Video Vẽ Tay (10 chủ đề không trùng)</span>
+                <span>Soạn kịch bản Video Vẽ Tay (14 chủ đề không trùng)</span>
               </Space>
             }
             extra={
               <Space wrap>
                 <Select
-                  placeholder="Chọn 1 trong 10 mẫu"
-                  style={{ width: 250 }}
+                  placeholder="Chọn 1 trong 14 mẫu"
+                  style={{ width: 230 }}
                   showSearch
                   optionFilterProp="label"
                   onChange={(id) => {
@@ -233,6 +237,15 @@ export const WhiteboardStudio: React.FC<Props> = ({
                   }}
                   options={WHITEBOARD_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
                 />
+                <Button
+                  icon={<CopyOutlined />}
+                  onClick={() => {
+                    navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'vetay', musicList }));
+                    message.success('Đã chép Prompt HD Vẽ Tay kèm 14 mã nhạc nền!');
+                  }}
+                >
+                  Chép Prompt AI
+                </Button>
                 <Button icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
                   AI viết kịch bản
                 </Button>
@@ -246,6 +259,18 @@ export const WhiteboardStudio: React.FC<Props> = ({
               autoSize={{ minRows: 18, maxRows: 28 }}
               placeholder="Nhập kịch bản theo mẫu..."
             />
+            {(() => {
+              const r = validateWhiteboardScript(script);
+              return (
+                <Space size={6} wrap style={{ marginTop: 10 }}>
+                  <Tag icon={r.ok ? <CheckCircleOutlined /> : <WarningOutlined />} color={r.ok ? 'success' : 'error'}>
+                    {r.summary.join(' · ')}
+                  </Tag>
+                  {r.errors.map((e, i) => <Tag key={`e${i}`} color="red">{e}</Tag>)}
+                  {r.warnings.slice(0, 2).map((w, i) => <Tag key={`w${i}`} color="orange">{w}</Tag>)}
+                </Space>
+              );
+            })()}
             <Divider style={{ margin: '14px 0' }} />
             <Space.Compact style={{ width: '100%' }}>
               <Input
@@ -371,6 +396,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
         onClose={() => setAiModal(false)}
         engine="vetay"
         me={me}
+        musicList={musicList}
         onApply={(res) => {
           if (res.script) setScript(res.script);
           if (res.recommendedMusic) setMusic(res.recommendedMusic);
