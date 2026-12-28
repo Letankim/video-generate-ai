@@ -44,13 +44,13 @@ def giong_bac(g):
     return g if any(b.lower() in g.lower() for b in GIONG_BAC) else 'Thiện Minh'
 
 def doc_giong_edge(loi, work, speed=1.0):
-    """Đọc từng câu bằng Microsoft Edge Neural TTS tự nhiên như người thật, tự chia giọng theo vai."""
+    """Đọc song song từng câu bằng Microsoft Edge Neural TTS có cảm xúc & ngữ điệu tự nhiên như người thật."""
     sys.path.insert(0, os.path.join(GOC, 'engine'))
     import giong_tu_nhien as GTN
     rx, mp = phat_am()
     role_map = {}
-    ra = []
-    kt = []
+    items = []
+    meta = []
     for i, l in enumerate(loi):
         role = (l.get('ai') or l.get('giong') or 'ke').strip()
         if role not in role_map:
@@ -58,10 +58,28 @@ def doc_giong_edge(loi, work, speed=1.0):
         voice, pitch, rate = role_map[role]
         chu = sach(l['loi'], rx, mp)
         p = os.path.join(work, f'edge_{i:03d}.wav')
-        GTN.doc_edge_tts(chu, p, voice=voice, pitch=pitch, rate=rate, speed=speed, ff=FF)
+        emo = l.get('cam') or l.get('e') or ''
+        items.append({
+            'text': chu,
+            'out_wav': p,
+            'voice': voice,
+            'pitch': pitch,
+            'rate': rate,
+            'speed': speed,
+            'emotion': emo,
+            'idx': i,
+            'total': len(loi),
+        })
+        meta.append((l['loi'], chu, voice, role, emo, p))
+    log(f'  tổng hợp song song {len(items)} câu bằng Edge Neural TTS...')
+    GTN.doc_edge_tts_batch(items, ff=FF, sr=SR, concurrency=4)
+    ra = []
+    kt = []
+    for i, (raw_l, chu, voice, role, emo, p) in enumerate(meta):
         ra.append(doc_wav(p))
-        kt.append({'cau': l['loi'], 'nghe': chu, 'diem': 1.0, 'mat_tieng': False, 'chua_kiem': False})
-        log(f'  giọng tự nhiên {i + 1}/{len(loi)} {voice} ({role}): {chu[:48]}')
+        kt.append({'cau': raw_l, 'nghe': chu, 'diem': 1.0, 'mat_tieng': False, 'chua_kiem': False})
+        if (i + 1) % 5 == 0 or i + 1 == len(meta):
+            log(f'  giọng tự nhiên {i + 1}/{len(meta)} {voice} ({role}/{emo or "bt"}): {chu[:44]}')
     return ra, kt
 
 
@@ -233,6 +251,38 @@ def mo_trang(p):
     pg = b.new_page(); loi = []; pg.on('pageerror', lambda e: loi.append(str(e))); pg.goto('file://' + os.path.join(HERE, 'dung.html'))
     pg.evaluate("Promise.all([500,600,700,800].map(w=>Promise.all([document.fonts.load(w+' 40px \"KC Chu\"','Ắ'),document.fonts.load(w+' 40px \"KC Than\"','Ắ')])).concat([document.fonts.load('40px \"KC Tay\"','Ắ')]))"); return b, pg, loi
 
+def phan(work, ten_f, ng, a, b):
+    """Một tiến trình con dựng một khúc hình cho Kể chuyện 2D (tăng tốc đa nhân)."""
+    from playwright.sync_api import sync_playwright
+    d = json.load(open(os.path.join(work, 'du_lieu.json'), encoding='utf-8'))
+    ra = os.path.join(work, f'{ten_f}_{a:06d}.mp4')
+    with sync_playwright() as p:
+        br, pg, loi_js = mo_trang(p)
+        try:
+            pg.evaluate('d=>KC.themNen(d)', json.load(open(os.path.join(HERE, 'nen', '_them.json'), encoding='utf-8')))
+        except FileNotFoundError:
+            pass
+        pg.evaluate('o=>KC.dat(o)', {k: d[k] for k in ('kenh', 'ghichu', 'che') if d.get(k) is not None})
+        pg.evaluate(
+            "async ([s,dai,nh,e,n])=>{window.kb=KC.parse(s);window.tl=KC.build(window.kb,dai,nh);window.ENV=e;const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920;window.G=c.getContext('2d',{alpha:false});await KC.load([window.tl]);window.KH=(t,g)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,g);return c.toDataURL('image/jpeg',.88)}}",
+            [d['script'], d['dai'], d['nhip'], d['env'], ng],
+        )
+        f = subprocess.Popen(
+            [FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-',
+             '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709',
+             '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '20',
+             '-preset', 'superfast', '-threads', '2', ra + '.t.mp4'],
+            stdin=subprocess.PIPE,
+        )
+        for i in range(a, b, 20):
+            for u in pg.evaluate('([x,y,g])=>{const r=[];for(let i=x;i<y;i++)r.push(KH(i/%d,g));return r}' % FPS, [i, min(b, i + 20), ng]):
+                f.stdin.write(base64.b64decode(u.split(',')[1]))
+        f.stdin.close()
+        assert f.wait() == 0 and not loi_js, loi_js
+        br.close()
+    os.replace(ra + '.t.mp4', ra)
+
+
 def dung(job, out):
     from playwright.sync_api import sync_playwright
     t0 = time.time(); os.makedirs(out, exist_ok=True); work = os.path.join(out, '_tam'); os.makedirs(work, exist_ok=True)
@@ -246,23 +296,53 @@ def dung(job, out):
         log(f"Phim: {kb['ten']} – {len(kb['loi'])} câu")
         giong, kt = doc_giong(kb['loi'], work, engine=job.get('voice_engine', 'edge'), speed=float(job.get('toc_do') or 1.0))
         log(f'Giọng xong sau {time.time() - t0:.0f}s')
-        tl = pg.evaluate("([d,nh])=>{window.tl=KC.build(kb,d,nh);return {T:tl.T,phan:tl.phan||[],noi:tl.noi,am:tl.am,canh:tl.canh.map(c=>({t0:c.t0,t1:c.t1,amb:c.amb})),shots:tl.shots.map(s=>({t0:s.t0,t1:s.t1,co:s.co}))}}", [[round(len(x) / SR, 3) for x in giong], [nhip_cau(x) for x in giong]])
+        dai = [round(len(x) / SR, 3) for x in giong]
+        nhip = [nhip_cau(x) for x in giong]
+        tl = pg.evaluate("([d,nh])=>{window.tl=KC.build(kb,d,nh);return {T:tl.T,phan:tl.phan||[],noi:tl.noi,am:tl.am,canh:tl.canh.map(c=>({t0:c.t0,t1:c.t1,amb:c.amb})),shots:tl.shots.map(s=>({t0:s.t0,t1:s.t1,co:s.co}))}}", [dai, nhip])
         nhac = job.get('nhac') or kb['nhac']; tieng_f, env = tron_tieng(tl, giong, nhac, float(job.get('nhac_vol', 50)), work)
-        pg.evaluate("async e=>{window.ENV=e;window.G=document.getElementById('c').getContext('2d',{alpha:false});await KC.load([tl]);window.KH=(t,n)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,n);return document.getElementById('c').toDataURL('image/jpeg',.92)}}", env)
         n = int(tl['T'] * FPS); co_ngang = pg.evaluate("tl.kb.kieu!=='tranh'"); khung = job.get('khung') or 'ca_hai'
         if khung == 'ngang' and co_ngang: ban = [('video.mp4', 1)]                     # YouTube: chỉ dựng khung ngang
         elif khung == 'doc' or not co_ngang: ban = [('video.mp4', 0)]                  # TikTok: chỉ dựng khung dọc
         else: ban = [('video.mp4', 0), ('video_ngang.mp4', 1)]                         # cả hai: chung giọng, chung nhịp
         khung = 'ngang' if ban == [('video.mp4', 1)] else 'doc' if len(ban) == 1 else 'ca_hai'
-        for ten_f, ng in ban:
-          pg.evaluate("n=>{const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920}", ng)
-          f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '19', '-preset', 'veryfast', os.path.join(work, ten_f)], stdin=subprocess.PIPE)
-          for i in range(0, n, 10):
-            for u in pg.evaluate('([a,n,g])=>{const r=[];for(let i=a;i<n;i++)r.push(KH(i/%d,g));return r}' % FPS, [i, min(n, i + 10), ng]): f.stdin.write(base64.b64decode(u.split(',')[1]))
-            if i % 600 == 0: log(f'  hình {"ngang" if ng else "dọc"} {i}/{n} ({time.time() - t0:.0f}s)')
-          f.stdin.close(); assert f.wait() == 0, 'ffmpeg lỗi'
-        bia = pg.evaluate("o=>{const c=document.getElementById('c');c.width=o.ngang?1920:1080;c.height=o.ngang?1080:1920;KC.bia(c.getContext('2d'),tl,o);return c.toDataURL('image/jpeg',.92)}", {**(job.get('bia') or {}), 'ngang': 1 if khung == 'ngang' else 0}); open(os.path.join(out, 'bia.jpg'), 'wb').write(base64.b64decode(bia.split(',')[1])); b.close()
+        pg.evaluate("async e=>{window.ENV=e;window.G=document.getElementById('c').getContext('2d',{alpha:false});await KC.load([tl]);window.KH=(t,n)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,n);return document.getElementById('c').toDataURL('image/jpeg',.88)}}", env)
+        bia = pg.evaluate("o=>{const c=document.getElementById('c');c.width=o.ngang?1920:1080;c.height=o.ngang?1080:1920;KC.bia(c.getContext('2d'),tl,o);return c.toDataURL('image/jpeg',.92)}", {**(job.get('bia') or {}), 'ngang': 1 if khung == 'ngang' else 0}); open(os.path.join(out, 'bia.jpg'), 'wb').write(base64.b64decode(bia.split(',')[1]))
+        if n <= 180:
+            for ten_f, ng in ban:
+                pg.evaluate("n=>{const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920}", ng)
+                f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '20', '-preset', 'superfast', os.path.join(work, ten_f)], stdin=subprocess.PIPE)
+                for i in range(0, n, 20):
+                    for u in pg.evaluate('([a,n,g])=>{const r=[];for(let i=a;i<n;i++)r.push(KH(i/%d,g));return r}' % FPS, [i, min(n, i + 20), ng]): f.stdin.write(base64.b64decode(u.split(',')[1]))
+                    if i % 600 == 0: log(f'  hình {"ngang" if ng else "dọc"} {i}/{n} ({time.time() - t0:.0f}s)')
+                f.stdin.close(); assert f.wait() == 0, 'ffmpeg lỗi'
+        b.close()
         if loi_js: raise RuntimeError('Lỗi vẽ: ' + loi_js[0])
+    if n > 180:
+        json.dump(
+            {'script': job['script'], 'kenh': job.get('kenh'), 'ghichu': job.get('ghichu'), 'che': job.get('che'),
+             'dai': dai, 'nhip': nhip, 'env': env},
+            open(os.path.join(work, 'du_lieu.json'), 'w', encoding='utf-8'), ensure_ascii=False,
+        )
+        may = max(2, os.cpu_count() or 2)
+        khuc = max(240, -(-n // (may * 2)))
+        viec = [(ten_f, ng, a, min(n, a + khuc)) for ten_f, ng in ban for a in range(0, n, khuc)]
+        log(f'  dựng song song {len(viec)} khúc trên {may} tiến trình Chromium...')
+        chay = []
+        while viec or chay:
+            while viec and len(chay) < may:
+                ten_f, ng, a, bb = viec.pop(0)
+                chay.append(subprocess.Popen([sys.executable, os.path.abspath(__file__), '--phan', work, ten_f, str(ng), str(a), str(bb)]))
+            time.sleep(0.6)
+            for c in chay[:]:
+                if c.poll() is not None:
+                    chay.remove(c)
+                    assert c.returncode == 0, 'Lỗi khi dựng hình song song'
+                    log(f'  còn {len(viec) + len(chay)} khúc ({time.time() - t0:.0f}s)')
+        for ten_f, _ in ban:
+            ds = sorted(f for f in os.listdir(work) if f.startswith(ten_f + '_') and f.endswith('.mp4') and not f.endswith('.t.mp4'))
+            list_f = os.path.join(work, ten_f + '.txt')
+            open(list_f, 'w', encoding='utf-8').write(''.join(f"file '{f}'\n" for f in ds))
+            subprocess.run([FF, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list_f, '-c', 'copy', os.path.join(work, ten_f)], check=True)
     aac = os.path.join(work, 'tieng.m4a'); subprocess.run([FF, '-v', 'error', '-y', '-i', tieng_f, '-af', 'loudnorm=I=-15:TP=-1.5', '-ar', '44100', '-c:a', 'aac', '-b:a', '160k', aac], check=True)
     for ten_f, _ in ban: subprocess.run([FF, '-v', 'error', '-y', '-i', os.path.join(work, ten_f), '-i', aac, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-shortest', '-movflags', '+faststart', os.path.join(out, ten_f)], check=True)
     ten = re.sub(r'[^a-z0-9]+', '_', unicodedata.normalize('NFD', kb['ten'].lower().replace('đ', 'd')).encode('ascii', 'ignore').decode()).strip('_')[:50] or 'video'
@@ -270,6 +350,9 @@ def dung(job, out):
     json.dump(kt, open(os.path.join(out, 'kiem_tra_giong.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); return info
 
 if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == '--phan':
+        phan(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), int(sys.argv[6]))
+        sys.exit(0)
     job = json.load(open(sys.argv[1], encoding='utf-8')); out = sys.argv[2]; os.makedirs(out, exist_ok=True)
     try: info = dung(job, out)
     except Exception as e:

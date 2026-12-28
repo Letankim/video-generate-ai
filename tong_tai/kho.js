@@ -1,10 +1,10 @@
 // KHO NHÂN VẬT: thêm kiểu tóc, trang phục, nét mặt và danh sách vai. Nạp sau nhan_vat.js
 const KHO = [
   ['HIỆN ĐẠI · NAM', [
-    ['tong_tai', 'Tổng tài', { ao: '#23283a', quan: '#1b1f2d', toc: 'nguoc', do: 'vest', cavat: '#7a1622' }, 'lanh'],
+    ['tong_tai', 'Tổng tài', { ao: '#23283a', quan: '#1b1f2d', toc: 'nguoc', do: 'vest', cavat: '#7a1622', ghim_ao: '#facc15' }, 'lanh'],
     ['thieu_gia', 'Thiếu gia ăn chơi', { ao: '#f3efe6', quan: '#e4ddcf', toc: 'roi', mau: '#c98a3a', do: 'vestmo', so: '#c3283a', giay: '#6b3d22' }, 'vua'],
     ['chang_re', 'Chàng rể bị khinh', { ao: '#8fa3b8', quan: '#4a5160', toc: 'nam', mau: '#2a2320', do: 'tapde', td: '#d9b36a' }, 'thuong'],
-    ['tro_ly', 'Trợ lý', { ao: '#7d8798', quan: '#4a5160', toc: 'nam', do: 'vest', cavat: '#2f62b0', kinh: 1 }, 'n'],
+    ['tro_ly', 'Trợ lý', { ao: '#7d8798', quan: '#4a5160', toc: 'nam', do: 'vest', cavat: '#2f62b0', kinh: 1, the_nv: '#2f62b0' }, 'n'],
     ['ve_si', 'Vệ sĩ', { ao: '#17171c', quan: '#111116', toc: 'cua', do: 'vest', cavat: '#17171c', kinhden: 1, tai: 1, to: 1.14 }, 'lanh'],
     ['quan_gia', 'Quản gia', { ao: '#2b2b33', quan: '#1c1c22', toc: 'nguoc', mau: '#a9a59d', do: 'vestno', gang: '#fff', ria: '#a9a59d' }, 'n'],
     ['lao_gia', 'Lão gia chủ tịch', { da: '#f6dfc6', ao: '#6b1d25', quan: '#2b2430', toc: 'hoi', do: 'tau', rau: 1, gay: 1 }, 'gian'],
@@ -25,7 +25,7 @@ const KHO = [
     ['nu_ngheo', 'Nữ chính nghèo', { nu: 1, ao: '#a9c3d8', quan: '#4f6fa3', toc: 'duoi', do: 'nut', giay: '#f4f4f0' }, 'thuong'],
     ['nu_lot_xac', 'Nữ chính lột xác', { nu: 1, son: '#c8202c', ao: '#b3162a', vay: '#b3162a', toc: 'xoan', mau: '#2a1a18', do: 'dam', tay0: 1, khuyen: '#ffd24a', giay: '#b3162a' }, 'vua'],
     ['tra_xanh', 'Nữ phụ trà xanh', { nu: 1, son: '#e0607a', ao: '#f7c1d3', vay: '#f7c1d3', toc: 'dai', mau: '#5a3826', do: 'dam', no: '#fff', giay: '#fff' }, 'khoc'],
-    ['nu_tong_tai', 'Nữ tổng tài', { nu: 1, son: '#b3162a', ao: '#f4f1ea', quan: '#f0ece2', toc: 'bob', do: 'vestmo', so: '#22222a', giay: '#17171c', khuyen: '#dfe6ee' }, 'lanh'],
+    ['nu_tong_tai', 'Nữ tổng tài', { nu: 1, son: '#b3162a', ao: '#f4f1ea', quan: '#f0ece2', toc: 'bob', do: 'vestmo', so: '#22222a', giay: '#17171c', khuyen: '#dfe6ee', ghim_ao: '#facc15' }, 'lanh'],
     ['me_chong', 'Mẹ chồng phu nhân', { nu: 1, son: '#a3122a', da: '#fbe9d6', ao: '#3b2a55', vay: '#3b2a55', toc: 'bui', mau: '#2b2226', do: 'long', ngoc: 1, khuyen: '#f1eee8', giay: '#1c1c22' }, 'gian'],
     ['co_dau', 'Cô dâu', { nu: 1, son: '#d3405a', ao: '#ffffff', vay: '#ffffff', toc: 'dai', do: 'dam', tay0: 1, voan: 1, xoe: 1, ngoc: 1 }, 'cuoi'],
     ['bao_mau', 'Bảo mẫu', { nu: 1, ao: '#5f7fa8', vay: '#5f7fa8', toc: 'bui', do: 'tapde', td: '#fff', giay: '#222' }, 'n'],
@@ -55,26 +55,26 @@ const KHO = [
     ['thai_tu', 'Thái tử', { ao: '#f1ead6', vay: '#f1ead6', vien: '#c79a2e', toc: 'bui_nam', do: 'bao', theu: '#c79a2e' }, 'vua'],
   ]],
   ['KINH DOANH · CÔNG NGHỆ · ĐỜI SỐNG', [
-    ['ceo_cong_nghe', 'CEO Công nghệ', { ao: '#1e293b', quan: '#0f172a', toc: 'nguoc', do: 'vestmo', so: '#38bdf8', kinh: 1 }, 'lanh'],
-    ['mc_ban_tin', 'MC Bản tin', { nu: 1, son: '#d3405a', ao: '#1d4ed8', vay: '#1d4ed8', toc: 'bob', do: 'vestmo', so: '#fff', giay: '#1e293b' }, 'cuoi'],
-    ['chuyen_gia_tai_chinh', 'Chuyên gia tài chính', { ao: '#0f4c5c', quan: '#1f2937', toc: 'nam', do: 'vest', cavat: '#f59e0b', kinh: 1 }, 'vua'],
-    ['streamer', 'Streamer / Reviewer', { ao: '#7c3aed', quan: '#1f2937', toc: 'roi', mau: '#312e81', do: 'hoodie', giay: '#f4f4f0' }, 'cuoi'],
-    ['hlv_gym', 'HLV Gym', { ao: '#ef4444', quan: '#111827', toc: 'cua', do: 'nut', to: 1.12, giay: '#fff' }, 'vua'],
+    ['ceo_cong_nghe', 'CEO Công nghệ', { ao: '#1e293b', quan: '#0f172a', toc: 'nguoc', do: 'vestmo', so: '#38bdf8', kinh: 1, mic_cai: 1, the_nv: '#38bdf8', ghim_ao: '#38bdf8' }, 'lanh'],
+    ['mc_ban_tin', 'MC Bản tin', { nu: 1, son: '#d3405a', ao: '#1d4ed8', vay: '#1d4ed8', toc: 'bob', do: 'vestmo', so: '#fff', giay: '#1e293b', mic_cai: 1, the_nv: '#2563eb' }, 'cuoi'],
+    ['chuyen_gia_tai_chinh', 'Chuyên gia tài chính', { ao: '#0f4c5c', quan: '#1f2937', toc: 'nam', do: 'vest', cavat: '#f59e0b', kinh: 1, ghim_ao: '#facc15' }, 'vua'],
+    ['streamer', 'Streamer / Reviewer', { ao: '#7c3aed', quan: '#1f2937', toc: 'roi', mau: '#312e81', do: 'hoodie', giay: '#f4f4f0', tainghe: '#22d3ee' }, 'cuoi'],
+    ['hlv_gym', 'HLV Gym', { ao: '#ef4444', quan: '#111827', toc: 'cua', do: 'nut', to: 1.12, giay: '#fff', bang_dau: '#ef4444', coi_co: 1 }, 'vua'],
     ['luat_su', 'Luật sư', { ao: '#18181b', quan: '#18181b', toc: 'nguoc', do: 'vest', cavat: '#3f3f46', kinh: 1 }, 'lanh'],
-    ['nha_khoa_hoc', 'Nhà khoa học', { ao: '#f8fafc', quan: '#475569', toc: 'nam', mau: '#64748b', do: 'blouse', kinh: 1 }, 'ngo'],
-    ['dau_bep', 'Đầu bếp trưởng', { ao: '#ffffff', quan: '#1f2937', toc: 'mu', do: 'tapde', td: '#b91c1c', bung: 1.1 }, 'cuoi'],
+    ['nha_khoa_hoc', 'Nhà khoa học', { ao: '#f8fafc', quan: '#475569', toc: 'nam', mau: '#64748b', do: 'blouse', kinh_tron: 1, the_nv: '#0284c7' }, 'ngo'],
+    ['dau_bep', 'Đầu bếp trưởng', { ao: '#ffffff', quan: '#1f2937', toc: 'mu_bep', do: 'tapde', td: '#b91c1c', khan: '#b91c1c', bung: 1.1 }, 'cuoi'],
   ]],
   ['SÁNG TẠO · TRUYỀN THÔNG · CHUYÊN GIA', [
-    ['nha_dau_tu', 'Nhà đầu tư', { ao: '#0f172a', quan: '#090d16', toc: 'nguoc', mau: '#3f3a36', do: 'vest', cavat: '#d97706', kinh: 1 }, 'vua'],
-    ['co_giao_tre', 'Cô giáo trẻ', { nu: 1, son: '#e0607a', ao: '#f4f0e8', vay: '#2d4a6e', toc: 'dai', do: 'nut', kinh: 1, giay: '#334155' }, 'cuoi'],
-    ['ky_su_ai', 'Kỹ sư AI', { ao: '#0284c7', quan: '#1e293b', toc: 'roi', do: 'hoodie', kinh: 1, giay: '#f4f4f0' }, 'n'],
-    ['bac_si_tam_ly', 'Chuyên gia tâm lý', { nu: 1, son: '#c95a6e', ao: '#d8f3dc', vay: '#2d6a4f', toc: 'bob', do: 'vestmo', so: '#ffffff', kinh: 1 }, 'cuoi'],
-    ['ca_si', 'Ca sĩ thần tượng', { nu: 1, son: '#e11d48', ao: '#ec4899', vay: '#be185d', toc: 'xoan', mau: '#6d28d9', do: 'dam', tay0: 1, khuyen: '#fde047', giay: '#ec4899' }, 'cuoi'],
-    ['nha_thiet_ke', 'Nhà thiết kế', { nu: 1, son: '#be123c', ao: '#111827', quan: '#1f2937', toc: 'bui', do: 'vestmo', so: '#f59e0b', khuyen: '#fbbf24' }, 'vua'],
-    ['nha_bao', 'Phóng viên điều tra', { ao: '#78350f', quan: '#292524', toc: 'nam', do: 'vestmo', so: '#f5f5f4', kinh: 1 }, 'lanh'],
-    ['phi_cong', 'Cơ trưởng phi công', { ao: '#172554', quan: '#0f172a', toc: 'mu', do: 'vest', cavat: '#facc15', to: 1.06 }, 'lanh'],
-    ['kien_truc_su', 'Kiến trúc sư', { ao: '#334155', quan: '#1e293b', toc: 'nguoc', do: 'vestmo', so: '#e2e8f0', kinh: 1 }, 'n'],
-    ['chu_shop', 'Chủ shop thời trang', { nu: 1, son: '#e11d48', ao: '#fb923c', vay: '#ea580c', toc: 'duoi', do: 'dam', no: '#ffffff', giay: '#1e293b' }, 'cuoi'],
+    ['nha_dau_tu', 'Nhà đầu tư', { ao: '#0f172a', quan: '#090d16', toc: 'nguoc', mau: '#3f3a36', do: 'vest', cavat: '#d97706', kinh: 1, ghim_ao: '#facc15' }, 'vua'],
+    ['co_giao_tre', 'Cô giáo trẻ', { nu: 1, son: '#e0607a', ao: '#f4f0e8', vay: '#2d4a6e', toc: 'dai', do: 'nut', kinh: 1, khan: '#3b82f6', giay: '#334155' }, 'cuoi'],
+    ['ky_su_ai', 'Kỹ sư AI', { ao: '#0284c7', quan: '#1e293b', toc: 'roi', do: 'hoodie', kinh_tron: 1, tainghe: '#38bdf8', the_nv: '#0ea5e9', giay: '#f4f4f0' }, 'n'],
+    ['bac_si_tam_ly', 'Chuyên gia tâm lý', { nu: 1, son: '#c95a6e', ao: '#d8f3dc', vay: '#2d6a4f', toc: 'bob', do: 'vestmo', so: '#ffffff', kinh_tron: 1, khan: '#10b981' }, 'cuoi'],
+    ['ca_si', 'Ca sĩ thần tượng', { nu: 1, son: '#e11d48', ao: '#ec4899', vay: '#be185d', toc: 'xoan', mau: '#6d28d9', do: 'dam', tay0: 1, khuyen: '#fde047', giay: '#ec4899', mic_tai: 1, sao_ao: 1 }, 'cuoi'],
+    ['nha_thiet_ke', 'Nhà thiết kế', { nu: 1, son: '#be123c', ao: '#111827', quan: '#1f2937', toc: 'bui', do: 'vestmo', so: '#f59e0b', khuyen: '#fbbf24', khan: '#f59e0b', kinh_tron: 1 }, 'vua'],
+    ['nha_bao', 'Phóng viên điều tra', { ao: '#78350f', quan: '#292524', toc: 'nam', do: 'vestmo', so: '#f5f5f4', kinh: 1, the_nv: '#dc2626', mic_cai: 1 }, 'lanh'],
+    ['phi_cong', 'Cơ trưởng phi công', { ao: '#172554', quan: '#0f172a', toc: 'mu_pc', do: 'vest', cavat: '#facc15', cau_vai: 1, to: 1.06 }, 'lanh'],
+    ['kien_truc_su', 'Kiến trúc sư', { ao: '#334155', quan: '#1e293b', toc: 'nguoc', do: 'vestmo', so: '#e2e8f0', kinh_tron: 1, the_nv: '#475569' }, 'n'],
+    ['chu_shop', 'Chủ shop thời trang', { nu: 1, son: '#e11d48', ao: '#fb923c', vay: '#ea580c', toc: 'duoi', do: 'dam', no: '#ffffff', khan: '#fb7185', giay: '#1e293b' }, 'cuoi'],
   ]],
 ];
 KHO.forEach(([, L]) => L.forEach(([ma, ten, c, e]) => { AI[ma] = { da: '#fdf3e6', giay: '#17171c', ...c, ten, e }; if (AI[ma].tay === undefined) AI[ma].tay = c.tay0 ? 0 : c.do === 'tapde' ? c.ao : c.ao; }));
@@ -111,6 +111,37 @@ tocTruoc = function (g, k, c = {}) {
   if (k === 'mu_tru') { duong(g, 'M-138 20C-156 -120 -70 -160 0 -160C70 -160 156 -120 138 20L108 6C112 -50 96 -76 60 -80L0 -62L-60 -80C-96 -76 -112 -50 -108 6Z', '#aab4c0', 8); duong(g, 'M-12 -158L0 -200L12 -158Z', '#e8b42e', 6); duong(g, 'M0 -196C40 -250 90 -230 96 -190C70 -206 40 -196 0 -186Z', '#d3222f', 6); elip(g, 0, -106, 14, 18, '#e8b42e', 5); }
   if (k === 'trum') duong(g, 'M-134 60C-160 -96 -80 -158 0 -162C80 -158 160 -96 134 60C120 -40 90 -78 0 -84C-90 -78 -120 -40 -134 60Z', '#2a2a32', 8);
   if (k === 'mu') { duong(g, 'M-124 -20C-124 -60 -112 -78 -100 -84L100 -84C112 -78 124 -60 124 -20L108 -70L-108 -70Z', '#2a2320', 5); duong(g, 'M-122 -74Q-128 -160 0 -166Q128 -160 122 -74Z', '#26365a', 7); duong(g, 'M-116 -78Q20 -104 150 -62Q90 -50 -116 -62Z', '#17203a', 6); elip(g, 8, -124, 17, 17, '#ffcf33', 5); }
+  if (k === 'mu_bep') { // Mũ đầu bếp trắng phồng cao (toque)
+    duong(g, 'M-120 -24C-120 -58 -106 -76 -92 -82L92 -82C106 -76 120 -58 120 -24L104 -68L-104 -68Z', '#2a2320', 5);
+    duong(g, 'M-112 -118C-164 -138 -154 -206 -88 -204C-64 -248 64 -248 88 -204C154 -206 164 -138 112 -118Z', '#ffffff', 7);
+    co(g, -48, -132, -52, -168, -42, -196, 4, '#cbd5e1');
+    co(g, 0, -132, 0, -172, 0, -206, 4, '#cbd5e1');
+    co(g, 48, -132, 52, -168, 42, -196, 4, '#cbd5e1');
+    duong(g, 'M-112 -74L112 -74L116 -122Q0 -138 -116 -122Z', '#f8fafc', 7);
+    co(g, -96, -86, 0, -98, 96, -86, 4, '#e2e8f0');
+  }
+  if (k === 'mu_pc') { // Mũ cơ trưởng hải quân có băng vàng & cánh chim vàng
+    duong(g, 'M-124 -18C-124 -56 -110 -74 -96 -82L96 -82C110 -74 124 -56 124 -18L108 -68L-108 -68Z', '#211b18', 5);
+    duong(g, 'M-136 -104Q0 -198 136 -104L116 -78Q0 -96 -116 -78Z', '#172554', 7);
+    duong(g, 'M-118 -78Q0 -98 118 -78L114 -98Q0 -116 -114 -98Z', '#facc15', 5);
+    duong(g, 'M-118 -76Q22 -104 152 -60Q88 -44 -118 -58Z', '#0f172a', 6);
+    duong(g, 'M-34 -128L0 -134L34 -128L18 -116L0 -122L-18 -116Z', '#facc15', 4);
+    elip(g, 0, -128, 10, 10, '#fde047', 4);
+  }
+  if (c.bang_dau) { // Băng đô thể thao ôm trán
+    duong(g, 'M-122 -78Q0 -106 122 -78L120 -54Q0 -82 -120 -54Z', c.bang_dau, 6);
+    co(g, -110, -78, 0, -96, 110, -78, 5, '#ffffff');
+  }
+  if (c.tainghe) { // Tai nghe chụp tai gaming / creator
+    const led = typeof c.tainghe === 'string' ? c.tainghe : '#22d3ee';
+    g.lineCap = 'round';
+    duong(g, 'M-132 -12C-146 -178 146 -178 132 -12', 0, 26, DEN);
+    duong(g, 'M-132 -12C-146 -178 146 -178 132 -12', 0, 14, '#334155');
+    [-132, 132].forEach(x => {
+      elip(g, x, 6, 22, 46, '#1e293b', 7);
+      elip(g, x + (x < 0 ? -4 : 4), 6, 11, 29, led, 3);
+    });
+  }
   if (c.muyta) { duong(g, 'M-66 -116L-54 -170Q0 -184 54 -170L66 -116Q0 -134 -66 -116Z', '#fff', 6); g.fillStyle = '#d3222f'; g.fillRect(-6, -164, 12, 34); g.fillRect(-17, -153, 34, 12); }
   if (c.voan) { duong(g, 'M-72 -120Q0 -158 72 -120L58 -150L34 -138L0 -168L-34 -138L-58 -150Z', '#eef3f8', 5); [-34, 0, 34].forEach(x => elip(g, x, -138, 5, 5, '#8fd0f5', 2)); }
 };
@@ -121,6 +152,23 @@ mat = function (g, e, m, c, t) {
   } else if (e === 'khoc' || e === 'yeu' ) {
     g.save(); g.translate(20, 6); const y = e === 'yeu'; for (const x of [-46, 42]) { elip(g, x, -18, 27, 30, '#fff', 6); elip(g, x + 2, -14, 18, 21, DEN); elip(g, x - 5, -23, 7, 8, '#fff'); elip(g, x + 8, -6, 4, 4, '#fff'); if (!y) { duong(g, `M${x - 14} 14C${x - 18} 50 ${x - 14} 84 ${x - 12} 100L${x + 10} 100C${x + 12} 80 ${x + 14} 44 ${x + 12} 14Z`, '#8fd0f5', 4); } } if (y) { co(g, -76, -62, -48, -76, -20, -64, 9); co(g, 18, -64, 44, -76, 72, -62, 9); } else { co(g, -80, -46, -50, -72, -20, -74, 11); co(g, 18, -74, 46, -72, 76, -46, 11); } co(g, 4, 4, 18, 24, 2, 28, 6); if (m < .12) y ? co(g, -16, 54, 6, 74, 28, 54, 8) : co(g, -20, 68, 6, 46, 32, 68, 9); g.globalAlpha = .45; elip(g, -76, 26, 20, 12, '#f08a7c'); elip(g, 74, 26, 20, 12, '#f08a7c'); g.globalAlpha = 1; g.restore(); if (m >= .12) _mieng(g, m);
   } else _mat(g, e, m, c, t);
+  if (c.kinh_tron) {
+    g.save(); g.translate(20, 6);
+    g.lineWidth = 6; g.strokeStyle = '#1e293b';
+    [-46, 42].forEach(x => {
+      g.beginPath(); g.arc(x, -16, 33, 0, TAU);
+      g.fillStyle = 'rgba(186,230,253,0.18)'; g.fill(); g.stroke();
+      co(g, x - 18, -32, x - 10, -38, x - 2, -32, 3.5, 'rgba(255,255,255,0.7)');
+    });
+    g.beginPath(); g.moveTo(-13, -18); g.lineTo(9, -18); g.stroke();
+    g.restore();
+  }
+  if (c.mic_tai) { // Micro đeo tai biểu diễn
+    g.save(); g.translate(20, 6);
+    co(g, -132, 4, -84, 58, -18, 62, 5, '#334155');
+    elip(g, -12, 62, 9, 7, '#0f172a', 3);
+    g.restore();
+  }
   if (c.nu && !['cuoi'].includes(e)) { for (const [x, s] of [[-26, -1], [62, 1]]) { co(g, x + s * 24, -18, x + s * 34, -24, x + s * 44, -38, 8); co(g, x + s * 26, -10, x + s * 38, -12, x + s * 46, -22, 7); } }
   if (c.son && m < .12 && ['lanh', 'n', 'vua', 'thuong'].includes(e)) { const v = e === 'vua' ? 4 : 0; duong(g, `M8 ${68 - v}Q18 ${60 - v} 26 ${65 - v}Q34 ${60 - v} 44 ${66 - v * 2}Q26 ${82 - v} 8 ${68 - v}Z`, c.son, 3); }
   if (c.khau) { duong(g, 'M-104 22Q20 6 122 20L100 84Q20 128 -76 92Z', '#2a2a32', 7); co(g, -60, 46, 20, 34, 96, 44, 5, '#4a4a55'); }
@@ -143,6 +191,45 @@ function aoThem(g, c, bung) { // chạy khi đã cắt theo thân
   if (c.do === 'bao') { duong(g, 'M-30 -230L10 -120L44 -230Z', '#fffdf6', 5); duong(g, 'M-36 -226L18 -104', 0, 20); duong(g, 'M-36 -226L18 -104', 0, 12, V); duong(g, 'M48 -226L4 -122', 0, 20); duong(g, 'M48 -226L4 -122', 0, 12, V); duong(g, 'M-90 -112h190v30h-190z', V, 5); elip(g, 6, -97, 10, 10, '#4fc0a0', 4); if (c.theu) [-46, 56].forEach(x => { elip(g, x, -150, 15, 15, c.theu, 3); elip(g, x, -150, 8, 8, c.ao, 2); }); }
   if (c.do === 'giap') { for (let y = -196; y < -80; y += 22) for (let x = -72 + ((y / 22) % 2 ? 11 : 0); x < 84; x += 22) duong(g, `M${x} ${y}h20v12q-10 12 -20 0z`, '#a5b0bd', 3); elip(g, 6, -158, 24, 24, '#e8b42e', 6); elip(g, 6, -158, 11, 11, '#a8201e', 4); duong(g, 'M-90 -104h190v22h-190z', '#6b2a1f', 5); }
   if (c.ngoc) for (let i = 0; i < 9; i++) elip(g, -30 + i * 9, -204 + Math.sin(i / 8 * Math.PI) * 24, 6, 6, '#fff', 3);
+  if (c.cau_vai) { // Cầu vai 4 vạch vàng + huy hiệu cánh phi công
+    [[-54, -208], [24, -208]].forEach(([x, y]) => {
+      duong(g, `M${x} ${y}h30v22h-30z`, '#0f172a', 3);
+      [0, 5, 10, 15].forEach(d => co(g, x + 4, y + 4 + d, x + 15, y + 4 + d, x + 26, y + 4 + d, 2.6, '#facc15'));
+    });
+    duong(g, 'M-44 -152L-28 -157L-12 -152L-20 -144L-28 -148L-36 -144Z', '#facc15', 3);
+  }
+  if (c.khan) { // Khăn choàng cổ mềm thời trang
+    const km = typeof c.khan === 'string' ? c.khan : '#e11d48';
+    duong(g, 'M-36 -212Q6 -172 48 -212L42 -184Q6 -152 -32 -184Z', km, 5);
+    duong(g, 'M-24 -178L-38 -114L-14 -108L-4 -168Z', km, 5);
+    co(g, -22, -168, -28, -140, -24, -114, 3, 'rgba(255,255,255,0.45)');
+  }
+  if (c.the_nv) { // Thẻ nhân viên / Báo chí đeo cổ
+    const tm = typeof c.the_nv === 'string' ? c.the_nv : '#2563eb';
+    duong(g, 'M-18 -214L6 -136L30 -214', 0, 5, tm);
+    duong(g, 'M-14 -136h40v48h-40z', '#ffffff', 4);
+    duong(g, 'M-14 -136h40v14h-40z', tm, 0);
+    elip(g, -2, -110, 7, 7, '#cbd5e1', 2);
+    co(g, 9, -112, 16, -112, 22, -112, 3, '#64748b');
+    co(g, 9, -102, 16, -102, 22, -102, 3, '#64748b');
+  }
+  if (c.mic_cai) { // Micro cài ve áo truyền hình
+    duong(g, 'M-22 -164h14v16h-14z', '#0f172a', 3);
+    elip(g, -15, -168, 7, 6, '#94a3b8', 3);
+  }
+  if (c.coi_co) { // Còi huấn luyện viên đeo cổ
+    duong(g, 'M-16 -212L6 -144L28 -212', 0, 4, '#0f172a');
+    duong(g, 'M-4 -146h22l4 10h-16l-10 4z', '#e2e8f0', 4);
+    elip(g, 0, -138, 7, 7, '#cbd5e1', 3);
+  }
+  if (c.ghim_ao) { // Ghim cài ve áo sang trọng
+    const gm = typeof c.ghim_ao === 'string' ? c.ghim_ao : '#facc15';
+    elip(g, -24, -168, 7, 7, gm, 3);
+    elip(g, -26, -170, 2.2, 2.2, '#ffffff', 0);
+  }
+  if (c.sao_ao) { // Chi tiết lấp lánh trên trang phục ca sĩ
+    [[-24, -158], [32, -142], [-10, -112]].forEach(([x, y]) => elip(g, x, y, 4.5, 4.5, '#fde047', 1));
+  }
 }
 // bản mở rộng của nguoi(): cùng cách gọi, thêm váy, áo choàng, đạo cụ, cỡ người
 nguoi = function (g, ten, p) {

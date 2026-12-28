@@ -89,7 +89,8 @@ ${sceneText}
 === ĐỊNH DẠNG ĐẦU RA BẮT BUỘC (chỉ trả về đúng kịch bản, không giải thích ngoài) ===
 TÊN: <Tiêu đề phim ngắn gọn>
 NHẠC: <mã nhạc trong thư viện ở trên>
-VAI: <Tên ngắn 1> = <Tên nhân vật trong kho>; <Tên ngắn 2> = <Tên nhân vật trong kho>
+VAI: <Tên ngắn 1> = <Tên nhân vật trong kho> (tùy chọn phụ kiện); <Tên ngắn 2> = <Tên nhân vật trong kho>
+  ↳ Phụ kiện tùy biến hỗ trợ trong ngoặc: tai nghe, kính đen, kính tròn, khăn, thẻ, mic, băng đầu, áo choàng, mũ bếp, mũ phi công, vòng cổ, còi, ghim áo, khẩu trang
 
 CẢNH: <tên bối cảnh KHỚP nội dung>
 CÓ: <Tên ngắn 1> (<biểu cảm>); <Tên ngắn 2> (<biểu cảm>)

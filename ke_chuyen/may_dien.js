@@ -165,14 +165,14 @@ const DANG = {
   cho_muc: { cho: 1, long: '#3f3735', bung: '#9a887b', tai: '#221d1c', vong: '#2f7fd0', be: .9, giong: 'Thiền Tâm Đức' },
   nhan_vien: { toc: 'mu', muMau: '#3f8f6b', ao: '#3f8f6b', quan: '#3d4656', giong: 'Adam bựa' },
   giang_ho: { toc: 'troc', tocMau: '#3b3633', ao: '#26262b', quan: '#1d1d22', kinhDen: 1, dayVang: 1, seo: 1, giong: 'Thanh Bình' }, // người đòi nợ, cho vay nặng lãi
-  ceo: { toc: 're', ao: '#1e293b', quan: '#0f172a', cavat: '#38bdf8', kinh: 1, giong: 'Thiện Minh' },
-  mc: { toc: 'bob', ao: '#1d4ed8', quan: '#1e3a8a', cavat: '#f43f5e', nu: 1, giong: 'Ngọc Huyền' },
-  chuyen_gia: { toc: 're', ao: '#0f4c5c', quan: '#1f2937', cavat: '#f59e0b', kinh: 1, giong: 'Minh Đức' },
-  bac_si_2d: { toc: 're', ao: '#f8fafc', quan: '#475569', kinh: 1, giong: 'Xuân Vĩnh' },
-  luat_su_2d: { toc: 're', ao: '#18181b', quan: '#09090b', cavat: '#71717a', kinh: 1, giong: 'Phạm Tuyên' },
-  streamer_2d: { toc: 'dung', ao: '#7c3aed', quan: '#1f2937', giong: 'Hải Đăng' },
-  hlv_2d: { toc: 'ngan', ao: '#dc2626', quan: '#111827', giong: 'Phạm Tuyên' },
-  nghe_si_2d: { toc: 'dai', tocMau: '#4c1d95', ao: '#db2777', quan: '#831843', nu: 1, giong: 'Trúc Ly' },
+  ceo: { toc: 're', ao: '#1e293b', quan: '#0f172a', cavat: '#38bdf8', kinh: 1, ghim: '#facc15', giong: 'Thiện Minh' },
+  mc: { toc: 'bob', ao: '#1d4ed8', quan: '#1e3a8a', cavat: '#f43f5e', nu: 1, mic_cai: 1, giong: 'Ngọc Huyền' },
+  chuyen_gia: { toc: 're', ao: '#0f4c5c', quan: '#1f2937', cavat: '#f59e0b', kinh: 1, ghim: '#f59e0b', giong: 'Minh Đức' },
+  bac_si_2d: { toc: 're', ao: '#f8fafc', quan: '#475569', kinh: 1, ong_nghe: 1, giong: 'Xuân Vĩnh' },
+  luat_su_2d: { toc: 're', ao: '#18181b', quan: '#09090b', cavat: '#71717a', kinh: 1, ghim: '#e2e8f0', giong: 'Phạm Tuyên' },
+  streamer_2d: { toc: 'dung', ao: '#7c3aed', quan: '#1f2937', tainghe: '#38bdf8', giong: 'Hải Đăng' },
+  hlv_2d: { toc: 'ngan', ao: '#dc2626', quan: '#111827', bang_dau: '#fef08a', giong: 'Phạm Tuyên' },
+  nghe_si_2d: { toc: 'dai', tocMau: '#4c1d95', ao: '#db2777', quan: '#831843', nu: 1, khan: '#fde047', giong: 'Trúc Ly' },
 };
 const VAI = [['cho muc|muc|cho den', 'cho_muc'], ['cho vang|vang|cho|cun', 'cho_vang'], ['em gai|be gai|chau be|con gai nho', 'em_gai'], ['ba noi|ba ngoai|ba cu|^ba$', 'ba'], ['ong noi|ong ngoai|ong cu|^ong$', 'ong'],
   ['ceo|chu tich|nha dau tu|sep lon', 'ceo'], ['mc|bien tap|phong vien|nha bao|phat thanh vien', 'mc'], ['chuyen gia|co van|dien gia|kien truc su', 'chuyen_gia'],
@@ -458,8 +458,13 @@ function parse(src) {
   if (!kb.ten) kb.ten = 'AI Video Studio';
   if (!kb.nhac) kb.nhac = /buồn|khóc|mẹ|nhớ|nợ/i.test(tatCa) ? 'tram_lang' : 'nhe_nhang';
   let truoc = null;
+  const NEN_2D_XOAY = ['van_phong_hien_dai', 'quan_ca_phe_hien_dai', 'phong_khach', 'pho_viet', 'studio_quay_phim', 'phong_hop_lon'];
   kb.canh.forEach((c, i) => {
-    if (!c.nen) c.nen = timNen(c.tieu) || timNen(c.y.map(y => y.loi).join(' ')) || truoc || 'nha_que';
+    if (!c.nen) {
+      const hit = timNen(c.tieu) || timNen(c.y.map(y => y.loi).join(' '));
+      if (hit && (hit !== truoc || i === 0)) c.nen = hit;
+      else c.nen = NEN_2D_XOAY[(i + (NEN_2D_XOAY[i % NEN_2D_XOAY.length] === truoc ? 1 : 0)) % NEN_2D_XOAY.length];
+    }
     truoc = c.nen;
     c.y.forEach(y => { if (y.loai === 'ke') { const t = tenTrong(y.loi); if (!coCanh) t.slice(0, 3).forEach(n => { if (!c.co.includes(n) && c.co.length < 3) c.co.push(n); }); y.chu = t[0] || ((/(^|\s)(tôi|em|mình)(\s|,|$)/i.test(y.loi)) ? chinh : null); if (y.chu === chinh && !c.co.includes(chinh) && c.co.length < 3 && !coCanh) c.co.push(chinh); } });
     if (!c.co.length) c.co.push(chinh);
@@ -734,7 +739,7 @@ function nguoi(o) {
   const n = [Math.cos(r), Math.sin(r) * f], v = c.nu ? 25 : 30, e = c.nu ? 40 : 34, day = c.nu ? 24 : 12;
   const than = [[neck[0] - v * n[0], neck[1] + 8 - v * n[1]], [neck[0] + v * n[0], neck[1] + 8 + v * n[1]], [hip[0] + e, hip[1] + day], [hip[0] - e, hip[1] + day]];
   P(than, { close: 1, fill: c.ao, w: 8 });
-  if (!HALO) { g.save(); g.beginPath(); than.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.clip(); g.fillStyle = 'rgba(20,10,30,.15)'; g.beginPath(); g.moveTo(neck[0] - 60 * f, neck[1] - 20); g.lineTo(neck[0] - 8 * f, neck[1]); g.lineTo(hip[0] - 4 * f, hip[1] + 40); g.lineTo(hip[0] - 80 * f, hip[1] + 40); g.fill(); if (c.cham) for (const [a, b] of [[-14, 34], [14, 56], [-18, 84], [16, 104], [-2, 128]]) { g.fillStyle = c.cham; g.beginPath(); g.arc(neck[0] + a, neck[1] + b, 7, 0, 7); g.fill(); } g.restore(); if (c.cavat) P([[neck[0] + 4 * f, neck[1] + 10], [neck[0] + 13 * f, neck[1] + 56], [neck[0] + 4 * f, neck[1] + 72], [neck[0] - 5 * f, neck[1] + 56]], { close: 1, fill: c.cavat, w: 4 }); }
+  if (!HALO) { g.save(); g.beginPath(); than.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.clip(); g.fillStyle = 'rgba(20,10,30,.15)'; g.beginPath(); g.moveTo(neck[0] - 60 * f, neck[1] - 20); g.lineTo(neck[0] - 8 * f, neck[1]); g.lineTo(hip[0] - 4 * f, hip[1] + 40); g.lineTo(hip[0] - 80 * f, hip[1] + 40); g.fill(); if (c.cham) for (const [a, b] of [[-14, 34], [14, 56], [-18, 84], [16, 104], [-2, 128]]) { g.fillStyle = c.cham; g.beginPath(); g.arc(neck[0] + a, neck[1] + b, 7, 0, 7); g.fill(); } g.restore(); if (c.cavat) P([[neck[0] + 4 * f, neck[1] + 10], [neck[0] + 13 * f, neck[1] + 56], [neck[0] + 4 * f, neck[1] + 72], [neck[0] - 5 * f, neck[1] + 56]], { close: 1, fill: c.cavat, w: 4 }); if (c.ong_nghe) { P([[neck[0] - 18, neck[1] + 8], [neck[0] - 22, neck[1] + 48], [neck[0] + 18, neck[1] + 54], [neck[0] + 20, neck[1] + 8]], { w: 5, col: '#334155' }); E(neck[0] + 18 * f, neck[1] + 58, 9, 9, '#94a3b8', 4); } if (c.khan) { R(neck[0] - 24, neck[1] + 6, 48, 16, c.khan, 4); P([[neck[0] - 10 * f, neck[1] + 20], [neck[0] - 18 * f, neck[1] + 58], [neck[0] - 2 * f, neck[1] + 54], [neck[0] + 2 * f, neck[1] + 20]], { close: 1, fill: c.khan, w: 4 }); } if (c.mic_cai) { R(neck[0] + 8 * f, neck[1] + 34, 9, 12, '#0f172a', 2); E(neck[0] + 12.5 * f, neck[1] + 32, 4, 4, '#94a3b8', 2); } if (c.ghim) E(neck[0] - 14 * f, neck[1] + 34, 5, 5, c.ghim, 2); }
   // đầu
   const noi = o.noi || 0, tl = (p.tilt + (noi ? s_(9) * 2 * noi : s_(1.7, o.ph || 0) * 1.3)) * f, dx = neck[0] + 4 * f + Math.sin(r) * 60 * f, dy = neck[1] - 64;
   P([[neck[0], neck[1] + 8], [dx, dy + 40]], { w: LW });
@@ -764,6 +769,8 @@ function nguoi(o) {
   }
   if (c.toc == 'non') { P([[-112, -26], [0, -118], [112, -26]], { close: 1, fill: '#ecd9a0', w: 9 }); if (!HALO) { g.strokeStyle = 'rgba(120,90,40,.4)'; g.lineWidth = 3; for (const q of [.35, .68]) { g.beginPath(); g.moveTo(-112 * q, -118 + 92 * q); g.lineTo(112 * q, -118 + 92 * q); g.stroke(); } } }
   if (c.toc == 'mu') { if (!HALO) { g.beginPath(); g.arc(0, -8, RH + 4, Math.PI, 0); g.closePath(); g.fillStyle = c.muMau; g.fill(); g.lineWidth = 8; g.strokeStyle = INK; g.stroke(); } P([[30 * f, -10], [112 * f, -5]], { w: 15 }); }
+  if (!HALO && c.bang_dau) { R(-RH + 4, -46, RH * 2 - 8, 16, c.bang_dau, 5); P([[-RH + 10, -38], [RH - 10, -38]], { w: 4, col: '#dc2626' }); }
+  if (!HALO && c.tainghe) { g.beginPath(); g.arc(0, -4, RH + 9, Math.PI * 1.05, Math.PI * 1.95); g.lineWidth = 10; g.strokeStyle = '#1e293b'; g.stroke(); for (const s of [-1, 1]) { E(s * (RH + 4), 2, 13, 24, '#0f172a', 5); E(s * (RH + 6), 2, 6, 14, c.tainghe, 2); } }
   g.restore();
   const hF = tay(p.aF, c.ao); if (p.do) { CAM_DO[p.do](p.do == 'thung' && f < 0 ? [hF[0] - 70, hF[1]] : p.do == 'dien_thoai' ? hF : [hF[0] - (f < 0 ? 26 : 0), hF[1]]); E(hF[0], hF[1], 12.5, 12.5, '#fff', 5.5); }
 }
@@ -954,7 +961,11 @@ function nguoiQ(o) {
   chan(p.l2); chan(p.l1); P([hip, neck], { w: LW, jit: 1.4 });
   if (o.dang !== 'nam') { const a = c.nu ? 25 : 26, b = c.nu ? 45 : 31, dd = c.nu ? 28 : 8, n = [Math.cos(r), Math.sin(r) * f]; P([[neck[0] - a * n[0], sh[1] - 4 - a * n[1]], [neck[0] + a * n[0], sh[1] - 4 + a * n[1]], [hip[0] + b, hip[1] + dd], [hip[0] - b, hip[1] + dd]], { close: 1, fill: c.ao, w: 7 });
     if (c.cham) for (const [x, y] of [[-12, 30], [12, 52], [-20, 80], [16, 100], [-4, 122]]) E(neck[0] + x, sh[1] + y, 7, 7, c.cham, 0); if (c.cavat) P([[neck[0], sh[1]], [neck[0] + 9, sh[1] + 48], [neck[0], sh[1] + 64], [neck[0] - 9, sh[1] + 48]], { close: 1, fill: c.cavat, w: 4 });
-    if (c.dayVang && !HALO) { g.save(); g.lineWidth = 6; g.strokeStyle = '#e8b93a'; g.beginPath(); g.ellipse(neck[0], sh[1] + 4, 24, 20, 0, .15, Math.PI - .15); g.stroke(); g.restore(); } }
+    if (c.dayVang && !HALO) { g.save(); g.lineWidth = 6; g.strokeStyle = '#e8b93a'; g.beginPath(); g.ellipse(neck[0], sh[1] + 4, 24, 20, 0, .15, Math.PI - .15); g.stroke(); g.restore(); }
+    if (!HALO && c.ong_nghe) { P([[neck[0] - 18, sh[1] - 4], [neck[0] - 22, sh[1] + 42], [neck[0] + 18, sh[1] + 48], [neck[0] + 20, sh[1] - 4]], { w: 5.5, col: '#334155', jit: .5 }); E(neck[0] + 18 * f, sh[1] + 52, 10, 10, '#cbd5e1', 4); }
+    if (!HALO && c.khan) { R(neck[0] - 24, sh[1] - 8, 48, 17, c.khan, 4.5); P([[neck[0] - 12 * f, sh[1] + 8], [neck[0] - 22 * f, sh[1] + 54], [neck[0] - 4 * f, sh[1] + 50], [neck[0] + 2 * f, sh[1] + 8]], { close: 1, fill: c.khan, w: 4.5 }); }
+    if (!HALO && c.mic_cai) { R(neck[0] + 10 * f, sh[1] + 28, 9, 13, '#0f172a', 2.5); E(neck[0] + 14.5 * f, sh[1] + 26, 4.5, 4.5, '#cbd5e1', 2); }
+    if (!HALO && c.ghim) { E(neck[0] - 14 * f, sh[1] + 30, 5.5, 5.5, c.ghim, 2.5); } }
   const tl = (p.tilt + (noi ? s_(10) * 2.2 * noi : s_(1.7, o.ph || 0) * 1.4)) * f, dx = neck[0] + 4 * f + Math.sin(r) * 60 * f, dy = neck[1] - 62, tm = c.tocMau || INK;
   g.save(); g.translate(dx, dy); g.rotate(tl * Math.PI / 180);
   if (c.toc == 'bui') E(-46 * f, -46, 26, 25, tm, 7); if (c.toc == 'dai') P([[-46 * f, -36], [-76 * f, 10], [-70 * f, 84], [-24 * f, 86], [0, 30]], { close: 1, fill: tm, w: 7 }); if (c.toc == 'haibim') for (const s of [-1, 1]) E(s * 67, 16, 15, 28, tm, 7, INK, s * -.3); if (c.toc == 'bob') P([[-62, -16], [-72, 38], [-52, 58], [52, 58], [72, 38], [62, -16]], { close: 1, fill: tm, w: 7 });
@@ -980,6 +991,8 @@ function nguoiQ(o) {
   }
   if (c.toc == 'non') P([[-104, -22], [0, -112], [104, -22]], { close: 1, fill: '#ecd9a0', w: 8 });
   if (c.toc == 'mu') { if (!HALO) { g.beginPath(); g.arc(0, -6, 67, Math.PI, 0); g.closePath(); g.fillStyle = c.muMau; g.fill(); g.lineWidth = 7; g.strokeStyle = INK; g.stroke(); } P([[30 * f, -8], [100 * f, -4]], { w: 13 }); }
+  if (!HALO && c.bang_dau) { R(-62, -40, 124, 17, c.bang_dau, 5); P([[-54, -31.5], [54, -31.5]], { w: 4.5, col: '#dc2626', jit: .4 }); }
+  if (!HALO && c.tainghe) { g.beginPath(); g.arc(0, -4, 73, Math.PI * 1.05, Math.PI * 1.95); g.lineWidth = 11; g.strokeStyle = '#1e293b'; g.stroke(); for (const s of [-1, 1]) { E(s * 68, 4, 14, 25, '#0f172a', 5); E(s * 70, 4, 6.5, 15, c.tainghe, 2); } }
   g.restore();
   const hF = tay(p.aF); if (p.do) CAM_DO[p.do](p.do == 'thung' && f < 0 ? [hF[0] - 70, hF[1]] : p.do == 'dien_thoai' ? hF : [hF[0] - (f < 0 ? 20 : 0), hF[1]]);
 }
@@ -1501,7 +1514,11 @@ function nguoiP(o) {
   { const n = [Math.cos(r), Math.sin(r) * f], a = c.nu ? 19 : 23, b = c.nu ? 50 : 31, dd = c.nu ? 36 : 14, vay = c.nu ? Math.sin(t * 2.2) * 2 : 0, th = [[neck[0] - a * n[0], sh[1] - 12 - a * n[1]], [neck[0] + a * n[0], sh[1] - 12 + a * n[1]], [(neck[0] + hip[0]) / 2 + (a + b) / 2 * .98, (neck[1] + hip[1]) / 2 + 10], [hip[0] + b + vay, hip[1] + dd], [hip[0], hip[1] + dd + 7], [hip[0] - b + vay, hip[1] + dd], [(neck[0] + hip[0]) / 2 - (a + b) / 2 * .98, (neck[1] + hip[1]) / 2 + 10]];
     g.beginPath(); g.moveTo(...th[0]); g.lineTo(...th[1]); g.quadraticCurveTo(...th[2], ...th[3]); g.quadraticCurveTo(...th[4], ...th[5]); g.quadraticCurveTo(...th[6], ...th[0]); g.closePath(); vP(6, ao);
     if (!HALO) { g.save(); g.clip(); g.fillStyle = 'rgba(25,12,40,.20)'; g.beginPath(); g.moveTo(neck[0] - 70 * f, neck[1] - 10); g.lineTo(neck[0] - 6 * f, neck[1]); g.quadraticCurveTo(hip[0] - 2 * f, hip[1] - 50, hip[0] - 12 * f, hip[1] + 60); g.lineTo(hip[0] - 90 * f, hip[1] + 60); g.fill(); if (c.cham || c.nu && c.gia) for (const [x, y] of [[-12, 36], [14, 58], [-20, 84], [18, 104], [-4, 124], [34, 132], [-34, 126]]) { g.beginPath(); g.arc(neck[0] + x, sh[1] + y - 6, c.cham ? 7 : 4, 0, 7); g.fillStyle = c.cham || 'rgba(255,240,245,.7)'; g.fill(); } g.restore(); }
-    if (c.cavat) thP([[neck[0] + 4 * f, sh[1] - 8], [neck[0] + 12 * f, sh[1] + 40], [neck[0] + 4 * f, sh[1] + 56], [neck[0] - 5 * f, sh[1] + 40]], 4, c.cavat); if (c.dayVang && !HALO) { g.beginPath(); g.ellipse(neck[0], sh[1] - 2, 24, 20, 0, .15, Math.PI - .15); g.lineWidth = 6; g.strokeStyle = '#e8b93a'; g.stroke(); } }
+    if (c.cavat) thP([[neck[0] + 4 * f, sh[1] - 8], [neck[0] + 12 * f, sh[1] + 40], [neck[0] + 4 * f, sh[1] + 56], [neck[0] - 5 * f, sh[1] + 40]], 4, c.cavat); if (c.dayVang && !HALO) { g.beginPath(); g.ellipse(neck[0], sh[1] - 2, 24, 20, 0, .15, Math.PI - .15); g.lineWidth = 6; g.strokeStyle = '#e8b93a'; g.stroke(); }
+    if (!HALO && c.ong_nghe) { thP([[neck[0] - 18, sh[1] - 6], [neck[0] - 22, sh[1] + 42], [neck[0] + 18, sh[1] + 48], [neck[0] + 20, sh[1] - 6]], 5.5, null, '#334155'); E(neck[0] + 18 * f, sh[1] + 52, 9.5, 9.5, '#cbd5e1', 4); }
+    if (!HALO && c.khan) { R(neck[0] - 24, sh[1] - 10, 48, 17, c.khan, 4.5); P([[neck[0] - 12 * f, sh[1] + 6], [neck[0] - 22 * f, sh[1] + 52], [neck[0] - 4 * f, sh[1] + 48], [neck[0] + 2 * f, sh[1] + 6]], { close: 1, fill: c.khan, w: 4.5 }); }
+    if (!HALO && c.mic_cai) { R(neck[0] + 10 * f, sh[1] + 26, 9, 13, '#0f172a', 2.5); E(neck[0] + 14.5 * f, sh[1] + 24, 4.5, 4.5, '#cbd5e1', 2); }
+    if (!HALO && c.ghim) { E(neck[0] - 14 * f, sh[1] + 28, 5.5, 5.5, c.ghim, 2.5); } }
   if (th && o.balo && !HALO) { if (th > 0) for (const n of [-1, 1]) thP([[neck[0] + n * 17, sh[1] - 10], [neck[0] + n * 20, sh[1] + 52]], 8, null, '#b8432f'); } if (th < 0 && o.balo) { g.beginPath(); g.roundRect(neck[0] - 40, sh[1] - 8, 80, 108, 20); vP(6, '#b8432f'); if (!HALO) { g.beginPath(); g.roundRect(neck[0] - 27, sh[1] + 44, 54, 40, 9); vP(4.5, '#cf5a44'); } }
   if (th && (p.xedap || p.xemay)) { if (th > 0) xeThang(p, th, 1); for (const n of [-1, 1]) TAY(n); if (th < 0) xeThang(p, th, 1); } if (th < 0 && p.keo) valiThang(B.tay[1][1], -1);
   const tl = (p.tilt + (noi ? s_(10) * 2.2 * noi : s_(1.7, o.ph || 0) * 1.4)) * f, dx = neck[0] + 4 * f + Math.sin(r) * 60 * f, dy = neck[1] - 62, tm = nam ? '#2b2622' : c.tocMau || '#2f2a27', RD = 65;
@@ -1528,6 +1545,8 @@ function nguoiP(o) {
     if (m == 'khoc') for (const q of [-20, 20]) { const z = (t * .7 + (q > 0 ? .4 : 0)) % 1; le(ex + q, ey + 16 + z * 40, z, 1); } if (m == 'lo' || m == 'met') { const z = (t * .8) % 1; le(-48 * f, -24 + z * 44, z, 1.1); } if (m == 'gian') { g.save(); g.translate(46 * f, -44); for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); thP([[4, 5], [6, 15], [16, 15]], 5, null, RED); } g.restore(); } }
   if (c.toc == 'non') { g.beginPath(); g.moveTo(-108, -20); g.quadraticCurveTo(-40, -70, 0, -114); g.quadraticCurveTo(40, -70, 108, -20); g.quadraticCurveTo(0, 2, -108, -20); g.closePath(); vP(6, '#ecd9a0'); if (!HALO) { g.save(); g.clip(); g.fillStyle = 'rgba(120,80,30,.22)'; g.beginPath(); g.moveTo(0, -114); g.lineTo(-120 * f, 0); g.lineTo(-10 * f, 0); g.fill(); g.strokeStyle = 'rgba(120,90,40,.45)'; g.lineWidth = 2.5; for (const q of [.4, .7]) { g.beginPath(); g.moveTo(-108 * q, -114 + 94 * q); g.quadraticCurveTo(0, -114 + 112 * q, 108 * q, -114 + 94 * q); g.stroke(); } g.restore(); } }
   if (c.toc == 'mu') { g.beginPath(); g.arc(0, -6, RD + 3, Math.PI * 1.01, -.03); g.closePath(); vP(6, c.muMau); if (th > 0) { g.beginPath(); g.ellipse(0, -10, 50, 13, 0, 0, 7); vP(5, c.muMau); } else if (!th) { thP([[24 * f, -8], [98 * f, -4]], 12, null, INK); if (!HALO) thP([[28 * f, -8], [94 * f, -5]], 5, null, c.muMau); } }
+  if (!HALO && c.bang_dau) { R(-RD + 3, -40, RD * 2 - 6, 17, c.bang_dau, 5); thP([[-RD + 10, -31.5], [RD - 10, -31.5]], 4.5, null, '#dc2626'); }
+  if (!HALO && c.tainghe) { g.beginPath(); g.arc(0, -4, RD + 9, Math.PI * 1.05, Math.PI * 1.95); g.lineWidth = 11; g.strokeStyle = '#1e293b'; g.stroke(); for (const s of [-1, 1]) { E(s * (RD + 4), 4, 14, 25, '#0f172a', 5); E(s * (RD + 6), 4, 6.5, 15, c.tainghe, 2); } }
   g.restore();
   if (nam) { mP([[neck[0] - 26 * f, neck[1] - 12], [neck[0], neck[1] - 2], [neck[0] + 27 * f, neck[1] - 13], [neck[0] + 25 * f, neck[1] + 11], [neck[0], neck[1] + 20], [neck[0] - 26 * f, neck[1] + 11]], 1); vP(5, '#d8432b'); }
   if (th) { if (o.khan) for (const n of [-1, 1]) { const w = Math.sin(t * 7 + n) * 5; mP([[neck[0] + n * 2, neck[1] + 6], [neck[0] + n * 17, neck[1] + 8], [neck[0] + n * 22 + w, neck[1] + 64], [neck[0] + n * 8 + w, neck[1] + 68]], 1); vP(4.5, '#c23a26'); } const h = B.tay[1][1]; if (['dien_thoai', 'dt_xem', 'o', 'coc', 'cocts', 'phong_bi', 'giay'].includes(p.do)) { CAM_DO[p.do](h, 1); g.beginPath(); g.arc(h[0], h[1], 8.5, 0, 7); vP(0, INK); } g.restore(); return; }

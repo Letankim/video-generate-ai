@@ -230,6 +230,7 @@ export const DramaStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
               <Card size="small" style={{ marginTop: 16 }} title="Ghi chú kịch bản nhanh">
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                   • Khai báo vai: <code>VAI: Khôi = CEO Công nghệ; Linh = MC Bản tin</code>
+                  <br />• Phụ kiện riêng: <code>VAI: An = Kỹ sư AI (tai nghe, kính đen, khăn)</code>
                   <br />• Đổi cảnh: <code>CẢNH: khoang máy bay</code> / <code>CẢNH: tòa án</code>
                   <br />• Biểu cảm: <code>(cười) (lạnh) (giận) (sốc) (khóc) (lo) (vênh)</code>
                   <br />• Cử chỉ: <code>chỉ tay, khoanh tay, chống nạnh, ôm đầu, quỳ, cúi chào</code>

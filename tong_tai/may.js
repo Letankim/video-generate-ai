@@ -31,6 +31,64 @@ const NOI_TAY = [t => ({ tayP: [.75 + S_(t * 6) * .12, .95 + S_(t * 6 + 1) * .15
 const GIONG = { dhs_nam: 'Hải Đăng', dhs_nu: 'Trúc Ly', dhs_nam_nha: 'Hải Đăng', dhs_nu_nha: 'Trúc Ly', ban_cung_phong: 'Quốc Tuấn', tu_van_vien: 'Minh Đức', chu_quan: 'Phạm Tuyên', bo_que: 'Thanh Bình', tong_tai: 'Thiện Minh', thieu_gia: 'Hải Đăng', chang_re: 'Quốc Tuấn', tro_ly: 'Minh Đức', ve_si: 'Phạm Tuyên', quan_gia: 'Xuân Vĩnh', lao_gia: 'Thanh Bình', bac_si: 'Minh Đức', dai_ca: 'Phạm Tuyên', nu_ngheo: 'Ngọc Huyền', nu_lot_xac: 'Ngọc Huyền', co_dau: 'Ngọc Huyền', tra_xanh: 'Trúc Ly', nu_tong_tai: 'Mai Anh', me_chong: 'Đoan Trang', bao_mau: 'Quỳnh Anh', y_ta: 'Quỳnh Anh', me_que: 'Đoan Trang', be_trai: 'Quỳnh Anh', be_gai: 'Quỳnh Anh', than_y: 'Quốc Tuấn', su_phu: 'Thanh Bình', chien_than: 'Thiện Minh', sat_thu: 'Phạm Tuyên', bao_ve: 'Adam bựa', co_hang_xom: 'Trúc Ly', ong_hang_xom: 'Xuân Vĩnh', hoang_de: 'Phạm Tuyên', hoang_hau: 'Mai Anh', vuong_gia: 'Thiện Minh', tieu_thu: 'Ngọc Huyền', quy_phi: 'Đoan Trang', cung_nu: 'Quỳnh Anh', thai_giam: 'Adam bựa', tuong_quan: 'Xuân Vĩnh', thai_tu: 'Hải Đăng', ceo_cong_nghe: 'Thiện Minh', mc_ban_tin: 'Ngọc Huyền', chuyen_gia_tai_chinh: 'Minh Đức', streamer: 'Hải Đăng', hlv_gym: 'Phạm Tuyên', luat_su: 'Xuân Vĩnh', nha_khoa_hoc: 'Thanh Bình', dau_bep: 'Quốc Tuấn', nha_dau_tu: 'Xuân Vĩnh', co_giao_tre: 'Ngọc Huyền', ky_su_ai: 'Hải Đăng', bac_si_tam_ly: 'Mai Anh', ca_si: 'Trúc Ly', nha_thiet_ke: 'Quỳnh Anh', nha_bao: 'Thiện Minh', phi_cong: 'Phạm Tuyên', kien_truc_su: 'Minh Đức', chu_shop: 'Ngọc Linh' };
 const maVai = s => { s = bo(s); let b = null, d = 0; for (const [, L] of KHO) for (const [ma, ten] of L) { const n = bo(ten); if (n === s) return ma; const k = n.startsWith(s) || s.startsWith(n) || n.includes(s) ? s.length : 0; if (k > d) { d = k; b = ma; } } return b; };
 const maNoi = s => { s = bo(s); let b = null, d = 0; for (const [ma, L] of Object.entries(NOI)) for (const n of [ma, ...L]) if (s.includes(n) && n.length > d) { d = n.length; b = ma; } return b; };
+const NEN_XOAY = ['proc/van_phong_hien_dai', 'quan_ca_phe', 'cu/phong_khach', 'proc/penthouse', 'phong_hop', 'proc/studio_quay_phim'];
+const DOAN_NEN_MAP = [
+  [/chứng khoán|tài chính|cổ phiếu|tiền ảo|đầu tư|lãi suất|ngân hàng/, 'proc/san_giao_dich'],
+  [/trí tuệ nhân tạo|\bai\b|robot|máy chủ|lập trình|công nghệ|phòng lab/, 'proc/phong_lab_ai'],
+  [/tòa án|pháp đình|kiện tụng|luật sư|thẩm phán|bồi thường/, 'proc/toa_an'],
+  [/bệnh viện|bác sĩ|khám bệnh|nhập viện|cấp cứu|y tá/, 'phong_benh_vip'],
+  [/máy bay|chuyến bay|cơ trưởng|tiếp viên|sân bay/, 'proc/khoang_may_bay'],
+  [/thời trang|shop quần áo|bán áo|váy|boutique|thử đồ/, 'proc/cua_hang_thoi_trang'],
+  [/\bgym\b|tập tạ|thể hình|fitness|hlv|giảm cân/, 'proc/phong_gym'],
+  [/bản tin|thời sự|truyền hình|phóng sự|trường quay/, 'proc/truong_quay_thoi_su'],
+  [/livestream|chốt đơn|bán hàng online|tiktok shop/, 'proc/phong_livestream'],
+  [/podcast|thu âm|studio|ghi hình|ca sĩ/, 'proc/studio_quay_phim'],
+  [/tâm lý|trầm cảm|áp lực|tư vấn|chữa lành/, 'proc/phong_tam_ly'],
+  [/nhà hàng|tiệc tối|đầu bếp|ẩm thực|rượu vang/, 'proc/nha_hang_sang'],
+  [/startup|khởi nghiệp|gọi vốn|giám đốc|họp nhóm/, 'proc/van_phong_hien_dai'],
+  [/hoàng cung|bệ hạ|hoàng thượng|vương gia|cung nữ|phi tần|cổ trang/, 'dai_dien'],
+  [/sinh viên|lớp học|giảng viên|trường học|thi cử/, 'cu/lop_hoc'],
+  [/mưa bão|bão|đêm mưa|sấm sét/, 'cong_biet_thu_mua'],
+  [/biển|du lịch|nghỉ dưỡng|resort/, 'cu/bien_dai'],
+  [/đà lạt|rừng thông|núi|đồi chè/, 'cu/doi_che'],
+];
+const doanNen = (text, prev, idx = 0) => {
+  const s = bo(text || '');
+  for (const [rx, target] of DOAN_NEN_MAP) {
+    if (rx.test(s) && target !== prev) return target;
+  }
+  for (let i = 0; i < NEN_XOAY.length; i++) {
+    const pick = NEN_XOAY[(idx + i) % NEN_XOAY.length];
+    if (pick !== prev) return pick;
+  }
+  return 'proc/van_phong_hien_dai';
+};
+const boDau = s => bo(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+function parsePhuKien(spec) {
+  const ov = {};
+  if (!spec) return ov;
+  for (const raw of String(spec).split(/[,;]/)) {
+    const p = boDau(raw).trim();
+    if (!p) continue;
+    if (/tai nghe/.test(p)) ov.tainghe = '#22d3ee';
+    else if (/kinh den|kinh ram/.test(p)) { ov.kinhden = 1; ov.kinh = 0; ov.kinh_tron = 0; }
+    else if (/kinh tron/.test(p)) { ov.kinh_tron = 1; ov.kinh = 0; ov.kinhden = 0; }
+    else if (/kinh/.test(p)) ov.kinh = 1;
+    else if (/khan/.test(p)) ov.khan = '#e11d48';
+    else if (/the nhan vien|the bao chi|the press|deo the|\bthe\b/.test(p)) ov.the_nv = '#2563eb';
+    else if (/mic tai/.test(p)) ov.mic_tai = 1;
+    else if (/mic|micro/.test(p)) ov.mic_cai = 1;
+    else if (/bang dau|bang do/.test(p)) ov.bang_dau = '#ef4444';
+    else if (/mu bep/.test(p)) ov.toc = 'mu_bep';
+    else if (/mu phi cong/.test(p)) { ov.toc = 'mu_pc'; ov.cau_vai = 1; }
+    else if (/ao choang/.test(p)) ov.choang = '#1e293b';
+    else if (/khau trang/.test(p)) ov.khau = 1;
+    else if (/vong ngoc|vong co/.test(p)) ov.ngoc = 1;
+    else if (/ghim|huy hieu/.test(p)) ov.ghim_ao = '#facc15';
+    else if (/coi/.test(p)) ov.coi_co = 1;
+  }
+  return ov;
+}
 function ngoac(s) { const r = { cu: [] }; for (const p of (s || '').split(',').map(bo).filter(Boolean)) { const m = MAT.find(([, L]) => L.some(x => p.startsWith(x) || p.includes(x))); if (CU[p]) r.cu.push(p); else if (m) r.e = m[0]; else r.la = r.la ? r.la + ', ' + p : p; } return r; }
 
 const NAM_ = ['Quốc Tuấn', 'Hải Đăng', 'Thiện Minh', 'Minh Đức', 'Xuân Vĩnh', 'Phạm Tuyên', 'Thanh Bình', 'Adam bựa'], NU_ = ['Ngọc Huyền', 'Trúc Ly', 'Mai Anh', 'Quỳnh Anh', 'Ngọc Linh', 'Đoan Trang'];
@@ -39,8 +97,8 @@ function doc(s) { // kịch bản chữ -> danh sách cảnh
   const giongCua = (ten, ma) => { if (giong[ten]) return giong[ten]; const g = GIONG[ma] || 'Thiện Minh', da = new Set(Object.values(giong)); return giong[ten] = da.has(g) ? (AI[ma].nu ? NU_ : NAM_).find(x => !da.has(x)) || g : g; }; // mỗi vai một giọng, đổi áo vẫn giữ giọng
   const kb = { bai, kieu: /^\s*KIỂU\s*:.*(một|1)\s*người/im.test(s) ? 'ke' : 'thoai', khung: null,  ten: 'Phim', nhac: 'tram_lang', canh: [], loi: [], bao: [] }; let vai = {}, giong = {}, c = null, cho = [], nguoiKe = null, giongKe = null; // cho: dòng CHỮ, XOÁY viết trước CẢNH đầu tiên, để dành cho cảnh đó
   const tim = ten => { ten = ten.trim(); if (!vai[ten]) { const m = maVai(ten); if (!m) { kb.bao.push(`Chưa biết vai "${ten}", tạm dùng Trợ lý`); } vai[ten] = m || 'tro_ly'; } return ten; };
-  const them = o => { if (!c && ['chu', 'xoay', 'ke1'].includes(o.k)) { cho.push(o); return; } if (!c) { kb.bao.push('Có câu nằm trước dòng CẢNH'); c = { nen: 'biet_thu_trong', muc: [], vai: { ...vai }, co: {} }; kb.canh.push(c); } c.muc.push(o); };
-  const noi = (o, loi) => { o.i = kb.loi.length; kb.loi.push({ ai: o.ai || 'ke', ke: o.k === 'ke' ? 1 : 0, giong: o.ai ? giongCua(o.ai, vai[o.ai]) : 'Minh Đức', loi: loi.replace(/\.\.\./g, ',').replace(/^\s*,/, '').trim(), hien: loi }); them(o); };
+  const them = o => { if (!c && ['chu', 'xoay', 'ke1'].includes(o.k)) { cho.push(o); return; } if (!c) { kb.bao.push('Có câu nằm trước dòng CẢNH'); c = { nen: doanNen(s, null, 0), muc: [], vai: { ...vai }, co: {} }; kb.canh.push(c); } c.muc.push(o); };
+  const noi = (o, loi) => { o.i = kb.loi.length; const camRole = o.e || (o.ai && AI[vai[o.ai]] ? AI[vai[o.ai]].e : ''); kb.loi.push({ ai: o.ai || 'ke', ke: o.k === 'ke' ? 1 : 0, e: camRole || '', giong: o.ai ? giongCua(o.ai, vai[o.ai]) : 'Minh Đức', loi: loi.replace(/\.\.\./g, ',').replace(/^\s*,/, '').trim(), hien: loi }); them(o); };
   s.split(/\r?\n/).forEach((l, n) => {
     l = l.trim().replace(/^(?:[-•–]|\d+[.)])\s+/, ''); if (!l || l.startsWith('#') || /^[-=_]{3,}$/.test(l)) return; let m;
     if (m = l.match(/^TÊN\s*:\s*(.+)/i)) kb.ten = m[1]; else if (m = l.match(/^NHẠC\s*:\s*(.+)/i)) kb.nhac = m[1].trim();
@@ -49,15 +107,15 @@ function doc(s) { // kịch bản chữ -> danh sách cảnh
     else if (kb.kieu === 'ke' && (m = l.match(/^KỂ\s*(?:\([^)]*\))?\s*:\s*([^|]+?)\s*(?:\|\s*(.+))?$/i))) {
       const o = { k: 'ke1', maKe: nguoiKe && vai[nguoiKe], i: kb.loi.length }, h = m[2] || ''; let z;
       if (m[1].split(/\s+/).length > 20) kb.bao.push(`Dòng ${n + 1}: câu kể dài quá, nên tách làm hai để đổi hình`);
-      if (nguoiKe) tim(nguoiKe); kb.loi.push({ ai: nguoiKe || 'ke', ke: 1, giong: giongKe || (nguoiKe ? giongCua(nguoiKe, vai[nguoiKe]) : 'Minh Đức'), loi: m[1].replace(/\.\.\./g, ',').trim(), hien: m[1] });
+      if (nguoiKe) tim(nguoiKe); kb.loi.push({ ai: nguoiKe || 'ke', ke: 1, e: '', giong: giongKe || (nguoiKe ? giongCua(nguoiKe, vai[nguoiKe]) : 'Minh Đức'), loi: m[1].replace(/\.\.\./g, ',').trim(), hien: m[1] });
       const nguoi_ = t => t.split(/;|,(?![^(]*\))/).map(p => p.match(/^\s*([^(]+?)\s*(?:\((.+)\))?\s*$/)).filter(Boolean).map(z => { const g = ngoac(z[2]); if (g.la) kb.bao.push(`Dòng ${n + 1}: chưa hiểu "${g.la}"`); tim(z[1]); return { ten: z[1].trim(), ma: vai[z[1].trim()], e: g.e, cu: g.cu }; });
       if (z = h.match(/^HÌNH\s*:\s*([^(]+?)\s*(?:\((.+)\))?$/i)) { o.hinh = maDo(z[1]); o.chu = z[2]; if (!o.hinh) { kb.bao.push(`Dòng ${n + 1}: chưa có hình "${z[1]}"`); o.hinh = 'giấy tờ'; } }
       else if (z = h.match(/^XOÁY\s*:\s*(.+)$/i)) o.xoay = z[1]; else if (z = h.match(/^NỔI BẬT\s*:\s*(.+)$/i)) { o.nguoi = nguoi_(z[1]).slice(0, 1); o.tia = 1; }
       else if (z = h.match(/^VÀO\s*:\s*(.+)$/i)) { o.nguoi = nguoi_(z[1]); o.vao = 1; } else if (z = h.match(/^\*?\s*(.+?)\s+tát\s+(.+)$/i)) { o.nguoi = [...nguoi_(z[1]), ...nguoi_(z[2])]; o.tat = 1; } else if (h) o.nguoi = nguoi_(h);
       if (o.nguoi && o.nguoi.length > 3) kb.bao.push(`Dòng ${n + 1}: ${o.nguoi.length} người trong một hình, chỉ nên tối đa 3`);
       them(o); }
-    else if (m = l.match(/^VAI\s*:\s*(.+)/i)) m[1].split(';').forEach(p => { const [a, b = a] = p.split('=').map(x => x.trim()); if (!a) return; const gi = b.match(/giọng\s+([^,]+)/i), k = maVai(b.replace(/,?\s*giọng.*/i, '')); if (!k) kb.bao.push(`Dòng ${n + 1}: chưa có kiểu nhân vật "${b}"`); vai[a] = k || 'tro_ly'; if (gi) giong[a] = gi[1].trim(); });
-    else if (m = l.match(/^CẢNH\s*:\s*(.+)/i)) { const q = maNoi(m[1]); if (!q) kb.bao.push(`Dòng ${n + 1}: chưa có bối cảnh "${m[1]}"`); c = { nen: q || 'biet_thu_trong', muc: cho, vai: { ...vai }, co: {} }; cho = []; kb.canh.push(c); }
+    else if (m = l.match(/^VAI\s*:\s*(.+)/i)) m[1].split(';').forEach(p => { const [a, b = a] = p.split('=').map(x => x.trim()); if (!a) return; const gi = b.match(/giọng\s+([^,()]+)/i), pk = b.match(/\(([^)]+)\)/); const baseRole = b.replace(/\(.*?\)/g, '').replace(/,?\s*giọng.*/i, '').trim(); const k = maVai(baseRole); if (!k) kb.bao.push(`Dòng ${n + 1}: chưa có kiểu nhân vật "${b}"`); let finalKey = k || 'tro_ly'; if (pk) { const ov = parsePhuKien(pk[1]); if (Object.keys(ov).length) { finalKey = `${finalKey}__${boDau(a).replace(/[^a-z0-9]+/g, '_')}`; AI[finalKey] = { ...AI[k || 'tro_ly'], ...ov }; GIONG[finalKey] = GIONG[k || 'tro_ly']; } } vai[a] = finalKey; if (gi) giong[a] = gi[1].trim(); });
+    else if (m = l.match(/^CẢNH\s*:\s*(.+)/i)) { const prev = kb.canh.length ? kb.canh[kb.canh.length - 1].nen : null; const q = maNoi(m[1]); if (!q) kb.bao.push(`Dòng ${n + 1}: chưa có bối cảnh "${m[1]}", máy tự chọn bối cảnh gần chủ đề`); c = { nen: q || doanNen(m[1], prev, kb.canh.length), nenTuChon: !q, moRaw: m[1], muc: cho, vai: { ...vai }, co: {} }; cho = []; kb.canh.push(c); }
     else if (m = l.match(/^CÓ\s*:\s*(.+)/i)) m[1].split(/;|,(?![^(]*\))/).forEach(p => { const z = p.match(/^\s*([^(]+?)\s*(?:\((.+)\))?\s*$/); if (z && c) { c.co[tim(z[1])] = ngoac(z[2]); c.vai[z[1].trim()] = vai[z[1].trim()]; } });
     else if (m = l.match(/^(VÀO|RA)\s*:\s*(.+)/i)) m[2].split(',').forEach(p => them({ k: bo(m[1]) === 'ra' ? 'ra' : 'vao', ai: tim(p) }));
     else if (m = l.match(/^KỂ\s*(?:\(([^)]+)\))?\s*:\s*(.+)/i)) noi({ k: 'ke', ai: m[1] ? tim(m[1]) : null }, m[2]);
@@ -66,7 +124,7 @@ function doc(s) { // kịch bản chữ -> danh sách cảnh
     else if (m = l.match(/^([^:(]{1,30}?)\s*(?:\(([^)]*)\))?\s*:\s*(.+)$/)) { const g = ngoac(m[2]); if (g.la) kb.bao.push(`Dòng ${n + 1}: chưa hiểu "${g.la}"`); if (m[3].split(/\s+/).length > 32) kb.bao.push(`Dòng ${n + 1}: câu dài quá, nên tách làm hai`); noi({ k: 'noi', ai: tim(m[1]), ...g }, m[3].replace(/^"|"$/g, '')); }
     else if (m = l.match(/^([^:(]{1,30}?)\s*\(([^)]*)\)$/)) them({ k: 'mat', ai: tim(m[1]), ...ngoac(m[2]) }); else kb.bao.push(`Dòng ${n + 1}: không hiểu "${l.slice(0, 40)}"`);
     if (c) for (const o of c.muc) for (const a of [o.ai, o.bi]) if (a && !c.vai[a]) c.vai[a] = vai[a];
-  }); for (const c of kb.canh) { const d = {}; for (const [a, m] of Object.entries(c.vai)) if (c.co[a] || c.muc.some(o => o.ai === a || o.bi === a)) { if (d[m]) kb.bao.push(`${a} và ${d[m]} cùng một kiểu nhân vật nên trông giống hệt nhau`); d[m] = a; } } kb.bao = [...new Set(kb.bao)]; return kb;
+  }); kb.canh.forEach((sc, idx) => { if (sc.nenTuChon) { const prev = idx > 0 ? kb.canh[idx - 1].nen : null; const txt = (sc.moRaw || '') + ' ' + sc.muc.filter(o => o.i !== undefined).map(o => kb.loi[o.i].loi).join(' '); sc.nen = doanNen(txt, prev, idx); } delete sc.nenTuChon; delete sc.moRaw; }); for (const c of kb.canh) { const d = {}; for (const [a, m] of Object.entries(c.vai)) if (c.co[a] || c.muc.some(o => o.ai === a || o.bi === a)) { if (d[m]) kb.bao.push(`${a} và ${d[m]} cùng một kiểu nhân vật nên trông giống hệt nhau`); d[m] = a; } } kb.bao = [...new Set(kb.bao)]; return kb;
 }
 let KB, TL, ENV = [];
 function dung(kb, dai) { // danh sách cú máy với giờ

@@ -146,11 +146,13 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True):
         try:
             import giong_tu_nhien as GTN
             edge_v = voice[5:].strip() or 'vi-VN-HoaiMyNeural'
-            log(f'Đọc bằng Edge Neural TTS: {edge_v} (tốc độ {speed}×)')
-            for i, (t, o) in enumerate(zip(texts, outs)):
-                GTN.doc_edge_tts(t, o, voice=edge_v, speed=speed, ff=FF)
-                if (i + 1) % 3 == 0 or i + 1 == len(texts):
-                    log(f'  giọng {i + 1}/{len(texts)}')
+            log(f'Đọc song song bằng Edge Neural TTS (giọng hội thoại tự nhiên): {edge_v} (tốc độ {speed}×)')
+            items = [
+                {'text': t, 'out_wav': o, 'voice': edge_v, 'speed': speed, 'idx': i, 'total': len(texts)}
+                for i, (t, o) in enumerate(zip(texts, outs))
+            ]
+            GTN.doc_edge_tts_batch(items, ff=FF, sr=44100, concurrency=4)
+            log(f'  giọng xong {len(texts)}/{len(texts)}')
             USED_VOICE[0] = f'edge:{edge_v}'
             VOICES[:] = ['edge:vi-VN-HoaiMyNeural', 'edge:vi-VN-NamMinhNeural']
             return outs
@@ -998,16 +1000,11 @@ class Chapter:
         return c
 
     def frame(self, t):
-        """Trả về (khung hình RGB, vị trí tay hoặc None)."""
+        """Trả về (khung hình RGB, vị trí tay hoặc None) — tối ưu cắt ROI viewport, không copy cả bảng 25MB."""
         for it in self.all:
             if not it.baked and it.t1 <= t and it.t0 >= 0:
                 over(self.board, it.layer, it.x, it.y); it.baked = True
-        work = self.board
         active = [it for it in self.all if not it.baked and it.t0 <= t < it.t1]
-        if active:
-            work = self.board.copy()
-            for it in active:
-                over(work, it.part((t - it.t0) / max(1e-3, it.t1 - it.t0)), it.x, it.y)
         cx, cy, s = self.camera(t)
         if abs(s - 1.0) < 1e-4:
             x0, y0 = int(cx - SCX), int(cy - SCY)
@@ -1015,11 +1012,34 @@ class Chapter:
             sx0, sy0 = max(0, x0), max(0, y0)
             sx1, sy1 = min(self.BW, x0 + W), min(self.BH, y0 + H)
             if sx1 > sx0 and sy1 > sy0:
-                fr[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = work[sy0:sy1, sx0:sx1]
+                fr[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = self.board[sy0:sy1, sx0:sx1]
+            for it in active:
+                p = (t - it.t0) / max(1e-3, it.t1 - it.t0)
+                over(fr, it.part(p), it.x - x0, it.y - y0)
         else:
-            M = np.float32([[s, 0, SCX - cx * s], [0, s, SCY - cy * s]])
-            fr = cv2.warpAffine(work, M, (W, H), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR,
-                                borderMode=cv2.BORDER_CONSTANT, borderValue=PAPER)
+            rx0 = max(0, int(cx - SCX / s) - 4)
+            ry0 = max(0, int(cy - SCY / s) - 4)
+            rx1 = min(self.BW, int(cx + (W - SCX) / s) + 4)
+            ry1 = min(self.BH, int(cy + (H - SCY) / s) + 4)
+            if rx1 <= rx0 or ry1 <= ry0:
+                fr = np.full((H, W, 3), PAPER, np.uint8)
+            else:
+                roi_src = self.board[ry0:ry1, rx0:rx1]
+                vis = [
+                    it for it in active
+                    if it.x + it.layer.shape[1] > rx0 and it.x < rx1
+                    and it.y + it.layer.shape[0] > ry0 and it.y < ry1
+                ]
+                if vis:
+                    roi = roi_src.copy()
+                    for it in vis:
+                        p = (t - it.t0) / max(1e-3, it.t1 - it.t0)
+                        over(roi, it.part(p), it.x - rx0, it.y - ry0)
+                else:
+                    roi = roi_src
+                M = np.float32([[s, 0, SCX - (cx - rx0) * s], [0, s, SCY - (cy - ry0) * s]])
+                fr = cv2.warpAffine(roi, M, (W, H), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR,
+                                    borderMode=cv2.BORDER_CONSTANT, borderValue=PAPER)
         hand = None
         if s >= 0.9:
             for it in active:
@@ -1297,7 +1317,7 @@ def make(job, outdir):
     out_mp4 = os.path.join(outdir, 'video.mp4')
     n = int(total * FPS)
     ff = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS),
-                           '-i', '-', '-i', voice_wav, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
+                           '-i', '-', '-i', voice_wav, '-c:v', 'libx264', '-preset', 'superfast', '-crf', '20',
                            '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11',
                            '-shortest', '-movflags', '+faststart', out_mp4], stdin=subprocess.PIPE)
     only = job.get('_frames')

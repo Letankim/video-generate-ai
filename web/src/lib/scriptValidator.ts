@@ -113,7 +113,7 @@ const resolveDramaScene = (raw: string): { id: string; label: string } | null =>
 };
 
 const resolveDramaRole = (raw: string): { id: string; label: string } | null => {
-  const s = bo(raw.replace(/,?\s*giọng.*/i, ''));
+  const s = bo(raw.replace(/\(.*?\)/g, '').replace(/,?\s*giọng.*/i, ''));
   let best: { id: string; label: string } | null = null;
   let bestLen = 0;
   for (const item of ALL_DRAMA_ROLES) {

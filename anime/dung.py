@@ -62,10 +62,12 @@ def main():
             return
         # save cover
         open(f'{out}/bia.jpg', 'wb').write(anh(min(T * 0.5, max(0.5, T - 0.5))))
-        f = subprocess.Popen([ff, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '19', '-preset', 'veryfast', f'{out}/hinh.mp4'], stdin=subprocess.PIPE)
+        f = subprocess.Popen([ff, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '20', '-preset', 'superfast', f'{out}/hinh.mp4'], stdin=subprocess.PIPE)
         n = int(T * FPS)
-        for i in range(n):
-            f.stdin.write(anh(i / FPS))
+        for i in range(0, n, 12):
+            batch = pg.evaluate("([a,b,fps])=>{const r=[];for(let i=a;i<b;i++)r.push(ve(i/fps).toDataURL('image/jpeg',.88));return r}", [i, min(n, i + 12), FPS])
+            for u in batch:
+                f.stdin.write(base64.b64decode(u.split(',')[1]))
             if i % 48 == 0:
                 print(i, n, round(time.time() - t0), flush=True)
         f.stdin.close()

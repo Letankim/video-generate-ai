@@ -205,6 +205,7 @@ def pick_image(block, used=(), school=None):
     say = block['say'].lower()
     words = [w for w in re.findall(r'\w+', khong_dau(big + ' ' + say)) if w not in STOP and len(w) > 2]
     best, score = None, 0.0
+    best_unused, score_unused = None, 0.0
     for name, it in idx.items():
         sc = 0.0
         for kw in it['kws']:
@@ -213,15 +214,26 @@ def pick_image(block, used=(), school=None):
             w = it['w'][kw] * (1 + min(len(kw.split()), 3) * 0.4)
             sc += (4.0 if re.search(r'\b' + re.escape(kw) + r'\b', big) else 1.6) * w
         sc += 0.25 * sum(1 for w in words if w in it['words'])
+        if name not in used and sc > score_unused:
+            best_unused, score_unused = name, sc
         if name in used:
-            sc *= 0.05
+            sc *= 0.001
         if sc > score:
             best, score = name, sc
-    if best is None:
-        for name in ('tu_van_giai_thich', 'ho_so_du_hoc', 'hoc_tieng_han'):
-            if name in idx:
-                return name
-        return next(iter(idx))
+    # Ưu tiên tuyệt đối ảnh chưa từng dùng nếu có độ khớp > 0 để tránh lặp hình trong cùng video
+    if best_unused is not None and score_unused > 0:
+        return best_unused
+    if best is None or best in used:
+        unused_pool = [n for n in idx.keys() if n not in used]
+        if unused_pool:
+            preferred = [n for n in (
+                'tu_van_giai_thich', 'ke_hoach_muc_tieu', 'tien_tiet_kiem', 'dong_ho_thoi_gian',
+                'ho_so_giay_to', 'lap_top_hoc_tap', 'hop_dong_ky_ket', 'dien_thoai_goi',
+            ) if n in unused_pool]
+            pool = preferred or unused_pool
+            h = sum(ord(c) * (i + 1) for i, c in enumerate(big + say))
+            return pool[h % len(pool)]
+        return best or next(iter(idx))
     return best
 
 
