@@ -196,6 +196,7 @@ const DANG = {
   nghe_si_2d: { toc: 'dai', tocMau: '#4c1d95', ao: '#db2777', quan: '#831843', nu: 1, khan: '#fde047', giong: 'Trúc Ly' },
 };
 const VAI = [['cho muc|muc|cho den', 'cho_muc'], ['cho vang|vang|cho|cun', 'cho_vang'], ['em gai|be gai|chau be|con gai nho', 'em_gai'], ['ba noi|ba ngoai|ba cu|^ba$', 'ba'], ['ong noi|ong ngoai|ong cu|^ong$', 'ong'],
+  ['hoang hau|quy phi|tieu thu|cong chua|cung nu|thi nu|phi tan|nuong nuong', 'nghe_si_2d'], ['hoang de|nha vua|^vua$|be ha|vuong gia|thai tu|tuong quan|thai giam', 'ceo'], ['than y|thay thuoc|lang y|dong y|thai y', 'bac_si_2d'],
   ['ceo|chu tich|nha dau tu|sep lon', 'ceo'], ['mc|bien tap|phong vien|nha bao|phat thanh vien', 'mc'], ['chuyen gia|co van|dien gia|kien truc su', 'chuyen_gia'],
   ['bac si|duoc si|nha si|nha khoa hoc', 'bac_si_2d'], ['luat su|tham phan|cong to vien', 'luat_su_2d'], ['streamer|creator|reviewer|ky su|coder|lap trinh', 'streamer_2d'],
   ['hlv|huan luyen vien|van dong vien|cau thu', 'hlv_2d'], ['ca si|nghe si|nha thiet ke|chu shop|co giao tre', 'nghe_si_2d'],
@@ -2025,6 +2026,14 @@ const ART_BG_LIST = [
   ['thu_vien_sach', 'Thư viện đại học (tranh)', 'thư viện đại học|thư viện sách|nhà sách hiện đại', 'phong'],
   ['san_truong_vn', 'Sân trường Việt Nam (tranh)', 'sân trường việt nam|sân trường ghế đá', 'que'],
   ['ky_tuc_xa_sv', 'Ký túc xá sinh viên (tranh)', 'ký túc xá sinh viên|ký túc xá khu b', 'phong'],
+  ['dai_dien', 'Đại điện hoàng cung (tranh)', 'đại điện hoàng cung|đại điện|triều đình|ngai vàng|hoàng cung|điện thái hòa|cung điện', 'phong'],
+  ['ngu_hoa_vien', 'Ngự hoa viên (tranh)', 'ngự hoa viên|vườn thượng uyển|vườn hoa cung đình|vườn hoa cổ|hồ sen cung đình|hậu hoa viên', 'que'],
+  ['nha_lao_co', 'Nhà lao cổ (tranh)', 'nhà lao|ngục tối|nhà ngục|đại lao|thiên lao|nhà tù|trại giam|phòng giam', 'dem'],
+  ['khue_phong', 'Khuê phòng / Tẩm cung (tranh)', 'khuê phòng|tẩm cung|phòng ngủ cổ|phòng tiểu thư|phòng quý phi|hậu cung|phủ đường', 'phong'],
+  ['san_hoang_cung', 'Sân hoàng cung (tranh)', 'sân hoàng cung|cổng hoàng thành|ngọ môn|sân rồng|hoàng thành|kinh thành', 'que'],
+  ['pho_co', 'Phố cổ xưa (tranh)', 'phố cổ xưa|chợ cổ|kinh thành xưa|phố đèn lồng xưa|tửu lầu|trấn cổ', 'pho'],
+  ['dao_quan', 'Đạo quán / Chùa cổ (tranh)', 'đạo quán|chùa cổ|đền cổ|thiền viện|am nhỏ trên núi|miếu cổ', 'que'],
+  ['hieu_thuoc_nam', 'Hiệu thuốc nam (tranh)', 'hiệu thuốc nam|tiệm thuốc bắc|tiệm thuốc đông y|y quán|phòng bắt mạch|nhà thầy thuốc', 'phong'],
 ];
 const ART_CACHE_IMG = {};
 function loadArtImg(artId, base) {

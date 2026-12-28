@@ -103,7 +103,7 @@ def check_illustrated_bgs() -> None:
     ts_fp = os.path.join(ROOT, 'web', 'src', 'data', 'illustratedScenes.ts')
     txt = open(ts_fp, encoding='utf-8').read()
     ids = re.findall(r"thumbUrl:\s*'/kt/nen/([a-z0-9_]+)\.jpg'", txt)
-    assert len(ids) >= 40, f'Expected >=40 illustrated scenes, got {len(ids)}'
+    assert len(ids) >= 48, f'Expected >=48 illustrated scenes, got {len(ids)}'
     bad = []
     for sid in ids:
         fp = os.path.join(ROOT, 'tong_tai', 'nen', f'{sid}.jpg')
@@ -119,6 +119,108 @@ def check_illustrated_bgs() -> None:
     print(f'[OK]   Illustrated JPG backgrounds ({len(ids)} files verified at 2420x1351)')
 
 
+def check_script_resolution() -> None:
+    node_code = r"""
+const fs = require('fs');
+const vm = require('vm');
+const fakeCtx = new Proxy({}, { get: () => () => ({ addColorStop: () => {}, width: 100 }) });
+const fakeEl = { getContext: () => fakeCtx, width: 1080, height: 1920, style: {} };
+const sandbox = {
+  console, Math, Date, Set, Map, Object, Array, String, Number, RegExp, JSON,
+  Path2D: function () {},
+  document: { getElementById: () => fakeEl, createElement: () => ({ ...fakeEl }) },
+};
+sandbox.window = sandbox;
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+for (const f of ['shared/scene_data.js', 'shared/scene_engine.js', 'tong_tai/nhan_vat.js', 'tong_tai/kho.js', 'tong_tai/may.js']) {
+  vm.runInContext(fs.readFileSync(f, 'utf8'), sandbox, { filename: f });
+}
+
+const royalScript = `TÊN: Bẫy Độc Của Quý Phi
+NHẠC: co_trang
+VAI: An = Tiểu thư xuyên không (khăn); Liễu = Quý phi độc ác (vòng cổ); Vua = Hoàng đế (áo choàng); Phong = Vương gia lạnh lùng (ghim áo); Lâm = Thần y xuống núi
+
+CẢNH: ngự hoa viên
+CÓ: Liễu (khóc); Vua (lo); An (bình thường)
+Liễu (khóc, ôm đầu): Bệ hạ ơi, cứu thiếp! An tiểu thư bỏ độc vào trà hại thiếp rồi!
+Vua (giận, chỉ tay): Gan to bằng trời! Dám đầu độc Quý phi ngay trong ngự hoa viên à?
+An (bình thường, khoanh tay): Khoan đã Bệ hạ, thần thiếp chưa chạm tay vào chén trà đó nửa bước.
+
+CẢNH: đại điện hoàng cung
+CÓ: Vua (nghiêm); Liễu (buồn); An (bình thường); Phong (lạnh)
+VÀO: Lâm
+Lâm (bình thường, cúi chào): Thảo dân tham kiến Bệ hạ. Xin phép xem qua chén trà và vết máu.
+
+CẢNH: nhà lao
+CÓ: Liễu (khóc)
+VÀO: An
+VÀO: Phong
+Liễu (khóc, quỳ): An tiểu thư, tha cho ta!
+Phong (ấm áp, nói): Nàng làm tốt lắm.
+
+KẾT: Gieo nhân nào gặt quả nấy | Sống ngay thẳng mới vững vàng!`;
+
+const kb = vm.runInContext(`doc(${JSON.stringify(royalScript)})`, sandbox);
+if (kb.bao.length !== 0) throw new Error('Royal kb.bao not empty: ' + JSON.stringify(kb.bao));
+const scenes = kb.canh.map(c => c.nen);
+const expScenes = ['ngu_hoa_vien', 'dai_dien', 'nha_lao_co'];
+if (JSON.stringify(scenes) !== JSON.stringify(expScenes)) {
+  throw new Error('Unexpected royal scenes: ' + JSON.stringify(scenes));
+}
+const allRoles = Object.assign({}, ...kb.canh.map(c => c.vai));
+const expRoles = { An: 'tieu_thu__an', 'Liễu': 'quy_phi__lieu', Vua: 'hoang_de__vua', Phong: 'vuong_gia__phong', 'Lâm': 'than_y' };
+for (const [alias, role] of Object.entries(expRoles)) {
+  if (allRoles[alias] !== role) throw new Error(`Role mismatch ${alias}: got ${allRoles[alias]}, expected ${role}`);
+  if (!vm.runInContext(`!!AI[${JSON.stringify(role)}]`, sandbox)) throw new Error(`Missing AI[${role}]`);
+}
+const nuList = new Set(vm.runInContext('NU_', sandbox));
+const namList = new Set(vm.runInContext('NAM_', sandbox));
+const voiceOf = a => kb.loi.find(l => l.ai === a)?.giong;
+for (const fa of ['An', 'Liễu']) {
+  const g = voiceOf(fa);
+  if (!nuList.has(g)) throw new Error(`Expected female voice for ${fa}, got ${g}`);
+}
+for (const ma of ['Vua', 'Phong', 'Lâm']) {
+  const g = voiceOf(ma);
+  if (!namList.has(g)) throw new Error(`Expected male voice for ${ma}, got ${g}`);
+}
+
+const stressScript = `TÊN: Thử nghiệm sáng tạo
+NHẠC: kich_tinh
+VAI: My = Nữ CEO phản diện; Bà = Bà lão bán trà; Ông = Ông chủ tiệm vàng; Nam = Thám tử tư
+
+CẢNH: vườn hoa cung đình
+CÓ: My (vênh); Bà (lo)
+My (cười): Đừng tưởng ta không biết gì.
+
+CẢNH: ngục tối đá lạnh
+CÓ: Ông (sốc)
+Ông (lo): Thả tôi ra!
+
+CẢNH: quán phở sáng vỉa hè
+CÓ: Bà (cười); Nam (nghiêm)
+Nam (lạnh): Tôi đang điều tra vụ án này.
+
+CẢNH: phòng họp bí mật trên tầng 30
+CÓ: My (giận); Nam (cười)
+My (giận): Ngươi làm sao tìm ra nơi này?
+
+KẾT: Sự thật | luôn chiến thắng`;
+
+const kb2 = vm.runInContext(`doc(${JSON.stringify(stressScript)})`, sandbox);
+if (kb2.canh.length !== 4) throw new Error('Stress test scene count mismatch: ' + kb2.canh.length);
+for (const sc of kb2.canh) {
+  if (!sc.nen) throw new Error('Stress test empty scene bg');
+  for (const [a, m] of Object.entries(sc.vai)) {
+    if (!vm.runInContext(`!!AI[${JSON.stringify(m)}]`, sandbox)) throw new Error(`Stress test missing AI[${m}] for ${a}`);
+  }
+}
+console.log('OK: royal (0 warnings, 3/3 scenes, 5/5 roles, voices gender-accurate) + stress (4/4 scenes, 4/4 roles)');
+"""
+    run(['node', '-e', node_code], 'Drama script & role resolution regression')
+
+
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
     run([sys.executable, '-m', 'py_compile', *PY_FILES], f'Python compile ({len(PY_FILES)} files)')
@@ -127,6 +229,7 @@ def main() -> None:
     check_cjk()
     check_sfx()
     check_illustrated_bgs()
+    check_script_resolution()
     print('\nALL HEALTH CHECKS PASSED.')
 
 

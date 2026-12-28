@@ -7,6 +7,14 @@ const themNoi = ds => (ds || []).forEach(n => { if (n && /^[a-z0-9_]+$/.test(n.i
 const NOI = { // tên gọi trong kịch bản -> hình nền (100% Việt Nam, không chứa biển hiệu/cảnh nước ngoài)
   phong_tong_tai: ['phòng tổng tài', 'phòng làm việc', 'văn phòng'], biet_thu_trong: ['biệt thự', 'phòng khách biệt thự'], cong_biet_thu_mua: ['cổng biệt thự', 'đêm mưa'], phong_hop: ['phòng họp', 'công ty'],
   le_duong: ['lễ đường', 'đám cưới'], sanh_tiec: ['sảnh tiệc', 'tiệc'], phong_co_dau: ['phòng cô dâu', 'phòng trang điểm'], cua_khach_san: ['khách sạn', 'cửa khách sạn'],
+  dai_dien: ['đại điện hoàng cung', 'đại điện', 'triều đình', 'ngai vàng', 'hoàng cung', 'điện thái hòa', 'cung điện'],
+  ngu_hoa_vien: ['ngự hoa viên', 'vườn thượng uyển', 'vườn hoa cung đình', 'vườn hoa cổ', 'hồ sen cung đình', 'hậu hoa viên'],
+  nha_lao_co: ['nhà lao', 'ngục tối', 'nhà ngục', 'đại lao', 'thiên lao', 'nhà tù', 'trại giam', 'phòng giam'],
+  khue_phong: ['khuê phòng', 'tẩm cung', 'phòng ngủ cổ', 'phòng tiểu thư', 'phòng quý phi', 'hậu cung', 'phủ đường'],
+  san_hoang_cung: ['sân hoàng cung', 'cổng hoàng thành', 'ngọ môn', 'sân rồng', 'hoàng thành', 'kinh thành'],
+  pho_co: ['phố cổ xưa', 'chợ cổ', 'kinh thành xưa', 'phố đèn lồng xưa', 'tửu lầu', 'trấn cổ'],
+  dao_quan: ['đạo quán', 'chùa cổ', 'đền cổ', 'thiền viện', 'am nhỏ trên núi', 'miếu cổ'],
+  hieu_thuoc_nam: ['hiệu thuốc nam', 'tiệm thuốc bắc', 'tiệm thuốc đông y', 'y quán', 'phòng bắt mạch', 'nhà thầy thuốc'],
   phong_benh_vip: ['phòng bệnh', 'bệnh viện'], quan_ca_phe: ['quán cà phê', 'cà phê'], ham_xe: ['hầm xe', 'hầm để xe'], nha_kho_hoang: ['nhà kho hoang', 'nhà kho'],
   'cu/nha_que': ['nhà quê'], 'cu/lang_que': ['làng quê', 'cổng làng'], 'cu/cho': ['chợ'], 'cu/cong_truong': ['công trường'], 'cu/xom_tro': ['xóm trọ', 'phòng trọ'], 'cu/pho_viet': ['phố', 'đường phố', 'phố việt nam'], 'cu/san_thuong': ['sân thượng'], 'cu/ruong_lua': ['ruộng lúa'], 'cu/bep_nha': ['bếp nhà', 'bếp'],
   'cu/san_bay': ['sân bay'], 'cu/cua_hang': ['cửa hàng tiện lợi', 'siêu thị'], 'cu/bep_quan': ['bếp quán', 'bếp nhà hàng'], 'cu/ben_xe': ['bến xe'], 'cu/san_truong': ['sân trường', 'cổng trường', 'trường đại học'], 'cu/truong_cap3': ['trường cấp ba', 'trường cấp 3'],
@@ -71,10 +79,7 @@ const LEGACY_REDIRECT = {
   'cu/han_quan_thit': 'proc/quan_an_viet', 'cu/dai_bac_101': 'proc/trung_tam_sai_gon', 'cu/so_di_dan': 'proc/sanh_hanh_chinh_vn',
   'cu/tau_dien': 'proc/toa_tau_metro_vn', 'cu/san_ga': 'proc/toa_tau_metro_vn', 'cu/thu_vien': 'proc/nha_sach_hien_dai',
   'cu/ngan_hang': 'proc/ngan_hang_viet', 'cu/cong_dai_hoc': 'cu/san_truong', 'cu/can_tin': 'proc/quan_an_viet',
-  'cu/kho_dong_hang': 'cu/kho_hang', 'dai_dien': 'proc/pho_co_hoi_an', 'ngu_hoa_vien': 'proc/pho_co_hoi_an',
-  'khue_phong': 'proc/pho_co_hoi_an', 'pho_co': 'proc/pho_co_hoi_an', 'san_hoang_cung': 'proc/pho_co_hoi_an',
-  'nha_lao_co': 'proc/phong_tham_van', 'dao_quan': 'proc/pho_co_hoi_an', 'hieu_thuoc_nam': 'proc/nha_thuoc_viet',
-  'proc/nha_hang_nhat': 'proc/quan_an_viet',
+  'cu/kho_dong_hang': 'cu/kho_hang', 'proc/nha_hang_nhat': 'proc/quan_an_viet',
 };
 // VÙNG ĐỨNG của từng nền: [x trái, x phải, y bàn chân, cỡ người]. Chỉ gồm chỗ sàn trống (thảm, đường, sân), không có đồ đạc.
 const DUNG = { biet_thu_trong: [660, 1760, 1080, .82], cong_biet_thu_mua: [640, 1780, 1100, .84], cua_khach_san: [730, 1690, 1110, .8], dai_dien: [690, 1730, 1120, .8], dao_quan: [560, 1860, 1120, .82], ham_xe: [640, 1780, 1080, .82], hieu_thuoc_nam: [640, 1800, 1150, .88], khue_phong: [660, 1720, 1140, .88], le_duong: [780, 1640, 1110, .78], ngu_hoa_vien: [600, 1820, 1140, .84], nha_kho_hoang: [640, 1780, 1110, .84], nha_lao_co: [640, 1780, 1100, .84], pho_co: [660, 1600, 1110, .82], phong_benh_vip: [1090, 1690, 1120, .84], phong_co_dau: [640, 1780, 1130, .86], phong_hop: [620, 1780, 1120, .84], phong_tong_tai: [620, 1800, 1120, .86], quan_ca_phe: [640, 1780, 1110, .85], san_hoang_cung: [600, 1820, 1130, .78], sanh_tiec: [720, 1700, 1110, .8],
@@ -91,8 +96,8 @@ const DUNG = { biet_thu_trong: [660, 1760, 1080, .82], cong_biet_thu_mua: [640, 
   'proc/chung_cu_hien_dai': [600, 1820, 1135, .86], 'proc/phong_bep_hien_dai': [600, 1820, 1135, .86], 'proc/phong_lam_viec_tai_nha': [600, 1820, 1135, .86], 'proc/ban_cong_chung_cu_dem': [600, 1820, 1135, .86], 'proc/hanh_lang_chung_cu': [600, 1820, 1135, .86],
   'proc/trong_xe_hoi': [680, 1740, 1160, .88], 'proc/san_thuong_hoang_hon': [600, 1820, 1135, .86], 'proc/hem_nho_dem': [600, 1820, 1135, .86], 'proc/bai_do_xe_ngam': [600, 1820, 1135, .86], 'proc/cong_vien_chieu': [600, 1820, 1135, .86], 'proc/bo_bien_hoang_hon': [600, 1820, 1135, .86],
   'proc/phong_tham_van': [600, 1820, 1135, .86], 'proc/hanh_lang_toa_an': [600, 1820, 1135, .86], 'proc/van_phong_luat_su': [600, 1820, 1135, .86], 'proc/sanh_khach_san': [600, 1820, 1135, .86], 'proc/phong_khach_san_dem': [600, 1820, 1135, .86], 'proc/lop_hoc_hien_dai': [600, 1820, 1135, .86], 'proc/showroom_oto': [600, 1820, 1135, .86], 'proc/nha_sach_hien_dai': [600, 1820, 1135, .86] };
-const TOI = { cong_biet_thu_mua: .3, cua_khach_san: .16, ham_xe: .2, nha_kho_hoang: .24, 'cu/san_thuong': .28, 'cu/pho_mua_bao': .26, 'cu/bo_ke_ngang': .24, 'cu/cau_vuot': .22, 'proc/pho_dem_viet': .18, 'proc/cho_dem_viet': .14, 'proc/van_phong_dem': .14, 'proc/phong_hop_hoi_dong': .10, 'proc/cafe_cua_so_mua': .12, 'proc/hanh_lang_benh_vien_dem': .18, 'proc/ban_cong_chung_cu_dem': .18, 'proc/trong_xe_hoi': .14, 'proc/hem_nho_dem': .24, 'proc/bai_do_xe_ngam': .18, 'proc/phong_tham_van': .16, 'proc/phong_khach_san_dem': .14 };
-const TIENG = { cong_biet_thu_mua: 'mua', cua_khach_san: 'pho', 'cu/pho_viet': 'pho', 'cu/nha_que': 'que', 'cu/lang_que': 'que', 'cu/ruong_lua': 'que', 'cu/cho': 'pho', 'cu/san_truong': 'que', 'cu/truong_cap3': 'que', 'cu/san_thuong': 'dem', 'cu/bo_ke_ngang': 'dem', 'cu/cau_vuot': 'dem', 'cu/san_bay': 'san_bay', 'cu/bep_quan': 'bep', 'cu/pho_mua_bao': 'mua', 'cu/doi_che': 'que', 'cu/bien_dai': 'que', 'cu/cong_vien': 'que', 'cu/nong_trai': 'que', quan_ca_phe: 'cafe', 'proc/quan_an_viet': 'cafe', 'proc/pho_dem_viet': 'pho', 'proc/cho_dem_viet': 'pho', 'proc/pho_co_hoi_an': 'que', 'proc/trung_tam_sai_gon': 'pho', 'proc/quan_tra_sua_viet': 'cafe', 'proc/khoang_may_bay': 'may_bay', 'proc/san_khau_dien_thuyet': 'hoi_truong', 'proc/nha_hang_sang': 'cafe', 'proc/van_phong_pantry': 'cafe', 'proc/van_phong_ban_cong': 'pho', 'proc/cafe_cua_so_mua': 'mua', 'proc/cafe_san_vuon': 'que', 'proc/cafe_quay_bar': 'cafe', 'proc/phong_bep_hien_dai': 'bep', 'proc/ban_cong_chung_cu_dem': 'dem', 'proc/trong_xe_hoi': 'pho', 'proc/san_thuong_hoang_hon': 'pho', 'proc/hem_nho_dem': 'dem', 'proc/cong_vien_chieu': 'que', 'proc/bo_bien_hoang_hon': 'que' };
+const TOI = { cong_biet_thu_mua: .3, cua_khach_san: .16, ham_xe: .2, nha_kho_hoang: .24, nha_lao_co: .24, khue_phong: .08, 'cu/san_thuong': .28, 'cu/pho_mua_bao': .26, 'cu/bo_ke_ngang': .24, 'cu/cau_vuot': .22, 'proc/pho_dem_viet': .18, 'proc/cho_dem_viet': .14, 'proc/van_phong_dem': .14, 'proc/phong_hop_hoi_dong': .10, 'proc/cafe_cua_so_mua': .12, 'proc/hanh_lang_benh_vien_dem': .18, 'proc/ban_cong_chung_cu_dem': .18, 'proc/trong_xe_hoi': .14, 'proc/hem_nho_dem': .24, 'proc/bai_do_xe_ngam': .18, 'proc/phong_tham_van': .16, 'proc/phong_khach_san_dem': .14 };
+const TIENG = { cong_biet_thu_mua: 'mua', cua_khach_san: 'pho', ngu_hoa_vien: 'que', san_hoang_cung: 'que', pho_co: 'pho', dao_quan: 'que', nha_lao_co: 'dem', 'cu/pho_viet': 'pho', 'cu/nha_que': 'que', 'cu/lang_que': 'que', 'cu/ruong_lua': 'que', 'cu/cho': 'pho', 'cu/san_truong': 'que', 'cu/truong_cap3': 'que', 'cu/san_thuong': 'dem', 'cu/bo_ke_ngang': 'dem', 'cu/cau_vuot': 'dem', 'cu/san_bay': 'san_bay', 'cu/bep_quan': 'bep', 'cu/pho_mua_bao': 'mua', 'cu/doi_che': 'que', 'cu/bien_dai': 'que', 'cu/cong_vien': 'que', 'cu/nong_trai': 'que', quan_ca_phe: 'cafe', 'proc/quan_an_viet': 'cafe', 'proc/pho_dem_viet': 'pho', 'proc/cho_dem_viet': 'pho', 'proc/pho_co_hoi_an': 'que', 'proc/trung_tam_sai_gon': 'pho', 'proc/quan_tra_sua_viet': 'cafe', 'proc/khoang_may_bay': 'may_bay', 'proc/san_khau_dien_thuyet': 'hoi_truong', 'proc/nha_hang_sang': 'cafe', 'proc/van_phong_pantry': 'cafe', 'proc/van_phong_ban_cong': 'pho', 'proc/cafe_cua_so_mua': 'mua', 'proc/cafe_san_vuon': 'que', 'proc/cafe_quay_bar': 'cafe', 'proc/phong_bep_hien_dai': 'bep', 'proc/ban_cong_chung_cu_dem': 'dem', 'proc/trong_xe_hoi': 'pho', 'proc/san_thuong_hoang_hon': 'pho', 'proc/hem_nho_dem': 'dem', 'proc/cong_vien_chieu': 'que', 'proc/bo_bien_hoang_hon': 'que' };
 const MAT = [['soc', ['sốc', 'hoảng', 'giật mình', 'sợ', 'kinh ngạc', 'bàng hoàng']], ['gian', ['giận', 'tức', 'quát', 'gằn', 'độc ác', 'phẫn nộ', 'căm phẫn']], ['khoc', ['khóc', 'đau', 'nức nở', 'rưng rưng']], ['vua', ['vênh', 'nhếch', 'khinh', 'kiêu', 'mỉa', 'đắc ý', 'tự hào']], ['cuoi', ['cười', 'vui', 'hào hứng', 'phấn khích', 'rạng rỡ', 'tươi']], ['lanh', ['lạnh', 'nghiêm', 'bình tĩnh', 'điềm tĩnh', 'tự tin', 'kiên quyết', 'dứt khoát']], ['ngo', ['ngơ', 'khó hiểu', 'ngạc nhiên', 'tò mò', 'nghi ngờ']], ['thuong', ['ái ngại', 'lo', 'buồn', 'thương', 'mệt', 'thở dài', 'tiếc']], ['yeu', ['yêu', 'xao xuyến', 'dịu dàng', 'ấm áp', 'ấm']], ['n', ['bình thường', 'nhẹ nhàng']]];
 const S_ = Math.sin;
 const CU = { // cử chỉ: hàm theo giờ t, trả về dáng tay, thân
@@ -100,23 +105,118 @@ const CU = { // cử chỉ: hàm theo giờ t, trả về dáng tay, thân
 const NOI_TAY = [t => ({ tayP: [.75 + S_(t * 6) * .12, .95 + S_(t * 6 + 1) * .15] }), t => ({ tayP: [.55, 1.25 + S_(t * 5) * .18], tayT: [.45, .6] }), t => ({ tayT: [.7 + S_(t * 5) * .1, .8], tayP: [.7 - S_(t * 5) * .1, .8] })];
 const GIONG = { ao_dai_nam: 'Thiện Minh', ao_dai_nu: 'Ngọc Huyền', ao_dai_trang: 'Trúc Ly', co_gai_non_la: 'Quỳnh Anh', doanh_nhan_nu: 'Mai Anh', cong_an: 'Phạm Tuyên', tham_phan: 'Xuân Vĩnh', tai_xe: 'Hải Đăng', nong_dan: 'Thanh Bình', dhs_nam: 'Hải Đăng', dhs_nu: 'Trúc Ly', dhs_nam_nha: 'Hải Đăng', dhs_nu_nha: 'Trúc Ly', ban_cung_phong: 'Quốc Tuấn', tu_van_vien: 'Minh Đức', chu_quan: 'Phạm Tuyên', bo_que: 'Thanh Bình', tong_tai: 'Thiện Minh', thieu_gia: 'Hải Đăng', chang_re: 'Quốc Tuấn', tro_ly: 'Minh Đức', ve_si: 'Phạm Tuyên', quan_gia: 'Xuân Vĩnh', lao_gia: 'Thanh Bình', bac_si: 'Minh Đức', dai_ca: 'Phạm Tuyên', nu_ngheo: 'Ngọc Huyền', nu_lot_xac: 'Ngọc Huyền', co_dau: 'Ngọc Huyền', tra_xanh: 'Trúc Ly', nu_tong_tai: 'Mai Anh', me_chong: 'Đoan Trang', bao_mau: 'Quỳnh Anh', y_ta: 'Quỳnh Anh', me_que: 'Đoan Trang', be_trai: 'Quỳnh Anh', be_gai: 'Quỳnh Anh', than_y: 'Quốc Tuấn', su_phu: 'Thanh Bình', chien_than: 'Thiện Minh', sat_thu: 'Phạm Tuyên', bao_ve: 'Adam bựa', co_hang_xom: 'Trúc Ly', ong_hang_xom: 'Xuân Vĩnh', hoang_de: 'Thiện Minh', hoang_hau: 'Ngọc Huyền', vuong_gia: 'Thiện Minh', tieu_thu: 'Trúc Ly', quy_phi: 'Mai Anh', cung_nu: 'Quỳnh Anh', thai_giam: 'Xuân Vĩnh', tuong_quan: 'Phạm Tuyên', thai_tu: 'Hải Đăng', ceo_cong_nghe: 'Thiện Minh', mc_ban_tin: 'Ngọc Huyền', chuyen_gia_tai_chinh: 'Minh Đức', streamer: 'Hải Đăng', hlv_gym: 'Phạm Tuyên', luat_su: 'Xuân Vĩnh', nha_khoa_hoc: 'Thanh Bình', dau_bep: 'Quốc Tuấn', nha_dau_tu: 'Xuân Vĩnh', co_giao_tre: 'Ngọc Huyền', ky_su_ai: 'Hải Đăng', bac_si_tam_ly: 'Mai Anh', ca_si: 'Trúc Ly', nha_thiet_ke: 'Quỳnh Anh', nha_bao: 'Thiện Minh', phi_cong: 'Phạm Tuyên', kien_truc_su: 'Minh Đức', chu_shop: 'Ngọc Linh' };
 const VAI_ALIAS = [
-  [/thẩm phán|chủ tọa/, 'tham_phan'],
-  [/công tố viên|kiểm sát|biện hộ/, 'luat_su'],
-  [/giám đốc|chủ tịch|trưởng phòng|tổng giám đốc/, 'tong_tai'],
-  [/cảnh sát|công an|an ninh|thanh tra|đặc vụ/, 'cong_an'],
-  [/tài xế|shipper|grab|lái xe/, 'tai_xe'],
+  // Cung đình & cổ trang Đại Việt
+  [/hoàng đế|nhà vua|\bvua\b|bệ hạ|hoàng thượng/, 'hoang_de'],
+  [/hoàng hậu|mẫu hậu|thái hậu/, 'hoang_hau'],
+  [/quý phi|phi tần|nương nương|hoàng phi|ái phi/, 'quy_phi'],
+  [/vương gia|thân vương|hoàng tử|quận công|công tử/, 'vuong_gia'],
+  [/thái tử|đông cung/, 'thai_tu'],
+  [/tiểu thư|công chúa|quận chúa|nữ hiệp|xuyên không/, 'tieu_thu'],
+  [/cung nữ|thị nữ|nha hoàn|a hoàn|tỳ nữ/, 'cung_nu'],
+  [/thái giám|công công|quan hầu|nội thị/, 'thai_giam'],
+  [/tướng quân|thị vệ|lính gác|ngự lâm|võ tướng|đại tướng/, 'tuong_quan'],
+  [/thần y|thầy thuốc|lang y|đông y|đại phu|thái y/, 'than_y'],
+  // Hiện đại & đời thường (kiểm tra vai nữ đặc thù trước vai chung)
+  [/nữ tổng tài|nữ chủ tịch|nữ giám đốc|sếp nữ|chị sếp/, 'nu_tong_tai'],
+  [/bác sĩ tâm lý|chuyên gia tâm lý|nhà tâm lý/, 'bac_si_tam_ly'],
+  [/cô giáo|nữ giáo viên|nữ giảng viên/, 'co_giao_tre'],
+  [/thẩm phán|chủ tọa|quan tòa|quan phủ|tri phủ/, 'tham_phan'],
+  [/luật sư|công tố|kiểm sát|biện hộ/, 'luat_su'],
+  [/tổng tài|giám đốc|chủ tịch|trưởng phòng|tổng giám đốc|\bsếp\b/, 'tong_tai'],
+  [/nhà đầu tư|cá mập|cổ đông|đại gia/, 'nha_dau_tu'],
+  [/cảnh sát|công an|an ninh|thanh tra|đặc vụ|điều tra viên|trinh sát/, 'cong_an'],
+  [/kỹ sư|lập trình|developer|hacker|\bit\b/, 'ky_su_ai'],
+  [/kiến trúc|xây dựng|công nhân/, 'kien_truc_su'],
+  [/đầu bếp|bếp trưởng|phụ bếp/, 'dau_bep'],
+  [/phi công|cơ trưởng|tiếp viên/, 'phi_cong'],
+  [/streamer|reviewer|tiktoker|youtuber|kol|koc|blogger|influencer/, 'streamer'],
+  [/ca sĩ|thần tượng|idol|diễn viên|người mẫu|nghệ sĩ/, 'ca_si'],
+  [/nhà thiết kế|stylist|họa sĩ|designer/, 'nha_thiet_ke'],
+  [/chủ shop|bán hàng|thu ngân|lễ tân|phục vụ|bồi bàn/, 'chu_shop'],
+  [/tài xế|shipper|grab|lái xe|xe ôm/, 'tai_xe'],
   [/áo dài|nữ sinh áo dài/, 'ao_dai_nu'],
-  [/nông dân|bác nông dân/, 'nong_dan'],
-  [/nhân viên|thư ký|kế toán|chuyên viên/, 'tro_ly'],
-  [/học sinh|sinh viên|nghiên cứu sinh/, 'dhs_nam'],
-  [/doanh nhân|nhà sáng lập|founder|startup/, 'ceo_cong_nghe'],
-  [/bệnh nhân|nạn nhân/, 'chang_re'],
-  [/phóng viên|biên tập viên|\bmc\b|người dẫn/, 'mc_ban_tin'],
-  [/giáo sư|tiến sĩ|giảng viên|chuyên gia/, 'nha_khoa_hoc'],
-  [/bảo tàng|giám tuyển|quản lý/, 'quan_gia'],
+  [/nông dân|lão nông|ngư dân/, 'nong_dan'],
+  [/\bhlv\b|huấn luyện viên|vận động viên|cầu thủ|võ sĩ/, 'hlv_gym'],
+  [/bác sĩ|y sĩ|dược sĩ/, 'bac_si'],
+  [/y tá|điều dưỡng/, 'y_ta'],
+  [/phóng viên|nhà báo|biên tập|\bmc\b|người dẫn|phát thanh/, 'mc_ban_tin'],
+  [/giáo sư|tiến sĩ|giảng viên|thầy giáo|sư phụ|cố vấn|chuyên gia/, 'nha_khoa_hoc'],
+  [/doanh nhân|nhà sáng lập|founder|startup|\bceo\b/, 'ceo_cong_nghe'],
+  [/quản gia|giám tuyển|quản lý/, 'quan_gia'],
+  [/bảo vệ|vệ sĩ|gác cổng/, 've_si'],
+  [/sát thủ|kẻ trộm|tên cướp|kẻ xấu|giang hồ|côn đồ|đại ca/, 'sat_thu'],
+  [/bé trai|cậu bé|con trai nhỏ|thiếu niên/, 'be_trai'],
+  [/bé gái|cô bé|con gái nhỏ/, 'be_gai'],
+  [/mẹ chồng|phu nhân|quý bà|bà chủ/, 'me_chong'],
+  [/cô dâu/, 'co_dau'],
+  [/trà xanh|tiểu tam|tình địch|ác nữ|phản diện nữ/, 'tra_xanh'],
+  [/bà ngoại|bà nội|bà lão|bà bán|\bmẹ\b/, 'me_que'],
+  [/ông ngoại|ông nội|ông lão|lão gia|\bbố\b|\bcha\b/, 'lao_gia'],
+  [/nhân viên|thư ký|kế toán|chuyên viên|trợ lý|thực tập/, 'tro_ly'],
+  [/nữ sinh|sinh viên nữ|bạn gái|\bvợ\b|chị gái|em gái|cô gái|phụ nữ|\bnữ\b/, 'nu_ngheo'],
+  [/học sinh|sinh viên|nghiên cứu sinh|bạn trai|chồng|anh trai|em trai|chàng trai|thanh niên|khách hàng|bệnh nhân|nạn nhân/, 'dhs_nam'],
 ];
-const maVai = s => { s = bo(s); let b = null, d = 0; for (const [, L] of KHO) for (const [ma, ten] of L) { const n = bo(ten); if (n === s) return ma; const k = n.startsWith(s) || s.startsWith(n) || n.includes(s) ? s.length : 0; if (k > d) { d = k; b = ma; } } if (b) return b; for (const [rx, target] of VAI_ALIAS) if (rx.test(s)) return target; return null; };
-const maNoi = s => { s = bo(s); let b = null, d = 0; for (const [ma, L] of Object.entries(NOI)) for (const n of [ma, ...L]) if (s.includes(n) && n.length > d) { d = n.length; b = ma; } return b; };
+const _vaiNuFallbackRx = /(?:^|\s)(?:nữ|cô|chị|bà|mẹ|vợ|gái|nàng|tiểu thư|phi|hậu|nương|công chúa)(?=\s|$)/i;
+const maVai = (s, allowFallback = false) => {
+  s = bo(s);
+  let b = null, d = 0;
+  for (const [, L] of KHO) {
+    for (const [ma, ten] of L) {
+      const n = bo(ten);
+      if (n === s) return ma;
+      const k = n.startsWith(s) || s.startsWith(n) || n.includes(s) ? s.length : 0;
+      if (k > d) { d = k; b = ma; }
+    }
+  }
+  if (b) return b;
+  const sd = boDau(s);
+  for (const [rx, target] of VAI_ALIAS) {
+    if (rx.test(s)) return target;
+  }
+  for (const [, L] of KHO) {
+    for (const [ma, ten] of L) {
+      const nd = boDau(ten);
+      if (nd === sd || (sd.length >= 3 && (nd.includes(sd) || sd.includes(nd)))) return ma;
+    }
+  }
+  if (allowFallback) return _vaiNuFallbackRx.test(s) ? 'nu_ngheo' : 'tro_ly';
+  return null;
+};
+const maNoi = s => {
+  s = bo(s);
+  let b = null, d = 0;
+  for (const [ma, L] of Object.entries(NOI)) {
+    for (const n of [ma, ...L]) {
+      if (n && s.includes(n) && n.length > d) { d = n.length; b = ma; }
+    }
+  }
+  if (b) return b;
+  const sd = boDau(s);
+  for (const [ma, L] of Object.entries(NOI)) {
+    for (const n of [ma, ...L]) {
+      const nd = boDau(n);
+      if (nd && nd.length >= 3 && sd.includes(nd) && nd.length > d) { d = nd.length; b = ma; }
+    }
+  }
+  if (b) return b;
+  const toks = sd.split(/[^a-z0-9]+/).filter(w => w.length >= 2);
+  if (toks.length >= 2) {
+    let bestScore = 0;
+    for (const [ma, L] of Object.entries(NOI)) {
+      for (const n of L) {
+        const ntoks = boDau(n).split(/[^a-z0-9]+/).filter(w => w.length >= 2);
+        if (!ntoks.length) continue;
+        const hit = ntoks.filter(w => toks.includes(w)).length;
+        const ratio = hit / ntoks.length;
+        if (hit >= 2 && ratio >= 0.65 && hit * 10 + ratio > bestScore) {
+          bestScore = hit * 10 + ratio;
+          b = ma;
+        }
+      }
+    }
+  }
+  return b;
+};
 const NEN_XOAY = [
   'proc/van_phong_hien_dai', 'proc/van_phong_open_space', 'proc/phong_hop_kinh',
   'proc/cafe_cua_so_mua', 'proc/chung_cu_hien_dai', 'proc/van_phong_pantry',
@@ -135,6 +235,7 @@ const NEN_NHOM = {
   duong_pho: ['cu/pho_viet', 'proc/pho_dem_viet', 'proc/cho_dem_viet', 'proc/pho_co_hoi_an', 'proc/trung_tam_sai_gon', 'proc/hem_nho_dem', 'proc/cong_vien_chieu', 'cu/pho_mua_bao'],
   san_thuong: ['proc/san_thuong_hoang_hon', 'cu/san_thuong'],
   lop_hoc: ['proc/lop_hoc_hien_dai', 'proc/nha_sach_hien_dai', 'cu/san_truong', 'cu/truong_cap3'],
+  cung_dinh: ['dai_dien', 'ngu_hoa_vien', 'khue_phong', 'san_hoang_cung', 'nha_lao_co', 'pho_co', 'dao_quan', 'hieu_thuoc_nam'],
 };
 function xoayNenTrung(q, usedList) {
   if (!usedList.includes(q)) return q;
@@ -153,6 +254,13 @@ function xoayNenTrung(q, usedList) {
   return q;
 }
 const DOAN_NEN_MAP = [
+  [/đại điện|hoàng cung|triều đình|ngai vàng|cung điện/, 'dai_dien'],
+  [/ngự hoa viên|thượng uyển|hoa viên|vườn hoa/, 'ngu_hoa_vien'],
+  [/nhà lao|nhà ngục|ngục tối|đại lao|thiên lao|nhà tù|trại giam|phòng giam/, 'nha_lao_co'],
+  [/khuê phòng|tẩm cung|hậu cung|phủ đường/, 'khue_phong'],
+  [/sân hoàng cung|ngọ môn|hoàng thành|sân rồng/, 'san_hoang_cung'],
+  [/đạo quán|chùa cổ|đền cổ|thiền viện|miếu cổ/, 'dao_quan'],
+  [/hiệu thuốc nam|tiệm thuốc bắc|thầy thuốc|y quán|thuốc đông y/, 'hieu_thuoc_nam'],
   [/thẩm vấn|hỏi cung|điều tra|đồn công an/, 'proc/phong_tham_van'],
   [/trong xe|trong ô tô|ghế sau|xe hơi/, 'proc/trong_xe_hoi'],
   [/hành lang văn phòng|thang máy công ty/, 'proc/van_phong_hanh_lang'],
@@ -315,7 +423,7 @@ function parsePhuKien(spec) {
 function ngoac(s) { const r = { cu: [] }; for (const p of (s || '').split(',').map(bo).filter(Boolean)) { const m = MAT.find(([, L]) => L.some(x => p.startsWith(x) || p.includes(x))); if (CU[p]) r.cu.push(p); else if (m) r.e = m[0]; else r.la = r.la ? r.la + ', ' + p : p; } return r; }
 
 const NAM_ = ['Xuân Vĩnh', 'Hải Đăng', 'Quốc Tuấn', 'Thiện Minh', 'Thanh Bình', 'Phạm Tuyên', 'Minh Đức', 'Adam bựa'], NU_ = ['Ngọc Huyền', 'Trúc Ly', 'Quỳnh Anh', 'Mai Anh', 'Ngọc Linh', 'Đoan Trang'];
-const TEN_NU_RX = /(?:^|\s)(?:mẹ|cô|chị|bà|nữ|vợ|y\s*tá|trang|linh|hà|lan|mai|vy|ngọc|thảo|nhung|hương|chi|my|ly|huyền|quỳnh|anh|thư|nga|hoa|diệu|trâm|yến|tuyết|ngân|nhi|hạnh|đào|oanh|liên|vân|thủy|dương|dung)(?=\s|$)/i;
+const TEN_NU_RX = /(?:^|\s)(?:mẹ|cô|chị|bà|nữ|vợ|y\s*tá|trang|linh|hà|lan|mai|vy|ngọc|thảo|nhung|hương|chi|my|ly|huyền|quỳnh|anh|thư|nga|hoa|diệu|trâm|yến|tuyết|ngân|nhi|hạnh|đào|oanh|liên|vân|thủy|dương|dung|liễu|phi|hậu|nương|công chúa|tiểu thư|diễm|nguyệt|chiêu|trinh)(?=\s|$)/i;
 const TEN_NAM_RX = /(?:^|\s)(?:bố|ông|anh|chú|thầy|nam|hùng|sơn|kiệt|tùng|lộc|phong|khôi|minh|tuấn|đức|hoàng|long|hải|quang|dũng|cường|huy|đạt|bình|thành|trung|khánh|phúc|tâm|toàn|hậu|lâm|vũ|khoa|quân|thịnh|bảo)(?=\s|$)/i;
 function isTenNu(ten, ma) {
   const b = bo(ten || '');
@@ -327,7 +435,7 @@ function doc(s) { // kịch bản chữ -> danh sách cảnh
   s = s.normalize('NFC').replace(/\*\*|__|`{3}\w*|`/g, '').replace(/[“”]/g, '"'); const bd = s.search(/^\s*BÀI ĐĂNG\s*:/im); let bai = ''; if (bd >= 0) { bai = s.slice(bd).replace(/^\s*BÀI ĐĂNG\s*:\s*/i, '').trim(); s = s.slice(0, bd); }
   const giongCua = (ten, ma) => { if (giong[ten]) return giong[ten]; const nuFlag = isTenNu(ten, ma); const rawG = GIONG[ma] || (nuFlag ? 'Ngọc Huyền' : 'Xuân Vĩnh'); const g = (nuFlag && !NU_.includes(rawG)) ? NU_[0] : (!nuFlag && NU_.includes(rawG)) ? NAM_[0] : rawG; const da = new Set(Object.values(giong)); return giong[ten] = da.has(g) ? (nuFlag ? NU_ : NAM_).find(x => !da.has(x)) || g : g; }; // mỗi vai một giọng đúng giới tính, đổi áo vẫn giữ giọng
   const kb = { bai, kieu: /^\s*KIỂU\s*:.*(một|1)\s*người/im.test(s) ? 'ke' : 'thoai', khung: null,  ten: 'Phim', nhac: 'tram_lang', canh: [], loi: [], bao: [] }; let vai = {}, giong = {}, c = null, cho = [], nguoiKe = null, giongKe = null; // cho: dòng CHỮ, XOÁY viết trước CẢNH đầu tiên, để dành cho cảnh đó
-  const tim = ten => { ten = ten.trim(); if (!vai[ten]) { const m = maVai(ten); if (!m) { kb.bao.push(`Chưa biết vai "${ten}", tạm dùng Trợ lý`); } vai[ten] = m || 'tro_ly'; } return ten; };
+  const tim = ten => { ten = ten.trim(); if (!vai[ten]) { const m = maVai(ten); if (!m) { kb.bao.push(`Chưa biết vai "${ten}", tạm dùng vai phù hợp giới tính`); } vai[ten] = m || maVai(ten, true); } return ten; };
   const them = o => { if (!c && ['chu', 'xoay', 'ke1'].includes(o.k)) { cho.push(o); return; } if (!c) { kb.bao.push('Có câu nằm trước dòng CẢNH'); c = { nen: doanNen(s, null, 0), muc: [], vai: { ...vai }, co: {} }; kb.canh.push(c); } c.muc.push(o); };
   const noi = (o, loi) => { o.i = kb.loi.length; const camRole = o.e || (o.ai && AI[vai[o.ai]] ? AI[vai[o.ai]].e : ''); const isNu = o.ai ? isTenNu(o.ai, vai[o.ai]) : 0; kb.loi.push({ ai: o.ai || 'ke', ke: o.k === 'ke' ? 1 : 0, nu: isNu, e: camRole || '', giong: o.ai ? giongCua(o.ai, vai[o.ai]) : 'Xuân Vĩnh', loi: loi.replace(/\.\.\./g, ',').replace(/^\s*,/, '').trim(), hien: loi }); them(o); };
   s.split(/\r?\n/).forEach((l, n) => {
@@ -345,7 +453,7 @@ function doc(s) { // kịch bản chữ -> danh sách cảnh
       else if (z = h.match(/^VÀO\s*:\s*(.+)$/i)) { o.nguoi = nguoi_(z[1]); o.vao = 1; } else if (z = h.match(/^\*?\s*(.+?)\s+tát\s+(.+)$/i)) { o.nguoi = [...nguoi_(z[1]), ...nguoi_(z[2])]; o.tat = 1; } else if (h) o.nguoi = nguoi_(h);
       if (o.nguoi && o.nguoi.length > 3) kb.bao.push(`Dòng ${n + 1}: ${o.nguoi.length} người trong một hình, chỉ nên tối đa 3`);
       them(o); }
-    else if (m = l.match(/^VAI\s*:\s*(.+)/i)) m[1].split(';').forEach(p => { const [a, b = a] = p.split('=').map(x => x.trim()); if (!a) return; const gi = b.match(/giọng\s+([^,()]+)/i), pk = b.match(/\(([^)]+)\)/); const baseRole = b.replace(/\(.*?\)/g, '').replace(/,?\s*giọng.*/i, '').trim(); const k = maVai(baseRole); if (!k) kb.bao.push(`Dòng ${n + 1}: chưa có kiểu nhân vật "${b}"`); let finalKey = k || 'tro_ly'; if (pk) { const ov = parsePhuKien(pk[1]); if (Object.keys(ov).length) { finalKey = `${finalKey}__${boDau(a).replace(/[^a-z0-9]+/g, '_')}`; AI[finalKey] = { ...AI[k || 'tro_ly'], ...ov }; GIONG[finalKey] = GIONG[k || 'tro_ly']; } } vai[a] = finalKey; if (gi) giong[a] = gi[1].trim(); });
+    else if (m = l.match(/^VAI\s*:\s*(.+)/i)) m[1].split(';').forEach(p => { const [a, b = a] = p.split('=').map(x => x.trim()); if (!a) return; const gi = b.match(/giọng\s+([^,()]+)/i), pk = b.match(/\(([^)]+)\)/); const baseRole = b.replace(/\(.*?\)/g, '').replace(/,?\s*giọng.*/i, '').trim(); const k = maVai(baseRole); if (!k) kb.bao.push(`Chưa có kiểu nhân vật "${b}", tự khớp vai phù hợp`); let finalKey = k || maVai(baseRole + ' ' + a, true); if (pk) { const ov = parsePhuKien(pk[1]); if (Object.keys(ov).length) { finalKey = `${finalKey}__${boDau(a).replace(/[^a-z0-9]+/g, '_')}`; AI[finalKey] = { ...AI[k || maVai(baseRole + ' ' + a, true)], ...ov }; GIONG[finalKey] = GIONG[k || maVai(baseRole + ' ' + a, true)]; } } vai[a] = finalKey; if (gi) giong[a] = gi[1].trim(); });
     else if (m = l.match(/^CẢNH\s*:\s*(.+)/i)) { const prev = kb.canh.length ? kb.canh[kb.canh.length - 1].nen : null; const q = maNoi(m[1]); if (!q) kb.bao.push(`Dòng ${n + 1}: chưa có bối cảnh "${m[1]}", máy tự chọn bối cảnh gần chủ đề`); const usedList = kb.canh.map(x => x.nen); const picked = q ? xoayNenTrung(q, usedList) : doanNen(m[1], prev, kb.canh.length); c = { nen: picked, nenTuChon: !q, moRaw: m[1], muc: cho, vai: { ...vai }, co: {} }; cho = []; kb.canh.push(c); }
     else if (m = l.match(/^CÓ\s*:\s*(.+)/i)) m[1].split(/;|,(?![^(]*\))/).forEach(p => { const z = p.match(/^\s*([^(]+?)\s*(?:\((.+)\))?\s*$/); if (z && c) { c.co[tim(z[1])] = ngoac(z[2]); c.vai[z[1].trim()] = vai[z[1].trim()]; } });
     else if (m = l.match(/^(VÀO|RA)\s*:\s*(.+)/i)) m[2].split(',').forEach(p => them({ k: bo(m[1]) === 'ra' ? 'ra' : 'vao', ai: tim(p) }));

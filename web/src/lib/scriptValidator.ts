@@ -15,13 +15,14 @@ export interface ValidationReport {
   errors: string[];
   warnings: string[];
   summary: string[];
-  matchedScenes?: { raw: string; resolved: string | null }[];
-  matchedRoles?: { alias: string; roleRaw: string; resolved: string | null }[];
+  matchedScenes?: { raw: string; resolved: string | null; auto?: boolean }[];
+  matchedRoles?: { alias: string; roleRaw: string; resolved: string | null; auto?: boolean }[];
 }
 
 const VALID_MUSIC_KEYS = new Set(MUSIC_OPTIONS_FALLBACK.map((m) => m.key));
 
 const bo = (s: string) => s.normalize('NFC').toLowerCase().trim();
+const boDau = (s: string) => bo(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 
 const DRAMA_SCENE_INDEX: { id: string; label: string; keys: string[] }[] = [
   ...ILLUSTRATED_SCENES.map((s) => ({
@@ -118,6 +119,89 @@ const DRAMA_SCENE_INDEX: { id: string; label: string; keys: string[] }[] = [
   { id: 'proc/lop_hoc_hien_dai', label: 'Giảng đường / Lớp học hiện đại', keys: ['lớp học hiện đại', 'giảng đường đại học', 'phòng học sáng'] },
   { id: 'proc/showroom_oto', label: 'Showroom siêu xe', keys: ['showroom ô tô', 'showroom xe', 'đại lý siêu xe', 'triển lãm xe'] },
   { id: 'proc/nha_sach_hien_dai', label: 'Nhà sách hiện đại', keys: ['nhà sách hiện đại', 'hiệu sách', 'thư viện hiện đại'] },
+  { id: 'dai_dien', label: 'Đại điện hoàng cung', keys: ['đại điện hoàng cung', 'đại điện', 'triều đình', 'ngai vàng', 'hoàng cung', 'điện thái hòa', 'cung điện'] },
+  { id: 'ngu_hoa_vien', label: 'Ngự hoa viên', keys: ['ngự hoa viên', 'vườn thượng uyển', 'vườn hoa cung đình', 'vườn hoa cổ', 'hồ sen cung đình', 'hậu hoa viên'] },
+  { id: 'nha_lao_co', label: 'Nhà lao / Ngục tối', keys: ['nhà lao', 'ngục tối', 'nhà ngục', 'đại lao', 'thiên lao', 'nhà tù', 'trại giam', 'phòng giam'] },
+  { id: 'khue_phong', label: 'Khuê phòng / Tẩm cung', keys: ['khuê phòng', 'tẩm cung', 'phòng ngủ cổ', 'phòng tiểu thư', 'phòng quý phi', 'hậu cung', 'phủ đường'] },
+  { id: 'san_hoang_cung', label: 'Sân hoàng cung', keys: ['sân hoàng cung', 'cổng hoàng thành', 'ngọ môn', 'sân rồng', 'hoàng thành', 'kinh thành'] },
+  { id: 'pho_co', label: 'Phố cổ xưa', keys: ['phố cổ xưa', 'chợ cổ', 'kinh thành xưa', 'phố đèn lồng xưa', 'tửu lầu', 'trấn cổ'] },
+  { id: 'dao_quan', label: 'Đạo quán / Chùa cổ', keys: ['đạo quán', 'chùa cổ', 'đền cổ', 'thiền viện', 'am nhỏ trên núi', 'miếu cổ'] },
+  { id: 'hieu_thuoc_nam', label: 'Hiệu thuốc nam', keys: ['hiệu thuốc nam', 'tiệm thuốc bắc', 'tiệm thuốc đông y', 'y quán', 'phòng bắt mạch', 'nhà thầy thuốc'] },
+];
+
+const VAI_ALIAS: [RegExp, string][] = [
+  // Cung đình & cổ trang Đại Việt
+  [/hoàng đế|nhà vua|\bvua\b|bệ hạ|hoàng thượng/, 'hoang_de'],
+  [/hoàng hậu|mẫu hậu|thái hậu/, 'hoang_hau'],
+  [/quý phi|phi tần|nương nương|hoàng phi|ái phi/, 'quy_phi'],
+  [/vương gia|thân vương|hoàng tử|quận công|công tử/, 'vuong_gia'],
+  [/thái tử|đông cung/, 'thai_tu'],
+  [/tiểu thư|công chúa|quận chúa|nữ hiệp|xuyên không/, 'tieu_thu'],
+  [/cung nữ|thị nữ|nha hoàn|a hoàn|tỳ nữ/, 'cung_nu'],
+  [/thái giám|công công|quan hầu|nội thị/, 'thai_giam'],
+  [/tướng quân|thị vệ|lính gác|ngự lâm|võ tướng|đại tướng/, 'tuong_quan'],
+  [/thần y|thầy thuốc|lang y|đông y|đại phu|thái y/, 'than_y'],
+  // Hiện đại & đời thường
+  [/nữ tổng tài|nữ chủ tịch|nữ giám đốc|sếp nữ|chị sếp/, 'nu_tong_tai'],
+  [/bác sĩ tâm lý|chuyên gia tâm lý|nhà tâm lý/, 'bac_si_tam_ly'],
+  [/cô giáo|nữ giáo viên|nữ giảng viên/, 'co_giao_tre'],
+  [/thẩm phán|chủ tọa|quan tòa|quan phủ|tri phủ/, 'tham_phan'],
+  [/luật sư|công tố|kiểm sát|biện hộ/, 'luat_su'],
+  [/tổng tài|giám đốc|chủ tịch|trưởng phòng|tổng giám đốc|\bsếp\b/, 'tong_tai'],
+  [/nhà đầu tư|cá mập|cổ đông|đại gia/, 'nha_dau_tu'],
+  [/cảnh sát|công an|an ninh|thanh tra|đặc vụ|điều tra viên|trinh sát/, 'cong_an'],
+  [/kỹ sư|lập trình|developer|hacker|\bit\b/, 'ky_su_ai'],
+  [/kiến trúc|xây dựng|công nhân/, 'kien_truc_su'],
+  [/đầu bếp|bếp trưởng|phụ bếp/, 'dau_bep'],
+  [/phi công|cơ trưởng|tiếp viên/, 'phi_cong'],
+  [/streamer|reviewer|tiktoker|youtuber|kol|koc|blogger|influencer/, 'streamer'],
+  [/ca sĩ|thần tượng|idol|diễn viên|người mẫu|nghệ sĩ/, 'ca_si'],
+  [/nhà thiết kế|stylist|họa sĩ|designer/, 'nha_thiet_ke'],
+  [/chủ shop|bán hàng|thu ngân|lễ tân|phục vụ|bồi bàn/, 'chu_shop'],
+  [/tài xế|shipper|grab|lái xe|xe ôm/, 'tai_xe'],
+  [/áo dài|nữ sinh áo dài/, 'ao_dai_nu'],
+  [/nông dân|lão nông|ngư dân/, 'nong_dan'],
+  [/\bhlv\b|huấn luyện viên|vận động viên|cầu thủ|võ sĩ/, 'hlv_gym'],
+  [/bác sĩ|y sĩ|dược sĩ/, 'bac_si'],
+  [/y tá|điều dưỡng/, 'y_ta'],
+  [/phóng viên|nhà báo|biên tập|\bmc\b|người dẫn|phát thanh/, 'mc_ban_tin'],
+  [/giáo sư|tiến sĩ|giảng viên|thầy giáo|sư phụ|cố vấn|chuyên gia/, 'nha_khoa_hoc'],
+  [/doanh nhân|nhà sáng lập|founder|startup|\bceo\b/, 'ceo_cong_nghe'],
+  [/quản gia|giám tuyển|quản lý/, 'quan_gia'],
+  [/bảo vệ|vệ sĩ|gác cổng/, 've_si'],
+  [/sát thủ|kẻ trộm|tên cướp|kẻ xấu|giang hồ|côn đồ|đại ca/, 'sat_thu'],
+  [/bé trai|cậu bé|con trai nhỏ|thiếu niên/, 'be_trai'],
+  [/bé gái|cô bé|con gái nhỏ/, 'be_gai'],
+  [/mẹ chồng|phu nhân|quý bà|bà chủ/, 'me_chong'],
+  [/cô dâu/, 'co_dau'],
+  [/trà xanh|tiểu tam|tình địch|ác nữ|phản diện nữ/, 'tra_xanh'],
+  [/bà ngoại|bà nội|bà lão|bà bán|\bmẹ\b/, 'me_que'],
+  [/ông ngoại|ông nội|ông lão|lão gia|\bbố\b|\bcha\b/, 'lao_gia'],
+  [/nhân viên|thư ký|kế toán|chuyên viên|trợ lý|thực tập/, 'tro_ly'],
+  [/nữ sinh|sinh viên nữ|bạn gái|\bvợ\b|chị gái|em gái|cô gái|phụ nữ|\bnữ\b/, 'nu_ngheo'],
+  [/học sinh|sinh viên|nghiên cứu sinh|bạn trai|chồng|anh trai|em trai|chàng trai|thanh niên|khách hàng|bệnh nhân|nạn nhân/, 'dhs_nam'],
+];
+
+const DOAN_NEN_MAP: [RegExp, string, string][] = [
+  [/đại điện|hoàng cung|triều đình|ngai vàng|cung điện/, 'dai_dien', 'Đại điện hoàng cung'],
+  [/ngự hoa viên|thượng uyển|hoa viên|vườn hoa/, 'ngu_hoa_vien', 'Ngự hoa viên'],
+  [/nhà lao|nhà ngục|ngục tối|đại lao|thiên lao|nhà tù|trại giam|phòng giam/, 'nha_lao_co', 'Nhà lao / Ngục tối'],
+  [/khuê phòng|tẩm cung|hậu cung|phủ đường/, 'khue_phong', 'Khuê phòng / Tẩm cung'],
+  [/sân hoàng cung|ngọ môn|hoàng thành|sân rồng/, 'san_hoang_cung', 'Sân hoàng cung'],
+  [/đạo quán|chùa cổ|đền cổ|thiền viện|miếu cổ/, 'dao_quan', 'Đạo quán / Chùa cổ'],
+  [/hiệu thuốc nam|tiệm thuốc bắc|thầy thuốc|y quán|thuốc đông y/, 'hieu_thuoc_nam', 'Hiệu thuốc nam'],
+  [/thẩm vấn|hỏi cung|điều tra|đồn công an/, 'proc/phong_tham_van', 'Phòng thẩm vấn'],
+  [/tòa án|pháp đình|kiện tụng|luật sư|thẩm phán|bồi thường/, 'proc/toa_an', 'Tòa án / Pháp đình'],
+  [/bệnh viện|bác sĩ|khám bệnh|nhập viện|cấp cứu|y tá/, 'phong_benh_vip', 'Phòng bệnh VIP'],
+  [/phòng họp|hội nghị|cổ đông|pitching/, 'phong_hop', 'Phòng họp công ty'],
+  [/quán phở|quán ăn|quán bún|ẩm thực|nhà hàng/, 'quan_pho_viet', 'Quán phở Việt Nam'],
+  [/cà phê|cafe|coffee|trà sữa/, 'quan_ca_phe', 'Quán cà phê'],
+  [/máy bay|chuyến bay|cơ trưởng|tiếp viên|sân bay/, 'proc/khoang_may_bay', 'Khoang máy bay'],
+  [/mưa bão|bão|đêm mưa|sấm sét/, 'cong_biet_thu_mua', 'Cổng biệt thự đêm mưa'],
+  [/hẻm|ngõ|đường phố|phố đêm/, 'proc/pho_dem_viet', 'Phố đêm Việt Nam'],
+  [/chung cư|căn hộ|nhà riêng|phòng khách/, 'chung_cu_sang', 'Chung cư hiện đại'],
+  [/biển|bãi biển|du lịch|resort/, 'proc/bo_bien_hoang_hon', 'Bờ biển hoàng hôn'],
+  [/đà lạt|rừng thông|núi|đồi chè/, 'cu/doi_che', 'Đồi chè / Đà Lạt'],
 ];
 
 const ALL_DRAMA_ROLES: { id: string; label: string }[] = [
@@ -141,7 +225,7 @@ const ALL_DRAMA_ROLES: { id: string; label: string }[] = [
   { id: 'ong_hang_xom', label: 'Ông hàng xóm' },
 ];
 
-const resolveDramaScene = (raw: string): { id: string; label: string } | null => {
+const resolveDramaScene = (raw: string): { id: string; label: string; auto?: boolean } => {
   const s = bo(raw);
   let best: { id: string; label: string } | null = null;
   let bestLen = 0;
@@ -153,10 +237,50 @@ const resolveDramaScene = (raw: string): { id: string; label: string } | null =>
       }
     }
   }
-  return best;
+  if (best) return best;
+
+  // Tier 2: diacritic-insensitive substring & token overlap
+  const sd = boDau(raw);
+  for (const item of DRAMA_SCENE_INDEX) {
+    for (const k of item.keys) {
+      const kd = boDau(k);
+      if (kd && kd.length >= 3 && sd.includes(kd) && kd.length > bestLen) {
+        bestLen = kd.length;
+        best = { id: item.id, label: item.label };
+      }
+    }
+  }
+  if (best) return best;
+
+  const toks = sd.split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
+  if (toks.length >= 2) {
+    let bestScore = 0;
+    for (const item of DRAMA_SCENE_INDEX) {
+      for (const k of item.keys) {
+        const ktoks = boDau(k).split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
+        if (!ktoks.length) continue;
+        const hit = ktoks.filter((w) => toks.includes(w)).length;
+        const ratio = hit / ktoks.length;
+        if (hit >= 2 && ratio >= 0.65 && hit * 10 + ratio > bestScore) {
+          bestScore = hit * 10 + ratio;
+          best = { id: item.id, label: item.label };
+        }
+      }
+    }
+  }
+  if (best) return { ...best, auto: true };
+
+  // Tier 3: semantic fallback — always resolves to a real scene
+  for (const [rx, id, label] of DOAN_NEN_MAP) {
+    if (rx.test(s)) return { id, label, auto: true };
+  }
+  return { id: 'vp_open_space', label: 'Văn phòng mở Startup (Tranh HD)', auto: true };
 };
 
-const resolveDramaRole = (raw: string): { id: string; label: string } | null => {
+const ROLE_BY_ID = new Map(ALL_DRAMA_ROLES.map((r) => [r.id, r]));
+const ROLE_NU_FALLBACK_RX = /(?:^|\s)(?:nữ|cô|chị|bà|mẹ|vợ|gái|nàng|tiểu thư|phi|hậu|nương|công chúa)(?=\s|$)/i;
+
+const resolveDramaRole = (raw: string): { id: string; label: string; auto?: boolean } => {
   const s = bo(raw.replace(/\(.*?\)/g, '').replace(/,?\s*giọng.*/i, ''));
   let best: { id: string; label: string } | null = null;
   let bestLen = 0;
@@ -169,14 +293,32 @@ const resolveDramaRole = (raw: string): { id: string; label: string } | null => 
       best = item;
     }
   }
-  return best;
+  if (best) return best;
+
+  // Tier 2: full VAI_ALIAS regexes + accent-insensitive match (valid!)
+  for (const [rx, id] of VAI_ALIAS) {
+    if (rx.test(s)) {
+      const found = ROLE_BY_ID.get(id);
+      if (found) return found;
+    }
+  }
+  const sd = boDau(s);
+  for (const item of ALL_DRAMA_ROLES) {
+    const nd = boDau(item.label);
+    if (nd === sd || (sd.length >= 3 && (nd.includes(sd) || sd.includes(nd)))) return item;
+  }
+
+  // Tier 3: smart gender-aware fallback (warning only, never blocks render)
+  const fallbackId = ROLE_NU_FALLBACK_RX.test(s) ? 'nu_ngheo' : 'tro_ly';
+  const fb = ROLE_BY_ID.get(fallbackId) || { id: 'tro_ly', label: 'Trợ lý' };
+  return { ...fb, auto: true };
 };
 
 export function validateDramaScript(script: string, musicKey: string): ValidationReport {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const matchedScenes: { raw: string; resolved: string | null }[] = [];
-  const matchedRoles: { alias: string; roleRaw: string; resolved: string | null }[] = [];
+  const matchedScenes: { raw: string; resolved: string | null; auto?: boolean }[] = [];
+  const matchedRoles: { alias: string; roleRaw: string; resolved: string | null; auto?: boolean }[] = [];
   const usedRoleIds = new Map<string, string>();
   let lineCount = 0;
   let hasTitle = false;
@@ -203,9 +345,9 @@ export function validateDramaScript(script: string, musicKey: string): Validatio
         const [alias, roleRaw = alias] = part.split('=').map((x) => x.trim());
         if (!alias) return;
         const found = resolveDramaRole(roleRaw);
-        matchedRoles.push({ alias, roleRaw, resolved: found ? found.label : null });
-        if (!found) {
-          errors.push(`Dòng ${idx + 1}: chưa có nhân vật "${roleRaw}" trong kho 62 vai (sẽ bị tạm thay bằng Trợ lý).`);
+        matchedRoles.push({ alias, roleRaw, resolved: found.label, auto: found.auto });
+        if (found.auto) {
+          warnings.push(`Dòng ${idx + 1}: nhân vật "${roleRaw}" chưa có tên trùng khớp trong kho ${ALL_DRAMA_ROLES.length} vai — máy tự khớp "${found.label}".`);
         } else {
           const prev = usedRoleIds.get(found.id);
           if (prev && prev !== alias) {
@@ -217,9 +359,9 @@ export function validateDramaScript(script: string, musicKey: string): Validatio
     } else if ((m = l.match(/^CẢNH\s*:\s*(.+)/i))) {
       const sceneRaw = m[1].trim();
       const found = resolveDramaScene(sceneRaw);
-      matchedScenes.push({ raw: sceneRaw, resolved: found ? found.label : null });
-      if (!found) {
-        errors.push(`Dòng ${idx + 1}: bối cảnh "${sceneRaw}" không khớp kho ${DRAMA_SCENES.length}+ cảnh. Hãy chọn từ Kho bối cảnh.`);
+      matchedScenes.push({ raw: sceneRaw, resolved: found.label, auto: found.auto });
+      if (found.auto) {
+        warnings.push(`Dòng ${idx + 1}: bối cảnh "${sceneRaw}" được máy tự chọn gần nhất: "${found.label}".`);
       }
     } else if (/^KẾT\s*:/i.test(l)) {
       hasEnding = true;
@@ -281,8 +423,9 @@ export function validateStoryScript(script: string, musicKey: string): Validatio
     ...STORY_SCENES_CATALOG.flatMap((s) => [bo(s.id), bo(s.label.split('/')[0]), bo(s.label)]),
     ...SCENE_CATALOG.flatMap((s) => [bo(s.id), bo(s.ten), ...s.k.map(bo)]),
   ];
-  const extraAliases = ['phòng khách', 'phòng ngủ', 'phố đêm', 'bệnh viện', 'quán trà đá', 'sân khấu', 'bếp quán', 'công viên', 'sân bay', 'thư viện', 'phòng họp', 'lớp học', 'phòng lab ai', 'rừng thông đà lạt', 'trường quay thời sự', 'tòa án', 'showroom ô tô', 'căn hộ penthouse', 'sân vận động', 'phòng thu âm', 'thành phố tương lai', 'phòng gym', 'cửa hàng thời trang', 'nhà hàng sang', 'bãi biển hoàng hôn', 'phòng livestream', 'quán cà phê hiện đại', 'văn phòng hiện đại', 'studio quay phim', 'sàn giao dịch', 'nhà sách', 'văn phòng đêm', 'văn phòng mở', 'open space', 'hành lang văn phòng', 'sảnh lễ tân', 'pantry văn phòng', 'pantry', 'ban công văn phòng', 'phòng họp kính', 'phòng họp hội đồng', 'phòng họp nhỏ', 'phòng phỏng vấn', 'quán cà phê mưa', 'cà phê sân vườn', 'quầy cà phê', 'hành lang bệnh viện đêm', 'phòng khám bác sĩ', 'chung cư hiện đại', 'bếp hiện đại', 'phòng làm việc tại nhà', 'home office', 'trong xe hơi', 'hẻm nhỏ đêm', 'phòng thẩm vấn'];
+  const extraAliases = ['phòng khách', 'phòng ngủ', 'phố đêm', 'bệnh viện', 'quán trà đá', 'sân khấu', 'bếp quán', 'công viên', 'sân bay', 'thư viện', 'phòng họp', 'lớp học', 'phòng lab ai', 'rừng thông đà lạt', 'trường quay thời sự', 'tòa án', 'showroom ô tô', 'căn hộ penthouse', 'sân vận động', 'phòng thu âm', 'thành phố tương lai', 'phòng gym', 'cửa hàng thời trang', 'nhà hàng sang', 'bãi biển hoàng hôn', 'phòng livestream', 'quán cà phê hiện đại', 'văn phòng hiện đại', 'studio quay phim', 'sàn giao dịch', 'nhà sách', 'văn phòng đêm', 'văn phòng mở', 'open space', 'hành lang văn phòng', 'sảnh lễ tân', 'pantry văn phòng', 'pantry', 'ban công văn phòng', 'phòng họp kính', 'phòng họp hội đồng', 'phòng họp nhỏ', 'phòng phỏng vấn', 'quán cà phê mưa', 'cà phê sân vườn', 'quầy cà phê', 'hành lang bệnh viện đêm', 'phòng khám bác sĩ', 'chung cư hiện đại', 'bếp hiện đại', 'phòng làm việc tại nhà', 'home office', 'trong xe hơi', 'hẻm nhỏ đêm', 'phòng thẩm vấn', 'đại điện', 'hoàng cung', 'ngự hoa viên', 'nhà lao', 'khuê phòng', 'sân hoàng cung', 'phố cổ', 'đạo quán', 'hiệu thuốc nam'];
   const allMatchKeys = [...knownKeywords, ...extraAliases];
+  const allMatchKeysNorm = allMatchKeys.map(boDau);
 
   (script || '').split(/\r?\n/).forEach((rawLine, idx) => {
     const l = rawLine.trim();
@@ -291,10 +434,10 @@ export function validateStoryScript(script: string, musicKey: string): Validatio
     if (/^TÊN\s*:/i.test(l)) hasTitle = true;
     else if (/^KẾT\s*:/i.test(l)) hasEnding = true;
     else if ((m = l.match(/^CẢNH\s*:\s*([^|]+)/i))) {
-      const sc = bo(m[1]);
+      const sc = boDau(m[1]);
       sceneLines.push(m[1].trim());
-      if (!allMatchKeys.some((k) => k && (sc.includes(k) || k.includes(sc)))) {
-        warnings.push(`Dòng ${idx + 1}: cảnh "${m[1].trim()}" có thể chưa khớp chính xác — kiểm tra Kho bối cảnh 2D.`);
+      if (!allMatchKeysNorm.some((k) => k && (sc.includes(k) || k.includes(sc)))) {
+        warnings.push(`Dòng ${idx + 1}: cảnh "${m[1].trim()}" được máy tự chọn bối cảnh gần nhất — kiểm tra Kho bối cảnh 2D nếu muốn đổi.`);
       }
     } else if (/^(KỂ|[^:(]{1,25}\s*(?:\([^)]*\))?)\s*:/i.test(l) && !/^(NHẠC|BẢNG|SO SÁNH|HÓA ĐƠN|THẺ|ĐÁ RƠI|NGÃ RẼ|BẬC THANG|DANH SÁCH|CHỮ|KHUNG|HẤT ĐÁ)/i.test(l)) {
       spokenLines++;

@@ -76,12 +76,19 @@ const KHO = [
     ['kien_truc_su', 'Kiến trúc sư', { ao: '#334155', quan: '#1e293b', toc: 'nguoc', do: 'vestmo', so: '#e2e8f0', kinh_tron: 1, the_nv: '#475569' }, 'n'],
     ['chu_shop', 'Chủ shop thời trang', { nu: 1, son: '#e11d48', ao: '#fb923c', vay: '#ea580c', toc: 'duoi', do: 'dam', no: '#ffffff', khan: '#fb7185', giay: '#1e293b' }, 'cuoi'],
   ]],
+  ['CUNG ĐÌNH & CỔ TRANG ĐẠI VIỆT', [
+    ['hoang_de', 'Hoàng đế', { ao: '#d99b1c', quan: '#991b1b', vien: '#fef08a', toc: 'khan_dong', do: 'aodai', theu: '#fef08a', ghim_ao: '#fde047', giay: '#1c1917' }, 'lanh'],
+    ['hoang_hau', 'Hoàng hậu', { nu: 1, son: '#b91c1c', ao: '#b91c1c', quan: '#fef2f2', vien: '#facc15', toc: 'bui', do: 'aodai', theu: '#facc15', ngoc: 1, khuyen: '#fde047', giay: '#7f1d1d' }, 'vua'],
+    ['vuong_gia', 'Vương gia lạnh lùng', { ao: '#1e293b', quan: '#0f172a', vien: '#cbd5e1', toc: 'khan_dong', do: 'aodai', theu: '#e2e8f0', ghim_ao: '#e2e8f0', giay: '#0f172a' }, 'lanh'],
+    ['tieu_thu', 'Tiểu thư xuyên không', { nu: 1, son: '#e11d48', ao: '#fbcfe8', quan: '#ffffff', vien: '#f472b6', toc: 'dai', do: 'aodai', khuyen: '#fde047', giay: '#be185d' }, 'cuoi'],
+    ['quy_phi', 'Quý phi độc ác', { nu: 1, son: '#9f1239', ao: '#581c87', quan: '#faf5ff', vien: '#fbbf24', toc: 'xoan', do: 'aodai', theu: '#fbbf24', ngoc: 1, khuyen: '#facc15', giay: '#3b0764' }, 'vua'],
+    ['thai_tu', 'Thái tử', { ao: '#0369a1', quan: '#f0f9ff', vien: '#fde047', toc: 'khan_dong', do: 'aodai', theu: '#fde047', giay: '#0c4a6e' }, 'vua'],
+    ['cung_nu', 'Cung nữ / Thị nữ', { nu: 1, son: '#e0607a', ao: '#6ee7b7', quan: '#ffffff', vien: '#ecfdf5', toc: 'haibim', do: 'aodai', giay: '#065f46' }, 'n'],
+    ['thai_giam', 'Thái giám / Quan hầu', { ao: '#475569', quan: '#1e293b', vien: '#94a3b8', toc: 'khan_dong', do: 'aodai', giay: '#1e293b' }, 'ngo'],
+    ['tuong_quan', 'Tướng quân / Thị vệ', { ao: '#7f1d1d', quan: '#292524', toc: 'cua', do: 'linh', choang: '#1c1917', to: 1.1, giay: '#17130f' }, 'lanh'],
+  ]],
 ];
 KHO.forEach(([, L]) => L.forEach(([ma, ten, c, e]) => { AI[ma] = { da: '#fdf3e6', giay: '#17171c', ...c, ten, e }; if (AI[ma].tay === undefined) AI[ma].tay = c.tay0 ? 0 : c.do === 'tapde' ? c.ao : c.ao; }));
-// Bí danh tương thích ngược cho kịch bản cũ — tất cả mặc trang phục Việt Nam (Áo dài / Vest / Công an)
-AI.hoang_de = AI.ao_dai_nam; AI.hoang_hau = AI.ao_dai_nu; AI.vuong_gia = AI.ao_dai_nam;
-AI.tieu_thu = AI.ao_dai_trang; AI.quy_phi = AI.doanh_nhan_nu; AI.cung_nu = AI.co_gai_non_la;
-AI.thai_giam = AI.quan_gia; AI.tuong_quan = AI.cong_an; AI.thai_tu = AI.ao_dai_nam;
 
 const _ts = tocSau, _tt = tocTruoc, _mat = mat, _ng = nguoi;
 const M = (c, d) => c.mau || d;

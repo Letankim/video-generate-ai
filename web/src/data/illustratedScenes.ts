@@ -11,7 +11,7 @@ export interface IllustratedSceneItem {
   thumbUrl: string;
 }
 
-/** 40 studio-grade hand-drawn 2D illustrated JPG backgrounds in tong_tai/nen/ (2420x1351). */
+/** 48 studio-grade hand-drawn 2D illustrated JPG backgrounds in tong_tai/nen/ (2420x1351). */
 export const ILLUSTRATED_SCENES: IllustratedSceneItem[] = [
   // Văn phòng & Phòng họp (10)
   { id: 'vp_open_space', keyword: 'văn phòng mở', label: 'Văn phòng mở Startup (Tranh HD)', group: 'Tranh vẽ tay HD · Văn phòng', time: 'sang', illustrated: true, isNew: true, thumbUrl: '/kt/nen/vp_open_space.jpg' },
@@ -64,4 +64,14 @@ export const ILLUSTRATED_SCENES: IllustratedSceneItem[] = [
   { id: 'cua_khach_san', keyword: 'cửa khách sạn', label: 'Trước cửa khách sạn đêm (Tranh HD)', group: 'Tranh vẽ tay HD · Sự kiện & Kịch tính', time: 'dem', illustrated: true, thumbUrl: '/kt/nen/cua_khach_san.jpg' },
   { id: 'ham_xe', keyword: 'hầm xe', label: 'Hầm để xe tòa nhà (Tranh HD)', group: 'Tranh vẽ tay HD · Sự kiện & Kịch tính', time: 'dem', illustrated: true, thumbUrl: '/kt/nen/ham_xe.jpg' },
   { id: 'nha_kho_hoang', keyword: 'nhà kho hoang', label: 'Nhà kho bỏ hoang đêm (Tranh HD)', group: 'Tranh vẽ tay HD · Sự kiện & Kịch tính', time: 'dem', illustrated: true, thumbUrl: '/kt/nen/nha_kho_hoang.jpg' },
+
+  // Cổ trang & Cung đình Đại Việt (8)
+  { id: 'dai_dien', keyword: 'đại điện hoàng cung', label: 'Đại điện hoàng cung (Tranh HD)', group: 'Tranh vẽ tay HD · Cổ trang & Cung đình Việt', time: 'sang', illustrated: true, isNew: true, thumbUrl: '/kt/nen/dai_dien.jpg' },
+  { id: 'ngu_hoa_vien', keyword: 'ngự hoa viên', label: 'Ngự hoa viên / Vườn thượng uyển (Tranh HD)', group: 'Tranh vẽ tay HD · Cổ trang & Cung đình Việt', time: 'sang', illustrated: true, isNew: true, thumbUrl: '/kt/nen/ngu_hoa_vien.jpg' },
+  { id: 'nha_lao_co', keyword: 'nhà lao', label: 'Nhà lao / Ngục tối (Tranh HD)', group: 'Tranh vẽ tay HD · Cổ trang & Cung đình Việt', time: 'dem', illustrated: true, isNew: true, thumbUrl: '/kt/nen/nha_lao_co.jpg' },
+  { id: 'khue_phong', keyword: 'khuê phòng', label: 'Khuê phòng / Tẩm cung (Tranh HD)', group: 'Tranh vẽ tay HD · Cổ trang & Cung đình Việt', time: 'chieu', illustrated: true, isNew: true, thumbUrl: '/kt/nen/khue_phong.jpg' },
+  { id: 'san_hoang_cung', keyword: 'sân hoàng cung', label: 'Sân hoàng cung / Ngọ môn (Tranh HD)', group: 'Tranh vẽ tay HD · Cổ trang & Cung đình Việt', time: 'sang', illustrated: true, isNew: true, thumbUrl: '/kt/nen/san_hoang_cung.jpg' },
+  { id: 'pho_co', keyword: 'phố cổ xưa', label: 'Phố cổ xưa / Kinh thành (Tranh HD)', group: 'Tranh vẽ tay HD · Cổ trang & Cung đình Việt', time: 'sang', illustrated: true, isNew: true, thumbUrl: '/kt/nen/pho_co.jpg' },
+  { id: 'dao_quan', keyword: 'đạo quán', label: 'Đạo quán / Chùa cổ trên núi (Tranh HD)', group: 'Tranh vẽ tay HD · Cổ trang & Cung đình Việt', time: 'sang', illustrated: true, isNew: true, thumbUrl: '/kt/nen/dao_quan.jpg' },
+  { id: 'hieu_thuoc_nam', keyword: 'hiệu thuốc nam', label: 'Hiệu thuốc nam / Y quán cổ (Tranh HD)', group: 'Tranh vẽ tay HD · Cổ trang & Cung đình Việt', time: 'chieu', illustrated: true, isNew: true, thumbUrl: '/kt/nen/hieu_thuoc_nam.jpg' },
 ];

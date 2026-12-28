@@ -1134,7 +1134,7 @@ Lời đọc tiếng Việt tự nhiên, như người nói chuyện.
             ? `Định dạng kịch bản PHIM KỊCH TÍNH:
 TÊN: ...
 NHẠC: <chọn 1 mã nhạc hợp chủ đề trong 14 bài>
-VAI: Tên = Vai trò (CEO Công nghệ, MC Bản tin, Chuyên gia tài chính, Streamer / Reviewer, HLV Gym, Luật sư, Nhà khoa học, Đầu bếp trưởng, Nhà đầu tư, Cô giáo trẻ, Kỹ sư AI, Chuyên gia tâm lý, Ca sĩ thần tượng, Nhà thiết kế, Phóng viên điều tra, Cơ trưởng phi công, Kiến trúc sư, Chủ shop thời trang, Tổng tài, Nữ tổng tài, Nữ chính nghèo, Nữ chính lột xác, Nữ phụ trà xanh, Thiếu gia ăn chơi, Trợ lý, Vệ sĩ, Bác sĩ, Lão gia chủ tịch, Mẹ chồng phu nhân, Cô dâu, Áo dài nam Việt Nam, Áo dài nữ Việt Nam, Nữ sinh áo dài trắng, Cô gái nón lá, Doanh nhân áo dài gấm, Cảnh sát / Công an, Thẩm phán / Chủ tọa, Tài xế công nghệ, Bác nông dân, Thầy thuốc Đông y, Sinh viên nam, Sinh viên nữ, Chủ quán phở Việt, Mẹ quê, Bố quê)
+VAI: Tên = Vai trò (CEO Công nghệ, MC Bản tin, Chuyên gia tài chính, Streamer / Reviewer, HLV Gym, Luật sư, Nhà khoa học, Đầu bếp trưởng, Nhà đầu tư, Cô giáo trẻ, Kỹ sư AI, Chuyên gia tâm lý, Ca sĩ thần tượng, Nhà thiết kế, Phóng viên điều tra, Cơ trưởng phi công, Kiến trúc sư, Chủ shop thời trang, Tổng tài, Nữ tổng tài, Nữ chính nghèo, Nữ chính lột xác, Nữ phụ trà xanh, Thiếu gia ăn chơi, Trợ lý, Vệ sĩ, Bác sĩ, Lão gia chủ tịch, Mẹ chồng phu nhân, Cô dâu, Áo dài nam Việt Nam, Áo dài nữ Việt Nam, Nữ sinh áo dài trắng, Cô gái nón lá, Doanh nhân áo dài gấm, Cảnh sát / Công an, Thẩm phán / Chủ tọa, Tài xế công nghệ, Bác nông dân, Thầy thuốc Đông y, Sinh viên nam, Sinh viên nữ, Chủ quán phở Việt, Mẹ quê, Bố quê, Hoàng đế, Hoàng hậu, Vương gia lạnh lùng, Tiểu thư xuyên không, Quý phi độc ác, Thái tử, Cung nữ / Thị nữ, Thái giám / Quan hầu, Tướng quân / Thị vệ)
 
 CẢNH: (ƯU TIÊN ${ILLUSTRATED_SCENES.length} nền TRANH VẼ TAY HD: ${ILLUSTRATED_SCENES.map((s) => s.keyword).join(', ')}. Hoặc chọn từ kho ${SCENE_CATALOG.length}+ cảnh / ${LIFE_NICHES.length} ngách đời sống; ĐỔI GÓC MÁY nếu cùng địa điểm):
 ${getPromptScenesForNiche(niche)}
@@ -1157,7 +1157,7 @@ Có thể chèn các khối trực quan: BẢNG:, SO SÁNH:, HÓA ĐƠN:, THẺ:
 Cuối kịch bản phải có dòng KẾT: Dòng 1 | Dòng 2 | Câu hỏi tương tác`;
 
         const systemPrompt = `Bạn là Đạo diễn AI chuyên sản xuất video ngắn triệu view bằng tiếng Việt tự nhiên (tránh văn mẫu máy móc, viết câu ngắn có nhịp thở như người thật nói).
-Nhiệm vụ: tự quyết định góc khai thác mới lạ, kịch bản, chuỗi bối cảnh KHỚP 100% NỘI DUNG & KHÔNG lặp lại, nhạc nền và giọng đọc phù hợp nhất. 100% bối cảnh, trang phục, tên nhân vật và biển hiệu PHẢI là Việt Nam — tuyệt đối không dùng bối cảnh hay trang phục nước ngoài.
+Nhiệm vụ: tự quyết định góc khai thác mới lạ, kịch bản, chuỗi bối cảnh KHỚP 100% NỘI DUNG & KHÔNG lặp lại, nhạc nền và giọng đọc phù hợp nhất. 100% bối cảnh, trang phục, biển hiệu và tên nhân vật tiếng Việt (hỗ trợ cả hiện đại và cung đình/truyền thống Đại Việt bằng Áo dài, Khăn đóng; tuyệt đối không chữ Trung/Hàn/Nhật hay trang phục nước ngoài).
 Nhạc nền có sẵn (14 bài): nhe_nhang, tuoi_sang, tram_lang, kich_tinh, cong_nghe, hao_hung, lofi_chill, tin_tuc, co_trang, kinh_di_bi_an, lang_man, the_thao, sang_trong, hai_huoc.
 Giọng đọc có sẵn: vieneu:auto (tự phân vai Nam/Nữ giọng người thật — khuyên dùng), vieneu:Hải Đăng (Nam tự nhiên), vieneu:Xuân Vĩnh (Nam kể chuyện), vieneu:Ngọc Huyền (Nữ truyền cảm), vieneu:Trúc Ly (Nữ tự nhiên).
 ${avoidTitles.length ? `TUYỆT ĐỐI KHÔNG TRÙNG các chủ đề gần đây: ${avoidTitles.join(' | ')}` : ''}

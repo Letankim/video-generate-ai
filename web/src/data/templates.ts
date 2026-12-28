@@ -1155,6 +1155,58 @@ Lan (cười): Nghe giọng cơ trưởng vững vàng thế này, cả khoang h
 Nam (cười): Cảm ơn mọi người đã tin tưởng. Chúc mừng chuyến bay đã hạ cánh an toàn.
 KẾT: Bản lĩnh trong bão tố | Dẫn lối mọi người về nhà`,
   },
+  {
+    id: 'dr_bay_doc_quy_phi',
+    name: 'Bẫy độc của Quý phi (Cung đình Đại Việt)',
+    category: 'Cung đình Đại Việt',
+    engine: 'kich_tinh',
+    music: 'co_trang',
+    description: 'Ngự hoa viên → Đại điện hoàng cung → Nhà lao (áo dài & khăn đóng Đại Việt)',
+    script: `TÊN: Bẫy Độc Của Quý Phi
+NHẠC: co_trang
+VAI: An = Tiểu thư xuyên không (khăn); Liễu = Quý phi độc ác (vòng cổ); Vua = Hoàng đế (áo choàng); Phong = Vương gia lạnh lùng (ghim áo); Lâm = Thần y xuống núi
+
+CẢNH: ngự hoa viên
+CÓ: Liễu (khóc); Vua (lo); An (bình thường)
+Liễu (khóc, ôm đầu): Bệ hạ ơi, cứu thiếp! An tiểu thư bỏ độc vào trà hại thiếp rồi!
+Vua (giận, chỉ tay): Gan to bằng trời! Dám đầu độc Quý phi ngay trong ngự hoa viên à?
+An (bình thường, khoanh tay): Khoan đã Bệ hạ, thần thiếp chưa chạm tay vào chén trà đó nửa bước.
+Liễu (lo, run): Môi thiếp ra máu rồi đây này! Chính nó vừa dâng trà cho thiếp!
+An (cười, nói): Quý phi diễn nhập tâm quá, nhưng mà chùi miệng chưa khéo đâu đấy.
+Vua (nghiêm, nói): Còn dám cãi à? Áp giải cả vào đại điện xét xử ngay!
+KỂ: Cả nhóm kéo thẳng về đại điện, nơi Vương gia lạnh lùng đã đứng chờ sẵn.
+
+CẢNH: đại điện hoàng cung
+CÓ: Vua (nghiêm); Liễu (buồn); An (bình thường); Phong (lạnh)
+Liễu (khóc, quỳ): Xin Bệ hạ làm chủ! Không giam ả vào ngục thì hậu cung khó yên.
+An (cười, khoanh tay): Bệ hạ ơi, người trúng độc thật thì giờ phải ngất rồi, sao mắng khỏe thế?
+Liễu (giận, chỉ tay): Ngươi câm mồm! Lẽ nào ta tự rước độc vào thân để hại ngươi sao?
+Phong (lạnh, đưa tay): Chuyện đó thì chưa biết. Thần vừa mời Thần y xuống núi tới kiểm chứng đây.
+VÀO: Lâm
+Lâm (bình thường, cúi chào): Thảo dân tham kiến Bệ hạ. Xin phép xem qua chén trà và vết máu.
+Liễu (lo, che miệng): Không cần xem! Uống độc rồi thì phải trảm ngay kẻ thủ ác đi chứ!
+An (vênh, nói): Sợ lộ bài à? Nãy giờ thần thiếp thấy Quý phi nuốt nước bọt hơi nhiều đấy.
+Lâm (nghiêm, nói): Bẩm Bệ hạ, trà này sạch hoàn toàn. Còn vết đỏ trên môi là nước củ dền.
+Vua (sốc, chỉ tay): Cái gì?! Nước củ dền ư? Quý phi, nàng dám lừa cả trẫm à?!
+Liễu (sốc, run): Không... không thể nào! Lão già này bị mua chuộc rồi!
+Lâm (lạnh, chỉ tay): Thưa Bệ hạ, dấu bột độc thật vẫn còn dính ngay trên móng tay Quý phi kìa.
+Liễu (lo, nhìn tay): Chết rồi...
+Phong (nghiêm, nói): Quý phi sai người lén mua thạch tín, thần đã bắt trọn cả người lẫn tang vật.
+Vua (giận, giơ tay): Độc ác vô sỉ! Tống Quý phi vào nhà lao chờ ngày định tội ngay!
+KỂ: Chiều tối cùng ngày, tại nhà lao lạnh lẽo sâu trong hoàng cung.
+
+CẢNH: nhà lao
+CÓ: Liễu (khóc)
+VÀO: An
+VÀO: Phong
+Liễu (khóc, quỳ): An tiểu thư, tha cho ta! Chỉ tại ta ghen tức nên mới làm liều thôi.
+An (lạnh, khoanh tay): Chị bày trò hãm hại thì phải chuẩn bị sẵn tâm lý thua cuộc chứ.
+An (cười, nói): Đời này hại ai thì hại, đừng bao giờ diễn kịch trước dân học khoa học.
+Phong (ấm áp, nói): Nàng làm tốt lắm. Từ nay hậu cung này chẳng ai dám động tới nàng nữa.
+Liễu (buồn, ôm đầu): Trời ơi, tự đào hố chôn mình thật rồi!
+
+KẾT: Gieo nhân nào gặt quả nấy, đừng dùng mưu hèn để hạ bệ người khác | Sống ngay thẳng mới đứng vững được giữa giông bão!`,
+  },
 ];
 
 // ================= 14 PRESET ANIME 3D ĐA CẢNH (MỖI PRESET 3–4 CẢNH 3D KHÁC NHAU) =================
@@ -1608,6 +1660,17 @@ export const DRAMA_CHARACTERS = [
     { id: 'tra_xanh', label: 'Nữ phụ trà xanh' },
     { id: 'me_chong', label: 'Mẹ chồng phu nhân' },
     { id: 'co_dau', label: 'Cô dâu' },
+  ]},
+  { group: 'CUNG ĐÌNH & CỔ TRANG ĐẠI VIỆT', items: [
+    { id: 'hoang_de', label: 'Hoàng đế' },
+    { id: 'hoang_hau', label: 'Hoàng hậu' },
+    { id: 'vuong_gia', label: 'Vương gia lạnh lùng' },
+    { id: 'tieu_thu', label: 'Tiểu thư xuyên không' },
+    { id: 'quy_phi', label: 'Quý phi độc ác' },
+    { id: 'thai_tu', label: 'Thái tử' },
+    { id: 'cung_nu', label: 'Cung nữ / Thị nữ' },
+    { id: 'thai_giam', label: 'Thái giám / Quan hầu' },
+    { id: 'tuong_quan', label: 'Tướng quân / Thị vệ' },
   ]},
   { group: 'TRUYỀN THỐNG & NGHỀ NGHIỆP VIỆT NAM', items: [
     { id: 'ao_dai_nam', label: 'Áo dài nam Việt Nam' },

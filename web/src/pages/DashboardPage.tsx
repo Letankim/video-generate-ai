@@ -93,7 +93,7 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 Chào mừng đến với {me?.studioName || 'AI Video Studio Pro'}
               </Typography.Title>
               <Typography.Paragraph style={{ color: 'rgba(241,245,249,0.9)', margin: 0, maxWidth: 640 }}>
-                54+ mẫu kịch bản thương mại không trùng chủ đề, 150+ bối cảnh 2D/3D, 62 nhân vật,
+                55+ mẫu kịch bản thương mại đa thể loại (hiện đại & cung đình Đại Việt), 360+ bối cảnh 2D/3D (48 tranh vẽ tay HD), 70+ nhân vật,
                 14 bản nhạc nền tự tổng hợp, 6 giao diện Studio và giọng đọc Neural tự nhiên.
               </Typography.Paragraph>
               <Space wrap style={{ marginTop: 6 }}>

@@ -47,6 +47,7 @@ export const DramaStudio: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
 
+  const totalRoles = useMemo(() => DRAMA_CHARACTERS.reduce((s, g) => s + g.items.length, 0), []);
   const report = useMemo(() => validateDramaScript(script, music), [script, music]);
 
   const musicOptions = (musicList.length ? musicList : MUSIC_OPTIONS_FALLBACK).map((m) => ({
@@ -62,7 +63,7 @@ export const DramaStudio: React.FC<Props> = ({
   const handleCopyPrompt = () => {
     const prompt = buildExternalAIPrompt({ engine: 'kich_tinh', musicList });
     navigator.clipboard.writeText(prompt);
-    message.success(`Đã chép Prompt kèm đủ 62 nhân vật, ${DRAMA_SCENES.length} bối cảnh nhiều góc & 14 nhạc nền!`);
+    message.success(`Đã chép Prompt kèm đủ ${totalRoles} nhân vật, ${DRAMA_SCENES.length} bối cảnh & 14 nhạc nền!`);
   };
 
   const handleRender = async () => {
@@ -111,11 +112,11 @@ export const DramaStudio: React.FC<Props> = ({
         <Col xs={24} lg={15}>
           <Card
             title="Biên kịch Phim Kịch Tính"
-            extra={<Tag color="magenta">12 chủ đề · 62 nhân vật</Tag>}
+            extra={<Tag color="magenta">{DRAMA_TEMPLATES.length} chủ đề · {totalRoles} nhân vật</Tag>}
           >
             <div className="studio-toolbar">
               <Select
-                placeholder="Chọn 1 trong 12 kịch bản"
+                placeholder={`Chọn 1 trong ${DRAMA_TEMPLATES.length} kịch bản`}
                 style={{ width: 240 }}
                 showSearch
                 optionFilterProp="label"
@@ -136,7 +137,7 @@ export const DramaStudio: React.FC<Props> = ({
                 Đạo diễn AI
               </Button>
               <Button icon={<TeamOutlined />} onClick={() => setCharDrawer(true)}>
-                62 Nhân vật
+                {totalRoles} Nhân vật
               </Button>
               <Button icon={<PictureOutlined />} onClick={() => setSceneDrawer(true)}>
                 {DRAMA_SCENES.length} Bối cảnh
@@ -189,8 +190,8 @@ export const DramaStudio: React.FC<Props> = ({
                     <Typography.Text strong>Bối cảnh sẽ dựng: </Typography.Text>
                     <Space wrap size={[4, 4]} style={{ marginTop: 4 }}>
                       {report.matchedScenes.map((ms, i) => (
-                        <Tag key={i} color={ms.resolved ? 'blue' : 'red'} style={{ margin: 0 }}>
-                          {ms.raw} → {ms.resolved || 'KHÔNG KHỚP'}
+                        <Tag key={i} color={ms.auto ? 'orange' : ms.resolved ? 'blue' : 'red'} style={{ margin: 0 }}>
+                          {ms.raw} → {ms.resolved || 'KHÔNG KHỚP'}{ms.auto ? ' (tự khớp)' : ''}
                         </Tag>
                       ))}
                     </Space>
@@ -201,8 +202,8 @@ export const DramaStudio: React.FC<Props> = ({
                     <Typography.Text strong>Nhân vật khớp: </Typography.Text>
                     <Space wrap size={[4, 4]} style={{ marginTop: 4 }}>
                       {report.matchedRoles.map((mr, i) => (
-                        <Tag key={i} color={mr.resolved ? 'purple' : 'red'} style={{ margin: 0 }}>
-                          {mr.alias}: {mr.resolved || 'CHƯA CÓ'}
+                        <Tag key={i} color={mr.auto ? 'orange' : mr.resolved ? 'purple' : 'red'} style={{ margin: 0 }}>
+                          {mr.alias}: {mr.resolved || 'CHƯA CÓ'}{mr.auto ? ' (tự khớp)' : ''}
                         </Tag>
                       ))}
                     </Space>
@@ -289,7 +290,7 @@ export const DramaStudio: React.FC<Props> = ({
         }}
       />
 
-      <Drawer title="Kho 62 nhân vật (bấm để chèn thoại)" open={charDrawer} onClose={() => setCharDrawer(false)} width={460}>
+      <Drawer title={`Kho ${totalRoles} nhân vật (bấm để chèn thoại)`} open={charDrawer} onClose={() => setCharDrawer(false)} width={460}>
         <Space direction="vertical" size={14} style={{ width: '100%' }}>
           {DRAMA_CHARACTERS.map((grp) => (
             <div key={grp.group}>
