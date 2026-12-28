@@ -116,7 +116,7 @@ export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
                   <Button type="text" size="small" icon={<DownloadOutlined />} href={videoUrl(v.engine, v.id, 'tai')}>
                     Tải
                   </Button>,
-                  <Popconfirm title="Xóa video này khỏi GitHub Releases?" onConfirm={() => handleDelete(v)}>
+                  <Popconfirm title="Bạn có chắc muốn xóa video này khỏi thư viện?" onConfirm={() => handleDelete(v)}>
                     <Button type="text" size="small" danger icon={<DeleteOutlined />} />
                   </Popconfirm>,
                 ]}

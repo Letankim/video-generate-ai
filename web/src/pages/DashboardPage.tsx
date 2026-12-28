@@ -1,23 +1,23 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Alert, Badge, Button, Card, Col, Row, Space, Statistic, Tag, Typography } from 'antd';
 import {
   ArrowRightOutlined,
   BgColorsOutlined,
-  CheckCircleOutlined,
   CloudServerOutlined,
   CustomerServiceOutlined,
   EditOutlined,
   PlayCircleOutlined,
   RocketOutlined,
-  SafetyCertificateOutlined,
+  SettingOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons';
-import { apiFetch, MeResponse, RenderRun, VideoItem } from '../lib/api';
+import { MeResponse, RenderRun, VideoItem } from '../lib/api';
 
 interface Props {
   me: MeResponse | null;
   videos: VideoItem[];
   runs: RenderRun[];
+  themeName: string;
   onOpenQueue: () => void;
   onNavigate: (key: string) => void;
 }
@@ -26,57 +26,44 @@ const ENGINES = [
   {
     key: 'vetay',
     title: 'HD Vẽ Tay (Whiteboard)',
-    tag: '10 chủ đề mới',
+    tag: '14 mẫu · Vẽ tay',
     color: '#2563eb',
     icon: <EditOutlined style={{ fontSize: 22 }} />,
-    desc: 'Bàn tay cầm bút vẽ từng nét, tự khoanh số, 10 mẫu đa ngành không trùng lặp & nhạc nền auto-ducking.',
-    features: ['10 mẫu riêng biệt', 'Từ điển phát âm', 'Voice Cloning'],
+    desc: 'Bàn tay cầm bút vẽ từng nét, tự khoanh số, 14 chủ đề đa ngành không trùng lặp & nhạc nền auto-ducking.',
+    features: ['14 mẫu thương mại', 'Từ điển phát âm', 'Voice Cloning'],
   },
   {
     key: 'ke_chuyen',
     title: 'Kể Chuyện 2D (Người que)',
-    tag: '95+ cảnh · 10 mẫu',
+    tag: '105+ cảnh · 14 mẫu',
     color: '#16a34a',
     icon: <BgColorsOutlined style={{ fontSize: 22 }} />,
-    desc: 'Hoạt hình Canvas 2D đa cảnh, 10 kịch bản mẫu (4–5 cảnh/video) + trình sinh kịch bản ngẫu nhiên sáng tạo.',
-    features: ['Sinh đa cảnh AI', 'Xem trước trực tiếp', 'Xuất 9:16 & 16:9'],
+    desc: 'Hoạt hình Canvas 2D đa cảnh, 14 kịch bản mẫu sáng tạo + trình sinh kịch bản ngẫu nhiên không lặp.',
+    features: ['Đạo diễn AI', 'Xem trước trực tiếp', 'Xuất 9:16 & 16:9'],
   },
   {
     key: 'kich_tinh',
     title: 'Phim Kịch Tính & Hội Thoại',
-    tag: '50+ vai · 8 mẫu',
+    tag: '60+ nhân vật · 12 mẫu',
     color: '#db2777',
     icon: <VideoCameraOutlined style={{ fontSize: 22 }} />,
-    desc: '8 kịch bản thương chiến, tổng tài, cổ trang, y khoa, pháp lý, ẩm thực & động lực với hơn 50 nhân vật.',
-    features: ['Góc máy tự động', 'Lồng tiếng đa vai', 'Render song song'],
+    desc: '12 kịch bản thương chiến, tổng tài, cổ trang, điều tra, tâm lý & hàng không với hơn 60 nhân vật.',
+    features: ['Góc máy tự động', 'Lồng tiếng đa vai', 'Nhân vật đa dạng'],
   },
   {
     key: 'anime',
     title: 'Anime 3D (WebGL2)',
-    tag: '39 cảnh · 10 preset',
+    tag: '39 cảnh 3D · 14 preset',
     color: '#7c3aed',
     icon: <RocketOutlined style={{ fontSize: 22 }} />,
-    desc: 'Hỗ trợ ghép chuỗi 3–6 cảnh 3D khác nhau có chuyển cảnh mượt, ánh sáng & góc quay riêng từng shot.',
+    desc: 'Ghép chuỗi 3–6 cảnh 3D khác nhau có chuyển cảnh mượt, ánh sáng & góc quay riêng từng shot.',
     features: ['Timeline đa cảnh', '39 bối cảnh 3D', 'Cel-shading GLSL'],
   },
 ];
 
-export const DashboardPage: React.FC<Props> = ({ me, videos, runs, onOpenQueue, onNavigate }) => {
+export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, onOpenQueue, onNavigate }) => {
   const byEngine = (k: VideoItem['engine']) => videos.filter((v) => v.engine === k).length;
   const runningRuns = runs.filter((r) => r.status !== 'completed');
-  const [ghDiag, setGhDiag] = useState<any>(null);
-  const [checking, setChecking] = useState(false);
-
-  const checkGitHub = async () => {
-    setChecking(true);
-    try {
-      setGhDiag(await apiFetch('/api/gh-check'));
-    } catch (e: any) {
-      setGhDiag({ ok: false, detail: e.message });
-    } finally {
-      setChecking(false);
-    }
-  };
 
   return (
     <Space direction="vertical" size={20} style={{ width: '100%' }}>
@@ -85,14 +72,14 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, onOpenQueue, 
           <Col xs={24} md={16}>
             <Space direction="vertical" size={10}>
               <Tag color="blue" style={{ borderRadius: 20, paddingInline: 12 }}>
-                <Badge status="processing" color="#38bdf8" /> Độc lập 100% · {me?.repo || 'Letankim/video-generate-ai'}
+                <Badge status="processing" color="#38bdf8" /> Cloud Studio · Sản xuất Video Tự Động
               </Tag>
               <Typography.Title level={2} style={{ color: '#fff', margin: 0 }}>
                 Chào mừng đến với {me?.studioName || 'AI Video Studio Pro'}
               </Typography.Title>
-              <Typography.Paragraph style={{ color: 'rgba(226,232,240,0.82)', margin: 0, maxWidth: 640 }}>
-                38+ mẫu kịch bản độc lập không trùng chủ đề, 126+ bối cảnh 2D/3D, ghép chuỗi Anime 3D đa cảnh,
-                6 bản nhạc nền không bản quyền và giọng đọc VieNeu-TTS kiểm định bằng Faster-Whisper.
+              <Typography.Paragraph style={{ color: 'rgba(226,232,240,0.86)', margin: 0, maxWidth: 640 }}>
+                54+ mẫu kịch bản thương mại không trùng chủ đề, 144+ bối cảnh 2D/3D, 60+ tạo hình nhân vật,
+                6 giao diện Studio cao cấp và giọng đọc Neural tự nhiên chuẩn phát thanh.
               </Typography.Paragraph>
               <Space wrap style={{ marginTop: 6 }}>
                 <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => onNavigate('ke_chuyen')}>
@@ -110,7 +97,7 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, onOpenQueue, 
                 <Card size="small" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
                   <Statistic
                     title={<span style={{ color: '#cbd5e1' }}>Mẫu kịch bản</span>}
-                    value={38}
+                    value={54}
                     suffix="+"
                     valueStyle={{ color: '#fff', fontWeight: 700 }}
                   />
@@ -129,8 +116,9 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, onOpenQueue, 
               <Col span={12}>
                 <Card size="small" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
                   <Statistic
-                    title={<span style={{ color: '#cbd5e1' }}>Nhạc nền</span>}
-                    value={6}
+                    title={<span style={{ color: '#cbd5e1' }}>Nhân vật</span>}
+                    value={60}
+                    suffix="+"
                     prefix={<CustomerServiceOutlined />}
                     valueStyle={{ color: '#4ade80', fontWeight: 700 }}
                   />
@@ -139,8 +127,8 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, onOpenQueue, 
               <Col span={12}>
                 <Card size="small" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
                   <Statistic
-                    title={<span style={{ color: '#cbd5e1' }}>Engine</span>}
-                    value={4}
+                    title={<span style={{ color: '#cbd5e1' }}>Giao diện</span>}
+                    value={6}
                     prefix={<CloudServerOutlined />}
                     valueStyle={{ color: '#c084fc', fontWeight: 700 }}
                   />
@@ -155,29 +143,14 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, onOpenQueue, 
         <Alert
           type="info"
           showIcon
-          message={`Đang có ${runningRuns.length} tác vụ dựng chạy nền trên GitHub Actions`}
-          description={runningRuns.map((r) => `${r.engine === 'nghe_thu' ? 'Nghe thử giọng' : `#${r.id}`} (${r.status === 'queued' ? 'đang xếp hàng' : 'đang dựng'})`).join(' · ')}
+          message={`Đang kết xuất ${runningRuns.length} tác vụ trên Cloud Studio`}
+          description={runningRuns
+            .map((r) => `${r.engine === 'nghe_thu' ? 'Cập nhật mẫu giọng' : `#${r.id}`} (${r.status === 'queued' ? 'đang xếp hàng' : 'đang kết xuất'})`)
+            .join(' · ')}
           action={
             <Button size="small" type="primary" onClick={onOpenQueue}>
-              Xem hàng đợi
+              Xem tiến trình
             </Button>
-          }
-        />
-      )}
-
-      {ghDiag && (
-        <Alert
-          type={ghDiag.ok ? 'success' : 'error'}
-          showIcon
-          icon={ghDiag.ok ? <CheckCircleOutlined /> : undefined}
-          closable
-          onClose={() => setGhDiag(null)}
-          message={ghDiag.ok ? 'Kết nối GitHub Actions hoạt động tốt!' : `Lỗi kết nối GitHub (${ghDiag.status || 'PAT'})`}
-          description={
-            <>
-              <div>{ghDiag.detail}</div>
-              {ghDiag.fixHint && <div style={{ marginTop: 4, fontWeight: 600 }}>{ghDiag.fixHint}</div>}
-            </>
           }
         />
       )}
@@ -263,25 +236,30 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, onOpenQueue, 
           </Card>
         </Col>
         <Col xs={24} lg={8}>
-          <Card title="Trạng thái kết nối hệ thống">
+          <Card title="Gói tính năng Studio Pro">
             <Space direction="vertical" size={12} style={{ width: '100%' }}>
               <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                <span>GitHub Actions Dispatch</span>
-                <Tag color={me?.hasGitHub ? 'success' : 'warning'}>{me?.hasGitHub ? 'Đã đặt GH_PAT' : 'Chưa đặt GH_PAT'}</Tag>
+                <span>Cloud Render</span>
+                <Tag color={me?.hasGitHub ? 'success' : 'warning'}>
+                  {me?.hasGitHub ? 'Hoạt động' : 'Chờ kích hoạt'}
+                </Tag>
               </Space>
               <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                <span>Claude AI Writer</span>
-                <Tag color={me?.capabilities.ai ? 'success' : 'default'}>{me?.capabilities.ai ? 'Sẵn sàng' : 'Tùy chọn'}</Tag>
+                <span>Giọng đọc Neural Tự nhiên</span>
+                <Tag color="processing">Studio HD</Tag>
               </Space>
               <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                <span>Chép lời từ URL</span>
-                <Tag color={me?.capabilities.link ? 'success' : 'default'}>{me?.capabilities.link ? 'Sẵn sàng' : 'Tùy chọn'}</Tag>
+                <span>Đạo diễn AI Sáng tạo</span>
+                <Tag color={me?.capabilities.ai ? 'success' : 'blue'}>
+                  {me?.capabilities.ai ? 'Đã kết nối' : 'Hỗ trợ đa AI'}
+                </Tag>
               </Space>
-              <Button icon={<SafetyCertificateOutlined />} block loading={checking} onClick={checkGitHub}>
-                Kiểm tra quyền GitHub PAT
-              </Button>
-              <Button block onClick={() => onNavigate('settings')}>
-                Cấu hình thương hiệu & Secrets
+              <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                <span>Giao diện hiện tại</span>
+                <Tag color="purple">{themeName}</Tag>
+              </Space>
+              <Button icon={<SettingOutlined />} block onClick={() => onNavigate('settings')}>
+                Tùy chỉnh Thương hiệu & Giao diện
               </Button>
             </Space>
           </Card>

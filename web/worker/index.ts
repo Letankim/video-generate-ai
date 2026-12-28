@@ -68,24 +68,17 @@ function gh(env: Env, path: string, opt: RequestInit = {}): Promise<Response> {
   });
 }
 
-async function ghDispatchError(r: Response, wf: string): Promise<Response> {
-  const raw = await r.text().catch(() => '');
-  let detail = raw.slice(0, 220);
-  try {
-    const j = JSON.parse(raw);
-    if (j?.message) detail = j.message;
-  } catch {}
-  let hint = '';
-  if (r.status === 401) {
-    hint = 'GH_PAT không hợp lệ hoặc đã hết hạn. Hãy tạo token mới trên GitHub và cập nhật Secret GH_PAT rồi chạy lại Deploy Web.';
-  } else if (r.status === 403) {
-    hint = 'GH_PAT thiếu quyền! Vào GitHub Fine-grained token → Repository permissions → bật Actions = Read and write & Contents = Read and write cho repo Letankim/video-generate-ai.';
+async function ghDispatchError(r: Response, _wf: string): Promise<Response> {
+  await r.text().catch(() => '');
+  let hint = 'Vui lòng thử lại sau ít phút hoặc liên hệ quản trị viên.';
+  if (r.status === 401 || r.status === 403) {
+    hint = 'Hệ thống kết xuất chưa được cấp quyền hoặc khóa kết nối đã hết hạn. Vui lòng liên hệ quản trị viên.';
   } else if (r.status === 404) {
-    hint = `Không tìm thấy workflow "${wf}" hoặc GH_PAT chưa được cấp quyền truy cập repo Letankim/video-generate-ai.`;
+    hint = 'Dịch vụ kết xuất tạm thời không khả dụng. Vui lòng thử lại sau ít phút.';
   } else if (r.status === 422) {
-    hint = `Tham số workflow "${wf}" không hợp lệ (kiểm tra dung lượng kịch bản hoặc nhánh main).`;
+    hint = 'Nội dung kịch bản vượt quá giới hạn hoặc không hợp lệ. Vui lòng rút gọn và thử lại.';
   }
-  return errRes(`GitHub không nhận lệnh (${r.status}): ${hint ? hint + ' — ' : ''}Chi tiết: ${detail}`, 502);
+  return errRes(`Không thể khởi chạy tác vụ kết xuất (mã ${r.status}): ${hint}`, 502);
 }
 
 async function ghJson<T = any>(env: Env, path: string): Promise<T | null> {
@@ -1062,7 +1055,7 @@ BẮT BUỘC trả về duy nhất 1 object JSON hợp lệ (không giải thíc
             }),
           });
           const j = (await r.json().catch(() => ({}))) as any;
-          if (!r.ok) return errRes(`Gemini API lỗi (${r.status}): ${j?.error?.message || 'Kiểm tra lại GEMINI_KEY'}`, 502);
+          if (!r.ok) return errRes(`Gemini API lỗi (${r.status}): ${j?.error?.message || 'Kiểm tra lại khóa API Gemini trong Cài đặt'}`, 502);
           rawText = j?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         } else if (provider === 'openai') {
           const baseUrl = String(d.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
@@ -1093,7 +1086,7 @@ BẮT BUỘC trả về duy nhất 1 object JSON hợp lệ (không giải thíc
             messages: [{ role: 'user', content: userPrompt }],
           });
           const j = (await r.json().catch(() => ({}))) as any;
-          if (!r.ok) return errRes(`Claude API lỗi (${r.status}): ${j?.error?.message || 'Kiểm tra lại CLAUDE_KEY'}`, 502);
+          if (!r.ok) return errRes(`Claude API lỗi (${r.status}): ${j?.error?.message || 'Kiểm tra lại khóa API Claude trong Cài đặt'}`, 502);
           rawText = (j?.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('');
         }
 
@@ -1110,13 +1103,13 @@ BẮT BUỘC trả về duy nhất 1 object JSON hợp lệ (không giải thíc
       }
 
       if (p === '/api/viet' && req.method === 'POST') {
-        if (!env.CLAUDE_KEY) return errRes('Chưa cấu hình Secret CLAUDE_KEY trên Cloudflare Worker.', 400);
+        if (!env.CLAUDE_KEY) return errRes('Tính năng viết kịch bản AI chưa được kích hoạt.', 400);
         const { system, user } = (await req.json()) as any;
         if (!user) return errRes('Thiếu yêu cầu nội dung.');
         return jsonRes(await claudeWrite(env, String(system || ''), String(user)));
       }
       if (p === '/api/chep-loi' && req.method === 'POST') {
-        if (!env.SUPADATA_KEY) return errRes('Chưa cấu hình Secret SUPADATA_KEY trên Cloudflare Worker.', 400);
+        if (!env.SUPADATA_KEY) return errRes('Tính năng trích xuất lời thoại từ link chưa được kích hoạt.', 400);
         const link = String(((await req.json()) as any).url || '').trim();
         const r = await supadata(env, '?text=true&mode=auto&lang=vi&url=' + encodeURIComponent(link));
         const d = (await r.json().catch(() => ({}))) as any;

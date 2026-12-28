@@ -250,7 +250,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
             <Space.Compact style={{ width: '100%' }}>
               <Input
                 prefix={<LinkOutlined />}
-                placeholder="Dán link TikTok / YouTube / Reels để chép lời làm kịch bản (cần SUPADATA_KEY)"
+                placeholder="Dán link TikTok / YouTube / Reels để trích xuất lời thoại nhanh"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
               />

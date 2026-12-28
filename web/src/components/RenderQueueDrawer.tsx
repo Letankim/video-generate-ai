@@ -5,7 +5,6 @@ import {
   ClockCircleOutlined,
   CloseCircleOutlined,
   DownloadOutlined,
-  ExportOutlined,
   LoadingOutlined,
   PlayCircleOutlined,
   ReloadOutlined,
@@ -29,6 +28,12 @@ const ENGINE_META: Record<RenderRun['engine'], { label: string; color: string }>
   nghe_thu: { label: 'Nghe thử giọng', color: 'cyan' },
 };
 
+const conclusionLabel = (c?: string | null) => {
+  if (c === 'cancelled') return 'Đã hủy';
+  if (c === 'timed_out') return 'Quá thời gian';
+  return 'Tạm gián đoạn';
+};
+
 export const RenderQueueDrawer: React.FC<Props> = ({
   open,
   onClose,
@@ -43,7 +48,7 @@ export const RenderQueueDrawer: React.FC<Props> = ({
     <Drawer
       title={
         <Space>
-          <span>Hàng đợi & Tiến trình kết xuất</span>
+          <span>Tiến trình kết xuất Cloud</span>
           {activeCount > 0 && <Tag color="processing">{activeCount} đang chạy</Tag>}
         </Space>
       }
@@ -81,14 +86,14 @@ export const RenderQueueDrawer: React.FC<Props> = ({
                   </Space>
                   {isRunning ? (
                     <Tag icon={<LoadingOutlined />} color="processing">
-                      {r.status === 'queued' ? 'Đang xếp hàng' : 'Đang dựng'}
+                      {r.status === 'queued' ? 'Đang xếp hàng' : 'Đang kết xuất'}
                     </Tag>
                   ) : isOk ? (
                     <Tag icon={<CheckCircleOutlined />} color="success">Hoàn tất</Tag>
                   ) : isFail ? (
-                    <Tag icon={<CloseCircleOutlined />} color="error">{r.conclusion || 'Lỗi'}</Tag>
+                    <Tag icon={<CloseCircleOutlined />} color="error">{conclusionLabel(r.conclusion)}</Tag>
                   ) : (
-                    <Tag icon={<ClockCircleOutlined />}>{r.status}</Tag>
+                    <Tag icon={<ClockCircleOutlined />}>Đang chờ</Tag>
                   )}
                 </Space>
 
@@ -132,9 +137,6 @@ export const RenderQueueDrawer: React.FC<Props> = ({
                       Mở nghe thử giọng
                     </Button>
                   )}
-                  <Button size="small" icon={<ExportOutlined />} href={r.url} target="_blank">
-                    Xem log
-                  </Button>
                 </Space>
               </Card>
             );

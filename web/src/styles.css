@@ -39,7 +39,7 @@ body,
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  background: var(--badge-gradient, linear-gradient(135deg, #2563eb 0%, #7c3aed 100%));
   color: #fff;
   font-size: 17px;
   box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
@@ -48,7 +48,7 @@ body,
 .studio-hero-card {
   border-radius: 16px !important;
   overflow: hidden;
-  background: linear-gradient(125deg, #0f172a 0%, #1e1b4b 55%, #1d4ed8 100%) !important;
+  background: var(--hero-gradient, linear-gradient(125deg, #0f172a 0%, #1e1b4b 55%, #1d4ed8 100%)) !important;
   border: 1px solid rgba(148, 163, 184, 0.2) !important;
 }
 

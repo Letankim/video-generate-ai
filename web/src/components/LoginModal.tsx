@@ -43,7 +43,7 @@ export const LoginModal: React.FC<Props> = ({ me, onSuccess }) => {
               {me?.studioName || 'AI Video Studio Pro'}
             </Typography.Title>
             <Typography.Text style={{ color: 'rgba(226,232,240,0.72)' }}>
-              Nền tảng sản xuất Video AI đa engine · {me?.repo || 'Letankim/video-generate-ai'}
+              Không gian sản xuất Video AI tự động chuẩn thương mại
             </Typography.Text>
           </div>
 
@@ -51,8 +51,8 @@ export const LoginModal: React.FC<Props> = ({ me, onSuccess }) => {
             <Alert
               type="warning"
               showIcon
-              message="Chưa cấu hình Secret APP_PASSWORD"
-              description="Thêm APP_PASSWORD và GH_PAT trong GitHub Secrets → chạy workflow Deploy Web để kích hoạt đăng nhập."
+              message="Hệ thống đang chờ kích hoạt mật khẩu"
+              description="Vui lòng liên hệ quản trị viên để hoàn tất thiết lập quyền truy cập Studio."
             />
           )}
 
@@ -67,7 +67,7 @@ export const LoginModal: React.FC<Props> = ({ me, onSuccess }) => {
               <Input.Password
                 size="large"
                 prefix={<LockOutlined />}
-                placeholder="Nhập APP_PASSWORD..."
+                placeholder="Nhập mật khẩu truy cập..."
                 autoFocus
               />
             </Form.Item>

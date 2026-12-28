@@ -186,7 +186,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
                         setActionErr(null);
                         try {
                           await apiFetch('/api/nghethu', { method: 'POST' });
-                          message.success('Đã gửi lệnh tạo bản nghe thử trên GitHub Actions!');
+                          message.success('Đã gửi yêu cầu tạo bộ giọng mẫu! Quá trình hoàn tất sau ít phút.');
                         } catch (e: any) {
                           setActionErr(e.message);
                           message.error('Không kích hoạt được tác vụ nghe thử — xem chi tiết lỗi phía trên.');
@@ -198,7 +198,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
                   }
                 >
                   {voiceSamples.length === 0 ? (
-                    <Typography.Text type="secondary">Chưa có bản nghe thử trên Releases. Bấm "Cập nhật bản nghe thử" để tạo.</Typography.Text>
+                    <Typography.Text type="secondary">Chưa có mẫu nghe thử. Bấm &quot;Cập nhật bản nghe thử&quot; để khởi tạo thư viện giọng mẫu.</Typography.Text>
                   ) : (
                     <Row gutter={[12, 12]}>
                       {voiceSamples.map((s) => (

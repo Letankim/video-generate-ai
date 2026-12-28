@@ -16,7 +16,7 @@ import {
 } from 'antd';
 import { CopyOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { apiFetch, getAISettings, getUsedHistory, MeResponse, recordUsedHistory } from '../lib/api';
-import { Anime3DShot } from '../data/templates';
+import { Anime3DShot, VIRAL_IDEA_CHIPS } from '../data/templates';
 
 export interface AIDirectorResult {
   title?: string;
@@ -118,11 +118,32 @@ export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, on
           <Alert
             type="info"
             showIcon
-            message="Chưa gắn API Key AI (Gemini miễn phí / OpenAI / DeepSeek / Claude)"
-            description="Vào mục Cài đặt → Cấu hình Đạo diễn AI để dán key miễn phí của Google Gemini (lưu ngay trên trình duyệt của bạn), hoặc thêm GEMINI_KEY vào GitHub Secrets."
+            message="Chưa gắn khóa kết nối AI"
+            description='Vào mục Cài đặt → Cấu hình Đạo diễn AI để gắn khóa kết nối AI của bạn (lưu riêng tư trên trình duyệt), hoặc bấm "Chép Prompt miễn phí" để sử dụng ngay.'
           />
         )}
         {err && <Alert type="error" showIcon message={err} />}
+
+        <div>
+          <Typography.Text strong style={{ display: 'block', marginBottom: 6, fontSize: 12 }}>
+            Kho ý tưởng Viral (bấm để chọn nhanh)
+          </Typography.Text>
+          <Space wrap size={[6, 6]}>
+            {VIRAL_IDEA_CHIPS.map((chip) => (
+              <Tag
+                key={chip.label}
+                color={topic === chip.topic ? 'blue' : undefined}
+                style={{ cursor: 'pointer', margin: 0 }}
+                onClick={() => {
+                  setTopic(chip.topic);
+                  setNiche(chip.niche);
+                }}
+              >
+                {chip.label}
+              </Tag>
+            ))}
+          </Space>
+        </div>
 
         <Form layout="vertical">
           <Form.Item label="Chủ đề video (để trống = AI tự nghĩ ý tưởng mới hoàn toàn)">

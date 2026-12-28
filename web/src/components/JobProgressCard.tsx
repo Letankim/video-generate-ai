@@ -4,7 +4,6 @@ import {
   CheckCircleOutlined,
   CloudUploadOutlined,
   DownloadOutlined,
-  ExportOutlined,
   LoadingOutlined,
 } from '@ant-design/icons';
 import { apiFetch, JobStatusResponse, statusPath, VideoItem, videoUrl } from '../lib/api';
@@ -86,26 +85,14 @@ export const JobProgressCard: React.FC<Props> = ({ engine, jobId, onDone, onRese
         <Alert
           type="error"
           showIcon
-          message={status.error || 'Quá trình dựng gặp lỗi.'}
-          action={
-            status.url && (
-              <Button size="small" href={status.url} target="_blank" icon={<ExportOutlined />}>
-                Xem log
-              </Button>
-            )
-          }
+          message={status.error || 'Quá trình kết xuất tạm gián đoạn. Vui lòng thử tạo lại sau ít phút.'}
         />
       )}
 
-      {status.state === 'dang' && status.url && (
-        <Space>
-          <Typography.Text type="secondary">
-            GitHub Actions đang tạo giọng đọc & kết xuất video (thường 2–6 phút).
-          </Typography.Text>
-          <Button size="small" type="link" href={status.url} target="_blank" icon={<ExportOutlined />}>
-            Mở Actions
-          </Button>
-        </Space>
+      {status.state === 'dang' && (
+        <Typography.Text type="secondary">
+          Cloud Render Studio đang tạo giọng đọc tự nhiên & kết xuất video Full HD (thường 2–5 phút). Bạn có thể chuyển tab thoải mái, tiến trình vẫn tiếp tục chạy.
+        </Typography.Text>
       )}
 
       {status.state === 'xong' && (

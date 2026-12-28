@@ -103,7 +103,7 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
       .then(() => {
         if (window.KC) setEngineReady(true);
       })
-      .catch(() => setPreviewErr('Đăng nhập Cloudflare Worker có kết nối GitHub để tải engine xem trước (/kc/may_dien.js).'));
+      .catch(() => setPreviewErr('Không tải được trình xem trước trực tiếp. Vui lòng tải lại trang.'));
   }, []);
 
   const buildPreview = async () => {

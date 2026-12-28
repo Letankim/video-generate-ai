@@ -37,7 +37,7 @@ export const MUSIC_OPTIONS_FALLBACK = [
   { key: 'tat', ten: 'Tắt nhạc nền', mo_ta: 'Chỉ giữ giọng đọc và hiệu ứng âm thanh' },
 ];
 
-// ================= 10 MẪU VẼ TAY (10 CHỦ ĐỀ KHÔNG TRÙNG) =================
+// ================= 14 MẪU VẼ TAY (14 CHỦ ĐỀ KHÔNG TRÙNG) =================
 export const WHITEBOARD_TEMPLATES: ScriptTemplate[] = [
   {
     id: 'wb_finance',
@@ -307,9 +307,121 @@ Sự kiên trì đều đặn mỗi ngày hiệu quả hơn học dồn ba tiế
 Bạn đang luyện ngoại ngữ nào? | Comment nhé @logo
 Bình luận ngôn ngữ bạn đang học để nhận gợi ý tài liệu luyện nghe nhé.`,
   },
+  {
+    id: 'wb_real_estate',
+    name: '5 sai lầm mua nhà lần đầu',
+    category: 'Bất động sản',
+    engine: 'vetay',
+    music: 'cong_nghe',
+    description: 'Những bẫy tài chính và pháp lý cần tránh khi mua căn hộ đầu tiên',
+    script: `TIÊU ĐỀ: 5 sai lầm đắt giá khi mua nhà lần đầu
+NGUỒN: Kinh nghiệm mua bán bất động sản thực tế
+
+Mua căn hộ đầu tiên | Đừng vội đặt cọc!
+Phần lớn người mua nhà lần đầu đều mất hàng trăm triệu vì 5 sai lầm này.
+
+1. Vay quá 50% thu nhập | áp lực lãi thả nổi
+Một: vay ngân hàng vượt quá nửa thu nhập tháng khiến bạn kiệt sức khi lãi suất tăng.
+
+2. Chỉ nhìn nhà mẫu | quên kiểm tra pháp lý
+Hai: nhà mẫu luôn lung linh, nhưng sổ hồng và tiến độ mới là thứ bảo vệ tiền của bạn.
+
+3. Bỏ qua chi phí ẩn | phí quản lý, nội thất
+Ba: đừng quên cộng thêm 15 phần trăm ngân sách cho sửa chữa, gửi xe và phí dịch vụ.
+
+Kiểm tra kỹ 3 bước | An cư lâu dài
+Hãy đi xem dự án cả sáng lẫn tối để đánh giá ngập nước, kẹt xe và hàng xóm xung quanh.
+
+Bạn định mua nhà trong năm nay? | Lưu ngay @logo
+Lưu lại video này để mang theo trước mỗi lần đi xem nhà nhé.`,
+  },
+  {
+    id: 'wb_personal_brand',
+    name: 'Xây thương hiệu cá nhân 30 ngày',
+    category: 'Thương hiệu cá nhân',
+    engine: 'vetay',
+    music: 'hao_hung',
+    description: 'Lộ trình từ con số 0 đến kênh chuyên gia thu hút khách hàng tự nhiên',
+    script: `TIÊU ĐỀ: Xây thương hiệu cá nhân trong 30 ngày
+NGUỒN: Chiến lược nội dung ngắn đa nền tảng
+
+Không cần nổi tiếng | vẫn có khách tìm đến
+Thương hiệu cá nhân không phải khoe giàu, mà là khiến khách tin bạn giải quyết được vấn đề.
+
+1. Chọn đúng 1 ngách | phục vụ rõ 1 nhóm người
+Tuần một: nói chuyện với đúng đối tượng mục tiêu thay vì làm nội dung cho tất cả mọi người.
+
+2. Chia sẻ 80% giá trị | 20% giới thiệu dịch vụ
+Tuần hai và ba: hướng dẫn mẹo thực tế, sai lầm thường gặp và câu chuyện khách hàng thật.
+
+3. Giữ nhận diện nhất quán | lặp lại mỗi ngày
+Tuần bốn: thống nhất màu sắc, giọng nói và thông điệp mở đầu để người xem nhớ ngay tới bạn.
+
+30 ngày đều đặn | bằng 1 năm im lặng
+Bắt đầu từ video đầu tiên hôm nay, sự chỉn chu sẽ tự động lớn lên theo từng tập.
+
+Bạn đang làm trong ngành nào? | Comment nhé @logo
+Để lại ngành nghề của bạn để nhận gợi ý chủ đề 7 ngày đầu tiên.`,
+  },
+  {
+    id: 'wb_sales_story',
+    name: 'Storytelling bán hàng không phản cảm',
+    category: 'Bán hàng & Thuyết phục',
+    engine: 'vetay',
+    music: 'tuoi_sang',
+    description: 'Công thức 4 bước kể chuyện chạm cảm xúc giúp tăng tỷ lệ chốt đơn',
+    script: `TIÊU ĐỀ: Công thức kể chuyện bán hàng tự nhiên
+NGUỒN: Kỹ thuật Storytelling cho nhà sáng tạo
+
+Đừng rao tính năng | hãy kể câu chuyện thật
+Khách hàng không thích bị ép mua, nhưng họ luôn sẵn lòng lắng nghe một câu chuyện hay.
+
+1. Vấn đề quen thuộc | chạm đúng nỗi đau
+Bước một: mở đầu bằng tình huống đời thường mà khách hàng nhìn thấy chính mình trong đó.
+
+2. Nỗ lực thất bại | tạo sự đồng cảm
+Bước hai: kể lại cách cũ tốn tiền, tốn thời gian mà vẫn không giải quyết triệt để vấn đề.
+
+3. Bước ngoặt giải pháp | đưa sản phẩm vào tự nhiên
+Bước ba: cho thấy kết quả trước và sau khi áp dụng phương pháp mới bằng con số cụ thể.
+
+Lời kêu gọi nhẹ nhàng | chốt đơn tự nhiên
+Thay vì ép mua ngay, hãy mời họ trải nghiệm thử hoặc nhắn tin nhận tư vấn miễn phí.
+
+Lưu công thức 3 bước | áp dụng ngay hôm nay @logo
+Thử viết một bài bán hàng bằng cấu trúc này và xem phản hồi của khách nhé.`,
+  },
+  {
+    id: 'wb_leadership',
+    name: '5 kỹ năng quản lý đội nhóm giỏi',
+    category: 'Quản trị & Lãnh đạo',
+    engine: 'vetay',
+    music: 'nhe_nhang',
+    description: 'Từ nhân viên giỏi trở thành quản lý được đội ngũ nể phục',
+    script: `TIÊU ĐỀ: 5 thói quen của người quản lý giỏi
+NGUỒN: Tư duy lãnh đạo hiện đại
+
+Giỏi chuyên môn | chưa chắc quản lý tốt
+Sai lầm lớn nhất của quản lý mới là tự làm thay hết việc của nhân viên.
+
+1. Giao mục tiêu rõ ràng | thay vì cầm tay chỉ việc
+Một: thống nhất kết quả đầu ra và thời hạn, rồi để đội ngũ chủ động tìm cách thực hiện.
+
+2. Khen công khai | góp ý riêng tư
+Hai: ghi nhận nỗ lực trước tập thể, nhưng khi cần chỉnh sửa hãy ngồi nói chuyện một kèm một.
+
+3. Lắng nghe trước | kết luận sau
+Ba: đặt câu hỏi để nhân viên tự nhận ra nguyên nhân gốc rễ của vấn đề.
+
+4. Bảo vệ đội ngũ | chịu trách nhiệm chung
+Khi dự án gặp sự cố, người lãnh đạo đứng ra nhận trách nhiệm trước rồi mới họp rút kinh nghiệm.
+
+Theo bạn phẩm chất nào quan trọng nhất? @logo
+Chia sẻ góc nhìn của bạn ở phần bình luận nhé.`,
+  },
 ];
 
-// ================= 10 MẪU KỂ CHUYỆN 2D ĐA CẢNH (MỖI MẪU 4–5 CẢNH KHÁC NHAU) =================
+// ================= 14 MẪU KỂ CHUYỆN 2D ĐA CẢNH (MỖI MẪU 4–5 CẢNH KHÁC NHAU) =================
 export const STORY_TEMPLATES: ScriptTemplate[] = [
   {
     id: 'st_startup',
@@ -625,9 +737,129 @@ An (cười): May tao tỉnh sớm, bắt đầu lại cùng mày luôn từ tu�
 
 KẾT: Khác biệt không ở ngày một, | mà ở 1.000 ngày lặp lại.`,
   },
+  {
+    id: 'st_ai_news',
+    name: 'Bản tin 24H: AI đổi 5 ngành nghề (4 cảnh)',
+    category: 'Bản tin & Công nghệ',
+    engine: 'ke_chuyen',
+    music: 'cong_nghe',
+    description: 'Trường quay thời sự → Thành phố tương lai → Phòng lab AI → Nhà sách',
+    script: `TÊN: Bản tin 24H AI thay đổi thị trường lao động
+NHẠC: cong_nghe
+
+CẢNH: trường quay thời sự | Linh
+Linh (nghiêm): Bản tin nóng hôm nay: trí tuệ nhân tạo đang viết lại luật chơi của năm ngành nghề lớn.
+KỂ: Không còn là dự đoán xa vời, sự thay đổi đang diễn ra ngay trong từng văn phòng.
+
+CẢNH: thành phố tương lai | Linh, Minh
+THẺ: 3 nhóm việc chuyển dịch nhanh | Viết lách cơ bản | Thiết kế mẫu lặp lại | Chăm sóc khách sơ cấp
+KỂ: Những công việc chỉ lặp đi lặp lại đang được tự động hóa chỉ trong vài giây.
+
+CẢNH: phòng lab ai | Minh
+Minh (ngạc nhiên): Nhưng cùng lúc đó, người biết điều phối AI lại tăng thu nhập gấp hai lần!
+KỂ: Công cụ không thay thế bạn, người biết dùng công cụ giỏi hơn mới là đối thủ thật sự.
+
+CẢNH: nhà sách | Linh, Minh
+BẬC THANG: Cách thích nghi ngay tuần này
++ Học đặt câu hỏi chuẩn
++ Kết hợp tư duy phản biện
++ Xây dự án cá nhân thực tế
+KỂ: Dù công nghệ đi nhanh đến đâu, người học mỗi ngày vẫn luôn nắm thế chủ động.
+
+KẾT: AI là đòn bẩy, | kỹ năng là tay lái, | bạn đã bắt đầu học chưa?`,
+  },
+  {
+    id: 'st_court_ip',
+    name: 'Cuộc chiến bản quyền tại tòa án (4 cảnh)',
+    category: 'Pháp lý & Truyền thông',
+    engine: 'ke_chuyen',
+    music: 'kich_tinh',
+    description: 'Phòng thu âm → Tòa án → Văn phòng hiện đại → Sân khấu',
+    script: `TÊN: Bài học bản quyền triệu đô tại pháp đình
+NHẠC: kich_tinh
+
+CẢNH: phòng thu âm | Khoa, Vy
+Khoa (cười): Bài hát này mình làm demo ba tháng, đăng lên mạng chắc không ai nỡ lấy đâu.
+KỂ: Hai tuần sau, giai điệu đó bất ngờ xuất hiện trong một chiến dịch quảng cáo lớn.
+
+CẢNH: tòa án | Khoa, Luật sư
+THẺ: Vì sao dễ thua kiện? | Không có bản gốc ghi ngày | Thiếu đăng ký bản quyền | Thỏa thuận miệng
+Luật sư (nghiêm): Ra tòa người ta chỉ nhìn bằng chứng xác thực, không ai xử theo cảm xúc cả.
+
+CẢNH: văn phòng hiện đại | Khoa, Luật sư
+SO SÁNH: Làm theo cảm tính | Làm chuẩn pháp lý
++ Gửi file không watermark | Lưu lịch sử thiết kế gốc
++ Thỏa thuận bằng tin nhắn | Hợp đồng & đăng ký rõ ràng
+KỂ: Sau sáu tháng theo đuổi cùng đầy đủ chứng cứ gốc, tòa tuyên bảo vệ tác giả trẻ.
+
+CẢNH: sân khấu | Khoa
+KỂ: Một bản quyền được bảo vệ sớm giúp bạn giữ trọn giá trị cả sự nghiệp sáng tạo.
+
+KẾT: Sáng tạo cần đam mê, | giữ thành quả cần pháp lý.`,
+  },
+  {
+    id: 'st_car_vs_home',
+    name: 'Có 1 tỷ: Mua xe hay đặt cọc căn hộ? (4 cảnh)',
+    category: 'Tài chính & Đời sống',
+    engine: 'ke_chuyen',
+    music: 'cong_nghe',
+    description: 'Showroom ô tô → Căn hộ penthouse → Sàn giao dịch → Quán cà phê hiện đại',
+    script: `TÊN: Có 1 tỷ nên mua xe sang hay mua căn hộ?
+NHẠC: cong_nghe
+
+CẢNH: showroom ô tô | Hùng, Trang
+Hùng (cười): Có đúng một tỷ rồi, rước chiếc xe sang này về đi gặp khách cho oách!
+KỂ: Ai cũng từng đứng trước lựa chọn khiến ví tiền rẽ sang hai hướng hoàn toàn khác.
+
+CẢNH: căn hộ penthouse | Trang
+Trang (nghiêm): Khoan đã, cùng xem sau ba năm hai tài sản này biến thành con số nào nhé.
+SO SÁNH: Mua xe tiêu sản | Đặt cọc căn hộ
++ Mất giá 25-35% sau 3 năm | Giữ giá hoặc tăng theo khu vực
++ Tốn phí nuôi 8 triệu/tháng | Có thể cho thuê tạo dòng tiền
+KỂ: Nhìn thẳng vào bảng so sánh, nụ cười của Hùng lập tức chững lại.
+
+CẢNH: sàn giao dịch | Hùng, Trang
+BẢNG: Bài toán tài chính thông minh
++ Ưu tiên mua xe = Khi thu nhập ổn định trên 60tr
++ Ưu tiên nhà/đầu tư = Khi muốn tích lũy nền tảng
+KỂ: Không có đáp án đúng cho mọi người, chỉ có đáp án đúng với dòng tiền của bạn.
+
+CẢNH: quán cà phê hiện đại | Hùng, Trang
+Hùng (cười): Vậy năm nay anh chọn tích lũy tài sản trước, để tiền sinh thêm tiền rồi mua xe sau!
+
+KẾT: Mua thứ tăng giá trước, | tận hưởng sau sẽ bền vững hơn.`,
+  },
+  {
+    id: 'st_dalat_reset',
+    name: '48 giờ rời phố lên Đà Lạt (4 cảnh)',
+    category: 'Du lịch & Chữa lành',
+    engine: 'ke_chuyen',
+    music: 'nhe_nhang',
+    description: 'Thành phố tương lai → Rừng thông Đà Lạt → Quán cà phê → Sân vận động',
+    script: `TÊN: 48 giờ rời phố để tìm lại năng lượng
+NHẠC: nhe_nhang
+
+CẢNH: thành phố tương lai | An
+KỂ: Đã bao lâu rồi bạn không thực sự rời mắt khỏi màn hình máy tính?
+[An: mệt]
+KỂ: Sáng kẹt xe, trưa họp trực tuyến, tối về vẫn trượt điện thoại tới khuya.
+
+CẢNH: rừng thông đà lạt | An
+KỂ: Một sáng thứ bảy, An tắt toàn bộ thông báo và xách balo lên rừng thông Đà Lạt.
+KỂ: Tiếng gió reo qua tán cây và hơi sương se lạnh làm đầu óc nhẹ hẳn đi.
+
+CẢNH: quán cà phê hiện đại | An, Bạn
+Bạn (cười): Đôi khi mình không hề lười, chỉ là pin tinh thần đã cạn sạch mà không chịu sạc thôi.
+THẺ: Lịch trình nạp lại năng lượng | Ngủ đủ 8 tiếng | Đi bộ giữa thiên nhiên | Viết ra 3 mục tiêu mới
+
+CẢNH: sân vận động | An
+KỂ: Sáng thứ hai quay lại thành phố, tinh thần tỉnh táo và hiệu suất công việc tăng rõ rệt.
+
+KẾT: Nghỉ đúng lúc không phải chậm lại, | mà để đi xa hơn.`,
+  },
 ];
 
-// ================= 8 MẪU PHIM KỊCH TÍNH (8 ĐỀ TÀI KHÁC BIỆT) =================
+// ================= 12 MẪU PHIM KỊCH TÍNH (12 ĐỀ TÀI KHÁC BIỆT) =================
 export const DRAMA_TEMPLATES: ScriptTemplate[] = [
   {
     id: 'dr_ai_launch',
@@ -803,9 +1035,93 @@ KỂ: Ba tháng sau, mọi thứ từ sức khỏe tới công việc đều đ�
 
 KẾT: Thay đổi buổi sáng | Thay đổi cả năm`,
   },
+  {
+    id: 'dr_investor_pitch',
+    name: 'Nhà đầu tư chốt deal 20 tỷ trong 3 phút',
+    category: 'Khởi nghiệp & Đầu tư',
+    engine: 'kich_tinh',
+    music: 'cong_nghe',
+    description: 'Kỹ sư AI và Kiến trúc sư gọi vốn trước Nhà đầu tư sắc bén',
+    script: `TÊN: Chốt deal gọi vốn 20 tỷ trong 3 phút
+NHẠC: cong_nghe
+VAI: Quân = Nhà đầu tư; Lâm = Kỹ sư AI; Thảo = Kiến trúc sư
+
+CẢNH: sàn giao dịch
+CÓ: Quân (lạnh); Lâm (lo); Thảo (nói)
+Quân (vênh): Tôi chỉ có ba phút. Nói thẳng lý do tôi phải rót hai mươi tỷ vào dự án của các bạn.
+Thảo (bình thường): Đây là mô hình thiết kế nội thất tự động giúp chủ nhà tiết kiệm ba mươi phần trăm chi phí thi công.
+Lâm (cười): Hệ thống AI của tụi em đã có hơn mười nghìn bản vẽ thực tế và rút ngắn thời gian dựng phối cảnh còn năm phút.
+Quân (ngạc nhiên): Doanh thu quý vừa rồi tăng gấp mấy lần?
+Lâm (vênh): Gấp bốn lần ạ, tỷ lệ khách quay lại đạt bảy mươi tám phần trăm.
+Quân (cười): Rất rõ ràng! Tôi đầu tư hai mươi tỷ, nhưng đòi hỏi mở rộng ra ba thành phố lớn ngay trong năm nay.
+KẾT: Dữ liệu thuyết phục | Không cần hứa hẹn`,
+  },
+  {
+    id: 'dr_investigative',
+    name: 'Phóng viên điều tra vạch trần hàng giả',
+    category: 'Điều tra & Pháp lý',
+    engine: 'kich_tinh',
+    music: 'kich_tinh',
+    description: 'Đối chất kịch tính giữa phóng viên điều tra, chủ shop và luật sư',
+    script: `TÊN: Sự thật đằng sau lô hàng gắn mác cao cấp
+NHẠC: kich_tinh
+VAI: Kiên = Phóng viên điều tra; Trang = Chủ shop thời trang; Hưng = Luật sư
+
+CẢNH: văn phòng hiện đại
+CÓ: Kiên (lạnh); Trang (vênh); Hưng (nói)
+Trang (giận): Anh lấy quyền gì vào cửa hàng của tôi quay chụp? Hàng này đều là hàng xách tay chính hãng!
+Kiên (lạnh): Vậy cô giải thích sao về hóa đơn nhập sỉ giá chỉ bằng một phần mười giá niêm yết ở đây?
+Trang (sốc): Ở... ở đâu anh có tờ giấy đó?!
+Hưng (nghiêm): Mọi chứng từ nguồn gốc và khiếu nại từ khách hàng đã được lập vi bằng đầy đủ.
+Trang (lo): Tôi... tôi chỉ muốn đẩy hàng nhanh trong dịp khuyến mãi thôi.
+Kiên (nghiêm): Kinh doanh gian dối không phải là mẹo bán hàng. Sự thật luôn có ngày lộ sáng.
+KẾT: Uy tín mất một lần | Cả đời khó xây lại`,
+  },
+  {
+    id: 'dr_psychologist',
+    name: 'Chuyên gia tâm lý gỡ rối áp lực tuổi 30',
+    category: 'Tâm lý & Chữa lành',
+    engine: 'kich_tinh',
+    music: 'nhe_nhang',
+    description: 'Cuộc trò chuyện sâu lắng giúp nhân vật nổi tiếng tìm lại cân bằng',
+    script: `TÊN: Phía sau ánh hào quang và nỗi sợ bị lãng quên
+NHẠC: nhe_nhang
+VAI: Diệp = Chuyên gia tâm lý; Ly = Ca sĩ thần tượng; My = Nhà thiết kế
+
+CẢNH: studio quay phim
+CÓ: Diệp (cười); Ly (buồn); My (nói)
+Ly (khóc): Ai cũng nghĩ em đứng trên sân khấu là hạnh phúc lắm, nhưng mỗi đêm em chỉ sợ ngày mai khán giả quên tên mình.
+My (lo): Em cũng từng ép mình thức xuyên đêm chạy theo xu hướng tới mức mất sạch cảm hứng sáng tạo.
+Diệp (cười): Hai bạn đang đánh đồng giá trị bản thân với con số lượt xem của ngày hôm nay.
+Ly (ngạc nhiên): Vậy em phải làm sao để bớt sợ hãi?
+Diệp (cười): Hãy tách rời công việc khỏi cuộc sống riêng, và nhớ lý do đầu tiên khiến bạn yêu nghề này.
+Ly (cười): Lần đầu tiên sau cả năm, em thấy nhẹ lòng đến thế.
+KẾT: Bình yên từ bên trong | Mới bền lâu nhất`,
+  },
+  {
+    id: 'dr_captain_crisis',
+    name: 'Cơ trưởng giữ bình tĩnh cứu cả chuyến bay',
+    category: 'Nghị lực & Trách nhiệm',
+    engine: 'kich_tinh',
+    music: 'kich_tinh',
+    description: 'Cơ trưởng xử lý sự cố thời tiết xấu cùng hành khách bản lĩnh',
+    script: `TÊN: Chín mươi giây nghẹt thở giữa bầu trời giông
+NHẠC: kich_tinh
+VAI: Nam = Cơ trưởng phi công; Lan = Cô giáo trẻ; Minh = Bác sĩ
+
+CẢNH: sân bay
+CÓ: Nam (lạnh); Lan (sốc); Minh (nói)
+Lan (sốc): Máy bay rung mạnh quá, liệu chúng ta có qua khỏi cơn bão này không anh?
+Nam (lạnh): Quý khách bình tĩnh thắt chặt dây an toàn. Tổ bay đang chuyển hướng lên độ cao an toàn hơn.
+Minh (nghiêm): Phía sau có một hành khách lớn tuổi bị khó thở, tôi là bác sĩ, để tôi hỗ trợ ngay.
+Nam (vênh): Phối hợp tuyệt vời! Chỉ còn hai phút nữa chúng ta vượt qua vùng nhiễu động.
+Lan (cười): Nghe giọng cơ trưởng vững vàng thế này, cả khoang hành khách yên tâm hẳn!
+Nam (cười): Cảm ơn mọi người đã tin tưởng. Chúc mừng chuyến bay đã hạ cánh an toàn.
+KẾT: Bản lĩnh trong bão tố | Dẫn lối mọi người về nhà`,
+  },
 ];
 
-// ================= 10 PRESET ANIME 3D ĐA CẢNH (MỖI PRESET 3–4 CẢNH 3D KHÁC NHAU) =================
+// ================= 14 PRESET ANIME 3D ĐA CẢNH (MỖI PRESET 3–4 CẢNH 3D KHÁC NHAU) =================
 export const ANIME_3D_PRESETS: Anime3DPreset[] = [
   {
     id: 'an_ai_promo',
@@ -929,6 +1245,70 @@ export const ANIME_3D_PRESETS: Anime3DPreset[] = [
       { scene: 'nha_que_trong', buoi: 'nha', camera: 'zoom_in', character: 'me', seconds: 4, title: 'Mâm Cơm Gia Đình', sub: 'Nơi ấm áp nhất trên đời' },
     ],
   },
+  {
+    id: 'an3d_news_24h',
+    name: 'Bản tin Công nghệ 24H (3 cảnh)',
+    category: 'Công nghệ & Tin tức',
+    music: 'cong_nghe',
+    description: 'Trường quay Tin tức → Showroom Công nghệ → Đại lộ Tương lai',
+    shots: [
+      { scene: 'truong_quay_tin_tuc', buoi: 'nha', camera: 'zoom_in', character: 'nam', seconds: 4, title: 'Bản Tin Công Nghệ 24H', sub: 'Xu hướng AI dẫn dắt năm nay' },
+      { scene: 'showroom_cong_nghe', buoi: 'nhaSang', camera: 'pan', character: 'nam', seconds: 4, title: 'Trải Nghiệm Thế Hệ Mới', sub: 'Tốc độ xử lý vượt mọi giới hạn' },
+      { scene: 'dai_lo_tuong_lai', buoi: 'dem', camera: 'orbit', character: 'none', seconds: 4.5, title: 'Thành Phố Của Tương Lai', sub: 'Mọi dịch vụ vận hành tự động' },
+    ],
+  },
+  {
+    id: 'an3d_penthouse_life',
+    name: 'Penthouse & Phòng họp VIP (3 cảnh)',
+    category: 'Kinh doanh & Sang trọng',
+    music: 'kich_tinh',
+    description: 'Căn hộ Penthouse → Phòng họp VIP → Sân thượng thành phố đêm',
+    shots: [
+      { scene: 'can_ho_penthouse_3d', buoi: 'dem', camera: 'pan', character: 'nam', seconds: 4, title: 'Phong Cách Sống Đẳng Cấp', sub: 'Tầm nhìn toàn cảnh triệu đô' },
+      { scene: 'phong_hop_vip_3d', buoi: 'nhaSang', camera: 'zoom_in', character: 'nam', seconds: 4, title: 'Chiến Lược Bứt Phá', sub: 'Những quyết định thay đổi cuộc chơi' },
+      { scene: 'san_thuong_thanh_pho', buoi: 'dem', camera: 'zoom_out', character: 'nam', seconds: 4, title: 'Đỉnh Cao Thành Công', sub: 'Xứng đáng với mọi nỗ lực' },
+    ],
+  },
+  {
+    id: 'an3d_dalat_japan',
+    name: 'Rừng thông Đà Lạt & Ẩm thực Nhật (3 cảnh)',
+    category: 'Du lịch & Lifestyle',
+    music: 'tuoi_sang',
+    description: 'Rừng thông Đà Lạt → Nhà hàng Nhật → Quán cà phê chill',
+    shots: [
+      { scene: 'rung_thong_da_lat', buoi: 'sang', camera: 'pan', character: 'nu', seconds: 4, title: 'Bình Minh Rừng Thông', sub: 'Chút se lạnh giữa đại ngàn' },
+      { scene: 'nha_hang_nhat', buoi: 'nha', camera: 'zoom_in', character: 'nu', seconds: 4, title: 'Hương Vị Nhật Ấm Cúng', sub: 'Thư giãn sau ngày dài khám phá' },
+      { scene: 'quan_cafe_chill', buoi: 'chieu', camera: 'orbit', character: 'nu', seconds: 4, title: 'Góc Nhỏ Bình Yên', sub: 'Nạp đầy năng lượng cho tuần mới' },
+    ],
+  },
+  {
+    id: 'an3d_gym_discipline',
+    name: 'Kỷ luật Phòng Gym & Thành công (3 cảnh)',
+    category: 'Động lực & Sức khỏe',
+    music: 'hao_hung',
+    description: 'Phòng Gym 3D → Văn phòng AI → Sân khấu ánh sáng',
+    shots: [
+      { scene: 'phong_gym_3d', buoi: 'nha', camera: 'zoom_in', character: 'nam', seconds: 4, title: '6 Giờ Sáng Kỷ Luật', sub: 'Rèn thân trước khi rèn trí' },
+      { scene: 'van_phong_ai', buoi: 'nhaSang', camera: 'pan', character: 'nam', seconds: 4, title: 'Tập Trung Cao Độ', sub: 'Làm ít hơn nhưng chất lượng hơn' },
+      { scene: 'san_khau_anh_sang', buoi: 'nha', camera: 'zoom_out', character: 'nam', seconds: 4.5, title: 'Toả Sáng Trước Đám Đông', sub: 'Thành quả của 365 ngày bền bỉ' },
+    ],
+  },
+];
+
+// ================= KHO Ý TƯỞNG VIRAL (12 CHIPS BẤM CHỌN NHANH) =================
+export const VIRAL_IDEA_CHIPS: { label: string; niche: string; topic: string }[] = [
+  { label: 'Bẫy tài chính tuổi 25', niche: 'Tài chính & Đầu tư', topic: '3 cái bẫy tài chính khiến người lương 20 triệu vẫn không tiết kiệm được đồng nào' },
+  { label: 'AI đổi luật nghề nghiệp', niche: 'Công nghệ & AI', topic: '5 công việc đang thay đổi hoàn toàn nhờ AI và cách biến AI thành lợi thế' },
+  { label: 'Xây kênh từ 0 lên 10K', niche: 'Marketing & Bán hàng', topic: 'Lộ trình 30 ngày xây thương hiệu cá nhân thu hút khách hàng tự nhiên' },
+  { label: 'Tâm lý chốt đơn', niche: 'Tâm lý học hành vi', topic: 'Vì sao khách hàng hỏi giá xong rồi im lặng và cách kể chuyện khiến họ tự quay lại' },
+  { label: 'Bài học mở quán F&B', niche: 'Kinh doanh thực chiến', topic: 'Sai lầm đốt sạch vốn trong 3 tháng đầu khi mở quán cà phê nhỏ' },
+  { label: 'Mua nhà lần đầu', niche: 'Tài chính & Đầu tư', topic: 'Có 1 tỷ tiền mặt nên mua ô tô hay đặt cọc căn hộ trả góp?' },
+  { label: 'Bảo vệ bản quyền số', niche: 'Pháp lý & Đời sống', topic: 'Mất trắng sản phẩm sáng tạo vì thỏa thuận miệng và 3 giấy tờ phải có' },
+  { label: 'Sức khỏe dân văn phòng', niche: 'Sức khỏe & Kỷ luật', topic: 'Thức khuya cày việc tuổi 28 và cái giá phải trả khi cơ thể phát tín hiệu' },
+  { label: 'Chill Đà Lạt 48H', niche: 'Du lịch & Khám phá', topic: '48 giờ tắt điện thoại rời phố lên Đà Lạt giúp đầu óc sáng rõ trở lại' },
+  { label: 'So sánh công nghệ', niche: 'Công nghệ & AI', topic: 'Nâng cấp thiết bị cũ hay đầu tư công cụ AI giúp làm việc nhanh gấp 5 lần?' },
+  { label: 'Nghệ thuật đàm phán', niche: 'Kinh doanh thực chiến', topic: '3 câu hỏi đắt giá giúp bạn giữ thế chủ động khi thương lượng lương' },
+  { label: 'Kỷ luật buổi sáng', niche: 'Sức khỏe & Kỷ luật', topic: 'Thay đổi đúng 60 phút đầu ngày khiến cả năm của bạn bứt phá ngoạn mục' },
 ];
 
 // ================= TRÌNH SINH KỊCH BẢN ĐA CẢNH SÁNG TẠO (KHÔNG TRÙNG CẢNH) =================
@@ -1114,6 +1494,18 @@ export const STORY_BLOCKS = [
 ];
 
 export const DRAMA_CHARACTERS = [
+  { group: 'SÁNG TẠO · TRUYỀN THÔNG · CHUYÊN GIA (MỚI)', items: [
+    { id: 'nha_dau_tu', label: 'Nhà đầu tư' },
+    { id: 'co_giao_tre', label: 'Cô giáo trẻ' },
+    { id: 'ky_su_ai', label: 'Kỹ sư AI' },
+    { id: 'bac_si_tam_ly', label: 'Chuyên gia tâm lý' },
+    { id: 'ca_si', label: 'Ca sĩ thần tượng' },
+    { id: 'nha_thiet_ke', label: 'Nhà thiết kế' },
+    { id: 'nha_bao', label: 'Phóng viên điều tra' },
+    { id: 'phi_cong', label: 'Cơ trưởng phi công' },
+    { id: 'kien_truc_su', label: 'Kiến trúc sư' },
+    { id: 'chu_shop', label: 'Chủ shop thời trang' },
+  ]},
   { group: 'KINH DOANH · CÔNG NGHỆ · ĐỜI SỐNG (MỚI)', items: [
     { id: 'ceo_cong_nghe', label: 'CEO Công nghệ' },
     { id: 'mc_ban_tin', label: 'MC Bản tin' },

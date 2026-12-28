@@ -6,8 +6,8 @@ import {
   Layout,
   Menu,
   notification,
+  Select,
   Space,
-  Switch,
   Tag,
   theme,
   Typography,
@@ -22,14 +22,19 @@ import {
   FolderOpenOutlined,
   LoadingOutlined,
   LogoutOutlined,
-  MoonOutlined,
   RocketOutlined,
   SettingOutlined,
-  SunOutlined,
   VideoCameraAddOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons';
 import { apiFetch, MeResponse, MusicTrack, RenderRun, VideoItem } from './lib/api';
+import {
+  getStudioTheme,
+  getStudioThemeId,
+  saveStudioThemeId,
+  STUDIO_THEMES,
+  StudioThemeId,
+} from './lib/themePresets';
 import { LoginModal } from './components/LoginModal';
 import { RenderQueueDrawer } from './components/RenderQueueDrawer';
 import { DashboardPage } from './pages/DashboardPage';
@@ -61,12 +66,24 @@ const TITLES: Record<string, string> = {
   anime: 'Anime 3D WebGL2 Studio',
   library: 'Thư viện Video',
   assets: 'Kho Tài nguyên & Giọng đọc',
-  settings: 'Thương hiệu & Kết nối',
+  settings: 'Thương hiệu & Giao diện',
 };
 
 export const App: React.FC = () => {
-  const [dark, setDark] = useState(true);
+  const [themeId, setThemeId] = useState<StudioThemeId>(getStudioThemeId);
+  const activeTheme = getStudioTheme(themeId);
+  const dark = activeTheme.isDark;
   const [collapsed, setCollapsed] = useState(false);
+
+  const handleChangeTheme = useCallback((nextId: StudioThemeId) => {
+    setThemeId(nextId);
+    saveStudioThemeId(nextId);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--hero-gradient', activeTheme.heroGradient);
+    document.documentElement.style.setProperty('--badge-gradient', activeTheme.badgeGradient);
+  }, [activeTheme]);
   const [activeKey, setActiveKey] = useState('dashboard');
   const [me, setMe] = useState<MeResponse | null>(null);
   const [checked, setChecked] = useState(false);
@@ -163,8 +180,8 @@ export const App: React.FC = () => {
             });
           } else {
             api.error({
-              message: `Tác vụ #${r.id} gặp lỗi (${r.conclusion})`,
-              description: 'Mở Hàng đợi dựng để xem log chi tiết trên GitHub Actions.',
+              message: `Tác vụ #${r.id} tạm gián đoạn`,
+              description: 'Mở mục Tiến trình để kiểm tra hoặc thử tạo lại.',
               duration: 10,
             });
           }
@@ -214,7 +231,9 @@ export const App: React.FC = () => {
       theme={{
         algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: {
-          colorPrimary: '#3b82f6',
+          colorPrimary: activeTheme.colorPrimary,
+          colorBgBase: activeTheme.colorBgBase,
+          colorBgContainer: activeTheme.colorBgContainer,
           borderRadius: 10,
           fontFamily: "'Be Vietnam Pro', system-ui, -apple-system, sans-serif",
         },
@@ -235,7 +254,10 @@ export const App: React.FC = () => {
             onCollapse={setCollapsed}
             width={248}
             theme={dark ? 'dark' : 'light'}
-            style={{ borderRight: dark ? '1px solid rgba(148,163,184,0.12)' : '1px solid #e5e7eb' }}
+            style={{
+              background: activeTheme.siderBg,
+              borderRight: dark ? '1px solid rgba(148,163,184,0.12)' : '1px solid #e5e7eb',
+            }}
           >
             <div className="studio-logo">
               <div className="studio-logo-badge">
@@ -269,7 +291,7 @@ export const App: React.FC = () => {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                background: dark ? '#0f172a' : '#ffffff',
+                background: activeTheme.headerBg,
                 borderBottom: dark ? '1px solid rgba(148,163,184,0.12)' : '1px solid #e5e7eb',
               }}
             >
@@ -277,10 +299,34 @@ export const App: React.FC = () => {
                 <Typography.Title level={4} style={{ margin: 0 }}>
                   {TITLES[activeKey]}
                 </Typography.Title>
-                <Tag color="blue">{me.repo}</Tag>
+                <Tag color="gold" style={{ fontWeight: 600 }}>Studio Pro</Tag>
               </Space>
-              <Space size={14}>
-                <Badge count={runningCount} size="small" color={runningCount > 0 ? '#3b82f6' : undefined}>
+              <Space size={12}>
+                <Select
+                  size="small"
+                  value={themeId}
+                  onChange={(v) => handleChangeTheme(v as StudioThemeId)}
+                  style={{ width: 158 }}
+                  aria-label="Chọn giao diện Studio"
+                  options={STUDIO_THEMES.map((t) => ({
+                    value: t.id,
+                    label: (
+                      <Space size={6}>
+                        <span
+                          style={{
+                            width: 10,
+                            height: 10,
+                            borderRadius: '50%',
+                            background: t.colorPrimary,
+                            display: 'inline-block',
+                          }}
+                        />
+                        <span style={{ fontSize: 12 }}>{t.name}</span>
+                      </Space>
+                    ),
+                  }))}
+                />
+                <Badge count={runningCount} size="small" color={runningCount > 0 ? activeTheme.colorPrimary : undefined}>
                   <Button
                     icon={runningCount > 0 ? <LoadingOutlined /> : <CloudSyncOutlined />}
                     type={runningCount > 0 ? 'primary' : 'default'}
@@ -290,15 +336,9 @@ export const App: React.FC = () => {
                       setQueueOpen(true);
                     }}
                   >
-                    {runningCount > 0 ? `Đang dựng (${runningCount})` : 'Hàng đợi dựng'}
+                    {runningCount > 0 ? `Đang kết xuất (${runningCount})` : 'Tiến trình'}
                   </Button>
                 </Badge>
-                <Switch
-                  checked={dark}
-                  onChange={setDark}
-                  checkedChildren={<MoonOutlined />}
-                  unCheckedChildren={<SunOutlined />}
-                />
                 <Button icon={<LogoutOutlined />} onClick={handleLogout}>
                   Đăng xuất
                 </Button>
@@ -310,6 +350,7 @@ export const App: React.FC = () => {
                   me={me}
                   videos={videos}
                   runs={runs}
+                  themeName={activeTheme.name}
                   onOpenQueue={() => setQueueOpen(true)}
                   onNavigate={setActiveKey}
                 />
@@ -372,7 +413,9 @@ export const App: React.FC = () => {
               {activeKey === 'assets' && (
                 <AssetsManagerPage musicList={musicList} clones={clones} onReloadMeta={loadMeta} />
               )}
-              {activeKey === 'settings' && <SettingsPage me={me} />}
+              {activeKey === 'settings' && (
+                <SettingsPage themeId={themeId} onChangeTheme={handleChangeTheme} />
+              )}
             </Content>
           </Layout>
           <RenderQueueDrawer

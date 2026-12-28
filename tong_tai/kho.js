@@ -64,6 +64,18 @@ const KHO = [
     ['nha_khoa_hoc', 'Nhà khoa học', { ao: '#f8fafc', quan: '#475569', toc: 'nam', mau: '#64748b', do: 'blouse', kinh: 1 }, 'ngo'],
     ['dau_bep', 'Đầu bếp trưởng', { ao: '#ffffff', quan: '#1f2937', toc: 'mu', do: 'tapde', td: '#b91c1c', bung: 1.1 }, 'cuoi'],
   ]],
+  ['SÁNG TẠO · TRUYỀN THÔNG · CHUYÊN GIA', [
+    ['nha_dau_tu', 'Nhà đầu tư', { ao: '#0f172a', quan: '#090d16', toc: 'nguoc', mau: '#3f3a36', do: 'vest', cavat: '#d97706', kinh: 1 }, 'vua'],
+    ['co_giao_tre', 'Cô giáo trẻ', { nu: 1, son: '#e0607a', ao: '#f4f0e8', vay: '#2d4a6e', toc: 'dai', do: 'nut', kinh: 1, giay: '#334155' }, 'cuoi'],
+    ['ky_su_ai', 'Kỹ sư AI', { ao: '#0284c7', quan: '#1e293b', toc: 'roi', do: 'hoodie', kinh: 1, giay: '#f4f4f0' }, 'n'],
+    ['bac_si_tam_ly', 'Chuyên gia tâm lý', { nu: 1, son: '#c95a6e', ao: '#d8f3dc', vay: '#2d6a4f', toc: 'bob', do: 'vestmo', so: '#ffffff', kinh: 1 }, 'cuoi'],
+    ['ca_si', 'Ca sĩ thần tượng', { nu: 1, son: '#e11d48', ao: '#ec4899', vay: '#be185d', toc: 'xoan', mau: '#6d28d9', do: 'dam', tay0: 1, khuyen: '#fde047', giay: '#ec4899' }, 'cuoi'],
+    ['nha_thiet_ke', 'Nhà thiết kế', { nu: 1, son: '#be123c', ao: '#111827', quan: '#1f2937', toc: 'bui', do: 'vestmo', so: '#f59e0b', khuyen: '#fbbf24' }, 'vua'],
+    ['nha_bao', 'Phóng viên điều tra', { ao: '#78350f', quan: '#292524', toc: 'nam', do: 'vestmo', so: '#f5f5f4', kinh: 1 }, 'lanh'],
+    ['phi_cong', 'Cơ trưởng phi công', { ao: '#172554', quan: '#0f172a', toc: 'mu', do: 'vest', cavat: '#facc15', to: 1.06 }, 'lanh'],
+    ['kien_truc_su', 'Kiến trúc sư', { ao: '#334155', quan: '#1e293b', toc: 'nguoc', do: 'vestmo', so: '#e2e8f0', kinh: 1 }, 'n'],
+    ['chu_shop', 'Chủ shop thời trang', { nu: 1, son: '#e11d48', ao: '#fb923c', vay: '#ea580c', toc: 'duoi', do: 'dam', no: '#ffffff', giay: '#1e293b' }, 'cuoi'],
+  ]],
 ];
 KHO.forEach(([, L]) => L.forEach(([ma, ten, c, e]) => { AI[ma] = { da: '#fdf3e6', giay: '#17171c', ...c, ten, e }; if (AI[ma].tay === undefined) AI[ma].tay = c.tay0 ? 0 : c.do === 'tapde' ? c.ao : c.ao; }));
 
