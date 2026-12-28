@@ -1,0 +1,352 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Drawer,
+  Form,
+  Input,
+  Row,
+  Segmented,
+  Select,
+  Slider,
+  Space,
+  Tag,
+  Typography,
+  message,
+} from 'antd';
+import {
+  AppstoreAddOutlined,
+  PauseCircleOutlined,
+  PlayCircleOutlined,
+  RedoOutlined,
+  RocketOutlined,
+} from '@ant-design/icons';
+import { apiFetch, getBrandSettings, MusicTrack } from '../lib/api';
+import {
+  MUSIC_OPTIONS_FALLBACK,
+  STORY_BLOCKS,
+  STORY_SCENES_CATALOG,
+  STORY_TEMPLATES,
+} from '../data/templates';
+import { JobProgressCard } from '../components/JobProgressCard';
+
+interface Props {
+  musicList: MusicTrack[];
+  onVideoCreated: () => void;
+}
+
+declare global {
+  interface Window {
+    KC?: any;
+  }
+}
+
+function loadScriptOnce(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) {
+      resolve();
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error(`Không tải được ${src}`));
+    document.head.appendChild(s);
+  });
+}
+
+export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
+  const brand = getBrandSettings();
+  const [script, setScript] = useState(STORY_TEMPLATES[0].script);
+  const [mode, setMode] = useState<'yt' | 'phim' | 'sankhau' | 'duhoc'>('yt');
+  const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca_hai'>('doc');
+  const [music, setMusic] = useState('cong_nghe');
+  const [musicVol, setMusicVol] = useState(50);
+  const [channel, setChannel] = useState(brand.channelName);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sceneFilter, setSceneFilter] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [activeJob, setActiveJob] = useState<string | null>(null);
+
+  // Live Canvas Preview
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [engineReady, setEngineReady] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [curTime, setCurTime] = useState(0);
+  const [duration, setDuration] = useState(1);
+  const [previewErr, setPreviewErr] = useState<string | null>(null);
+  const tlRef = useRef<any>(null);
+  const speedRef = useRef(1);
+
+  useEffect(() => {
+    loadScriptOnce('/kc/may_dien.js')
+      .then(() => {
+        if (window.KC) setEngineReady(true);
+      })
+      .catch(() => setPreviewErr('Đăng nhập Cloudflare Worker có kết nối GitHub để tải engine xem trước (/kc/may_dien.js).'));
+  }, []);
+
+  const buildPreview = async () => {
+    if (!window.KC || !canvasRef.current) return;
+    try {
+      setPreviewErr(null);
+      window.KC.dat({ kenh: channel, che: mode, nhan: 'huy' });
+      const kb = window.KC.parse(script);
+      const tl = window.KC.build(kb);
+      await window.KC.load([tl], '/kc/nen/');
+      tlRef.current = tl;
+      setDuration(Math.max(1, tl.T || 1));
+      setCurTime(0);
+      const cv = canvasRef.current;
+      const isWide = aspect === 'ngang';
+      cv.width = isWide ? 1920 : 1080;
+      cv.height = isWide ? 1080 : 1920;
+      const ctx = cv.getContext('2d', { alpha: false });
+      if (ctx) window.KC.draw(ctx, tl, 0, null, isWide ? 1 : 0);
+      setPlaying(true);
+    } catch (e: any) {
+      setPreviewErr(e?.message || 'Lỗi phân tích kịch bản.');
+    }
+  };
+
+  useEffect(() => {
+    if (!playing || !tlRef.current || !canvasRef.current || !window.KC) return;
+    let raf = 0;
+    let last = performance.now();
+    let t = curTime;
+    const isWide = aspect === 'ngang';
+    const loop = (now: number) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      t = (t + dt * speedRef.current) % Math.max(1, tlRef.current.T);
+      const ctx = canvasRef.current?.getContext('2d', { alpha: false });
+      if (ctx) window.KC.draw(ctx, tlRef.current, t, null, isWide ? 1 : 0);
+      setCurTime(t);
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, aspect]);
+
+  const insertText = (txt: string) => {
+    setScript((prev) => prev.trimEnd() + '\n' + txt);
+    message.success('Đã chèn vào cuối kịch bản');
+  };
+
+  const handleRender = async () => {
+    setSubmitting(true);
+    try {
+      const res = await apiFetch<{ id: string }>('/api/kc/tao', {
+        method: 'POST',
+        body: JSON.stringify({
+          script,
+          nhac: music,
+          nhac_vol: musicVol,
+          kenh: channel,
+          ghichu: brand.disclaimer,
+          che: mode,
+          khung: aspect,
+        }),
+      });
+      setActiveJob(res.id);
+      message.success(`Đã gửi lệnh dựng Kể Chuyện 2D #${res.id}`);
+    } catch (e: any) {
+      message.error(e.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const musicOptions = (musicList.length ? musicList : MUSIC_OPTIONS_FALLBACK).map((m) => ({
+    value: m.key,
+    label: m.ten,
+  }));
+
+  const filteredScenes = STORY_SCENES_CATALOG.filter(
+    (s) =>
+      !sceneFilter ||
+      s.label.toLowerCase().includes(sceneFilter.toLowerCase()) ||
+      s.id.toLowerCase().includes(sceneFilter.toLowerCase()) ||
+      s.group.toLowerCase().includes(sceneFilter.toLowerCase())
+  );
+
+  return (
+    <Space direction="vertical" size={16} style={{ width: '100%' }}>
+      {activeJob && (
+        <JobProgressCard
+          engine="ke_chuyen"
+          jobId={activeJob}
+          onDone={onVideoCreated}
+          onReset={() => setActiveJob(null)}
+        />
+      )}
+
+      <Row gutter={[16, 16]}>
+        <Col xs={24} lg={13}>
+          <Card
+            title="Soạn kịch bản Kể Chuyện 2D"
+            extra={
+              <Space wrap>
+                <Select
+                  placeholder="Mẫu kịch bản"
+                  style={{ width: 220 }}
+                  onChange={(id) => {
+                    const t = STORY_TEMPLATES.find((x) => x.id === id);
+                    if (t) setScript(t.script);
+                  }}
+                  options={STORY_TEMPLATES.map((t) => ({ value: t.id, label: t.name }))}
+                />
+                <Button icon={<AppstoreAddOutlined />} onClick={() => setDrawerOpen(true)}>
+                  Kho 95+ bối cảnh & khối
+                </Button>
+              </Space>
+            }
+          >
+            <Space wrap style={{ marginBottom: 10 }}>
+              {STORY_BLOCKS.map((b) => (
+                <Button size="small" key={b.label} onClick={() => insertText(b.snippet)}>
+                  + {b.label}
+                </Button>
+              ))}
+            </Space>
+            <Input.TextArea
+              className="script-editor"
+              value={script}
+              onChange={(e) => setScript(e.target.value)}
+              autoSize={{ minRows: 18, maxRows: 28 }}
+            />
+          </Card>
+        </Col>
+
+        <Col xs={24} lg={11}>
+          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+            <Card
+              title="Xem trước trực tiếp (HTML5 Canvas)"
+              extra={
+                <Tag color={engineReady ? 'success' : 'default'}>
+                  {engineReady ? 'Engine sẵn sàng' : 'Chưa nạp engine'}
+                </Tag>
+              }
+            >
+              {previewErr && <Alert type="warning" showIcon message={previewErr} style={{ marginBottom: 12 }} />}
+              <div className="preview-stage">
+                <canvas
+                  ref={canvasRef}
+                  width={1080}
+                  height={1920}
+                  className={aspect === 'ngang' ? 'preview-canvas-ngang' : 'preview-canvas-doc'}
+                />
+                <Space wrap style={{ marginTop: 12 }}>
+                  <Button
+                    type="primary"
+                    icon={playing ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
+                    disabled={!engineReady}
+                    onClick={() => {
+                      if (!tlRef.current) buildPreview();
+                      else setPlaying((p) => !p);
+                    }}
+                  >
+                    {playing ? 'Tạm dừng' : 'Xem trước'}
+                  </Button>
+                  <Button icon={<RedoOutlined />} disabled={!engineReady} onClick={buildPreview}>
+                    Nạp lại
+                  </Button>
+                  <Tag color="blue">{curTime.toFixed(1)}s / {duration.toFixed(1)}s</Tag>
+                </Space>
+              </div>
+            </Card>
+
+            <Card title="Cấu hình dựng phim">
+              <Form layout="vertical">
+                <Form.Item label="Phong cách hiển thị">
+                  <Segmented
+                    block
+                    value={mode}
+                    onChange={(v) => setMode(v as any)}
+                    options={[
+                      { value: 'yt', label: 'Nét que hiện đại' },
+                      { value: 'phim', label: 'Nền tranh' },
+                      { value: 'sankhau', label: 'Sân khấu ẩn dụ' },
+                      { value: 'duhoc', label: 'Kể chuyện' },
+                    ]}
+                  />
+                </Form.Item>
+                <Row gutter={12}>
+                  <Col span={12}>
+                    <Form.Item label="Khung hình xuất">
+                      <Select
+                        value={aspect}
+                        onChange={setAspect}
+                        options={[
+                          { value: 'doc', label: 'Dọc 9:16 (TikTok/Reels)' },
+                          { value: 'ngang', label: 'Ngang 16:9 (YouTube)' },
+                          { value: 'ca_hai', label: 'Xuất cả 2 bản' },
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item label="Nhạc nền">
+                      <Select value={music} onChange={setMusic} options={musicOptions} />
+                    </Form.Item>
+                  </Col>
+                </Row>
+                <Form.Item label="Tên kênh hiển thị">
+                  <Input value={channel} onChange={(e) => setChannel(e.target.value)} />
+                </Form.Item>
+                <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
+                  <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
+                </Form.Item>
+                <Button type="primary" size="large" block icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
+                  Kết xuất Video 2D MP4
+                </Button>
+              </Form>
+            </Card>
+          </Space>
+        </Col>
+      </Row>
+
+      <Drawer
+        title="Kho bối cảnh Kể Chuyện 2D (gồm 12 cảnh thương mại mới)"
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        width={480}
+      >
+        <Input.Search
+          placeholder="Tìm bối cảnh (vd: văn phòng, livestream, cà phê, sàn giao dịch...)"
+          allowClear
+          onChange={(e) => setSceneFilter(e.target.value)}
+          style={{ marginBottom: 14 }}
+        />
+        <Space direction="vertical" size={8} style={{ width: '100%' }}>
+          {filteredScenes.map((s) => (
+            <Card size="small" key={s.id}>
+              <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                <div>
+                  <Typography.Text strong>{s.label}</Typography.Text>{' '}
+                  {s.isNew && <Tag color="green">MỚI</Tag>}
+                  <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
+                    {s.group} · <code>{s.id}</code>
+                  </Typography.Text>
+                </div>
+                <Button
+                  size="small"
+                  type="primary"
+                  ghost
+                  onClick={() => {
+                    insertText(`\nCẢNH: ${s.label.split('/')[0].trim().toLowerCase()} | Minh\nKỂ: ...\n`);
+                    setDrawerOpen(false);
+                  }}
+                >
+                  Chèn cảnh
+                </Button>
+              </Space>
+            </Card>
+          ))}
+        </Space>
+      </Drawer>
+    </Space>
+  );
+};

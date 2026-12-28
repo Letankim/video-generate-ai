@@ -1,0 +1,65 @@
+name: Dung phim Anime 3D WebGL2
+run-name: "an ${{ inputs.job_id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Ma video"
+        required: true
+      job:
+        description: "JSON cau hinh anime 3D"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: an-${{ inputs.job_id }}
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: venv
+        uses: actions/cache@v4
+        with:
+          path: ~/venv
+          key: an-venv-${{ runner.os }}-py312-v1
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: an-playwright-v1
+      - run: |
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && break; sleep 10; done
+      - if: steps.venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv ~/venv
+          ~/venv/bin/pip install numpy scipy pillow playwright imageio-ffmpeg
+      - run: ~/venv/bin/playwright install --with-deps chromium-headless-shell || ~/venv/bin/playwright install chromium
+      - env:
+          JOB: ${{ inputs.job }}
+        run: |
+          printf '%s' "$JOB" > job.json
+          ~/venv/bin/python -u anime/dung.py job.json out
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          mkdir -p out
+          [ -f out/info.json ] || echo '{"ok": false, "loai": "anime", "error": "May dung Anime 3D bi dung giua chung."}' > out/info.json
+          TAG="an-$JOB_ID"
+          ASSETS="out/info.json"
+          if [ -f out/video.mp4 ] && grep -q '"ok": true' out/info.json; then
+            FILE=$(python3 -c "import json;print(json.load(open('out/info.json')).get('file','video.mp4'))")
+            mv out/video.mp4 "out/$FILE"; ASSETS="$ASSETS out/$FILE"
+            [ -f out/bia.jpg ] && ASSETS="$ASSETS out/bia.jpg"
+          fi
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" $ASSETS --title "$TAG" --notes-file out/info.json --prerelease

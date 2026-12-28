@@ -1,0 +1,62 @@
+<!DOCTYPE html><meta charset=utf-8><style>@font-face{font-family:T;src:url(../engine/assets/fonts/Montserrat.ttf);font-weight:100 900}body{margin:0;background:#0b1220;overflow:hidden}</style><body>
+<script src="nguoi3d.js"></script><script src="mat.js"></script><script src="canh.js"></script><script src="phong.js"></script><script src="phongtro.js"></script><script src="nha.js"></script><script src="dien.js"></script><script src="quanmi.js"></script>
+<script src="do_vat.js"></script><script src="kho.js"></script><script src="canh_duhoc.js"></script><script src="canh_cotich.js"></script><script src="canh_hiendai.js"></script>
+<script>
+const PHIM={canh_dong:[chuanBi,ve,11.5],phong_tro:[chuanBiPhong,veP,14.4],quan_mi:[chuanBiQuan,veQ,TM]};
+let _CUST=null;
+function _drawCap(g,txt,sub,t,tot){
+  if(!txt&&!sub)return;
+  g.save();g.textAlign='center';g.textBaseline='middle';
+  const k=Math.min(1,.35+t/.25);g.globalAlpha=k;
+  if(txt){
+    g.font='900 72px T';const w=Math.min(940,g.measureText(txt).width+72);
+    const sz=g.measureText(txt).width>900?Math.max(40,Math.floor(72*900/g.measureText(txt).width)):72;
+    g.font=`900 ${sz}px T`;
+    g.lineWidth=18;g.lineJoin='round';g.strokeStyle='#111827';g.strokeText(txt,540,1480);
+    g.fillStyle='#fde047';g.fillText(txt,540,1480);
+  }
+  if(sub){
+    g.font='700 40px T';
+    g.lineWidth=11;g.lineJoin='round';g.strokeStyle='#111827';g.strokeText(sub,540,1565);
+    g.fillStyle='#ffffff';g.fillText(sub,540,1565);
+  }
+  g.restore();
+}
+function _camAt(base,mode,u){
+  const c={x:0,y:1.38,z:-1.1,f:1330,hor:940,...(base||{})};
+  if(mode==='zoom_in'){c.z+=u*.85;c.f+=u*120;}
+  else if(mode==='zoom_out'){c.z+=.85*(1-u);c.f+=120*(1-u);}
+  else if(mode==='pan'){c.x+=-.75+u*1.5;}
+  else if(mode==='orbit'){c.x+=Math.sin(u*Math.PI)*.85;c.z+=Math.cos(u*Math.PI)*.25;}
+  return c;
+}
+function veCustom(t){
+  const cfg=_CUST;if(!cfg)return C;
+  const g=G0;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;
+  const u=Math.max(0,Math.min(1,t/Math.max(.1,cfg.seconds)));
+  const cam=_camAt(cfg.S.cam,cfg.camera,u);
+  const ng=cfg.character==='none'?[]:[NGUOI_THU(cfg.character||cfg.S.thu?.[0]||'nam',cfg.S.thu?.[1]??0,cfg.S.thu?.[2]??2.9,cfg.S.thu?.[3]??0,t)].map(n=>({...n,balo:cfg.character==='nam_balo'?1:0}));
+  veCanh(cfg.S,g,cam,ng,t);
+  if(BUOI[cfg.S.b].loc==='dem'||cfg.S.toi)phuDem(g);else phu(g);
+  const caps=cfg.captions||[];
+  if(caps.length){
+    const seg=cfg.seconds/caps.length;
+    const idx=Math.min(caps.length-1,Math.floor(t/seg));
+    const item=caps[idx];
+    if(typeof item==='string')_drawCap(g,item,'',t-idx*seg,seg);
+    else _drawCap(g,item.title||'',item.sub||'',t-idx*seg,seg);
+  }
+  return C;
+}
+async function nap(ten){await document.fonts.load('900 60px T','ĐậuởẮ');if(!ten)return;if(PHIM[ten]){PHIM[ten][0]();ve=PHIM[ten][1];return PHIM[ten][2];}return napCustom({scene:ten,seconds:10});}
+async function napCustom(cfg){
+  await document.fonts.load('900 60px T','ĐậuởẮ');
+  if(cfg.brand)window.STUDIO_BRAND=cfg.brand;
+  const id=KHO[cfg.scene]?cfg.scene:'van_phong_ai';
+  const S=moCanh(id,cfg.buoi&&BUOI[cfg.buoi]?cfg.buoi:undefined);
+  _CUST={S,seconds:Math.max(3,Math.min(120,Number(cfg.seconds)||10)),camera:cfg.camera||'zoom_in',character:cfg.character||(S.thu?S.thu[0]:'nam'),captions:cfg.captions||[]};
+  ve=veCustom;
+  return _CUST.seconds;
+}
+function danhSachCanh(){return Object.entries(KHO).map(([id,v])=>({id,ten:v.ten,kenh:v.kenh||'khac',buoi:v.buoi||['sang']}));}
+</script>

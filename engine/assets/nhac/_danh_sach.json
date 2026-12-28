@@ -1,0 +1,38 @@
+{
+ "nhe_nhang": {
+  "ten": "Nhẹ nhàng (mặc định)",
+  "mo_ta": "Piano ấm, trống rất nhẹ. Hợp video chia sẻ, giáo dục, giải thích.",
+  "giay": 45.7,
+  "tu_soan": true
+ },
+ "tuoi_sang": {
+  "ten": "Tươi sáng",
+  "mo_ta": "Ukulele vui tươi. Hợp tin vui, mẹo hay, du lịch, đời sống.",
+  "giay": 38.4,
+  "tu_soan": true
+ },
+ "tram_lang": {
+  "ten": "Trầm lắng",
+  "mo_ta": "Nền dày, chậm. Hợp cảnh báo, phân tích sâu, chuyện thật.",
+  "giay": 54.9,
+  "tu_soan": true
+ },
+ "kich_tinh": {
+  "ten": "Kịch tính",
+  "mo_ta": "Bass dồn dập, arpeggio thứ căng thẳng. Hợp phim tổng tài, plot twist.",
+  "giay": 32.5,
+  "tu_soan": true
+ },
+ "cong_nghe": {
+  "ten": "Công nghệ & Kinh doanh",
+  "mo_ta": "Synth hiện đại, nhịp gọn sạch. Hợp AI, tài chính, khởi nghiệp, review.",
+  "giay": 35.6,
+  "tu_soan": true
+ },
+ "hao_hung": {
+  "ten": "Hào hứng & Truyền cảm hứng",
+  "mo_ta": "Hợp âm trưởng rộng mở, năng lượng cao. Hợp bán hàng, giới thiệu sản phẩm.",
+  "giay": 33.1,
+  "tu_soan": true
+ }
+}

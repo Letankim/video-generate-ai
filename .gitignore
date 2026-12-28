@@ -1,0 +1,12 @@
+out/
+__pycache__/
+*.pyc
+job.json
+*.log
+.DS_Store
+Thumbs.db
+web/node_modules/
+web/dist/
+web/.wrangler/
+web/.dev.vars*
+.env*

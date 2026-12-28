@@ -1,0 +1,43 @@
+name: Nghe thu giong
+run-name: "nghe thu giong"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nghe-thu
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: venv
+        uses: actions/cache@v4
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-py312-${{ hashFiles('requirements.txt') }}-v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/vieneu
+          key: vieneu-models-v1
+      - if: steps.venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv ~/venv
+          ~/venv/bin/pip install -r requirements.txt
+          ~/venv/bin/pip install vieneu==3.8.7 tokenizers==0.22.2 huggingface-hub==1.33.0 --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: ~/venv/bin/python engine/nghe_thu.py nghe_thu
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete giong-mau --yes --cleanup-tag 2>/dev/null || true
+          gh release create giong-mau nghe_thu/giong.json nghe_thu/*.m4a --title "Nghe thu giong" --notes "Doan nghe thu cac giong doc" --prerelease
