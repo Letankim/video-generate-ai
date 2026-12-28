@@ -20,10 +20,11 @@ anh = lambda pg, js, *a: base64.b64decode(pg.evaluate(js, *a).split(',')[1])
 def phan(tam, n, a, b):  # một tiến trình dựng một khúc hình
     d = json.load(open(f'{tam}/du_lieu.json', encoding='utf-8')); ng = int(n == 'ngang'); ra = f'{tam}/{n}_{a:06d}.mp4'
     with sync_playwright() as p:
-        br, pg, loi, _ = mo(p, d['script']); pg.evaluate('async ([d,e,sb])=>{window.SHOW_BRAND=sb;dung(kb,d);ENV=e;await nap(kb)}', [d['dai'], d['env'], d.get('show_brand', True)]); pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920}', ng)
-        f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '20', '-preset', 'superfast', '-threads', '2', ra + '.t.mp4'], stdin=subprocess.PIPE)
+        br, pg, loi, _ = mo(p, d['script']); pg.evaluate('async ([d,e,sb])=>{window.SHOW_BRAND=sb;dung(kb,d);ENV=e;await nap(kb)}', [d['dai'], d['env'], d.get('show_brand', True)]); pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920;const sc=document.createElement("canvas");sc.width=n?1280:720;sc.height=n?720:1280;window._SC=sc;window._SG=sc.getContext("2d",{alpha:false})}', ng)
+        tw, th = (1920, 1080) if ng else (1080, 1920)
+        f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={tw}:{th}:flags=bilinear,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '21', '-preset', 'ultrafast', '-threads', '2', ra + '.t.mp4'], stdin=subprocess.PIPE)
         for i in range(a, b, 30):
-            for u in pg.evaluate("([a,n,g,fps])=>{const r=[];for(let i=a;i<n;i++){ve(i/fps,g);r.push(C.toDataURL('image/jpeg',.82))}return r}", [i, min(b, i + 30), ng, FPS]): f.stdin.write(base64.b64decode(u.split(',')[1]))
+            for u in pg.evaluate("([a,n,g,fps])=>{const r=[];for(let i=a;i<n;i++){ve(i/fps,g);_SG.drawImage(C,0,0,_SC.width,_SC.height);r.push(_SC.toDataURL('image/jpeg',.80))}return r}", [i, min(b, i + 30), ng, FPS]): f.stdin.write(base64.b64decode(u.split(',')[1]))
         f.stdin.close(); assert f.wait() == 0 and not loi, loi
     os.rename(ra + '.t.mp4', ra)
 def nhanh(x, k):  # kể liền mạch: đọc nhanh hơn một chút, giữ nguyên cao độ
@@ -42,7 +43,7 @@ def lam(job, out, gd=None, che='ca'):
         ban = [n for n in ('doc', 'ngang') if che in ('ca', n)]; pg.evaluate('async()=>{await nap(kb)}')
         for n in ban: pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920}', int(n == 'ngang')); open(f'{out}/bia_{n}.jpg', 'wb').write(anh(pg, "n=>{bia(n);return C.toDataURL('image/jpeg',.92)}", int(n == 'ngang')))
         br.close(); assert not loi, loi
-    N = int(tl['T'] * FPS); may = max(2, os.cpu_count() or 2); khuc = max(300, -(-N // (may * 2))); viec = [(n, a, min(N, a + khuc)) for n in ban for a in range(0, N, khuc)]; chay = []
+    N = int(tl['T'] * FPS); may = max(2, os.cpu_count() or 2); khuc = max(120, -(-N // (may * 2))); viec = [(n, a, min(N, a + khuc)) for n in ban for a in range(0, N, khuc)]; chay = []
     while viec or chay:
         while viec and len(chay) < may: n, a, b = viec.pop(0); chay.append(subprocess.Popen([sys.executable, os.path.abspath(__file__), '--phan', tam, n, str(a), str(b)]))
         time.sleep(1)
@@ -61,7 +62,7 @@ if __name__ == '__main__':
         job = json.load(open(f, encoding='utf-8'))
         try: info = lam(job, out, che={'doc': 'doc', 'ngang': 'ngang'}.get(job.get('khung'), 'ca'))
         except Exception as e:
-            import traceback; traceback.print_exc(); info = {'ok': False, 'loai': 'kich_tinh', 'error': ('' if isinstance(e, RuntimeError) else 'Hệ thống kết xuất gặp sự cố: ') + str(e)[:400]}
+            import traceback; traceback.print_exc(); info = {'ok': False, 'loai': 'kich_tinh', 'error': ('' if isinstance(e, RuntimeError) else 'Hệ thống kết xuất gặp sự cố: ') + str(e)[:400], 'job': job}
         json.dump(info, open(f'{out}/info.json', 'w', encoding='utf-8'), ensure_ascii=False); sys.exit(0 if info['ok'] else 1)
     s = open(f, encoding='utf-8').read(); ten = os.path.splitext(os.path.basename(f))[0]; gd = f'{O}/giong_{ten}'
     if che in ('loi', 'xem'):

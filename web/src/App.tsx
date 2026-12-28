@@ -473,6 +473,10 @@ export const App: React.FC = () => {
             onRefresh={loadRuns}
             onOpenLibrary={() => setActiveKey('library')}
             onOpenVoices={() => setActiveKey('assets')}
+            onRetryStarted={(eng, id) => {
+              if (eng !== 'nghe_thu') saveActiveJob(eng, id);
+              loadRuns();
+            }}
           />
         </Layout>
       )}

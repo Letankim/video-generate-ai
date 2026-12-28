@@ -232,7 +232,11 @@ async function listReleases(env: Env, url: URL, prefix: string, extra: (i: any) 
 }
 
 async function jobStatus(env: Env, id: string, prefix: string, wf: string) {
-  const rel = await ghJson<any>(env, `/releases/tags/${prefix}-${id}`);
+  const [rel, runs] = await Promise.all([
+    ghJson<any>(env, `/releases/tags/${prefix}-${id}`),
+    ghJson<any>(env, `/actions/workflows/${wf}/runs?per_page=20`),
+  ]);
+  const run = (runs?.workflow_runs || []).find((r: any) => (r.display_title || '') === `${prefix} ${id}`);
   if (rel) {
     let info: any = {};
     try {
@@ -241,22 +245,24 @@ async function jobStatus(env: Env, id: string, prefix: string, wf: string) {
       info = {};
     }
     const mp4 = (rel.assets || []).find((a: any) => a.name.endsWith('.mp4'));
-    if (info.ok && mp4) return { state: 'xong', info, name: mp4.name };
-    return { state: 'loi', error: info.error || 'Máy dựng báo lỗi.' };
+    if (info.ok && mp4) return { state: 'xong', info, name: mp4.name, runId: run?.id };
+    return {
+      state: 'loi',
+      error: info.error || 'Quá trình kết xuất gặp sự cố. Bạn có thể bấm "Thử dựng lại" để chạy lại ngay.',
+      runId: run?.id,
+    };
   }
-  const runs = await ghJson<any>(env, `/actions/workflows/${wf}/runs?per_page=20`);
-  const run = (runs?.workflow_runs || []).find((r: any) => (r.display_title || '') === `${prefix} ${id}`);
   if (!run) return { state: 'cho' };
   if (run.status === 'completed' && run.conclusion !== 'success') {
     return {
       state: 'loi',
-      error: 'Máy dựng gặp lỗi trên GitHub Actions. Mở tab Actions để xem log chi tiết.',
-      url: run.html_url,
+      error: 'Quá trình kết xuất gặp sự cố. Bạn có thể bấm "Thử dựng lại" để chạy lại ngay.',
+      runId: run.id,
     };
   }
   return {
     state: run.status === 'queued' ? 'cho' : 'dang',
-    url: run.html_url,
+    runId: run.id,
     since: run.run_started_at || run.created_at,
   };
 }
@@ -518,6 +524,68 @@ export default {
         return jsonRes({ runs: list });
       }
 
+      let m: RegExpMatchArray | null = p.match(/^\/api\/runs\/(\d+)\/(retry|cancel)$/);
+      if (m && req.method === 'POST') {
+        const runId = m[1];
+        const action = m[2];
+        if (action === 'cancel') {
+          const r = await gh(env, `/actions/runs/${runId}/cancel`, { method: 'POST' });
+          if (!r.ok && r.status !== 202 && r.status !== 409) {
+            return ghDispatchError(r, `actions/runs/${runId}/cancel`);
+          }
+          return jsonRes({ ok: true });
+        }
+        const run = await ghJson<any>(env, `/actions/runs/${runId}`);
+        if (!run) return errRes('Không tìm thấy tác vụ cần thử lại.', 404);
+        const path = String(run.path || '');
+        const title = String(run.display_title || run.name || '');
+        let prefix = '';
+        let wf = '';
+        let jobId = '';
+        if (path.endsWith('render.yml')) {
+          prefix = 'job'; wf = WF_WHITEBOARD; jobId = title.replace(/^job\s+/i, '').trim();
+        } else if (path.endsWith('ke-chuyen.yml')) {
+          prefix = 'kc'; wf = WF_STORY; jobId = title.replace(/^kc\s+/i, '').trim();
+        } else if (path.endsWith('kich-tinh.yml')) {
+          prefix = 'kt'; wf = WF_DRAMA; jobId = title.replace(/^kt\s+/i, '').trim();
+        } else if (path.endsWith('anime.yml')) {
+          prefix = 'an'; wf = WF_ANIME; jobId = title.replace(/^an\s+/i, '').trim();
+        } else if (path.endsWith('nghe-thu.yml')) {
+          const r = await gh(env, `/actions/workflows/${WF_VOICE}/dispatches`, {
+            method: 'POST',
+            body: JSON.stringify({ ref: 'main' }),
+          });
+          if (!r.ok) return ghDispatchError(r, WF_VOICE);
+          return jsonRes({ ok: true, mode: 'dispatch', jobId: 'giong-mau' });
+        }
+        if (prefix && jobId) {
+          const rel = await ghJson<any>(env, `/releases/tags/${prefix}-${jobId}`);
+          let savedJob: any = null;
+          if (rel?.body) {
+            try {
+              const info = JSON.parse(rel.body);
+              if (info && info.job && typeof info.job === 'object') savedJob = info.job;
+            } catch {}
+          }
+          if (rel) {
+            await deleteRelease(env, prefix, jobId).catch(() => {});
+          }
+          if (savedJob && wf) {
+            const dr = await gh(env, `/actions/workflows/${wf}/dispatches`, {
+              method: 'POST',
+              body: JSON.stringify({ ref: 'main', inputs: { job_id: jobId, job: JSON.stringify(savedJob) } }),
+            });
+            if (!dr.ok) return ghDispatchError(dr, wf);
+            return jsonRes({ ok: true, mode: 'dispatch', jobId });
+          }
+        }
+        const rr = await gh(env, `/actions/runs/${runId}/rerun`, { method: 'POST' });
+        if (!rr.ok && rr.status !== 201 && rr.status !== 202) {
+          return ghDispatchError(rr, `actions/runs/${runId}/rerun`);
+        }
+        return jsonRes({ ok: true, mode: 'rerun', jobId });
+      }
+
       // ---------- WHITEBOARD ENGINE ----------
       if (p === '/api/tao' && req.method === 'POST') {
         const d = (await req.json()) as any;
@@ -547,7 +615,7 @@ export default {
         if (!r.ok) return ghDispatchError(r, WF_WHITEBOARD);
         return jsonRes({ ok: true, id });
       }
-      let m = p.match(/^\/api\/trangthai\/([a-z0-9]+)$/);
+      m = p.match(/^\/api\/trangthai\/([a-z0-9]+)$/);
       if (m) return jsonRes(await jobStatus(env, m[1], 'job', WF_WHITEBOARD));
       m = p.match(/^\/v\/([a-z0-9]+)(?:\/(tai|bia))?$/);
       if (m) return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'job');

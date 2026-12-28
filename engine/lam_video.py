@@ -1385,7 +1385,7 @@ def make(job, outdir):
     out_mp4 = os.path.join(outdir, 'video.mp4')
     n = int(total * FPS)
     ff = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS),
-                           '-i', '-', '-i', voice_wav, '-c:v', 'libx264', '-preset', 'superfast', '-crf', '20',
+                           '-i', '-', '-i', voice_wav, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '21',
                            '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11',
                            '-shortest', '-movflags', '+faststart', out_mp4], stdin=subprocess.PIPE)
     only = job.get('_frames')
@@ -1451,6 +1451,6 @@ if __name__ == '__main__':
     except Exception as e:
         import traceback; traceback.print_exc()
         os.makedirs(out, exist_ok=True)
-        json.dump({'ok': False, 'error': str(e)[:1500]}, open(os.path.join(out, 'info.json'), 'w', encoding='utf-8'),
+        json.dump({'ok': False, 'error': str(e)[:1500], 'job': job}, open(os.path.join(out, 'info.json'), 'w', encoding='utf-8'),
                   ensure_ascii=False)
         sys.exit(1)

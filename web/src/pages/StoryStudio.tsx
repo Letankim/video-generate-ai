@@ -243,6 +243,7 @@ export const StoryStudio: React.FC<Props> = ({
           jobId={activeJob}
           onDone={onVideoCreated}
           onReset={onJobReset}
+          onRetry={handleRender}
         />
       )}
 

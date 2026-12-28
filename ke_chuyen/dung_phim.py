@@ -8,7 +8,17 @@ from scipy.io import wavfile
 from scipy.signal import butter, lfilter, resample_poly
 
 HERE = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.dirname(HERE); SR = 44100; FPS = 24
-FF = os.environ.get('FFMPEG', 'ffmpeg')
+import shutil
+def _find_ff():
+    e = os.environ.get('FFMPEG')
+    if e: return e
+    if shutil.which('ffmpeg'): return 'ffmpeg'
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        return 'ffmpeg'
+FF = _find_ff()
 def log(*a): print(*a, flush=True)
 
 # ---------------- lời đọc ----------------
@@ -311,14 +321,15 @@ def phan(work, ten_f, ng, a, b):
             pass
         pg.evaluate('o=>KC.dat(o)', {k: d[k] for k in ('kenh', 'ghichu', 'che') if d.get(k) is not None})
         pg.evaluate(
-            "async ([s,dai,nh,e,n])=>{window.kb=KC.parse(s);window.tl=KC.build(window.kb,dai,nh);window.ENV=e;const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920;window.G=c.getContext('2d',{alpha:false});await KC.load([window.tl]);window.KH=(t,g)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,g);return c.toDataURL('image/jpeg',.82)}}",
+            "async ([s,dai,nh,e,n])=>{window.kb=KC.parse(s);window.tl=KC.build(window.kb,dai,nh);window.ENV=e;const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920;window.G=c.getContext('2d',{alpha:false});const sc=document.createElement('canvas');sc.width=n?1280:720;sc.height=n?720:1280;const sg=sc.getContext('2d',{alpha:false});await KC.load([window.tl]);window.KH=(t,g)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,g);sg.drawImage(c,0,0,sc.width,sc.height);return sc.toDataURL('image/jpeg',.80)}}",
             [d['script'], d['dai'], d['nhip'], d['env'], ng],
         )
+        tw, th = (1920, 1080) if ng else (1080, 1920)
         f = subprocess.Popen(
             [FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-',
-             '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709',
-             '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '20',
-             '-preset', 'superfast', '-threads', '2', ra + '.t.mp4'],
+             '-vf', f'scale={tw}:{th}:flags=bilinear,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709',
+             '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '21',
+             '-preset', 'ultrafast', '-threads', '2', ra + '.t.mp4'],
             stdin=subprocess.PIPE,
         )
         for i in range(a, b, 30):
@@ -355,12 +366,13 @@ def dung(job, out):
         elif khung == 'doc' or not co_ngang: ban = [('video.mp4', 0)]                  # TikTok: chỉ dựng khung dọc
         else: ban = [('video.mp4', 0), ('video_ngang.mp4', 1)]                         # cả hai: chung giọng, chung nhịp
         khung = 'ngang' if ban == [('video.mp4', 1)] else 'doc' if len(ban) == 1 else 'ca_hai'
-        pg.evaluate("async e=>{window.ENV=e;window.G=document.getElementById('c').getContext('2d',{alpha:false});await KC.load([tl]);window.KH=(t,n)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,n);return document.getElementById('c').toDataURL('image/jpeg',.82)}}", env)
+        pg.evaluate("async e=>{window.ENV=e;window.G=document.getElementById('c').getContext('2d',{alpha:false});const sc=document.createElement('canvas');window._SC=sc;window._SG=sc.getContext('2d',{alpha:false});await KC.load([tl]);window.KH=(t,n)=>{const c=document.getElementById('c');KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,n);sc.width=n?1280:720;sc.height=n?720:1280;_SG.drawImage(c,0,0,sc.width,sc.height);return sc.toDataURL('image/jpeg',.80)}}", env)
         bia = pg.evaluate("o=>{const c=document.getElementById('c');c.width=o.ngang?1920:1080;c.height=o.ngang?1080:1920;KC.bia(c.getContext('2d'),tl,o);return c.toDataURL('image/jpeg',.92)}", {**(job.get('bia') or {}), 'ngang': 1 if khung == 'ngang' else 0}); open(os.path.join(out, 'bia.jpg'), 'wb').write(base64.b64decode(bia.split(',')[1]))
         if n <= 120:
             for ten_f, ng in ban:
                 pg.evaluate("n=>{const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920}", ng)
-                f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '20', '-preset', 'superfast', os.path.join(work, ten_f)], stdin=subprocess.PIPE)
+                tw, th = (1920, 1080) if ng else (1080, 1920)
+                f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={tw}:{th}:flags=bilinear,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '21', '-preset', 'ultrafast', os.path.join(work, ten_f)], stdin=subprocess.PIPE)
                 for i in range(0, n, 30):
                     for u in pg.evaluate('([a,n,g])=>{const r=[];for(let i=a;i<n;i++)r.push(KH(i/%d,g));return r}' % FPS, [i, min(n, i + 30), ng]): f.stdin.write(base64.b64decode(u.split(',')[1]))
                     if i % 600 == 0: log(f'  hình {"ngang" if ng else "dọc"} {i}/{n} ({time.time() - t0:.0f}s)')
@@ -374,7 +386,7 @@ def dung(job, out):
             open(os.path.join(work, 'du_lieu.json'), 'w', encoding='utf-8'), ensure_ascii=False,
         )
         may = max(2, os.cpu_count() or 2)
-        khuc = max(240, -(-n // (may * 2)))
+        khuc = max(100, -(-n // (may * 2)))
         viec = [(ten_f, ng, a, min(n, a + khuc)) for ten_f, ng in ban for a in range(0, n, khuc)]
         log(f'  dựng song song {len(viec)} khúc trên {may} tiến trình Chromium...')
         chay = []
@@ -406,5 +418,5 @@ if __name__ == '__main__':
     job = json.load(open(sys.argv[1], encoding='utf-8')); out = sys.argv[2]; os.makedirs(out, exist_ok=True)
     try: info = dung(job, out)
     except Exception as e:
-        import traceback; traceback.print_exc(); info = {'ok': False, 'loai': 'ke_chuyen', 'error': ('' if isinstance(e, RuntimeError) else 'Hệ thống kết xuất gặp sự cố: ') + str(e)[:400]}
+        import traceback; traceback.print_exc(); info = {'ok': False, 'loai': 'ke_chuyen', 'error': ('' if isinstance(e, RuntimeError) else 'Hệ thống kết xuất gặp sự cố: ') + str(e)[:400], 'job': job}
     json.dump(info, open(os.path.join(out, 'info.json'), 'w', encoding='utf-8'), ensure_ascii=False); log(json.dumps({k: v for k, v in info.items() if k != 'script'}, ensure_ascii=False)); sys.exit(0 if info['ok'] else 1)

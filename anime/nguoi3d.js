@@ -104,8 +104,8 @@ void main(){vec2 f=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);
  a*=MS;sh*=MB;float nl=dot(n,l);
  vec3 hp=HM*(p-J[2]);
  if(m<1.5&&length(hp)<.42){vec3 fn=normalize(mix(n,HM_T(),0.));}
- // bong do tren nguoi
- float so=1.;float s=.03;if(nl>.02&&!(m>1.5&&m<2.5&&(TM*(p-J[0])).y<.40))for(int k=0;k<14;k++){float d=map(p+n*.012+l*s).x;so=min(so,9.*d/s);if(d<.002)break;s+=clamp(d,.02,.09);if(s>.9)break;}
+ // bong do tren nguoi (toi uu 8 buoc)
+ float so=1.;float s=.035;if(nl>.02&&!(m>1.5&&m<2.5&&(TM*(p-J[0])).y<.40))for(int k=0;k<8;k++){float d=map(p+n*.012+l*s).x;so=min(so,9.*d/s);if(d<.003)break;s+=clamp(d,.035,.12);if(s>.9)break;}
  float w=min(fwidth(nl),.05)+.012;float li=smoothstep(.10-w,.10+w,nl)*((m>1.5&&m<2.5&&(TM*(p-J[0])).y<.40)?1.:smoothstep(.25,.45,so));
  vec4 ink=vec4(0);
  if(m<1.5&&length(hp)<.42&&hp.z>.02){vec2 uv=vec2(hp.x/.53+.5,.5-(hp.y+.022)/.53);ink=texture(FACE,uv);li=max(li*.999,smoothstep(.2,.24,ink.a)*.0);}
@@ -127,9 +127,9 @@ void main(){vec2 f=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y);
 const FS2=`#version 300 es
 precision highp float;uniform sampler2D C,N,PR;uniform vec2 R;uniform float W,SIL;out vec4 o;
 void main(){vec2 p=gl_FragCoord.xy;ivec2 g=ivec2(p)/8;if(texelFetch(PR,g,0).r<0.&&texelFetch(PR,g+ivec2(1,0),0).r<0.&&texelFetch(PR,g-ivec2(1,0),0).r<0.&&texelFetch(PR,g+ivec2(0,1),0).r<0.&&texelFetch(PR,g-ivec2(0,1),0).r<0.)discard;vec4 c=texelFetch(C,ivec2(p),0),n=texelFetch(N,ivec2(p),0);float e=0.,outl=0.,al=0.;
- for(int r=1;r<=2;r++)for(int i=0;i<10;i++){float a=float(i)*.62832+float(r)*.31,rr=W*(r==1?.42:.92);vec2 q=p+vec2(cos(a),sin(a))*rr;vec4 m=texture(N,q/R);float ca=texture(C,q/R).a;outl+=ca;
-  if(c.a>.5&&ca>.5&&r<3){float ma=floor(m.w/20.),mb=floor(n.w/20.);float dm=step(.5,abs(ma-mb)),dz=step(.075,mod(m.w,20.)-mod(n.w,20.));vec3 a1=m.xyz*2.-1.,b1=n.xyz*2.-1.;float dn=step(dot(a1,b1),.35);if(mb>8.5)dm*=1.,dz=0.,dn=0.;e+=max(max(dm,dz),dn*.8);}}
- e=smoothstep(2.4,8.,e);float O=smoothstep(.6,5.,outl);vec3 ink=vec3(.075,.045,.085);
+ for(int i=0;i<8;i++){float a=float(i)*.7854;float rr=W*.75;vec2 q=p+vec2(cos(a),sin(a))*rr;vec4 m=texture(N,q/R);float ca=texture(C,q/R).a;outl+=ca;
+  if(c.a>.5&&ca>.5){float ma=floor(m.w/20.),mb=floor(n.w/20.);float dm=step(.5,abs(ma-mb)),dz=step(.075,mod(m.w,20.)-mod(n.w,20.));vec3 a1=m.xyz*2.-1.,b1=n.xyz*2.-1.;float dn=step(dot(a1,b1),.35);if(mb>8.5)dm*=1.,dz=0.,dn=0.;e+=max(max(dm,dz),dn*.8);}}
+ e=smoothstep(1.2,4.0,e);float O=smoothstep(.4,2.6,outl);vec3 ink=vec3(.075,.045,.085);
  vec3 col=mix(ink,c.rgb,c.a*(1.-e));float A=max(c.a,O);
  if(SIL>.5){float k=c.a*(1.-e*.9);col=mix(vec3(.05,.0,.02),vec3(1.,.985,.95),k);}
  o=vec4(col*A,A);}`;

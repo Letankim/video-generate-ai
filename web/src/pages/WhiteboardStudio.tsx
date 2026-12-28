@@ -192,6 +192,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
           jobId={activeJob}
           onDone={onVideoCreated}
           onReset={onJobReset}
+          onRetry={handleRender}
         />
       )}
 

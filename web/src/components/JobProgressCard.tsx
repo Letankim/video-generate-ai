@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Card, Space, Steps, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Space, Steps, Tag, Typography, message } from 'antd';
 import {
   CheckCircleOutlined,
   CloudUploadOutlined,
   DownloadOutlined,
   LoadingOutlined,
+  RedoOutlined,
+  StopOutlined,
 } from '@ant-design/icons';
 import { apiFetch, JobStatusResponse, statusPath, VideoItem, videoUrl } from '../lib/api';
 
@@ -13,11 +15,13 @@ interface Props {
   jobId: string;
   onDone?: () => void;
   onReset?: () => void;
+  onRetry?: () => void;
 }
 
-export const JobProgressCard: React.FC<Props> = ({ engine, jobId, onDone, onReset }) => {
+export const JobProgressCard: React.FC<Props> = ({ engine, jobId, onDone, onReset, onRetry }) => {
   const [status, setStatus] = useState<JobStatusResponse>({ state: 'cho' });
   const [elapsed, setElapsed] = useState(0);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -43,8 +47,43 @@ export const JobProgressCard: React.FC<Props> = ({ engine, jobId, onDone, onRese
     };
   }, [engine, jobId, status.state]);
 
+  const handleRetryClick = async () => {
+    if (status.runId) {
+      setBusy(true);
+      try {
+        await apiFetch(`/api/runs/${status.runId}/retry`, { method: 'POST' });
+        message.success(`Đã kích hoạt dựng lại #${jobId}!`);
+        setElapsed(0);
+        setStatus({ state: 'cho', runId: status.runId });
+        return;
+      } catch (e: any) {
+        if (!onRetry) {
+          message.error(e.message || 'Không thể thử lại tác vụ.');
+          return;
+        }
+      } finally {
+        setBusy(false);
+      }
+    }
+    onRetry?.();
+  };
+
+  const handleCancelClick = async () => {
+    if (!status.runId) return;
+    setBusy(true);
+    try {
+      await apiFetch(`/api/runs/${status.runId}/cancel`, { method: 'POST' });
+      message.info(`Đã gửi yêu cầu hủy #${jobId}.`);
+    } catch (e: any) {
+      message.error(e.message || 'Không thể hủy tác vụ.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const currentStep =
     status.state === 'cho' ? 0 : status.state === 'dang' ? 1 : status.state === 'xong' ? 2 : 1;
+  const isActive = status.state === 'cho' || status.state === 'dang';
 
   return (
     <Card
@@ -61,7 +100,16 @@ export const JobProgressCard: React.FC<Props> = ({ engine, jobId, onDone, onRese
           </Tag>
         </Space>
       }
-      extra={onReset && <Button size="small" onClick={onReset}>Đóng</Button>}
+      extra={
+        <Space size={6}>
+          {isActive && status.runId && (
+            <Button size="small" danger ghost icon={<StopOutlined />} loading={busy} onClick={handleCancelClick}>
+              Hủy
+            </Button>
+          )}
+          {onReset && <Button size="small" onClick={onReset}>Đóng</Button>}
+        </Space>
+      }
     >
       <Steps
         size="small"
@@ -85,13 +133,27 @@ export const JobProgressCard: React.FC<Props> = ({ engine, jobId, onDone, onRese
         <Alert
           type="error"
           showIcon
-          message={status.error || 'Quá trình kết xuất tạm gián đoạn. Vui lòng thử tạo lại sau ít phút.'}
+          message={status.error || 'Quá trình kết xuất tạm gián đoạn. Bấm "Thử dựng lại" để chạy lại ngay.'}
+          action={
+            (status.runId || onRetry) && (
+              <Button
+                size="small"
+                type="primary"
+                danger
+                icon={<RedoOutlined />}
+                loading={busy}
+                onClick={handleRetryClick}
+              >
+                Thử dựng lại
+              </Button>
+            )
+          }
         />
       )}
 
       {status.state === 'dang' && (
         <Typography.Text type="secondary">
-          Cloud Render Studio đang tạo giọng đọc tự nhiên & kết xuất video Full HD (thường 2–5 phút). Bạn có thể chuyển tab thoải mái, tiến trình vẫn tiếp tục chạy.
+          Cloud Render Studio đang tạo giọng đọc tự nhiên & kết xuất video Full HD (thường 1–4 phút). Bạn có thể chuyển tab thoải mái, tiến trình vẫn tiếp tục chạy.
         </Typography.Text>
       )}
 

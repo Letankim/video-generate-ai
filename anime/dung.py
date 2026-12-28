@@ -57,14 +57,15 @@ def phan(tam, a, b):
             pg.evaluate('t=>nap(t)', d['src'])
         f = subprocess.Popen(
             [ff, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(fps), '-i', '-',
-             '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709',
+             '-vf', 'scale=1080:1920:flags=bilinear,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709',
              '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '21',
-             '-preset', 'superfast', '-threads', '2', ra + '.t.mp4'],
+             '-preset', 'ultrafast', '-threads', '2', ra + '.t.mp4'],
             stdin=subprocess.PIPE,
         )
+        pg.evaluate("()=>{const sc=document.createElement('canvas');sc.width=720;sc.height=1280;window._SC=sc;window._SG=sc.getContext('2d',{alpha:false});}")
         for i in range(a, b, 16):
             batch = pg.evaluate(
-                "([x,y,fps])=>{const r=[];for(let i=x;i<y;i++)r.push(ve(i/fps).toDataURL('image/jpeg',.82));return r}",
+                "([x,y,fps])=>{const r=[];for(let i=x;i<y;i++){const cv=ve(i/fps);_SG.drawImage(cv,0,0,720,1280);r.push(_SC.toDataURL('image/jpeg',.80));}return r}",
                 [i, min(b, i + 16), fps],
             )
             for u in batch:
@@ -82,8 +83,8 @@ def main():
     t0 = time.time()
     src, out = sys.argv[1:3]
     os.makedirs(out, exist_ok=True)
-    FPS = int(os.environ.get('ANIME_FPS', '20'))
-    RS = float(os.environ.get('ANIME_SCALE', '0.5'))
+    FPS = int(os.environ.get('ANIME_FPS', '18'))
+    RS = float(os.environ.get('ANIME_SCALE', '0.45'))
     is_job = src.endswith('.json') and os.path.isfile(src)
     job = json.load(open(src, encoding='utf-8')) if is_job else None
     ff = _ffmpeg()
@@ -131,7 +132,7 @@ def main():
     if n <= 48:
         phan(tam, 0, n)
     else:
-        khuc = max(40, -(-n // (may * 2)))
+        khuc = max(24, -(-n // (may * 2)))
         viec = [(a, min(n, a + khuc)) for a in range(0, n, khuc)]
         print(f'  chia {len(viec)} khúc trên {may} tiến trình...', flush=True)
         chay = []
@@ -185,4 +186,22 @@ def main():
     print('xong', info, flush=True)
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        if len(sys.argv) > 2 and sys.argv[1] != '--phan':
+            out_dir = sys.argv[2]
+            os.makedirs(out_dir, exist_ok=True)
+            saved = None
+            try:
+                if sys.argv[1].endswith('.json') and os.path.isfile(sys.argv[1]):
+                    saved = json.load(open(sys.argv[1], encoding='utf-8'))
+            except Exception:
+                pass
+            err_info = {'ok': False, 'loai': 'anime', 'error': str(e)[:400]}
+            if saved is not None:
+                err_info['job'] = saved
+            json.dump(err_info, open(os.path.join(out_dir, 'info.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+        sys.exit(1)

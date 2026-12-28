@@ -105,7 +105,7 @@ export const DramaStudio: React.FC<Props> = ({
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       {submitErr && <Alert type="error" showIcon closable onClose={() => setSubmitErr(null)} message={submitErr} />}
       {activeJob && (
-        <JobProgressCard engine="kich_tinh" jobId={activeJob} onDone={onVideoCreated} onReset={onJobReset} />
+        <JobProgressCard engine="kich_tinh" jobId={activeJob} onDone={onVideoCreated} onReset={onJobReset} onRetry={handleRender} />
       )}
 
       <Row gutter={[16, 16]}>

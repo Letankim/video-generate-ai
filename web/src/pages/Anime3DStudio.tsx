@@ -158,7 +158,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       {submitErr && <Alert type="error" showIcon closable onClose={() => setSubmitErr(null)} message={submitErr} />}
       {activeJob && (
-        <JobProgressCard engine="anime" jobId={activeJob} onDone={onVideoCreated} onReset={onJobReset} />
+        <JobProgressCard engine="anime" jobId={activeJob} onDone={onVideoCreated} onReset={onJobReset} onRetry={handleRender} />
       )}
 
       <Card

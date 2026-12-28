@@ -29,6 +29,7 @@ export interface JobStatusResponse {
   name?: string;
   error?: string;
   url?: string;
+  runId?: number;
   since?: string;
 }
 

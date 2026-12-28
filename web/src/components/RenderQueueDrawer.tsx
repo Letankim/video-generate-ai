@@ -1,5 +1,5 @@
-import React from 'react';
-import { Button, Card, Drawer, Empty, Space, Tag, Typography } from 'antd';
+import React, { useState } from 'react';
+import { Button, Card, Drawer, Empty, Space, Tag, Typography, message } from 'antd';
 import {
   CheckCircleOutlined,
   ClockCircleOutlined,
@@ -7,9 +7,11 @@ import {
   DownloadOutlined,
   LoadingOutlined,
   PlayCircleOutlined,
+  RedoOutlined,
   ReloadOutlined,
+  StopOutlined,
 } from '@ant-design/icons';
-import { RenderRun, VideoItem, videoUrl } from '../lib/api';
+import { apiFetch, RenderRun, VideoItem, videoUrl } from '../lib/api';
 
 interface Props {
   open: boolean;
@@ -18,6 +20,7 @@ interface Props {
   onRefresh: () => void;
   onOpenLibrary: () => void;
   onOpenVoices: () => void;
+  onRetryStarted?: (engine: RenderRun['engine'], jobId: string) => void;
 }
 
 const ENGINE_META: Record<RenderRun['engine'], { label: string; color: string }> = {
@@ -34,6 +37,14 @@ const conclusionLabel = (c?: string | null) => {
   return 'Tạm gián đoạn';
 };
 
+function formatDuration(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return rem ? `${m}p ${rem}s` : `${m}p`;
+}
+
 export const RenderQueueDrawer: React.FC<Props> = ({
   open,
   onClose,
@@ -41,8 +52,43 @@ export const RenderQueueDrawer: React.FC<Props> = ({
   onRefresh,
   onOpenLibrary,
   onOpenVoices,
+  onRetryStarted,
 }) => {
+  const [busyRunId, setBusyRunId] = useState<number | null>(null);
   const activeCount = runs.filter((r) => r.status !== 'completed').length;
+
+  const handleRetry = async (r: RenderRun) => {
+    setBusyRunId(r.runId);
+    try {
+      const res = await apiFetch<{ ok: boolean; mode?: string; jobId?: string }>(`/api/runs/${r.runId}/retry`, {
+        method: 'POST',
+      });
+      message.success(
+        res.mode === 'dispatch'
+          ? `Đã gửi dựng lại #${r.id} trên bản mới nhất!`
+          : `Đã kích hoạt chạy lại #${r.id}!`
+      );
+      onRetryStarted?.(r.engine, r.id);
+      onRefresh();
+    } catch (e: any) {
+      message.error(e.message || 'Không thể thử lại tác vụ này.');
+    } finally {
+      setBusyRunId(null);
+    }
+  };
+
+  const handleCancel = async (r: RenderRun) => {
+    setBusyRunId(r.runId);
+    try {
+      await apiFetch(`/api/runs/${r.runId}/cancel`, { method: 'POST' });
+      message.info(`Đã gửi yêu cầu hủy tác vụ #${r.id}.`);
+      onRefresh();
+    } catch (e: any) {
+      message.error(e.message || 'Không thể hủy tác vụ này.');
+    } finally {
+      setBusyRunId(null);
+    }
+  };
 
   return (
     <Drawer
@@ -73,7 +119,8 @@ export const RenderQueueDrawer: React.FC<Props> = ({
             const isVideo = r.engine !== 'nghe_thu';
             const startMs = Date.parse(r.createdAt);
             const endMs = isRunning ? Date.now() : Date.parse(r.updatedAt);
-            const mins = Math.max(0, Math.round((endMs - startMs) / 60000));
+            const durText = formatDuration((endMs - startMs) / 1000);
+            const isBusy = busyRunId === r.runId;
 
             return (
               <Card size="small" key={r.runId}>
@@ -98,7 +145,7 @@ export const RenderQueueDrawer: React.FC<Props> = ({
                 </Space>
 
                 <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginBottom: 8 }}>
-                  Bắt đầu: {new Date(r.createdAt).toLocaleString('vi-VN')} · {isRunning ? `Đã chạy ~${mins} phút` : `Hoàn thành (~${mins} phút)`}
+                  Bắt đầu: {new Date(r.createdAt).toLocaleString('vi-VN')} · {isRunning ? `Đã chạy ${durText}` : `Tổng thời gian: ${durText}`}
                 </Typography.Text>
 
                 <Space wrap size={6}>
@@ -135,6 +182,30 @@ export const RenderQueueDrawer: React.FC<Props> = ({
                       }}
                     >
                       Mở nghe thử giọng
+                    </Button>
+                  )}
+                  {isFail && (
+                    <Button
+                      size="small"
+                      type="primary"
+                      danger
+                      icon={<RedoOutlined />}
+                      loading={isBusy}
+                      onClick={() => handleRetry(r)}
+                    >
+                      Thử lại
+                    </Button>
+                  )}
+                  {isRunning && (
+                    <Button
+                      size="small"
+                      danger
+                      ghost
+                      icon={<StopOutlined />}
+                      loading={isBusy}
+                      onClick={() => handleCancel(r)}
+                    >
+                      Hủy
                     </Button>
                   )}
                 </Space>
