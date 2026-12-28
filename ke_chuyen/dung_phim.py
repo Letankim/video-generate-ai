@@ -76,7 +76,8 @@ def doc_giong_edge(loi, work, speed=1.0, voice=''):
                 p_off = '+0Hz' if ri == 0 else ('+2Hz' if ri % 2 == 1 else '-2Hz')
                 role_map[role] = (forced_voice, p_off, '+0%')
         elif role not in role_map:
-            role_map[role] = GTN.chon_giong_edge_theo_vai(role, role_index=len(role_map))
+            gender_hint = 'nu' if l.get('nu') else ''
+            role_map[role] = GTN.chon_giong_edge_theo_vai(role, gender_hint=gender_hint, role_index=len(role_map))
         v_id, pitch, rate = role_map[role]
         chu = sach(l['loi'], rx, mp)
         p = os.path.join(work, f'edge_{i:03d}.wav')
@@ -195,7 +196,17 @@ def doc_giong(loi, work, engine='edge', speed=1.0, voice=''):
                         else: break
                     except Exception: break
         if m: log(f'  nghe lại {i + 1}: {tot:.2f} | {nghe}')
-        kt.append({'cau': loi[i]['loi'], 'nghe': nghe, 'diem': 0 if loi[i]['loi'] in cam else round(tot, 2) if tot >= 0 else 1, 'mat_tieng': loi[i]['loi'] in cam, 'chua_kiem': tot < 0 and loi[i]['loi'] not in cam}); ra.append(doc_wav(best))
+        final_p = best
+        try:
+            sys.path.insert(0, os.path.join(GOC, 'engine'))
+            import giong_tu_nhien as GTN
+            eff_speed = max(0.85, min(1.35, float(speed or 1.0) * 1.12))
+            master_p = best + '.fast.wav'
+            GTN.master_voice_wav(best, master_p, speed=eff_speed, ff=FF, sr=SR)
+            final_p = master_p
+        except Exception:
+            pass
+        kt.append({'cau': loi[i]['loi'], 'nghe': nghe, 'diem': 0 if loi[i]['loi'] in cam else round(tot, 2) if tot >= 0 else 1, 'mat_tieng': loi[i]['loi'] in cam, 'chua_kiem': tot < 0 and loi[i]['loi'] not in cam}); ra.append(doc_wav(final_p))
     return ra, kt
 
 def co_tieng(p):
@@ -221,7 +232,7 @@ def doc_wav(p):
         k = gcd(r, SR); x = resample_poly(x, SR // k, r // k)
     if len(x) < 2000 or np.abs(x).max() < 1e-4: return np.zeros(max(len(x), SR), np.float32)
     e = np.convolve(np.abs(x), np.ones(441) / 441, 'same'); w = np.nonzero(e > max(.003, .02 * e.max()))[0]
-    x = x[max(0, w[0] - 1500): w[-1] + 3000].copy(); n = min(400, len(x) // 4); x[:n] *= np.linspace(0, 1, n); n = min(1500, len(x) // 3); x[-n:] *= np.linspace(1, 0, n)
+    x = x[max(0, w[0] - 650): w[-1] + 1050].copy(); n = min(300, len(x) // 4); x[:n] *= np.linspace(0, 1, n); n = min(900, len(x) // 3); x[-n:] *= np.linspace(1, 0, n)
     b, a = butter(2, 75 / (SR / 2), 'high'); x = lfilter(b, a, x); act = np.abs(x) > .03 * np.abs(x).max(); x = x / (np.sqrt((x[act] ** 2).mean()) + 1e-9) * .17
     return (np.tanh(x * 1.05) / 1.05).astype(np.float32)
 

@@ -303,8 +303,9 @@ export const WhiteboardStudio: React.FC<Props> = ({
                     onChange={setSpeed}
                     options={[
                       { value: 0.92, label: 'Chậm rõ ràng (0.92×)' },
-                      { value: 1.0, label: 'Tự nhiên như người nói (1.0×)' },
+                      { value: 1.0, label: 'Tự nhiên như người nói chuyện (1.0×)' },
                       { value: 1.08, label: 'Năng động / Nhanh gọn (1.08×)' },
+                      { value: 1.15, label: 'Rất nhanh / Kịch tính cao (1.15×)' },
                     ]}
                   />
                 </Form.Item>

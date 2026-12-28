@@ -59,7 +59,7 @@ def configure_viewport(show_brand=True):
     SCY = (SAFE_TOP + SAFE_BOT) // 2
 PER_CHAPTER = 8                           # tối đa số ô nội dung trên một bảng
 DEFAULT_PHONE = ''
-GAP = 0.32                                # nghỉ giữa các ô
+GAP = 0.22                                # nghỉ giữa các ô (nhanh gọn tự nhiên)
 OVERVIEW = 1.15                           # lùi máy xem toàn cảnh cuối chương (ngắn + có tiếng vút để không bị hẫng)
 LEAD = 0.25
 HANDF = A + 'PatrickHand-Regular.ttf'
@@ -134,7 +134,7 @@ def trim(a, sr=44100):
     idx = np.nonzero(env > thr)[0]
     if len(idx) == 0:
         return a
-    s, e = max(0, idx[0] - int(0.06 * sr)), min(len(a), idx[-1] + int(0.08 * sr))
+    s, e = max(0, idx[0] - int(0.03 * sr)), min(len(a), idx[-1] + int(0.04 * sr))
     return a[s:e]
 
 

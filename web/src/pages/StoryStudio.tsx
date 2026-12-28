@@ -401,8 +401,9 @@ export const StoryStudio: React.FC<Props> = ({
                         onChange={setSpeed}
                         options={[
                           { value: 0.92, label: 'Chậm rõ (0.92×)' },
-                          { value: 1.0, label: 'Tự nhiên (1.0×)' },
+                          { value: 1.0, label: 'Tự nhiên như người nói chuyện (1.0×)' },
                           { value: 1.08, label: 'Năng động (1.08×)' },
+                          { value: 1.15, label: 'Rất nhanh / Kịch tính cao (1.15×)' },
                         ]}
                       />
                     </Form.Item>

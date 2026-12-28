@@ -33,19 +33,22 @@ FEMALE_HINTS = (
     'thư', 'thu', 'nương', 'nuong', 'mẫu', 'mau', 'y tá', 'y ta', 'cung nữ', 'ca sĩ',
 )
 
-# Bảng cảm xúc từ VideoPaint Studio: (rate_delta_%, pitch_delta_Hz, gain_dB)
+# Tốc độ nền hội thoại tự nhiên tiếng Việt cho Edge Neural (giọng mặc định +0% hơi chậm kiểu phát thanh tin tức)
+BASE_VI_EDGE_RATE = 14
+
+# Bảng cảm xúc hội thoại tự nhiên: (rate_delta_%, pitch_delta_Hz, gain_dB)
 EMOTIONS = {
     'neutral': (0, 0, 0.0),
-    'excited': (5, 2, 0.8),
-    'curious': (-2, 3, 0.2),
-    'serious': (-4, -2, 0.3),
-    'warm': (-3, 0, 0.1),
-    'surprised': (4, 4, 0.9),
-    'sad': (-7, -3, -0.5),
-    'funny': (4, 2, 0.5),
-    'calm': (-5, -1, -0.2),
-    'dramatic': (-4, 1, 0.9),
-    'whisper': (-6, -2, -1.6),
+    'excited': (6, 2, 0.6),
+    'curious': (1, 3, 0.2),
+    'serious': (-1, -2, 0.3),
+    'warm': (-1, 0, 0.1),
+    'surprised': (7, 4, 0.8),
+    'sad': (-6, -2, -0.4),
+    'funny': (5, 2, 0.4),
+    'calm': (-3, -1, -0.2),
+    'dramatic': (5, 2, 1.0),
+    'whisper': (-3, -2, -1.2),
 }
 
 # Ánh xạ cảm xúc tiếng Việt từ tất cả 4 engine (Drama + Story 2D + tự do)
@@ -121,7 +124,7 @@ _CONTRAST_PIVOT_RX = re.compile(
 # Bộ tách cụm hơi thở tiếng Việt port từ VideoPaint Studio (videopaint/audio.py)
 _CONJ_RX = re.compile(
     r'\s+(?=(?:nhưng\s+mà|vậy\s+nên|cho\s+nên|vì\s+vậy|tuy\s+nhiên|'
-    r'nhưng|nên|mà|thì|rồi|vì|nếu|khi|để|còn|hoặc|và)\s)',
+    r'nhưng|(?<!trở\s)(?<!tạo\s)nên|mà|thì|rồi|vì|nếu|khi|để|còn|hoặc|và)\s)',
     re.I,
 )
 
@@ -143,9 +146,9 @@ def split_sentences(text: str):
     return merged or [raw]
 
 
-def natural_chunks(sentence: str, max_words: int = 10, min_words: int = 3):
-    """Tách câu dài thành các cụm hơi thở 3–10 từ theo dấu phẩy/chấm phẩy và liên từ tiếng Việt.
-    Giữ lại dấu phẩy ở cuối cụm để Edge-TTS giữ ngữ điệu 'đang nói tiếp' như người thật."""
+def natural_chunks(sentence: str, max_words: int = 18, min_words: int = 4):
+    """Chỉ tách các câu rất dài (> 18 từ) thành cụm hơi thở tự nhiên theo dấu phẩy/liên từ;
+    giữ nguyên câu thoại thông thường để giọng Neural nối âm, ngắt nhịp liền mạch như người nói chuyện thật."""
     s = str(sentence or '').strip()
     if not s:
         return []
@@ -197,26 +200,26 @@ def natural_chunks(sentence: str, max_words: int = 10, min_words: int = 3):
 
 
 def pause_after(s: str, i: int, n: int, is_clause: bool = False) -> float:
-    """Khoảng nghỉ hơi thở tự nhiên chuẩn VideoPaint Studio (giây)."""
+    """Khoảng nghỉ hơi thở nhanh gọn, tự nhiên như người đối thoại thật (giây)."""
     if is_clause:
-        return 0.10
+        return 0.055
     if i >= n - 1:
         return 0.0
     st = str(s or '').strip()
     if st.endswith('…') or st.endswith('...'):
-        return 0.58
+        return 0.32
     if st.endswith('?'):
-        return 0.42
+        return 0.24
     if len(st.split()) <= 5:
-        return 0.44
-    return 0.32 if st.endswith('!') else 0.28
+        return 0.22
+    return 0.18 if st.endswith('!') else 0.16
 
 
 def pre_pause_before(text: str, is_first: bool = False) -> float:
     """Nghỉ nhẹ trước từ chuyển ý tương phản ('Nhưng...', 'Thực tế...', 'Hóa ra...')."""
     if is_first:
         return 0.0
-    return 0.045 if _CONTRAST_PIVOT_RX.match(str(text or '').strip()) else 0.0
+    return 0.030 if _CONTRAST_PIVOT_RX.match(str(text or '').strip()) else 0.0
 
 
 def _ff(ff=None):
@@ -291,59 +294,53 @@ def tinh_ngu_dieu(
     emo_key = chuan_cam_xuc(emotion)
     rate_d, pitch_d, gain_d = EMOTIONS.get(emo_key, (0, 0, 0.0))
 
-    # Đưa speed (0.8..1.3) vào rate% để bảo toàn cao độ tự nhiên của giọng Neural
+    # Đưa speed (0.8..1.3) vào rate% trên nền tốc độ nói chuyện tự nhiên (+14%)
     spd_pct = int(round((float(speed or 1.0) - 1.0) * 100))
-    b_rate = _parse_int(base_rate_pct, '%') + spd_pct
+    b_rate = BASE_VI_EDGE_RATE + _parse_int(base_rate_pct, '%') + spd_pct
     b_pitch = _parse_int(base_pitch_hz, 'Hz')
-    # Giảm nhẹ cường độ offset cảm xúc (như VideoPaint: 0.65x) để giọng tự nhiên, không bị kịch
-    rate_off = round(rate_d * 0.65)
-    pitch_off = round(pitch_d * 0.65)
+    # Giảm nhẹ cường độ offset cảm xúc để giọng tự nhiên, sinh động mà không bị kịch
+    rate_off = round(rate_d * 0.75)
+    pitch_off = round(pitch_d * 0.70)
     gain = float(gain_d)
 
-    # 1. Hook mở đầu: nâng năng lượng nhẹ để hút người nghe ngay câu đầu
+    # 1. Hook mở đầu: tươi và nhanh nhẹn
     if idx == 0 and total > 1:
         rate_off += 1
         pitch_off += 1
         gain += 0.20
 
-    # 2. Từ chuyển ý / tương phản: chùng nhịp tạo trọng lượng lời nói
+    # 2. Từ chuyển ý / tương phản: nhấn nhẹ nhưng không lê thê
     if _CONTRAST_PIVOT_RX.match(raw):
-        rate_off -= 2
+        rate_off -= 1
         pitch_off += 1
         gain += 0.30
 
-    # 3. Dấu câu ngữ nghĩa: hỏi lên giọng, cảm thán bật nhấn, ngập ngừng giảm nhịp
+    # 3. Dấu câu ngữ nghĩa: hỏi lên giọng, cảm thán bật nhấn, ngập ngừng chùng rất nhẹ
     if raw.endswith('?'):
         pitch_off += 2
-        rate_off -= 1
     elif raw.endswith('!'):
-        rate_off += 2
+        rate_off += 3
         pitch_off += 1
         gain += 0.35
 
     if '...' in raw or '…' in raw:
-        rate_off -= 2
+        rate_off -= 1
 
-    # Câu ngắn nhấn mạnh (<= 5 từ): chậm nhẹ cho thấm ý
-    if len(raw.split()) <= 5 and not raw.endswith('!'):
-        rate_off -= 2
-        pitch_off += 1
-
-    # 4. Câu kết: hạ nhịp ấm áp, chắc chắn
+    # 4. Câu kết: hạ nhịp ấm áp vừa đủ
     if total > 2 and idx == total - 1:
-        rate_off -= 2
+        rate_off -= 1
         pitch_off -= 1
 
-    # 5. Biến thiên xác định theo hash (VideoPaint: +-2% rate, +-1Hz pitch)
+    # 5. Biến thiên xác định theo hash (+-2% rate, +-1Hz pitch)
     h = int(hashlib.md5(f'{idx}|{raw}'.encode('utf-8')).hexdigest()[:4], 16) / 0xFFFF
     rate_off += round((h - 0.5) * 4)
     pitch_off += round(((h * 7) % 1 - 0.5) * 2)
 
-    # Giữ biên độ tự nhiên quanh nền tốc độ & cao độ để không bao giờ nghe máy móc
-    rate_off = max(-12, min(14, int(round(rate_off))))
+    # Giữ biên độ tự nhiên, lanh lợi như người nói chuyện thật
+    rate_off = max(-10, min(14, int(round(rate_off))))
     pitch_off = max(-5, min(6, int(round(pitch_off))))
-    rate = max(-25, min(35, b_rate + rate_off))
-    pitch = max(-12, min(12, b_pitch + pitch_off))
+    rate = max(-15, min(38, b_rate + rate_off))
+    pitch = max(-10, min(10, b_pitch + pitch_off))
     gain = max(-2.0, min(2.0, round(gain, 2)))
     return f'{rate:+d}%', f'{pitch:+d}Hz', gain
 
@@ -386,20 +383,20 @@ def chon_giong_edge_theo_vai(role_name: str, gender_hint: str = '', role_index: 
         gender_hint != 'nam' and any(re.search(r'(?<!\w)' + re.escape(h) + r'(?!\w)', low) for h in FEMALE_HINTS)
     )
     if low in ('', 'ke', 'kể', 'nguoi_ke', 'người kể', 'narrator'):
-        return 'vi-VN-NamMinhNeural', '-1Hz', '+0%'
+        return 'vi-VN-NamMinhNeural', '-1Hz', '+2%'
     if is_nu:
         presets = [
             ('vi-VN-HoaiMyNeural', '+0Hz', '+0%'),
-            ('vi-VN-HoaiMyNeural', '+2Hz', '+2%'),
-            ('vi-VN-HoaiMyNeural', '-2Hz', '-2%'),
-            ('vi-VN-HoaiMyNeural', '+3Hz', '+1%'),
+            ('vi-VN-HoaiMyNeural', '+2Hz', '+3%'),
+            ('vi-VN-HoaiMyNeural', '-2Hz', '+1%'),
+            ('vi-VN-HoaiMyNeural', '+3Hz', '+2%'),
         ]
     else:
         presets = [
             ('vi-VN-NamMinhNeural', '+0Hz', '+0%'),
-            ('vi-VN-NamMinhNeural', '-3Hz', '-2%'),
+            ('vi-VN-NamMinhNeural', '-2Hz', '+1%'),
             ('vi-VN-NamMinhNeural', '+2Hz', '+3%'),
-            ('vi-VN-NamMinhNeural', '-1Hz', '+2%'),
+            ('vi-VN-NamMinhNeural', '-3Hz', '+0%'),
         ]
     return presets[role_index % len(presets)]
 
@@ -467,7 +464,7 @@ def _plan_speaking_units(
     units = []
     unit_k = 0
     for si, sent in enumerate(sents):
-        chunks = natural_chunks(sent, max_words=10, min_words=3)
+        chunks = natural_chunks(sent, max_words=18, min_words=4)
         if not chunks:
             chunks = [sent]
         for ci, chunk in enumerate(chunks):
@@ -517,8 +514,8 @@ def _decode_trim_mp3(mp3_path: str, ff_bin: str, sr: int = 44100) -> np.ndarray:
     nz = np.nonzero(env > thr)[0]
     if len(nz) == 0:
         return np.zeros(int(0.12 * sr), dtype=np.float32)
-    head = int(0.022 * sr)
-    tail = int(0.035 * sr)
+    head = int(0.014 * sr)
+    tail = int(0.020 * sr)
     s0 = max(0, int(nz[0]) - head)
     s1 = min(len(x), int(nz[-1]) + tail)
     y = x[s0:s1].copy()
