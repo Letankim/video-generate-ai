@@ -475,6 +475,48 @@ export default {
         });
       }
 
+      // ---------- GLOBAL RENDER RUNS QUEUE ----------
+      if (p === '/api/runs' && req.method === 'GET') {
+        const data = await ghJson<any>(env, '/actions/runs?per_page=25');
+        const list = (data?.workflow_runs || [])
+          .map((r: any) => {
+            const path = String(r.path || '');
+            const title = String(r.display_title || r.name || '');
+            let engine: string | null = null;
+            let jobId = '';
+            if (path.endsWith('render.yml')) {
+              engine = 'vetay';
+              jobId = title.replace(/^job\s+/i, '').trim();
+            } else if (path.endsWith('ke-chuyen.yml')) {
+              engine = 'ke_chuyen';
+              jobId = title.replace(/^kc\s+/i, '').trim();
+            } else if (path.endsWith('kich-tinh.yml')) {
+              engine = 'kich_tinh';
+              jobId = title.replace(/^kt\s+/i, '').trim();
+            } else if (path.endsWith('anime.yml')) {
+              engine = 'anime';
+              jobId = title.replace(/^an\s+/i, '').trim();
+            } else if (path.endsWith('nghe-thu.yml')) {
+              engine = 'nghe_thu';
+              jobId = 'giong-mau';
+            }
+            if (!engine) return null;
+            return {
+              runId: r.id,
+              id: jobId,
+              engine,
+              title,
+              status: r.status,
+              conclusion: r.conclusion || null,
+              createdAt: r.created_at,
+              updatedAt: r.updated_at || r.created_at,
+              url: r.html_url,
+            };
+          })
+          .filter(Boolean);
+        return jsonRes({ runs: list });
+      }
+
       // ---------- WHITEBOARD ENGINE ----------
       if (p === '/api/tao' && req.method === 'POST') {
         const d = (await req.json()) as any;

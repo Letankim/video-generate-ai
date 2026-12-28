@@ -41,6 +41,18 @@ export interface MusicTrack {
   tu_soan?: boolean;
 }
 
+export interface RenderRun {
+  runId: number;
+  id: string;
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'nghe_thu';
+  title: string;
+  status: 'queued' | 'in_progress' | 'completed' | string;
+  conclusion: 'success' | 'failure' | 'cancelled' | string | null;
+  createdAt: string;
+  updatedAt: string;
+  url: string;
+}
+
 export async function apiFetch<T = any>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     credentials: 'include',

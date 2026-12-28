@@ -28,10 +28,13 @@ import { JobProgressCard } from '../components/JobProgressCard';
 
 interface Props {
   musicList: MusicTrack[];
+  activeJob: string | null;
+  onJobStarted: (id: string) => void;
+  onJobReset: () => void;
   onVideoCreated: () => void;
 }
 
-export const Anime3DStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
+export const Anime3DStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarted, onJobReset, onVideoCreated }) => {
   const brand = getBrandSettings();
   const [title, setTitle] = useState(ANIME_3D_PRESETS[0].name);
   const [shots, setShots] = useState<Anime3DShot[]>(ANIME_3D_PRESETS[0].shots);
@@ -40,7 +43,6 @@ export const Anime3DStudio: React.FC<Props> = ({ musicList, onVideoCreated }) =>
   const [musicVol, setMusicVol] = useState(55);
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
-  const [activeJob, setActiveJob] = useState<string | null>(null);
 
   const totalSec = shots.reduce((a, s) => a + (Number(s.seconds) || 0), 0);
   const filteredScenes = ANIME_3D_SCENES.filter((s) => category === 'all' || s.kenh === category);
@@ -94,7 +96,7 @@ export const Anime3DStudio: React.FC<Props> = ({ musicList, onVideoCreated }) =>
           brand: brand.brandName,
         }),
       });
-      setActiveJob(res.id);
+      onJobStarted(res.id);
       message.success(`Đã gửi lệnh dựng Anime 3D đa cảnh #${res.id}`);
     } catch (e: any) {
       setSubmitErr(e.message);
@@ -108,7 +110,7 @@ export const Anime3DStudio: React.FC<Props> = ({ musicList, onVideoCreated }) =>
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       {submitErr && <Alert type="error" showIcon closable onClose={() => setSubmitErr(null)} message={submitErr} />}
       {activeJob && (
-        <JobProgressCard engine="anime" jobId={activeJob} onDone={onVideoCreated} onReset={() => setActiveJob(null)} />
+        <JobProgressCard engine="anime" jobId={activeJob} onDone={onVideoCreated} onReset={onJobReset} />
       )}
 
       <Card

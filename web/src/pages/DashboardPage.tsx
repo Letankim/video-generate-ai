@@ -12,11 +12,13 @@ import {
   SafetyCertificateOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons';
-import { apiFetch, MeResponse, VideoItem } from '../lib/api';
+import { apiFetch, MeResponse, RenderRun, VideoItem } from '../lib/api';
 
 interface Props {
   me: MeResponse | null;
   videos: VideoItem[];
+  runs: RenderRun[];
+  onOpenQueue: () => void;
   onNavigate: (key: string) => void;
 }
 
@@ -59,8 +61,9 @@ const ENGINES = [
   },
 ];
 
-export const DashboardPage: React.FC<Props> = ({ me, videos, onNavigate }) => {
+export const DashboardPage: React.FC<Props> = ({ me, videos, runs, onOpenQueue, onNavigate }) => {
   const byEngine = (k: VideoItem['engine']) => videos.filter((v) => v.engine === k).length;
+  const runningRuns = runs.filter((r) => r.status !== 'completed');
   const [ghDiag, setGhDiag] = useState<any>(null);
   const [checking, setChecking] = useState(false);
 
@@ -147,6 +150,20 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, onNavigate }) => {
           </Col>
         </Row>
       </Card>
+
+      {runningRuns.length > 0 && (
+        <Alert
+          type="info"
+          showIcon
+          message={`Đang có ${runningRuns.length} tác vụ dựng chạy nền trên GitHub Actions`}
+          description={runningRuns.map((r) => `${r.engine === 'nghe_thu' ? 'Nghe thử giọng' : `#${r.id}`} (${r.status === 'queued' ? 'đang xếp hàng' : 'đang dựng'})`).join(' · ')}
+          action={
+            <Button size="small" type="primary" onClick={onOpenQueue}>
+              Xem hàng đợi
+            </Button>
+          }
+        />
+      )}
 
       {ghDiag && (
         <Alert

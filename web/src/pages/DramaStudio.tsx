@@ -7,10 +7,13 @@ import { JobProgressCard } from '../components/JobProgressCard';
 
 interface Props {
   musicList: MusicTrack[];
+  activeJob: string | null;
+  onJobStarted: (id: string) => void;
+  onJobReset: () => void;
   onVideoCreated: () => void;
 }
 
-export const DramaStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
+export const DramaStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarted, onJobReset, onVideoCreated }) => {
   const [script, setScript] = useState(DRAMA_TEMPLATES[0].script);
   const [music, setMusic] = useState(DRAMA_TEMPLATES[0].music || 'kich_tinh');
   const [musicVol, setMusicVol] = useState(50);
@@ -19,7 +22,6 @@ export const DramaStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
   const [sceneDrawer, setSceneDrawer] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
-  const [activeJob, setActiveJob] = useState<string | null>(null);
 
   const musicOptions = (musicList.length ? musicList : MUSIC_OPTIONS_FALLBACK).map((m) => ({
     value: m.key,
@@ -34,7 +36,7 @@ export const DramaStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
         method: 'POST',
         body: JSON.stringify({ script, nhac: music, nhac_vol: musicVol, khung: aspect }),
       });
-      setActiveJob(res.id);
+      onJobStarted(res.id);
       message.success(`Đã gửi lệnh dựng Phim Kịch Tính #${res.id}`);
     } catch (e: any) {
       setSubmitErr(e.message);
@@ -48,7 +50,7 @@ export const DramaStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       {submitErr && <Alert type="error" showIcon closable onClose={() => setSubmitErr(null)} message={submitErr} />}
       {activeJob && (
-        <JobProgressCard engine="kich_tinh" jobId={activeJob} onDone={onVideoCreated} onReset={() => setActiveJob(null)} />
+        <JobProgressCard engine="kich_tinh" jobId={activeJob} onDone={onVideoCreated} onReset={onJobReset} />
       )}
 
       <Row gutter={[16, 16]}>

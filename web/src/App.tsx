@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Badge,
   Button,
   ConfigProvider,
   Layout,
   Menu,
+  notification,
   Space,
   Switch,
   Tag,
@@ -13,9 +15,12 @@ import {
 import viVN from 'antd/locale/vi_VN';
 import {
   BgColorsOutlined,
+  CloudSyncOutlined,
   DashboardOutlined,
+  DatabaseOutlined,
   EditOutlined,
   FolderOpenOutlined,
+  LoadingOutlined,
   LogoutOutlined,
   MoonOutlined,
   RocketOutlined,
@@ -23,10 +28,10 @@ import {
   SunOutlined,
   VideoCameraAddOutlined,
   VideoCameraOutlined,
-  DatabaseOutlined,
 } from '@ant-design/icons';
-import { apiFetch, MeResponse, MusicTrack, VideoItem } from './lib/api';
+import { apiFetch, MeResponse, MusicTrack, RenderRun, VideoItem } from './lib/api';
 import { LoginModal } from './components/LoginModal';
+import { RenderQueueDrawer } from './components/RenderQueueDrawer';
 import { DashboardPage } from './pages/DashboardPage';
 import { WhiteboardStudio } from './pages/WhiteboardStudio';
 import { StoryStudio } from './pages/StoryStudio';
@@ -37,6 +42,16 @@ import { AssetsManagerPage } from './pages/AssetsManagerPage';
 import { SettingsPage } from './pages/SettingsPage';
 
 const { Header, Sider, Content } = Layout;
+
+const ACTIVE_JOBS_KEY = 'aivs_active_jobs';
+
+function loadSavedActiveJobs(): Partial<Record<VideoItem['engine'], string>> {
+  try {
+    return JSON.parse(localStorage.getItem(ACTIVE_JOBS_KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
+}
 
 const TITLES: Record<string, string> = {
   dashboard: 'Tổng quan Studio',
@@ -59,6 +74,21 @@ export const App: React.FC = () => {
   const [musicList, setMusicList] = useState<MusicTrack[]>([]);
   const [voices, setVoices] = useState<string[]>([]);
   const [clones, setClones] = useState<string[]>([]);
+  const [runs, setRuns] = useState<RenderRun[]>([]);
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [activeJobs, setActiveJobs] = useState<Partial<Record<VideoItem['engine'], string>>>(loadSavedActiveJobs);
+  const prevRunningRef = useRef<Set<number>>(new Set());
+  const [api, contextHolder] = notification.useNotification();
+
+  const saveActiveJob = useCallback((engine: VideoItem['engine'], jobId: string | null) => {
+    setActiveJobs((prev) => {
+      const next = { ...prev };
+      if (jobId) next[engine] = jobId;
+      else delete next[engine];
+      localStorage.setItem(ACTIVE_JOBS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const loadMe = useCallback(async () => {
     try {
@@ -101,21 +131,82 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const loadRuns = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ runs: RenderRun[] }>('/api/runs');
+      const list = res.runs || [];
+      setRuns(list);
+
+      // Notify whenever a previously running job completes
+      const nowRunning = new Set<number>();
+      for (const r of list) {
+        if (r.status !== 'completed') {
+          nowRunning.add(r.runId);
+        } else if (prevRunningRef.current.has(r.runId)) {
+          if (r.conclusion === 'success') {
+            loadVideos();
+            api.success({
+              message: r.engine === 'nghe_thu' ? 'Đã tạo xong 25 mẫu nghe thử giọng!' : `Video #${r.id} đã dựng xong!`,
+              description: r.engine === 'nghe_thu'
+                ? 'Vào mục Tài nguyên & Giọng đọc để nghe thử.'
+                : 'Bấm để mở Thư viện Video xem & tải MP4 ngay.',
+              duration: 10,
+              btn: (
+                <Button
+                  type="primary"
+                  size="small"
+                  onClick={() => setActiveKey(r.engine === 'nghe_thu' ? 'assets' : 'library')}
+                >
+                  {r.engine === 'nghe_thu' ? 'Mở Giọng đọc' : 'Mở Thư viện'}
+                </Button>
+              ),
+            });
+          } else {
+            api.error({
+              message: `Tác vụ #${r.id} gặp lỗi (${r.conclusion})`,
+              description: 'Mở Hàng đợi dựng để xem log chi tiết trên GitHub Actions.',
+              duration: 10,
+            });
+          }
+        }
+      }
+      prevRunningRef.current = nowRunning;
+
+      // Also restore any currently-running job per engine if not already shown
+      setActiveJobs((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        for (const r of list) {
+          if (r.engine !== 'nghe_thu' && r.status !== 'completed' && !next[r.engine]) {
+            next[r.engine] = r.id;
+            changed = true;
+          }
+        }
+        if (changed) localStorage.setItem(ACTIVE_JOBS_KEY, JSON.stringify(next));
+        return changed ? next : prev;
+      });
+    } catch {}
+  }, [api, loadVideos]);
+
   useEffect(() => {
     loadMe();
   }, [loadMe]);
 
   useEffect(() => {
-    if (me?.authed) {
-      loadVideos();
-      loadMeta();
-    }
-  }, [me?.authed, loadVideos, loadMeta]);
+    if (!me?.authed) return;
+    loadVideos();
+    loadMeta();
+    loadRuns();
+    const timer = setInterval(loadRuns, 8000);
+    return () => clearInterval(timer);
+  }, [me?.authed, loadVideos, loadMeta, loadRuns]);
 
   const handleLogout = async () => {
     await apiFetch('/api/logout', { method: 'POST' }).catch(() => {});
     setMe((prev) => (prev ? { ...prev, authed: false } : prev));
   };
+
+  const runningCount = runs.filter((r) => r.status !== 'completed').length;
 
   return (
     <ConfigProvider
@@ -129,6 +220,7 @@ export const App: React.FC = () => {
         },
       }}
     >
+      {contextHolder}
       {!checked ? (
         <div className="login-backdrop">
           <Typography.Text style={{ color: '#fff' }}>Đang khởi động AI Video Studio...</Typography.Text>
@@ -188,6 +280,19 @@ export const App: React.FC = () => {
                 <Tag color="blue">{me.repo}</Tag>
               </Space>
               <Space size={14}>
+                <Badge count={runningCount} size="small" color={runningCount > 0 ? '#3b82f6' : undefined}>
+                  <Button
+                    icon={runningCount > 0 ? <LoadingOutlined /> : <CloudSyncOutlined />}
+                    type={runningCount > 0 ? 'primary' : 'default'}
+                    ghost={runningCount > 0}
+                    onClick={() => {
+                      loadRuns();
+                      setQueueOpen(true);
+                    }}
+                  >
+                    {runningCount > 0 ? `Đang dựng (${runningCount})` : 'Hàng đợi dựng'}
+                  </Button>
+                </Badge>
                 <Switch
                   checked={dark}
                   onChange={setDark}
@@ -200,24 +305,65 @@ export const App: React.FC = () => {
               </Space>
             </Header>
             <Content style={{ padding: 24, maxWidth: 1480, width: '100%', margin: '0 auto' }}>
-              {activeKey === 'dashboard' && <DashboardPage me={me} videos={videos} onNavigate={setActiveKey} />}
+              {activeKey === 'dashboard' && (
+                <DashboardPage
+                  me={me}
+                  videos={videos}
+                  runs={runs}
+                  onOpenQueue={() => setQueueOpen(true)}
+                  onNavigate={setActiveKey}
+                />
+              )}
               {activeKey === 'vetay' && (
                 <WhiteboardStudio
                   me={me}
                   musicList={musicList}
                   voices={voices}
                   clones={clones}
+                  activeJob={activeJobs.vetay || null}
+                  onJobStarted={(id) => {
+                    saveActiveJob('vetay', id);
+                    loadRuns();
+                  }}
+                  onJobReset={() => saveActiveJob('vetay', null)}
                   onVideoCreated={() => loadVideos()}
                 />
               )}
               {activeKey === 'ke_chuyen' && (
-                <StoryStudio musicList={musicList} onVideoCreated={() => loadVideos()} />
+                <StoryStudio
+                  musicList={musicList}
+                  activeJob={activeJobs.ke_chuyen || null}
+                  onJobStarted={(id) => {
+                    saveActiveJob('ke_chuyen', id);
+                    loadRuns();
+                  }}
+                  onJobReset={() => saveActiveJob('ke_chuyen', null)}
+                  onVideoCreated={() => loadVideos()}
+                />
               )}
               {activeKey === 'kich_tinh' && (
-                <DramaStudio musicList={musicList} onVideoCreated={() => loadVideos()} />
+                <DramaStudio
+                  musicList={musicList}
+                  activeJob={activeJobs.kich_tinh || null}
+                  onJobStarted={(id) => {
+                    saveActiveJob('kich_tinh', id);
+                    loadRuns();
+                  }}
+                  onJobReset={() => saveActiveJob('kich_tinh', null)}
+                  onVideoCreated={() => loadVideos()}
+                />
               )}
               {activeKey === 'anime' && (
-                <Anime3DStudio musicList={musicList} onVideoCreated={() => loadVideos()} />
+                <Anime3DStudio
+                  musicList={musicList}
+                  activeJob={activeJobs.anime || null}
+                  onJobStarted={(id) => {
+                    saveActiveJob('anime', id);
+                    loadRuns();
+                  }}
+                  onJobReset={() => saveActiveJob('anime', null)}
+                  onVideoCreated={() => loadVideos()}
+                />
               )}
               {activeKey === 'library' && <MediaLibraryPage videos={videos} onRefresh={loadVideos} />}
               {activeKey === 'assets' && (
@@ -226,6 +372,14 @@ export const App: React.FC = () => {
               {activeKey === 'settings' && <SettingsPage me={me} />}
             </Content>
           </Layout>
+          <RenderQueueDrawer
+            open={queueOpen}
+            onClose={() => setQueueOpen(false)}
+            runs={runs}
+            onRefresh={loadRuns}
+            onOpenLibrary={() => setActiveKey('library')}
+            onOpenVoices={() => setActiveKey('assets')}
+          />
         </Layout>
       )}
     </ConfigProvider>

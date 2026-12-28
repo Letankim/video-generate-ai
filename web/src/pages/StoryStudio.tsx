@@ -38,6 +38,9 @@ import { JobProgressCard } from '../components/JobProgressCard';
 
 interface Props {
   musicList: MusicTrack[];
+  activeJob: string | null;
+  onJobStarted: (id: string) => void;
+  onJobReset: () => void;
   onVideoCreated: () => void;
 }
 
@@ -61,7 +64,7 @@ function loadScriptOnce(src: string): Promise<void> {
   });
 }
 
-export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
+export const StoryStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarted, onJobReset, onVideoCreated }) => {
   const brand = getBrandSettings();
   const [script, setScript] = useState(STORY_TEMPLATES[0].script);
   const [mode, setMode] = useState<'yt' | 'phim' | 'sankhau' | 'duhoc'>('yt');
@@ -73,7 +76,6 @@ export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
   const [sceneFilter, setSceneFilter] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
-  const [activeJob, setActiveJob] = useState<string | null>(null);
 
   // Creative Multi-Scene Generator Modal
   const [genOpen, setGenOpen] = useState(false);
@@ -162,7 +164,7 @@ export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
           khung: aspect,
         }),
       });
-      setActiveJob(res.id);
+      onJobStarted(res.id);
       message.success(`Đã gửi lệnh dựng Kể Chuyện 2D #${res.id}`);
     } catch (e: any) {
       setSubmitErr(e.message);
@@ -200,7 +202,7 @@ export const StoryStudio: React.FC<Props> = ({ musicList, onVideoCreated }) => {
           engine="ke_chuyen"
           jobId={activeJob}
           onDone={onVideoCreated}
-          onReset={() => setActiveJob(null)}
+          onReset={onJobReset}
         />
       )}
 

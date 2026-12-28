@@ -33,6 +33,9 @@ interface Props {
   musicList: MusicTrack[];
   voices: string[];
   clones: string[];
+  activeJob: string | null;
+  onJobStarted: (id: string) => void;
+  onJobReset: () => void;
   onVideoCreated: () => void;
 }
 
@@ -75,7 +78,16 @@ function parseWhiteboardScript(script: string): { title: string; cells: ParsedCe
   return { title: title || cells[0]?.big || 'Video mới', cells, estSec: Math.round(words / 3.2) };
 }
 
-export const WhiteboardStudio: React.FC<Props> = ({ me, musicList, voices, clones, onVideoCreated }) => {
+export const WhiteboardStudio: React.FC<Props> = ({
+  me,
+  musicList,
+  voices,
+  clones,
+  activeJob,
+  onJobStarted,
+  onJobReset,
+  onVideoCreated,
+}) => {
   const brandDefaults = getBrandSettings();
   const [script, setScript] = useState(WHITEBOARD_TEMPLATES[0].script);
   const [voice, setVoice] = useState('auto:nam');
@@ -87,7 +99,6 @@ export const WhiteboardStudio: React.FC<Props> = ({ me, musicList, voices, clone
   const [cta, setCta] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
-  const [activeJob, setActiveJob] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
   const [aiTopic, setAiTopic] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
@@ -122,7 +133,7 @@ export const WhiteboardStudio: React.FC<Props> = ({ me, musicList, voices, clone
         method: 'POST',
         body: JSON.stringify({ script, voice, phone, brand, cta, nhac: music, nhac_vol: musicVol, mau: colorMode }),
       });
-      setActiveJob(res.id);
+      onJobStarted(res.id);
       message.success(`Đã gửi lệnh dựng video #${res.id}`);
     } catch (e: any) {
       setSubmitErr(e.message);
@@ -188,7 +199,7 @@ export const WhiteboardStudio: React.FC<Props> = ({ me, musicList, voices, clone
           engine="vetay"
           jobId={activeJob}
           onDone={onVideoCreated}
-          onReset={() => setActiveJob(null)}
+          onReset={onJobReset}
         />
       )}
 
