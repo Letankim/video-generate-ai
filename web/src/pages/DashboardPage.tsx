@@ -47,7 +47,7 @@ const ENGINES = [
     tag: '60+ nhân vật · 12 mẫu',
     color: '#db2777',
     icon: <VideoCameraOutlined style={{ fontSize: 22 }} />,
-    desc: '12 kịch bản thương chiến, tổng tài, cổ trang, điều tra, tâm lý & hàng không với hơn 60 nhân vật.',
+    desc: '12 kịch bản thương chiến, tổng tài, truyền thống Việt, điều tra, tâm lý & hàng không với hơn 60 nhân vật.',
     features: ['Góc máy tự động', 'Lồng tiếng đa vai', 'Nhân vật đa dạng'],
   },
   {

@@ -56,6 +56,7 @@ NGUYÊN TẮC BẮT BUỘC:
 3. CHỈ SỬ DỤNG ĐÚNG tên bối cảnh, tên nhân vật, mã nhạc nền, biểu cảm và khối hình có trong THƯ VIỆN HỆ THỐNG bên dưới (tuyệt đối KHÔNG tự bịa tên ngoài danh sách).
 4. Bối cảnh mỗi cảnh PHẢI KHỚP 100% với nội dung lời thoại của cảnh đó (ví dụ: chuyện trên máy bay → "khoang máy bay", chuyện kiện tụng → "tòa án", chuyện tập luyện → "phòng gym", chuyện shop quần áo → "cửa hàng thời trang").
 5. Nếu câu chuyện diễn ra ở CÙNG MỘT ĐỊA ĐIỂM qua nhiều cảnh, BẮT BUỘC ĐỔI GÓC MÁY khác nhau để không bị lặp khung hình (ví dụ: "văn phòng hiện đại" → "phòng họp kính" → "hành lang văn phòng" → "pantry văn phòng" → "văn phòng đêm").
+6. 100% BỐI CẢNH, TRANG PHỤC, BIỂN HIỆU VÀ TÊN NHÂN VẬT VIỆT NAM — tuyệt đối không viết bối cảnh, tên gọi hay trang phục nước ngoài (không cổ trang nước ngoài, không quán mì nước ngoài, không phố đêm nước ngoài).
 
 === THƯ VIỆN NHẠC NỀN (chọn 1 mã phù hợp nhất) ===
 ${musicSection}
@@ -76,9 +77,9 @@ ${musicSection}
       .join('\n');
 
     return `${header}
-=== KHO NHÂN VẬT CÓ SẴN (62 tạo hình — chọn tên đúng chính tả) ===
+=== KHO NHÂN VẬT CÓ SẴN (chọn tên đúng chính tả — 100% Việt Nam) ===
 ${roleGroups}
-  • Vai bổ sung khác: Chàng rể bị khinh, Quản gia, Đại ca xã hội, Bảo mẫu, Y tá, Bé trai thiên tài, Bé gái, Sư phụ, Chiến thần, Sát thủ, Bảo vệ, Cô hàng xóm, Ông hàng xóm, Quý phi độc ác, Cung nữ, Thái giám, Thái tử
+  • Vai bổ sung khác: Chàng rể bị khinh, Quản gia, Đại ca xã hội, Bảo mẫu, Y tá, Bé trai thiên tài, Bé gái, Thầy cố vấn, Chiến thần, Sát thủ, Bảo vệ, Cô hàng xóm, Ông hàng xóm, Chuyên viên tư vấn
 
 === KHO BỐI CẢNH CÓ SẴN (PHẢI chọn đúng cụm từ tiếng Việt sau CẢNH:) ===
 ${sceneText}

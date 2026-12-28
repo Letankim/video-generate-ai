@@ -95,12 +95,13 @@ KHO.phong_gym_3d={ten:'Phòng Gym & Fitness hiện đại',kenh:'hien_dai',buoi:
   L.hop(.4,0,3.2,1.6,.5,4.1,'#111827',0,{b:1});L.ong([.2,.82,3.55],[1.8,.82,3.55],.03,.03,'#e2e8f0',0,10);
   for(const x of[.28,1.72])L.ong([x-.05,.82,3.55],[x+.05,.82,3.55],.24,.24,'#dc2626',0,14);}};
 
-KHO.nha_hang_nhat={ten:'Nhà hàng Nhật / Quán ấm cúng',kenh:'hien_dai',buoi:['nha'],den:[0,2.7,2.3],sang:1.7,troi:0,thu:['nam',-.25,2.4,.2],cam:{y:1.38,z:-1.15,hor:950},hat:['bui'],
- anh(g){o_(g,0,0,900,360,'#7f1d1d');cu(g,'OMAKASE',450,180,120,'#fde68a');},
+KHO.nha_hang_nhat={ten:'Nhà hàng Việt ấm cúng',kenh:'hien_dai',buoi:['nha'],den:[0,2.7,2.3],sang:1.7,troi:0,thu:['nam',-.25,2.4,.2],cam:{y:1.38,z:-1.15,hor:950},hat:['bui'],
+ anh(g){o_(g,0,0,900,360,'#7f1d1d');cu(g,'ẨM THỰC VIỆT',450,180,90,'#fde68a');},
  dung(L){phongHop(L,{x:3.0,z:4.8,t:'#e7d7bf',s:'#6b4a30',sm:2,tr_:'#3b2616'});
   bien(L,-1.2,1.7,4.7,1.2,2.5,uv(0,0,900,360),1);
   L.hop(-2.2,0,3.4,2.2,.82,4.15,'#b45309',3,{b:1});
   for(const x of[-1.2,0,1.2]){L.ong([x,2.95,2.5],[x,2.45,2.5],.01,.01,'#222',0,6);L.mem(x,2.3,2.5,.16,.24,.16,'#fde68a',6,1);}}};
+KHO.nha_hang_viet=KHO.nha_hang_nhat;
 
 KHO.dai_lo_tuong_lai={ten:'Đại lộ Tương lai Cyberpunk',kenh:'hien_dai',buoi:['dem'],ngoaiTroi:1,troi:1,nui:0,thu:['nam',0,2.55,.1],cam:{y:1.42,z:-1.3,hor:930},quang:[[-1.8,1.8,4.6,1.6,'56,189,248',.55],[1.8,1.8,4.6,1.6,'236,72,153',.55]],hat:['bui'],
  dung(L){datNen(L,'#0f172a',10,-2,14);L.hop(-.8,0,-2,.8,.03,14,'#1e293b',.3);

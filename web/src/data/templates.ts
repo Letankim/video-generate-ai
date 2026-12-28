@@ -36,9 +36,9 @@ export const MUSIC_OPTIONS_FALLBACK = [
   { key: 'hao_hung', ten: 'Hào hứng & Truyền cảm hứng', mo_ta: 'Bán hàng, ra mắt sản phẩm, động lực' },
   { key: 'lofi_chill', ten: 'Lo-fi Chill & Cà phê', mo_ta: 'Đà Lạt, chữa lành, tâm sự nhẹ nhàng' },
   { key: 'tin_tuc', ten: 'Bản tin & Thời sự 24H', mo_ta: 'Tin nóng, thị trường, phân tích công nghệ' },
-  { key: 'co_trang', ten: 'Cổ trang & Á Đông', mo_ta: 'Cung đình, xuyên không, truyền thuyết' },
+  { key: 'co_trang', ten: 'Dân gian & Truyền thống Việt', mo_ta: 'Áo dài, Hội An, quê hương, truyền thống Việt' },
   { key: 'kinh_di_bi_an', ten: 'Bí ẩn & Điều tra', mo_ta: 'Pháp lý, vạch trần, điều tra, cảnh báo' },
-  { key: 'lang_man', ten: 'Lãng mạn & Cảm xúc', mo_ta: 'Gia đình, du học, tâm lý, chữa lành' },
+  { key: 'lang_man', ten: 'Lãng mạn & Cảm xúc', mo_ta: 'Gia đình, tâm lý, tình cảm, chữa lành' },
   { key: 'the_thao', ten: 'Thể thao & Bứt phá', mo_ta: 'Gym, kỷ luật, năng lượng cao' },
   { key: 'sang_trong', ten: 'Sang trọng & Lifestyle', mo_ta: 'Bất động sản, penthouse, xe sang, thời trang' },
   { key: 'hai_huoc', ten: 'Vui nhộn & Hài hước', mo_ta: 'Ẩm thực, bắt trend, đời thường dí dỏm' },
@@ -701,30 +701,30 @@ KẾT: Sức khỏe là số 1, | tiền là những số 0, | tối nay đừng
   },
   {
     id: 'st_airport_dream',
-    name: 'Đêm cuối trước giờ ra sân bay (4 cảnh)',
-    category: 'Du học & Hành trình',
+    name: 'Hành trình lập nghiệp xa quê (4 cảnh)',
+    category: 'Hành trình & Gia đình',
     engine: 'ke_chuyen',
     music: 'lang_man',
-    description: 'Phòng khách → Sân bay → Phố đêm Đài Loan → Sân trường hoa anh đào',
-    script: `TÊN: Câu nói của mẹ trước giờ bay
+    description: 'Phòng khách → Sân bay → Phố đêm Việt Nam → Văn phòng hiện đại',
+    script: `TÊN: Câu nói của mẹ trước giờ vào Sài Gòn
 NHẠC: lang_man
 
 CẢNH: phòng khách | Nam, Mẹ
-Mẹ (ấm áp): Mẹ gói thêm hai hộp muối vừng, sang đấy chịu khó nấu ăn con nhé.
+Mẹ (ấm áp): Mẹ gói thêm hai hộp muối vừng, vào Sài Gòn chịu khó ăn uống đàng hoàng con nhé.
 Nam (cười): Con lớn rồi mà mẹ cứ lo như trẻ con ấy.
 
 CẢNH: sân bay | Nam, Mẹ
-KỂ: Lúc bước qua cửa an ninh, quay lại thấy mẹ vẫn đứng vẫy tay mãi.
+KỂ: Lúc bước qua cửa an ninh Nội Bài, quay lại thấy mẹ vẫn đứng vẫy tay mãi.
 
-CẢNH: phố đêm đài loan | Nam
-KỂ: Đêm đầu tiên ở xứ người, ăn bát mì bò nóng mà tự nhiên cay sống mũi.
+CẢNH: phố đêm việt nam | Nam
+KỂ: Đêm đầu tiên ở thành phố mới, ăn tô phở nóng ven đường mà tự nhiên cay sống mũi.
 NGÃ RẼ: Thu mình ngại ngùng | Mở lòng học hỏi
-KỂ: Tôi tự nhủ đã đi xa thế này thì phải sống thật rực rỡ.
+KỂ: Tôi tự nhủ đã rời quê lập nghiệp thì phải sống thật rực rỡ.
 
-CẢNH: sân trường hoa anh đào | Nam
-KỂ: Hai năm sau, tôi tự tin dẫn bố mẹ đi ngắm hoa dưới bầu trời mùa xuân.
+CẢNH: văn phòng hiện đại | Nam
+KỂ: Hai năm sau, tôi tự tin đón bố mẹ vào tham quan nơi mình làm việc.
 
-KẾT: Đi xa để trưởng thành, | nhớ về nhà khi mỏi mệt, | bạn từng xa nhà chưa?`,
+KẾT: Đi xa để trưởng thành, | nhớ về nhà khi mỏi mệt, | bạn từng xa quê lập nghiệp chưa?`,
   },
   {
     id: 'st_two_paths',
@@ -948,35 +948,35 @@ KẾT: Đừng bao giờ khinh thường | người đang im lặng nỗ lực`,
   },
   {
     id: 'dr_palace',
-    name: 'Tiểu thư xuyên không đối đáp trên triều',
-    category: 'Cổ trang',
+    name: 'Nữ doanh nhân áo dài giữ nghề truyền thống',
+    category: 'Truyền thống Việt',
     engine: 'kich_tinh',
     music: 'co_trang',
-    description: 'Mang tư duy kinh doanh hiện đại về đại điện hoàng cung',
-    script: `TÊN: Tiểu thư hiện đại mở chợ đêm hoàng cung
+    description: 'Bảo vệ làng nghề truyền thống tại phố cổ Hội An',
+    script: `TÊN: Cuộc đối đầu giữ làng nghề ở Hội An
 NHẠC: co_trang
-VAI: Vua = Hoàng đế; Lan = Tiểu thư xuyên không; Phi = Quý phi độc ác
+VAI: Lan = Áo dài nữ Việt Nam; Minh = Tổng tài; Bà Hoa = Doanh nhân áo dài gấm
 
-CẢNH: đại điện hoàng cung
-CÓ: Vua (lạnh); Phi (giận); Lan (cười)
-Phi (giận, chỉ tay): Hoàng thượng! Nàng ta dám đề xuất mở buôn bán ban đêm, thật phá lệ!
-Lan (cúi chào): Tâu Hoàng thượng, thần thiếp xin ba ngày để ngân khố tăng gấp đôi!
-KỂ: Ba đêm sau, đèn lồng thắp sáng kín phố cổ, thương nhân khắp nơi kéo về tấp nập.
-Vua (cười): Hay! Từ nay giao toàn bộ thương hội cho nàng quản lý!
-Phi (sốc): Tại sao chuyện này lại thành công chứ?!
+CẢNH: phố cổ hội an
+CÓ: Lan (cười); Minh (lạnh); Bà Hoa (lo)
+Minh (vênh): Mảnh đất phố cổ này tôi trả gấp đôi, phá dỡ xưởng dệt cũ làm trung tâm thương mại!
+Lan (nghiêm, chỉ tay): Từng sợi tơ lụa ở đây nuôi sống ba thế hệ, không phải thứ để mua đứt!
+KỂ: Đêm rằm, hàng trăm đèn lồng thắp sáng rực rỡ cả dãy phố cổ Hội An.
+Bà Hoa (cười): Khách du lịch đổ về xem dệt lụa đông kín cả phố!
+Minh (sốc): Không ngờ giữ giá trị Việt lại sinh lời lớn đến thế!
 
-KẾT: Tư duy mới | Phá vỡ mọi giới hạn`,
+KẾT: Giữ bản sắc Việt | Tạo giá trị bền vững`,
   },
   {
     id: 'dr_doctor_vip',
-    name: 'Thần y cứu mạng trong phòng VIP',
+    name: 'Thầy thuốc cứu mạng trong phòng VIP',
     category: 'Y khoa & Kịch tính',
     engine: 'kich_tinh',
     music: 'tram_lang',
     description: 'Pha lội ngược dòng giữa phòng bệnh viện VIP',
     script: `TÊN: Mười phút sinh tử ở phòng VIP
 NHẠC: tram_lang
-VAI: Lâm = Thần y xuống núi; Bác = Bác sĩ; Chủ = Lão gia chủ tịch
+VAI: Lâm = Thầy thuốc Đông y; Bác = Bác sĩ; Chủ = Lão gia chủ tịch
 
 CẢNH: phòng bệnh VIP
 CÓ: Bác (lo); Chủ (nằm); Lâm (lạnh)
@@ -1203,15 +1203,15 @@ export const ANIME_3D_PRESETS: Anime3DPreset[] = [
   },
   {
     id: 'an_study_journey',
-    name: 'Hành trình Du học 4 chặng (4 cảnh)',
+    name: 'Hành trình Sinh viên Việt 4 chặng (4 cảnh)',
     category: 'Giáo dục',
     music: 'nhe_nhang',
     description: 'Sân nhà quê → Sân bay → Lớp học → Cổng trường đại học',
     shots: [
-      { scene: 'san_nha_que', buoi: 'chieu', camera: 'zoom_in', character: 'me', seconds: 3.5, title: 'Lời Dặn Của Mẹ', sub: 'Bước đầu rời quê nhà' },
-      { scene: 'san_bay', buoi: 'nhaSang', camera: 'pan', character: 'nam_balo', seconds: 3.5, title: 'Ngày Cất Cánh', sub: 'Mang theo ước mơ lớn' },
+      { scene: 'san_nha_que', buoi: 'chieu', camera: 'zoom_in', character: 'me', seconds: 3.5, title: 'Lời Dặn Của Mẹ', sub: 'Bước đầu rời quê lên phố' },
+      { scene: 'san_bay', buoi: 'nhaSang', camera: 'pan', character: 'nam_balo', seconds: 3.5, title: 'Ngày Lên Đường', sub: 'Mang theo ước mơ lớn' },
       { scene: 'lop_hoc', buoi: 'nhaSang', camera: 'zoom_in', character: 'nam', seconds: 3.5, title: 'Những Giờ Học Mới', sub: 'Nỗ lực mỗi ngày một chút' },
-      { scene: 'cong_truong', buoi: 'sang', camera: 'zoom_out', character: 'nam', seconds: 3.5, title: 'Tương Lai Rộng Mở', sub: 'Tự tin bước ra thế giới' },
+      { scene: 'cong_truong', buoi: 'sang', camera: 'zoom_out', character: 'nam', seconds: 3.5, title: 'Tương Lai Rộng Mở', sub: 'Tự tin bước vào giảng đường' },
     ],
   },
   {
@@ -1252,13 +1252,13 @@ export const ANIME_3D_PRESETS: Anime3DPreset[] = [
   },
   {
     id: 'an_taiwan_night',
-    name: 'Đêm phố cổ & ẩm thực (3 cảnh)',
+    name: 'Đêm phố Sài Gòn & ẩm thực Việt (3 cảnh)',
     category: 'Văn hóa & Ẩm thực',
     music: 'tuoi_sang',
-    description: 'Ga tàu điện → Phố đêm Đài Loan → Cửa hàng tiện lợi',
+    description: 'Ga tàu điện → Phố đêm Sài Gòn → Cửa hàng tiện lợi',
     shots: [
-      { scene: 'ga_tau', buoi: 'nhaSang', camera: 'pan', character: 'nam_balo', seconds: 3.5, title: 'Chuyến Tàu Chiều', sub: 'Hướng về khu phố sầm uất' },
-      { scene: 'pho_dem', buoi: 'dem', camera: 'zoom_in', character: 'nam', seconds: 4.5, title: 'Phố Đêm Lung Linh', sub: 'Đèn lồng và hương ẩm thực' },
+      { scene: 'ga_tau', buoi: 'nhaSang', camera: 'pan', character: 'nam_balo', seconds: 3.5, title: 'Chuyến Tàu Chiều', sub: 'Hướng về trung tâm Sài Gòn' },
+      { scene: 'pho_dem', buoi: 'dem', camera: 'zoom_in', character: 'nam', seconds: 4.5, title: 'Phố Đêm Lung Linh', sub: 'Đèn lồng và hương ẩm thực Việt' },
       { scene: 'cua_hang', buoi: 'nhaSang', camera: 'zoom_out', character: 'nam', seconds: 4, title: 'Góc Nhỏ Thân Quen', sub: 'Trạm dừng chân lúc đêm muộn' },
     ],
   },
@@ -1300,13 +1300,13 @@ export const ANIME_3D_PRESETS: Anime3DPreset[] = [
   },
   {
     id: 'an3d_dalat_japan',
-    name: 'Rừng thông Đà Lạt & Ẩm thực Nhật (3 cảnh)',
+    name: 'Rừng thông Đà Lạt & Ẩm thực Việt (3 cảnh)',
     category: 'Du lịch & Lifestyle',
     music: 'lofi_chill',
-    description: 'Rừng thông Đà Lạt → Nhà hàng Nhật → Quán cà phê chill',
+    description: 'Rừng thông Đà Lạt → Nhà hàng Việt ấm cúng → Quán cà phê chill',
     shots: [
       { scene: 'rung_thong_da_lat', buoi: 'sang', camera: 'pan', character: 'me', seconds: 4, title: 'Bình Minh Rừng Thông', sub: 'Chút se lạnh giữa đại ngàn' },
-      { scene: 'nha_hang_nhat', buoi: 'nha', camera: 'zoom_in', character: 'nam', seconds: 4, title: 'Hương Vị Nhật Ấm Cúng', sub: 'Thư giãn sau ngày dài khám phá' },
+      { scene: 'nha_hang_nhat', buoi: 'nha', camera: 'zoom_in', character: 'nam', seconds: 4, title: 'Hương Vị Việt Ấm Cúng', sub: 'Thư giãn sau ngày dài khám phá' },
       { scene: 'quan_cafe_chill', buoi: 'chieu', camera: 'orbit', character: 'me', seconds: 4, title: 'Góc Nhỏ Bình Yên', sub: 'Nạp đầy năng lượng cho tuần mới' },
     ],
   },
@@ -1519,15 +1519,15 @@ export const STORY_SCENES_CATALOG = [
   { id: 'cho', label: 'Chợ dân sinh', group: 'Gia đình & Đời sống' },
   { id: 'tra_da', label: 'Quán trà đá vỉa hè', group: 'Gia đình & Đời sống' },
   { id: 'nha_que', label: 'Sân nhà quê', group: 'Gia đình & Đời sống' },
-  { id: 'san_bay', label: 'Sân bay', group: 'Du học & Quốc tế' },
-  { id: 'lop_hoc', label: 'Lớp học / Giảng đường', group: 'Du học & Quốc tế' },
-  { id: 'ky_tuc_xa', label: 'Ký túc xá', group: 'Du học & Quốc tế' },
-  { id: 'pho_dai', label: 'Phố đêm Đài Loan', group: 'Du học & Quốc tế' },
-  { id: 'han_pho_dem', label: 'Phố đêm Hàn Quốc', group: 'Du học & Quốc tế' },
-  { id: 'han_san_truong', label: 'Sân trường hoa anh đào', group: 'Du học & Quốc tế' },
-  { id: 'xuong_dai_loan', label: 'Xưởng làm việc', group: 'Du học & Quốc tế' },
+  { id: 'san_bay', label: 'Sân bay Việt Nam', group: 'Đời sống & Du lịch' },
+  { id: 'lop_hoc', label: 'Lớp học / Giảng đường', group: 'Học tập & Công việc' },
+  { id: 'ky_tuc_xa', label: 'Phòng trọ / Ký túc xá', group: 'Gia đình & Đời sống' },
+  { id: 'pho_dai', label: 'Phố đêm Việt Nam', group: 'Đời sống & Du lịch' },
+  { id: 'cho_dem', label: 'Chợ đêm Việt Nam', group: 'Đời sống & Du lịch' },
+  { id: 'thap_phan', label: 'Phố cổ Hội An', group: 'Đời sống & Du lịch' },
+  { id: 'xuong_dai_loan', label: 'Xưởng sản xuất Việt Nam', group: 'Học tập & Công việc' },
   { id: 'cong_vien', label: 'Công viên', group: 'Đời sống & Du lịch' },
-  { id: 'thu_vien', label: 'Thư viện', group: 'Du học & Quốc tế' },
+  { id: 'thu_vien', label: 'Thư viện', group: 'Học tập & Công việc' },
   { id: 'bep_quan', label: 'Bếp quán ăn', group: 'Gia đình & Đời sống' },
   { id: 'benh_vien', label: 'Bệnh viện', group: 'Khác' },
   { id: 'san_khau', label: 'Sân khấu tối ẩn dụ', group: 'Khác' },
@@ -1582,18 +1582,22 @@ export const DRAMA_CHARACTERS = [
     { id: 'me_chong', label: 'Mẹ chồng phu nhân' },
     { id: 'co_dau', label: 'Cô dâu' },
   ]},
-  { group: 'CỔ TRANG · XUYÊN KHÔNG', items: [
-    { id: 'hoang_de', label: 'Hoàng đế' },
-    { id: 'hoang_hau', label: 'Hoàng hậu' },
-    { id: 'vuong_gia', label: 'Vương gia lạnh lùng' },
-    { id: 'tieu_thu', label: 'Tiểu thư xuyên không' },
-    { id: 'tuong_quan', label: 'Tướng quân' },
-    { id: 'than_y', label: 'Thần y xuống núi' },
+  { group: 'TRUYỀN THỐNG & NGHỀ NGHIỆP VIỆT NAM', items: [
+    { id: 'ao_dai_nam', label: 'Áo dài nam Việt Nam' },
+    { id: 'ao_dai_nu', label: 'Áo dài nữ Việt Nam' },
+    { id: 'ao_dai_trang', label: 'Nữ sinh áo dài trắng' },
+    { id: 'co_gai_non_la', label: 'Cô gái nón lá' },
+    { id: 'doanh_nhan_nu', label: 'Doanh nhân áo dài gấm' },
+    { id: 'cong_an', label: 'Cảnh sát / Công an' },
+    { id: 'tham_phan', label: 'Thẩm phán / Chủ tọa' },
+    { id: 'tai_xe', label: 'Tài xế công nghệ' },
+    { id: 'nong_dan', label: 'Bác nông dân' },
+    { id: 'than_y', label: 'Thầy thuốc Đông y' },
   ]},
-  { group: 'DU HỌC & ĐỜI THƯỜNG', items: [
-    { id: 'dhs_nam', label: 'Du học sinh nam' },
-    { id: 'dhs_nu', label: 'Du học sinh nữ' },
-    { id: 'chu_quan', label: 'Chủ quán Đài Loan' },
+  { group: 'SINH VIÊN & ĐỜI THƯỜNG VIỆT NAM', items: [
+    { id: 'dhs_nam', label: 'Sinh viên nam' },
+    { id: 'dhs_nu', label: 'Sinh viên nữ' },
+    { id: 'chu_quan', label: 'Chủ quán phở Việt' },
     { id: 'me_que', label: 'Mẹ quê' },
     { id: 'bo_que', label: 'Bố quê' },
   ]},
@@ -1610,7 +1614,6 @@ export const DRAMA_SCENES: { id: string; keyword: string; label: string; group: 
   { id: 'proc/van_phong_dem', keyword: 'văn phòng đêm', label: 'Văn phòng tăng ca đêm', group: 'Văn phòng (Nhiều góc)' },
   { id: 'proc/phong_giam_doc_goc_nghieng', keyword: 'phòng giám đốc', label: 'Phòng giám đốc góc nghiêng', group: 'Văn phòng (Nhiều góc)' },
   { id: 'phong_tong_tai', keyword: 'phòng tổng tài', label: 'Phòng tổng tài', group: 'Văn phòng (Nhiều góc)' },
-  { id: 'cu/van_phong_trong', keyword: 'văn phòng nhân viên', label: 'Văn phòng công sở', group: 'Văn phòng (Nhiều góc)' },
   // Phòng họp (Nhiều góc)
   { id: 'phong_hop', keyword: 'phòng họp công ty', label: 'Phòng họp công ty (chuẩn)', group: 'Phòng họp (Nhiều góc)' },
   { id: 'proc/phong_hop_kinh', keyword: 'phòng họp kính', label: 'Phòng họp vách kính sáng', group: 'Phòng họp (Nhiều góc)' },
@@ -1622,10 +1625,10 @@ export const DRAMA_SCENES: { id: string; keyword: string; label: string; group: 
   { id: 'proc/cafe_san_vuon', keyword: 'cà phê sân vườn', label: 'Cà phê sân vườn ngoài trời', group: 'Cà phê & Nhà hàng' },
   { id: 'proc/cafe_quay_bar', keyword: 'quầy cà phê', label: 'Quầy pha chế / Tiệm bánh', group: 'Cà phê & Nhà hàng' },
   { id: 'proc/nha_hang_sang', keyword: 'nhà hàng sang', label: 'Nhà hàng fine dining', group: 'Cà phê & Nhà hàng' },
-  { id: 'proc/nha_hang_nhat', keyword: 'nhà hàng nhật', label: 'Nhà hàng Nhật / Izakaya', group: 'Cà phê & Nhà hàng' },
+  { id: 'proc/quan_an_viet', keyword: 'quán ăn việt', label: 'Quán phở / Quán ăn Việt', group: 'Cà phê & Nhà hàng' },
+  { id: 'proc/quan_tra_sua_viet', keyword: 'quán trà sữa', label: 'Quán trà sữa Việt Nam', group: 'Cà phê & Nhà hàng' },
   { id: 'cu/quan_nhau', keyword: 'quán nhậu', label: 'Quán nhậu bình dân', group: 'Cà phê & Nhà hàng' },
   { id: 'cu/bep_quan', keyword: 'bếp nhà hàng', label: 'Bếp quán / Bếp nhà hàng', group: 'Cà phê & Nhà hàng' },
-  { id: 'cu/quan_an_dai', keyword: 'quán ăn', label: 'Quán ăn / Quán mì', group: 'Cà phê & Nhà hàng' },
   // Bệnh viện & Y tế (Nhiều góc)
   { id: 'phong_benh_vip', keyword: 'phòng bệnh VIP', label: 'Phòng bệnh VIP', group: 'Bệnh viện & Y tế' },
   { id: 'cu/benh_vien', keyword: 'hành lang bệnh viện', label: 'Hành lang bệnh viện sáng', group: 'Bệnh viện & Y tế' },
@@ -1653,7 +1656,11 @@ export const DRAMA_SCENES: { id: string; keyword: string; label: string; group: 
   { id: 'proc/bo_bien_hoang_hon', keyword: 'bờ biển hoàng hôn', label: 'Bờ biển hoàng hôn', group: 'Xe & Đường phố' },
   { id: 'cu/cong_vien', keyword: 'công viên', label: 'Công viên (chuẩn)', group: 'Xe & Đường phố' },
   { id: 'cu/pho_mua_bao', keyword: 'phố mưa bão', label: 'Phố mưa bão', group: 'Xe & Đường phố' },
-  { id: 'cu/tau_dien', keyword: 'tàu điện', label: 'Toa tàu điện', group: 'Xe & Đường phố' },
+  { id: 'proc/toa_tau_metro_vn', keyword: 'tàu điện', label: 'Toa tàu Metro Việt Nam', group: 'Xe & Đường phố' },
+  { id: 'proc/pho_dem_viet', keyword: 'phố đêm việt nam', label: 'Phố đêm Việt Nam', group: 'Xe & Đường phố' },
+  { id: 'proc/cho_dem_viet', keyword: 'chợ đêm việt nam', label: 'Chợ đêm Việt Nam', group: 'Xe & Đường phố' },
+  { id: 'proc/trung_tam_sai_gon', keyword: 'trung tâm sài gòn', label: 'Trung tâm Sài Gòn', group: 'Xe & Đường phố' },
+  { id: 'cu/pho_viet', keyword: 'phố việt nam', label: 'Đường phố Việt Nam', group: 'Xe & Đường phố' },
   // Pháp lý & Khách sạn
   { id: 'proc/toa_an', keyword: 'tòa án', label: 'Tòa án / Pháp đình', group: 'Pháp lý & Khách sạn' },
   { id: 'proc/hanh_lang_toa_an', keyword: 'sảnh tòa án', label: 'Sảnh / Hành lang tòa án', group: 'Pháp lý & Khách sạn' },
@@ -1661,7 +1668,10 @@ export const DRAMA_SCENES: { id: string; keyword: string; label: string; group: 
   { id: 'proc/phong_tham_van', keyword: 'phòng thẩm vấn', label: 'Phòng thẩm vấn / Điều tra', group: 'Pháp lý & Khách sạn' },
   { id: 'proc/sanh_khach_san', keyword: 'sảnh khách sạn', label: 'Sảnh khách sạn 5 sao', group: 'Pháp lý & Khách sạn' },
   { id: 'proc/phong_khach_san_dem', keyword: 'phòng khách sạn đêm', label: 'Phòng khách sạn Suite đêm', group: 'Pháp lý & Khách sạn' },
-  { id: 'cu/so_di_dan', keyword: 'cơ quan nhà nước', label: 'Sảnh hành chính / Cơ quan', group: 'Pháp lý & Khách sạn' },
+  { id: 'proc/sanh_hanh_chinh_vn', keyword: 'cơ quan nhà nước', label: 'Sảnh hành chính / Cơ quan VN', group: 'Pháp lý & Khách sạn' },
+  { id: 'proc/ngan_hang_viet', keyword: 'ngân hàng', label: 'Quầy giao dịch ngân hàng VN', group: 'Pháp lý & Khách sạn' },
+  { id: 'proc/nha_thuoc_viet', keyword: 'nhà thuốc', label: 'Nhà thuốc / Quầy dược VN', group: 'Bệnh viện & Y tế' },
+  { id: 'proc/ky_tuc_xa_viet', keyword: 'ký túc xá', label: 'Phòng trọ / Ký túc xá VN', group: 'Nhà ở & Chung cư' },
   // Kinh doanh, Công nghệ & Thương mại
   { id: 'proc/studio_quay_phim', keyword: 'studio quay phim', label: 'Studio Podcast / Quay phim', group: 'Kinh doanh & Công nghệ' },
   { id: 'proc/san_giao_dich', keyword: 'sàn giao dịch', label: 'Sàn giao dịch / Tài chính', group: 'Kinh doanh & Công nghệ' },
@@ -1680,23 +1690,14 @@ export const DRAMA_SCENES: { id: string; keyword: string; label: string; group: 
   { id: 'le_duong', keyword: 'lễ đường', label: 'Lễ đường đám cưới', group: 'Tổng tài & Kịch tính' },
   { id: 'sanh_tiec', keyword: 'sảnh tiệc sang trọng', label: 'Sảnh tiệc sang trọng', group: 'Tổng tài & Kịch tính' },
   { id: 'nha_kho_hoang', keyword: 'nhà kho hoang', label: 'Nhà kho hoang', group: 'Tổng tài & Kịch tính' },
-  // Cổ trang
-  { id: 'dai_dien', keyword: 'đại điện hoàng cung', label: 'Đại điện hoàng cung', group: 'Cổ trang' },
-  { id: 'ngu_hoa_vien', keyword: 'ngự hoa viên', label: 'Ngự hoa viên', group: 'Cổ trang' },
-  { id: 'pho_co', keyword: 'phố cổ', label: 'Phố cổ', group: 'Cổ trang' },
-  { id: 'khue_phong', keyword: 'khuê phòng', label: 'Khuê phòng cổ trang', group: 'Cổ trang' },
-  { id: 'san_hoang_cung', keyword: 'sân hoàng cung', label: 'Sân hoàng cung', group: 'Cổ trang' },
-  { id: 'nha_lao_co', keyword: 'nhà lao', label: 'Nhà lao / Ngục cổ', group: 'Cổ trang' },
-  // Du học, Du lịch & Đời thường
-  { id: 'cu/san_bay', keyword: 'sân bay', label: 'Sân bay', group: 'Du học & Du lịch' },
-  { id: 'cu/cho_dem', keyword: 'chợ đêm', label: 'Chợ đêm Đài Loan', group: 'Du học & Du lịch' },
-  { id: 'cu/lop_hoc', keyword: 'lớp học', label: 'Lớp học (chuẩn)', group: 'Du học & Du lịch' },
-  { id: 'cu/thu_vien', keyword: 'thư viện', label: 'Thư viện', group: 'Du học & Du lịch' },
-  { id: 'cu/bien_dai', keyword: 'bãi biển', label: 'Bãi biển', group: 'Du học & Du lịch' },
-  { id: 'cu/doi_che', keyword: 'đà lạt', label: 'Rừng thông / Đồi núi Đà Lạt', group: 'Du học & Du lịch' },
-  { id: 'cu/han_pho_dem', keyword: 'phố đêm hàn quốc', label: 'Phố đêm Hàn Quốc', group: 'Du học & Du lịch' },
-  { id: 'cu/han_san_thuong', keyword: 'sân thượng thành phố', label: 'Sân thượng thành phố', group: 'Du học & Du lịch' },
-  { id: 'cu/dai_bac_101', keyword: 'trung tâm thành phố', label: 'Trung tâm thành phố', group: 'Du học & Du lịch' },
+  // Việt Nam: Văn hóa, Du lịch & Đời thường
+  { id: 'proc/pho_co_hoi_an', keyword: 'phố cổ hội an', label: 'Phố cổ Hội An (đèn lồng)', group: 'Việt Nam & Du lịch' },
+  { id: 'cu/san_bay', keyword: 'sân bay', label: 'Sân bay Việt Nam', group: 'Việt Nam & Du lịch' },
+  { id: 'cu/nha_que', keyword: 'nhà quê', label: 'Sân nhà quê Việt Nam', group: 'Việt Nam & Du lịch' },
+  { id: 'cu/lang_que', keyword: 'làng quê', label: 'Làng quê Việt Nam', group: 'Việt Nam & Du lịch' },
+  { id: 'cu/cho', keyword: 'chợ dân sinh', label: 'Chợ dân sinh Việt Nam', group: 'Việt Nam & Du lịch' },
+  { id: 'cu/bien_dai', keyword: 'bãi biển', label: 'Bãi biển Việt Nam', group: 'Việt Nam & Du lịch' },
+  { id: 'cu/doi_che', keyword: 'đà lạt', label: 'Đồi chè / Cao nguyên Đà Lạt', group: 'Việt Nam & Du lịch' },
 ];
 
 export const DRAMA_EMOTIONS = ['bình thường', 'cười', 'lạnh', 'nghiêm', 'giận', 'sốc', 'lo', 'khóc', 'buồn', 'vênh', 'ngạc nhiên', 'ấm áp'];
@@ -1726,13 +1727,13 @@ export const ANIME_3D_SCENES: Anime3DScene[] = [
   { id: 'san_khau_anh_sang', ten: 'Sân khấu sự kiện Keynote', kenh: 'hien_dai', buoi: ['nha'], color: '#0c4a6e', isNew: true },
   { id: 'phong_livestream_3d', ten: 'Phòng Livestream / Creator', kenh: 'hien_dai', buoi: ['nha'], color: '#7e22ce', isNew: true },
   { id: 'thu_vien_co_dien', ten: 'Thư viện tri thức', kenh: 'hien_dai', buoi: ['nhaSang', 'nha'], color: '#713f12', isNew: true },
-  { id: 'cong_vien_anh_dao', ten: 'Công viên hoa anh đào', kenh: 'hien_dai', buoi: ['sang', 'chieu', 'dem'], color: '#db2777', isNew: true },
+  { id: 'cong_vien_anh_dao', ten: 'Công viên hoa đào mùa xuân', kenh: 'hien_dai', buoi: ['sang', 'chieu', 'dem'], color: '#db2777', isNew: true },
   { id: 'truong_quay_tin_tuc', ten: 'Trường quay Tin tức / Bản tin', kenh: 'hien_dai', buoi: ['nha'], color: '#1e3a8a', isNew: true },
   { id: 'can_ho_penthouse_3d', ten: 'Căn hộ Penthouse sang trọng', kenh: 'hien_dai', buoi: ['dem', 'chieu'], color: '#0f172a', isNew: true },
   { id: 'showroom_cong_nghe', ten: 'Showroom Công nghệ', kenh: 'hien_dai', buoi: ['nhaSang'], color: '#0369a1', isNew: true },
   { id: 'rung_thong_da_lat', ten: 'Rừng thông Đà Lạt sương mù', kenh: 'hien_dai', buoi: ['sang', 'chieu', 'dem'], color: '#14532d', isNew: true },
   { id: 'phong_gym_3d', ten: 'Phòng Gym & Fitness 3D', kenh: 'hien_dai', buoi: ['nha'], color: '#b91c1c', isNew: true },
-  { id: 'nha_hang_nhat', ten: 'Nhà hàng Nhật ấm cúng', kenh: 'hien_dai', buoi: ['nha'], color: '#7f1d1d', isNew: true },
+  { id: 'nha_hang_nhat', ten: 'Nhà hàng Việt ấm cúng', kenh: 'hien_dai', buoi: ['nha'], color: '#7f1d1d', isNew: true },
   { id: 'dai_lo_tuong_lai', ten: 'Đại lộ Tương lai Cyberpunk', kenh: 'hien_dai', buoi: ['dem'], color: '#ec4899', isNew: true },
   { id: 'phong_hop_vip_3d', ten: 'Phòng họp Hội đồng VIP', kenh: 'hien_dai', buoi: ['nhaSang'], color: '#334155', isNew: true },
   { id: 'san_nha_que', ten: 'Sân nhà ở quê', kenh: 'duhoc', buoi: ['chieu', 'sang', 'dem'], color: '#15803d' },
@@ -1740,7 +1741,7 @@ export const ANIME_3D_SCENES: Anime3DScene[] = [
   { id: 'van_phong', ten: 'Văn phòng tư vấn', kenh: 'duhoc', buoi: ['nhaSang'], color: '#1e40af' },
   { id: 'san_bay', ten: 'Sân bay quốc tế', kenh: 'duhoc', buoi: ['nhaSang'], color: '#0369a1' },
   { id: 'may_bay', ten: 'Trong máy bay', kenh: 'duhoc', buoi: ['nhaSang'], color: '#475569' },
-  { id: 'pho_dem', ten: 'Phố đêm Đài Loan', kenh: 'duhoc', buoi: ['dem'], color: '#312e81' },
+  { id: 'pho_dem', ten: 'Phố đêm Sài Gòn', kenh: 'duhoc', buoi: ['dem'], color: '#312e81' },
   { id: 'cua_hang', ten: 'Cửa hàng tiện lợi', kenh: 'duhoc', buoi: ['nhaSang'], color: '#047857' },
   { id: 'ga_tau', ten: 'Ga tàu điện', kenh: 'duhoc', buoi: ['nhaSang'], color: '#374151' },
   { id: 'lop_hoc', ten: 'Lớp học', kenh: 'duhoc', buoi: ['nhaSang'], color: '#ca8a04' },

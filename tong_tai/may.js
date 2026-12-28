@@ -4,15 +4,27 @@ const CHU = (s, w = 900) => `${w} ${s}px T`;
 const vien = (g, s, x, y, co_, f, w = 14, v = DEN, cn = 'center') => { g.font = CHU(co_); g.textAlign = cn; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = w; g.strokeStyle = v; g.strokeText(s, x, y); g.fillStyle = f; g.fillText(s, x, y); };
 const bo = s => s.normalize('NFC').toLowerCase().trim();
 const themNoi = ds => (ds || []).forEach(n => { if (n && /^[a-z0-9_]+$/.test(n.id || '') && n.ten) NOI['cu/' + n.id] = [bo(n.ten)]; }); // hình nền anh tự tải lên (dùng chung kho với Kể chuyện)
-const NOI = { // tên gọi trong kịch bản -> hình nền
+const NOI = { // tên gọi trong kịch bản -> hình nền (100% Việt Nam, không chứa biển hiệu/cảnh nước ngoài)
   phong_tong_tai: ['phòng tổng tài', 'phòng làm việc', 'văn phòng'], biet_thu_trong: ['biệt thự', 'phòng khách biệt thự'], cong_biet_thu_mua: ['cổng biệt thự', 'đêm mưa'], phong_hop: ['phòng họp', 'công ty'],
   le_duong: ['lễ đường', 'đám cưới'], sanh_tiec: ['sảnh tiệc', 'tiệc'], phong_co_dau: ['phòng cô dâu', 'phòng trang điểm'], cua_khach_san: ['khách sạn', 'cửa khách sạn'],
   phong_benh_vip: ['phòng bệnh', 'bệnh viện'], quan_ca_phe: ['quán cà phê', 'cà phê'], ham_xe: ['hầm xe', 'hầm để xe'], nha_kho_hoang: ['nhà kho hoang', 'nhà kho'],
-  dao_quan: ['đạo quán', 'trên núi'], hieu_thuoc_nam: ['hiệu thuốc'], dai_dien: ['đại điện', 'hoàng cung'], ngu_hoa_vien: ['ngự hoa viên'], khue_phong: ['khuê phòng', 'phòng cổ trang'], pho_co: ['phố cổ'], san_hoang_cung: ['sân hoàng cung', 'cổng hoàng cung'], nha_lao_co: ['nhà lao', 'ngục'],
-  'cu/nha_que': ['nhà quê'], 'cu/lang_que': ['làng quê', 'cổng làng'], 'cu/cho': ['chợ'], 'cu/cong_truong': ['công trường'], 'cu/xom_tro': ['xóm trọ'], 'cu/pho_viet': ['phố', 'đường phố'], 'cu/san_thuong': ['sân thượng'], 'cu/ruong_lua': ['ruộng lúa'], 'cu/ngan_hang': ['ngân hàng'], 'cu/bep_nha': ['bếp'],
-  'cu/san_bay': ['sân bay'], 'cu/ky_tuc_xa': ['ký túc xá'], 'cu/phong_tro_dai': ['phòng trọ'], 'cu/phong_tro_dai_dem': ['phòng trọ đêm', 'phòng trọ, đêm'], 'cu/lop_hoc': ['lớp học'], 'cu/cong_dai_hoc': ['cổng trường', 'trường đại học'], 'cu/thu_vien': ['thư viện'], 'cu/bep_quan': ['bếp quán', 'bếp nhà hàng'], 'cu/quan_an_dai': ['quán mì', 'quán ăn'], 'cu/quan_tra_sua': ['quán trà sữa'], 'cu/cua_hang': ['cửa hàng tiện lợi', 'siêu thị'], 'cu/kho_dong_hang': ['kho hàng', 'xưởng'], 'cu/cho_dem': ['chợ đêm'], 'cu/pho_dai': ['phố đêm đài loan', 'phố đêm'], 'cu/pho_dai_ngay': ['phố đài loan'], 'cu/san_ga': ['sân ga', 'ga tàu'],
-  'cu/van_phong_trong': ['văn phòng nhân viên', 'công sở', 'bàn làm việc'], 'cu/phong_khach': ['phòng khách', 'nhà riêng', 'nhà chung cư'], 'cu/phong_ngu': ['phòng ngủ', 'giường ngủ'], 'cu/benh_vien': ['hành lang bệnh viện', 'phòng khám'], 'cu/cong_vien': ['công viên', 'ghế đá', 'vườn cây'], 'cu/quan_nhau': ['quán nhậu', 'quán bia', 'nhà hàng bình dân'], 'cu/can_tin': ['căng tin', 'nhà ăn'], 'cu/han_pho_dem': ['phố đêm hàn quốc', 'phố mua sắm đêm'], 'cu/han_san_thuong': ['sân thượng thành phố', 'tầng thượng'], 'cu/han_quan_thit': ['quán nướng', 'nhà hàng hàn quốc'], 'cu/dai_bac_101': ['trung tâm thành phố', 'tòa nhà chọc trời', 'quảng trường'], 'cu/bien_dai': ['bãi biển', 'bờ biển', 'biển'], 'cu/doi_che': ['đồi núi', 'đà lạt', 'rừng thông', 'đồi chè'], 'cu/pho_mua_bao': ['phố mưa bão', 'trời mưa', 'đường mưa'], 'cu/tau_dien': ['tàu điện', 'toa tàu'], 'cu/so_di_dan': ['cơ quan nhà nước', 'sảnh hành chính', 'văn phòng hành chính'],
-  'proc/van_phong_hien_dai': ['văn phòng hiện đại', 'startup', 'workspace'], 'proc/studio_quay_phim': ['studio quay phim', 'studio', 'podcast', 'phòng thu'], 'proc/san_giao_dich': ['sàn giao dịch', 'chứng khoán', 'tài chính'], 'proc/phong_lab_ai': ['phòng lab', 'ai lab', 'phòng thí nghiệm', 'khoa học'], 'proc/san_khau_dien_thuyet': ['sân khấu diễn thuyết', 'diễn thuyết', 'hội thảo', 'keynote', 'sân khấu'], 'proc/phong_livestream': ['phòng livestream', 'livestream', 'bán hàng online'],
+  'cu/nha_que': ['nhà quê'], 'cu/lang_que': ['làng quê', 'cổng làng'], 'cu/cho': ['chợ'], 'cu/cong_truong': ['công trường'], 'cu/xom_tro': ['xóm trọ', 'phòng trọ'], 'cu/pho_viet': ['phố', 'đường phố', 'phố việt nam'], 'cu/san_thuong': ['sân thượng'], 'cu/ruong_lua': ['ruộng lúa'], 'cu/bep_nha': ['bếp nhà', 'bếp'],
+  'cu/san_bay': ['sân bay'], 'cu/cua_hang': ['cửa hàng tiện lợi', 'siêu thị'], 'cu/bep_quan': ['bếp quán', 'bếp nhà hàng'], 'cu/ben_xe': ['bến xe'], 'cu/san_truong': ['sân trường', 'cổng trường', 'trường đại học'], 'cu/truong_cap3': ['trường cấp ba', 'trường cấp 3'],
+  'cu/phong_khach': ['phòng khách', 'nhà riêng', 'nhà chung cư'], 'cu/phong_ngu': ['phòng ngủ', 'giường ngủ'], 'cu/benh_vien': ['hành lang bệnh viện', 'phòng khám'], 'cu/cong_vien': ['công viên', 'ghế đá', 'vườn cây'], 'cu/quan_nhau': ['quán nhậu', 'quán bia', 'nhà hàng bình dân'], 'cu/kho_hang': ['kho hàng', 'xưởng'],
+  'cu/bien_dai': ['bãi biển', 'bờ biển', 'biển'], 'cu/doi_che': ['đồi núi', 'đà lạt', 'rừng thông', 'đồi chè'], 'cu/pho_mua_bao': ['phố mưa bão', 'trời mưa', 'đường mưa'], 'cu/nong_trai': ['nông trại', 'trang trại'], 'cu/bo_ke_ngang': ['bờ sông', 'bờ kè', 'bờ hồ'], 'cu/cau_vuot': ['cầu vượt'],
+  // 11 bối cảnh 100% Việt Nam (thay thế hoàn toàn ảnh Trung/Đài/Hàn/Nhật)
+  'proc/quan_an_viet': ['quán ăn việt', 'quán phở', 'quán bún', 'quán mì', 'quán ăn', 'ẩm thực việt', 'nhà hàng việt', 'quán cơm'],
+  'proc/pho_dem_viet': ['phố đêm việt nam', 'phố đêm', 'đường phố đêm', 'phố sài gòn đêm', 'phố hà nội đêm'],
+  'proc/cho_dem_viet': ['chợ đêm việt nam', 'chợ đêm', 'chợ đêm sài gòn', 'phố ẩm thực đêm'],
+  'proc/pho_co_hoi_an': ['phố cổ hội an', 'hội an', 'phố cổ', 'phố đèn lồng', 'đèn lồng hội an'],
+  'proc/trung_tam_sai_gon': ['trung tâm sài gòn', 'trung tâm thành phố', 'tòa nhà chọc trời', 'quảng trường', 'quận 1'],
+  'proc/quan_tra_sua_viet': ['quán trà sữa', 'tiệm trà sữa', 'trà chanh', 'trà đào'],
+  'proc/sanh_hanh_chinh_vn': ['sảnh hành chính', 'cơ quan nhà nước', 'văn phòng hành chính', 'phòng công chứng', 'ủy ban'],
+  'proc/toa_tau_metro_vn': ['tàu điện metro', 'tàu điện', 'toa tàu', 'ga metro', 'sân ga', 'ga tàu'],
+  'proc/nha_thuoc_viet': ['nhà thuốc', 'hiệu thuốc', 'tiệm thuốc tây', 'dược phẩm'],
+  'proc/ky_tuc_xa_viet': ['ký túc xá', 'ký túc xá sinh viên', 'phòng trọ sinh viên', 'phòng trọ đêm'],
+  'proc/ngan_hang_viet': ['ngân hàng', 'phòng giao dịch ngân hàng', 'quầy ngân hàng'],
+  'proc/van_phong_hien_dai': ['văn phòng hiện đại', 'startup', 'workspace', 'văn phòng nhân viên', 'công sở', 'bàn làm việc'], 'proc/studio_quay_phim': ['studio quay phim', 'studio', 'podcast', 'phòng thu'], 'proc/san_giao_dich': ['sàn giao dịch', 'chứng khoán', 'tài chính'], 'proc/phong_lab_ai': ['phòng lab', 'ai lab', 'phòng thí nghiệm', 'khoa học'], 'proc/san_khau_dien_thuyet': ['sân khấu diễn thuyết', 'diễn thuyết', 'hội thảo', 'keynote', 'sân khấu'], 'proc/phong_livestream': ['phòng livestream', 'livestream', 'bán hàng online'],
   'proc/toa_an': ['tòa án', 'pháp đình', 'phiên tòa'], 'proc/khoang_may_bay': ['khoang máy bay', 'trên máy bay', 'máy bay'], 'proc/cua_hang_thoi_trang': ['cửa hàng thời trang', 'shop thời trang', 'boutique', 'cửa hàng quần áo'], 'proc/phong_tam_ly': ['phòng tâm lý', 'phòng tư vấn', 'tư vấn tâm lý'], 'proc/phong_gym': ['phòng gym', 'gym', 'phòng tập'], 'proc/truong_quay_thoi_su': ['trường quay thời sự', 'trường quay', 'bản tin', 'truyền hình'], 'proc/nha_hang_sang': ['nhà hàng sang', 'nhà hàng cao cấp', 'tiệc tối'], 'proc/penthouse': ['penthouse', 'căn hộ cao cấp', 'căn hộ sang trọng'],
   // 34 bối cảnh nhiều góc quay (chống trùng lặp bối cảnh)
   'proc/van_phong_dem': ['văn phòng đêm', 'văn phòng tăng ca', 'tăng ca đêm', 'công ty đêm'],
@@ -28,7 +40,6 @@ const NOI = { // tên gọi trong kịch bản -> hình nền
   'proc/cafe_cua_so_mua': ['quán cà phê mưa', 'cà phê ngày mưa', 'góc cửa sổ cà phê', 'cà phê đêm mưa'],
   'proc/cafe_san_vuon': ['cà phê sân vườn', 'quán cà phê sân vườn', 'cà phê ngoài trời', 'vườn cà phê'],
   'proc/cafe_quay_bar': ['quầy cà phê', 'quầy pha chế', 'quán bánh cà phê', 'tiệm bánh'],
-  'proc/nha_hang_nhat': ['nhà hàng nhật', 'quán ăn nhật', 'quán izakaya', 'quán sushi'],
   'proc/hanh_lang_benh_vien_dem': ['hành lang bệnh viện đêm', 'bệnh viện đêm', 'cấp cứu đêm'],
   'proc/phong_kham_bac_si': ['phòng khám bác sĩ', 'phòng bác sĩ', 'bàn khám bệnh', 'phòng tư vấn y tế'],
   'proc/phong_cap_cuu': ['phòng cấp cứu', 'phòng hồi sức', 'phòng icu', 'khu cấp cứu'],
@@ -38,7 +49,7 @@ const NOI = { // tên gọi trong kịch bản -> hình nền
   'proc/ban_cong_chung_cu_dem': ['ban công chung cư', 'ban công đêm', 'ban công nhà'],
   'proc/hanh_lang_chung_cu': ['hành lang chung cư', 'cửa căn hộ', 'trước cửa nhà chung cư', 'thang máy chung cư'],
   'proc/trong_xe_hoi': ['trong xe hơi', 'trong ô tô', 'trên xe hơi', 'ghế sau ô tô', 'trong xe'],
-  'proc/san_thuong_hoang_hon': ['sân thượng hoàng hôn', 'tầng thượng chiều', 'sân thượng chiều'],
+  'proc/san_thuong_hoang_hon': ['sân thượng hoàng hôn', 'tầng thượng chiều', 'sân thượng chiều', 'sân thượng thành phố'],
   'proc/hem_nho_dem': ['hẻm nhỏ đêm', 'con hẻm đêm', 'ngõ hẻm tối', 'hẻm cụt'],
   'proc/bai_do_xe_ngam': ['bãi đỗ xe ngầm', 'tầng hầm b2', 'hầm xe tòa nhà', 'bãi xe tầng hầm'],
   'proc/cong_vien_chieu': ['công viên chiều', 'công viên nắng vàng', 'lối đi công viên'],
@@ -48,9 +59,23 @@ const NOI = { // tên gọi trong kịch bản -> hình nền
   'proc/van_phong_luat_su': ['văn phòng luật sư', 'phòng luật sư', 'công ty luật'],
   'proc/sanh_khach_san': ['sảnh khách sạn', 'khách sạn 5 sao', 'lễ tân khách sạn'],
   'proc/phong_khach_san_dem': ['phòng khách sạn', 'phòng khách sạn đêm', 'phòng suite'],
-  'proc/lop_hoc_hien_dai': ['lớp học hiện đại', 'giảng đường đại học', 'phòng học sáng'],
+  'proc/lop_hoc_hien_dai': ['lớp học hiện đại', 'giảng đường đại học', 'phòng học sáng', 'lớp học'],
   'proc/showroom_oto': ['showroom ô tô', 'showroom xe', 'đại lý siêu xe', 'triển lãm xe'],
-  'proc/nha_sach_hien_dai': ['nhà sách hiện đại', 'hiệu sách', 'thư viện hiện đại'] };
+  'proc/nha_sach_hien_dai': ['nhà sách hiện đại', 'hiệu sách', 'thư viện hiện đại', 'thư viện'] };
+// Chuyển hướng mọi mã bối cảnh cũ có chữ Trung/Hàn/Nhật/cổ trang sang cảnh Việt Nam 100%
+const LEGACY_REDIRECT = {
+  'cu/quan_an_dai': 'proc/quan_an_viet', 'cu/van_phong_trong': 'proc/van_phong_open_space', 'cu/lop_hoc': 'proc/lop_hoc_hien_dai',
+  'cu/ky_tuc_xa': 'proc/ky_tuc_xa_viet', 'cu/phong_tro_dai': 'proc/ky_tuc_xa_viet', 'cu/phong_tro_dai_dem': 'proc/ky_tuc_xa_viet',
+  'cu/cho_dem': 'proc/cho_dem_viet', 'cu/pho_dai': 'proc/pho_dem_viet', 'cu/pho_dai_ngay': 'cu/pho_viet',
+  'cu/quan_tra_sua': 'proc/quan_tra_sua_viet', 'cu/han_pho_dem': 'proc/pho_dem_viet', 'cu/han_san_thuong': 'proc/san_thuong_hoang_hon',
+  'cu/han_quan_thit': 'proc/quan_an_viet', 'cu/dai_bac_101': 'proc/trung_tam_sai_gon', 'cu/so_di_dan': 'proc/sanh_hanh_chinh_vn',
+  'cu/tau_dien': 'proc/toa_tau_metro_vn', 'cu/san_ga': 'proc/toa_tau_metro_vn', 'cu/thu_vien': 'proc/nha_sach_hien_dai',
+  'cu/ngan_hang': 'proc/ngan_hang_viet', 'cu/cong_dai_hoc': 'cu/san_truong', 'cu/can_tin': 'proc/quan_an_viet',
+  'cu/kho_dong_hang': 'cu/kho_hang', 'dai_dien': 'proc/pho_co_hoi_an', 'ngu_hoa_vien': 'proc/pho_co_hoi_an',
+  'khue_phong': 'proc/pho_co_hoi_an', 'pho_co': 'proc/pho_co_hoi_an', 'san_hoang_cung': 'proc/pho_co_hoi_an',
+  'nha_lao_co': 'proc/phong_tham_van', 'dao_quan': 'proc/pho_co_hoi_an', 'hieu_thuoc_nam': 'proc/nha_thuoc_viet',
+  'proc/nha_hang_nhat': 'proc/quan_an_viet',
+};
 // VÙNG ĐỨNG của từng nền: [x trái, x phải, y bàn chân, cỡ người]. Chỉ gồm chỗ sàn trống (thảm, đường, sân), không có đồ đạc.
 const DUNG = { biet_thu_trong: [660, 1760, 1080, .82], cong_biet_thu_mua: [640, 1780, 1100, .84], cua_khach_san: [730, 1690, 1110, .8], dai_dien: [690, 1730, 1120, .8], dao_quan: [560, 1860, 1120, .82], ham_xe: [640, 1780, 1080, .82], hieu_thuoc_nam: [640, 1800, 1150, .88], khue_phong: [660, 1720, 1140, .88], le_duong: [780, 1640, 1110, .78], ngu_hoa_vien: [600, 1820, 1140, .84], nha_kho_hoang: [640, 1780, 1110, .84], nha_lao_co: [640, 1780, 1100, .84], pho_co: [660, 1600, 1110, .82], phong_benh_vip: [1090, 1690, 1120, .84], phong_co_dau: [640, 1780, 1130, .86], phong_hop: [620, 1780, 1120, .84], phong_tong_tai: [620, 1800, 1120, .86], quan_ca_phe: [640, 1780, 1110, .85], san_hoang_cung: [600, 1820, 1130, .78], sanh_tiec: [720, 1700, 1110, .8],
   'cu/nha_que': [900, 1760, 1120, .84], 'cu/lang_que': [560, 1300, 1190, .8], 'cu/cho': [700, 1740, 1130, .84], 'cu/cong_truong': [520, 1800, 1130, .84], 'cu/xom_tro': [980, 1580, 1210, .92], 'cu/pho_viet': [580, 1840, 1130, .84], 'cu/san_thuong': [480, 1880, 1090, .84], 'cu/ruong_lua': [640, 1700, 1140, .8], 'cu/ngan_hang': [520, 1740, 1120, .84], 'cu/bep_nha': [540, 1760, 1130, .92],
@@ -60,23 +85,28 @@ const DUNG = { biet_thu_trong: [660, 1760, 1080, .82], cong_biet_thu_mua: [640, 
   'proc/toa_an': [600, 1820, 1135, .86], 'proc/khoang_may_bay': [660, 1760, 1145, .84], 'proc/cua_hang_thoi_trang': [600, 1820, 1135, .86], 'proc/phong_tam_ly': [620, 1800, 1135, .86], 'proc/phong_gym': [600, 1820, 1135, .86], 'proc/truong_quay_thoi_su': [600, 1820, 1135, .86], 'proc/nha_hang_sang': [600, 1820, 1135, .86], 'proc/penthouse': [600, 1820, 1135, .86],
   'proc/van_phong_dem': [600, 1820, 1135, .86], 'proc/van_phong_open_space': [600, 1820, 1135, .86], 'proc/van_phong_hanh_lang': [600, 1820, 1135, .86], 'proc/van_phong_le_tan': [600, 1820, 1135, .86], 'proc/van_phong_pantry': [600, 1820, 1135, .86], 'proc/van_phong_ban_cong': [600, 1820, 1135, .86], 'proc/phong_giam_doc_goc_nghieng': [600, 1820, 1135, .86],
   'proc/phong_hop_kinh': [600, 1820, 1135, .86], 'proc/phong_hop_hoi_dong': [600, 1820, 1135, .86], 'proc/phong_hop_nho': [600, 1820, 1135, .86],
-  'proc/cafe_cua_so_mua': [600, 1820, 1135, .86], 'proc/cafe_san_vuon': [600, 1820, 1135, .86], 'proc/cafe_quay_bar': [600, 1820, 1135, .86], 'proc/nha_hang_nhat': [600, 1820, 1135, .86],
+  'proc/cafe_cua_so_mua': [600, 1820, 1135, .86], 'proc/cafe_san_vuon': [600, 1820, 1135, .86], 'proc/cafe_quay_bar': [600, 1820, 1135, .86], 'proc/quan_an_viet': [600, 1820, 1135, .86], 'proc/nha_hang_nhat': [600, 1820, 1135, .86],
+  'proc/pho_dem_viet': [600, 1820, 1135, .86], 'proc/cho_dem_viet': [600, 1820, 1135, .86], 'proc/pho_co_hoi_an': [600, 1820, 1135, .86], 'proc/trung_tam_sai_gon': [600, 1820, 1135, .86], 'proc/quan_tra_sua_viet': [600, 1820, 1135, .86], 'proc/sanh_hanh_chinh_vn': [600, 1820, 1135, .86], 'proc/toa_tau_metro_vn': [600, 1820, 1135, .86], 'proc/nha_thuoc_viet': [600, 1820, 1135, .86], 'proc/ky_tuc_xa_viet': [600, 1820, 1135, .86], 'proc/ngan_hang_viet': [600, 1820, 1135, .86], 'cu/ben_xe': [600, 1820, 1135, .84], 'cu/san_truong': [600, 1820, 1135, .84], 'cu/truong_cap3': [600, 1820, 1135, .84], 'cu/kho_hang': [640, 1780, 1130, .84], 'cu/nong_trai': [600, 1820, 1135, .84], 'cu/bo_ke_ngang': [600, 1820, 1135, .84], 'cu/cau_vuot': [600, 1820, 1135, .84],
   'proc/hanh_lang_benh_vien_dem': [600, 1820, 1135, .86], 'proc/phong_kham_bac_si': [600, 1820, 1135, .86], 'proc/phong_cap_cuu': [600, 1820, 1135, .86],
   'proc/chung_cu_hien_dai': [600, 1820, 1135, .86], 'proc/phong_bep_hien_dai': [600, 1820, 1135, .86], 'proc/phong_lam_viec_tai_nha': [600, 1820, 1135, .86], 'proc/ban_cong_chung_cu_dem': [600, 1820, 1135, .86], 'proc/hanh_lang_chung_cu': [600, 1820, 1135, .86],
   'proc/trong_xe_hoi': [680, 1740, 1160, .88], 'proc/san_thuong_hoang_hon': [600, 1820, 1135, .86], 'proc/hem_nho_dem': [600, 1820, 1135, .86], 'proc/bai_do_xe_ngam': [600, 1820, 1135, .86], 'proc/cong_vien_chieu': [600, 1820, 1135, .86], 'proc/bo_bien_hoang_hon': [600, 1820, 1135, .86],
   'proc/phong_tham_van': [600, 1820, 1135, .86], 'proc/hanh_lang_toa_an': [600, 1820, 1135, .86], 'proc/van_phong_luat_su': [600, 1820, 1135, .86], 'proc/sanh_khach_san': [600, 1820, 1135, .86], 'proc/phong_khach_san_dem': [600, 1820, 1135, .86], 'proc/lop_hoc_hien_dai': [600, 1820, 1135, .86], 'proc/showroom_oto': [600, 1820, 1135, .86], 'proc/nha_sach_hien_dai': [600, 1820, 1135, .86] };
-const TOI = { cong_biet_thu_mua: .3, cua_khach_san: .16, ham_xe: .2, nha_kho_hoang: .24, nha_lao_co: .22, 'cu/san_thuong': .28, 'cu/pho_mua_bao': .26, 'proc/van_phong_dem': .14, 'proc/phong_hop_hoi_dong': .10, 'proc/cafe_cua_so_mua': .12, 'proc/hanh_lang_benh_vien_dem': .18, 'proc/ban_cong_chung_cu_dem': .18, 'proc/trong_xe_hoi': .14, 'proc/hem_nho_dem': .24, 'proc/bai_do_xe_ngam': .18, 'proc/phong_tham_van': .16, 'proc/phong_khach_san_dem': .14 };
-const TIENG = { cong_biet_thu_mua: 'mua', cua_khach_san: 'pho', 'cu/pho_viet': 'pho', pho_co: 'que', ngu_hoa_vien: 'que', dao_quan: 'que', 'cu/nha_que': 'que', 'cu/lang_que': 'que', 'cu/ruong_lua': 'que', 'cu/cho': 'pho', 'cu/cho_dem': 'pho', 'cu/pho_dai': 'pho', 'cu/pho_dai_ngay': 'pho', 'cu/cong_dai_hoc': 'que', 'cu/phong_tro_dai_dem': 'dem', 'cu/san_thuong': 'dem', 'cu/san_bay': 'san_bay', 'cu/bep_quan': 'bep', 'cu/pho_mua_bao': 'mua', 'cu/doi_che': 'que', 'cu/bien_dai': 'que', 'cu/cong_vien': 'que', 'cu/han_pho_dem': 'pho', 'cu/han_san_thuong': 'dem', 'cu/dai_bac_101': 'pho', quan_ca_phe: 'cafe', 'proc/khoang_may_bay': 'may_bay', 'proc/san_khau_dien_thuyet': 'hoi_truong', 'proc/nha_hang_sang': 'cafe', 'proc/van_phong_pantry': 'cafe', 'proc/van_phong_ban_cong': 'pho', 'proc/cafe_cua_so_mua': 'mua', 'proc/cafe_san_vuon': 'que', 'proc/cafe_quay_bar': 'cafe', 'proc/nha_hang_nhat': 'cafe', 'proc/phong_bep_hien_dai': 'bep', 'proc/ban_cong_chung_cu_dem': 'dem', 'proc/trong_xe_hoi': 'pho', 'proc/san_thuong_hoang_hon': 'pho', 'proc/hem_nho_dem': 'dem', 'proc/cong_vien_chieu': 'que', 'proc/bo_bien_hoang_hon': 'que' };
+const TOI = { cong_biet_thu_mua: .3, cua_khach_san: .16, ham_xe: .2, nha_kho_hoang: .24, 'cu/san_thuong': .28, 'cu/pho_mua_bao': .26, 'cu/bo_ke_ngang': .24, 'cu/cau_vuot': .22, 'proc/pho_dem_viet': .18, 'proc/cho_dem_viet': .14, 'proc/van_phong_dem': .14, 'proc/phong_hop_hoi_dong': .10, 'proc/cafe_cua_so_mua': .12, 'proc/hanh_lang_benh_vien_dem': .18, 'proc/ban_cong_chung_cu_dem': .18, 'proc/trong_xe_hoi': .14, 'proc/hem_nho_dem': .24, 'proc/bai_do_xe_ngam': .18, 'proc/phong_tham_van': .16, 'proc/phong_khach_san_dem': .14 };
+const TIENG = { cong_biet_thu_mua: 'mua', cua_khach_san: 'pho', 'cu/pho_viet': 'pho', 'cu/nha_que': 'que', 'cu/lang_que': 'que', 'cu/ruong_lua': 'que', 'cu/cho': 'pho', 'cu/san_truong': 'que', 'cu/truong_cap3': 'que', 'cu/san_thuong': 'dem', 'cu/bo_ke_ngang': 'dem', 'cu/cau_vuot': 'dem', 'cu/san_bay': 'san_bay', 'cu/bep_quan': 'bep', 'cu/pho_mua_bao': 'mua', 'cu/doi_che': 'que', 'cu/bien_dai': 'que', 'cu/cong_vien': 'que', 'cu/nong_trai': 'que', quan_ca_phe: 'cafe', 'proc/quan_an_viet': 'cafe', 'proc/pho_dem_viet': 'pho', 'proc/cho_dem_viet': 'pho', 'proc/pho_co_hoi_an': 'que', 'proc/trung_tam_sai_gon': 'pho', 'proc/quan_tra_sua_viet': 'cafe', 'proc/khoang_may_bay': 'may_bay', 'proc/san_khau_dien_thuyet': 'hoi_truong', 'proc/nha_hang_sang': 'cafe', 'proc/van_phong_pantry': 'cafe', 'proc/van_phong_ban_cong': 'pho', 'proc/cafe_cua_so_mua': 'mua', 'proc/cafe_san_vuon': 'que', 'proc/cafe_quay_bar': 'cafe', 'proc/phong_bep_hien_dai': 'bep', 'proc/ban_cong_chung_cu_dem': 'dem', 'proc/trong_xe_hoi': 'pho', 'proc/san_thuong_hoang_hon': 'pho', 'proc/hem_nho_dem': 'dem', 'proc/cong_vien_chieu': 'que', 'proc/bo_bien_hoang_hon': 'que' };
 const MAT = [['soc', ['sốc', 'hoảng', 'giật mình', 'sợ', 'kinh ngạc', 'bàng hoàng']], ['gian', ['giận', 'tức', 'quát', 'gằn', 'độc ác', 'phẫn nộ', 'căm phẫn']], ['khoc', ['khóc', 'đau', 'nức nở', 'rưng rưng']], ['vua', ['vênh', 'nhếch', 'khinh', 'kiêu', 'mỉa', 'đắc ý', 'tự hào']], ['cuoi', ['cười', 'vui', 'hào hứng', 'phấn khích', 'rạng rỡ', 'tươi']], ['lanh', ['lạnh', 'nghiêm', 'bình tĩnh', 'điềm tĩnh', 'tự tin', 'kiên quyết', 'dứt khoát']], ['ngo', ['ngơ', 'khó hiểu', 'ngạc nhiên', 'tò mò', 'nghi ngờ']], ['thuong', ['ái ngại', 'lo', 'buồn', 'thương', 'mệt', 'thở dài', 'tiếc']], ['yeu', ['yêu', 'xao xuyến', 'dịu dàng', 'ấm áp', 'ấm']], ['n', ['bình thường', 'nhẹ nhàng']]];
 const S_ = Math.sin;
 const CU = { // cử chỉ: hàm theo giờ t, trả về dáng tay, thân
   'chỉ tay': t => ({ tayP: [tron(.3, 1.5, mem(t / .22)) + S_(t * 7) * .05, .08], nghieng: .05 }), 'che miệng': t => ({ tayP: [.75, 2.15], dau: -.04 }), 'nhìn tay': t => ({ tayP: [.75, 1.55], tayT: [.75, 1.55], dau: .07 }), 'đưa tay': t => ({ tayP: [tron(.3, 1.15, mem(t / .3)), .35] }), 'đút túi': t => ({ tayP: [.45, -1.2], tayT: [.45, -1.2] }), 'khoanh tay': t => ({ tayP: [.5, -1.8], tayT: [.5, -1.8], tayTruoc: 1 }), 'chống nạnh': t => ({ tayP: [1, -1.75], tayT: [1, -1.75] }), 'giơ tay': t => ({ tayP: [2.5 + S_(t * 8) * .12, .2], tayT: [2.5 - S_(t * 8) * .12, .2] }), 'ôm đầu': t => ({ tayP: [2.2, 1], tayT: [2.2, 1], dau: S_(t * 22) * .02 }), 'cúi chào': t => ({ nghieng: mem(t / .4) * .27, dau: .1 }), 'quỳ': t => ({ quy: mem(t / .3) }), 'nằm': t => ({ nam: 1 }), 'run': t => ({ rung: 1 }), 'nói': t => ({}) };
 const NOI_TAY = [t => ({ tayP: [.75 + S_(t * 6) * .12, .95 + S_(t * 6 + 1) * .15] }), t => ({ tayP: [.55, 1.25 + S_(t * 5) * .18], tayT: [.45, .6] }), t => ({ tayT: [.7 + S_(t * 5) * .1, .8], tayP: [.7 - S_(t * 5) * .1, .8] })];
-const GIONG = { dhs_nam: 'Hải Đăng', dhs_nu: 'Trúc Ly', dhs_nam_nha: 'Hải Đăng', dhs_nu_nha: 'Trúc Ly', ban_cung_phong: 'Quốc Tuấn', tu_van_vien: 'Minh Đức', chu_quan: 'Phạm Tuyên', bo_que: 'Thanh Bình', tong_tai: 'Thiện Minh', thieu_gia: 'Hải Đăng', chang_re: 'Quốc Tuấn', tro_ly: 'Minh Đức', ve_si: 'Phạm Tuyên', quan_gia: 'Xuân Vĩnh', lao_gia: 'Thanh Bình', bac_si: 'Minh Đức', dai_ca: 'Phạm Tuyên', nu_ngheo: 'Ngọc Huyền', nu_lot_xac: 'Ngọc Huyền', co_dau: 'Ngọc Huyền', tra_xanh: 'Trúc Ly', nu_tong_tai: 'Mai Anh', me_chong: 'Đoan Trang', bao_mau: 'Quỳnh Anh', y_ta: 'Quỳnh Anh', me_que: 'Đoan Trang', be_trai: 'Quỳnh Anh', be_gai: 'Quỳnh Anh', than_y: 'Quốc Tuấn', su_phu: 'Thanh Bình', chien_than: 'Thiện Minh', sat_thu: 'Phạm Tuyên', bao_ve: 'Adam bựa', co_hang_xom: 'Trúc Ly', ong_hang_xom: 'Xuân Vĩnh', hoang_de: 'Phạm Tuyên', hoang_hau: 'Mai Anh', vuong_gia: 'Thiện Minh', tieu_thu: 'Ngọc Huyền', quy_phi: 'Đoan Trang', cung_nu: 'Quỳnh Anh', thai_giam: 'Adam bựa', tuong_quan: 'Xuân Vĩnh', thai_tu: 'Hải Đăng', ceo_cong_nghe: 'Thiện Minh', mc_ban_tin: 'Ngọc Huyền', chuyen_gia_tai_chinh: 'Minh Đức', streamer: 'Hải Đăng', hlv_gym: 'Phạm Tuyên', luat_su: 'Xuân Vĩnh', nha_khoa_hoc: 'Thanh Bình', dau_bep: 'Quốc Tuấn', nha_dau_tu: 'Xuân Vĩnh', co_giao_tre: 'Ngọc Huyền', ky_su_ai: 'Hải Đăng', bac_si_tam_ly: 'Mai Anh', ca_si: 'Trúc Ly', nha_thiet_ke: 'Quỳnh Anh', nha_bao: 'Thiện Minh', phi_cong: 'Phạm Tuyên', kien_truc_su: 'Minh Đức', chu_shop: 'Ngọc Linh' };
+const GIONG = { ao_dai_nam: 'Thiện Minh', ao_dai_nu: 'Ngọc Huyền', ao_dai_trang: 'Trúc Ly', co_gai_non_la: 'Quỳnh Anh', doanh_nhan_nu: 'Mai Anh', cong_an: 'Phạm Tuyên', tham_phan: 'Xuân Vĩnh', tai_xe: 'Hải Đăng', nong_dan: 'Thanh Bình', dhs_nam: 'Hải Đăng', dhs_nu: 'Trúc Ly', dhs_nam_nha: 'Hải Đăng', dhs_nu_nha: 'Trúc Ly', ban_cung_phong: 'Quốc Tuấn', tu_van_vien: 'Minh Đức', chu_quan: 'Phạm Tuyên', bo_que: 'Thanh Bình', tong_tai: 'Thiện Minh', thieu_gia: 'Hải Đăng', chang_re: 'Quốc Tuấn', tro_ly: 'Minh Đức', ve_si: 'Phạm Tuyên', quan_gia: 'Xuân Vĩnh', lao_gia: 'Thanh Bình', bac_si: 'Minh Đức', dai_ca: 'Phạm Tuyên', nu_ngheo: 'Ngọc Huyền', nu_lot_xac: 'Ngọc Huyền', co_dau: 'Ngọc Huyền', tra_xanh: 'Trúc Ly', nu_tong_tai: 'Mai Anh', me_chong: 'Đoan Trang', bao_mau: 'Quỳnh Anh', y_ta: 'Quỳnh Anh', me_que: 'Đoan Trang', be_trai: 'Quỳnh Anh', be_gai: 'Quỳnh Anh', than_y: 'Quốc Tuấn', su_phu: 'Thanh Bình', chien_than: 'Thiện Minh', sat_thu: 'Phạm Tuyên', bao_ve: 'Adam bựa', co_hang_xom: 'Trúc Ly', ong_hang_xom: 'Xuân Vĩnh', hoang_de: 'Thiện Minh', hoang_hau: 'Ngọc Huyền', vuong_gia: 'Thiện Minh', tieu_thu: 'Trúc Ly', quy_phi: 'Mai Anh', cung_nu: 'Quỳnh Anh', thai_giam: 'Xuân Vĩnh', tuong_quan: 'Phạm Tuyên', thai_tu: 'Hải Đăng', ceo_cong_nghe: 'Thiện Minh', mc_ban_tin: 'Ngọc Huyền', chuyen_gia_tai_chinh: 'Minh Đức', streamer: 'Hải Đăng', hlv_gym: 'Phạm Tuyên', luat_su: 'Xuân Vĩnh', nha_khoa_hoc: 'Thanh Bình', dau_bep: 'Quốc Tuấn', nha_dau_tu: 'Xuân Vĩnh', co_giao_tre: 'Ngọc Huyền', ky_su_ai: 'Hải Đăng', bac_si_tam_ly: 'Mai Anh', ca_si: 'Trúc Ly', nha_thiet_ke: 'Quỳnh Anh', nha_bao: 'Thiện Minh', phi_cong: 'Phạm Tuyên', kien_truc_su: 'Minh Đức', chu_shop: 'Ngọc Linh' };
 const VAI_ALIAS = [
-  [/công tố viên|thẩm phán|kiểm sát|biện hộ/, 'luat_su'],
+  [/thẩm phán|chủ tọa/, 'tham_phan'],
+  [/công tố viên|kiểm sát|biện hộ/, 'luat_su'],
   [/giám đốc|chủ tịch|trưởng phòng|tổng giám đốc/, 'tong_tai'],
-  [/cảnh sát|công an|an ninh|thanh tra|đặc vụ/, 've_si'],
+  [/cảnh sát|công an|an ninh|thanh tra|đặc vụ/, 'cong_an'],
+  [/tài xế|shipper|grab|lái xe/, 'tai_xe'],
+  [/áo dài|nữ sinh áo dài/, 'ao_dai_nu'],
+  [/nông dân|bác nông dân/, 'nong_dan'],
   [/nhân viên|thư ký|kế toán|chuyên viên/, 'tro_ly'],
   [/học sinh|sinh viên|nghiên cứu sinh/, 'dhs_nam'],
   [/doanh nhân|nhà sáng lập|founder|startup/, 'ceo_cong_nghe'],
@@ -93,18 +123,18 @@ const NEN_XOAY = [
   'proc/penthouse', 'proc/van_phong_hanh_lang', 'proc/studio_quay_phim', 'proc/van_phong_dem',
 ];
 const NEN_NHOM = {
-  van_phong: ['proc/van_phong_hien_dai', 'proc/van_phong_open_space', 'proc/van_phong_hanh_lang', 'proc/van_phong_le_tan', 'proc/van_phong_pantry', 'proc/phong_giam_doc_goc_nghieng', 'proc/van_phong_ban_cong', 'proc/van_phong_dem', 'phong_tong_tai', 'cu/van_phong_trong'],
+  van_phong: ['proc/van_phong_hien_dai', 'proc/van_phong_open_space', 'proc/van_phong_hanh_lang', 'proc/van_phong_le_tan', 'proc/van_phong_pantry', 'proc/phong_giam_doc_goc_nghieng', 'proc/van_phong_ban_cong', 'proc/van_phong_dem', 'phong_tong_tai'],
   phong_hop: ['phong_hop', 'proc/phong_hop_kinh', 'proc/phong_hop_hoi_dong', 'proc/phong_hop_nho'],
-  cafe: ['quan_ca_phe', 'proc/cafe_cua_so_mua', 'proc/cafe_san_vuon', 'proc/cafe_quay_bar'],
-  nha_hang: ['proc/nha_hang_sang', 'proc/nha_hang_nhat', 'cu/quan_nhau', 'cu/quan_an_dai'],
-  benh_vien: ['phong_benh_vip', 'cu/benh_vien', 'proc/hanh_lang_benh_vien_dem', 'proc/phong_kham_bac_si', 'proc/phong_cap_cuu'],
-  nha_o: ['biet_thu_trong', 'proc/chung_cu_hien_dai', 'proc/penthouse', 'proc/phong_bep_hien_dai', 'proc/phong_lam_viec_tai_nha', 'proc/ban_cong_chung_cu_dem', 'proc/hanh_lang_chung_cu', 'cu/phong_khach'],
-  toa_an: ['proc/toa_an', 'proc/hanh_lang_toa_an', 'proc/van_phong_luat_su', 'proc/phong_tham_van'],
+  cafe: ['quan_ca_phe', 'proc/cafe_cua_so_mua', 'proc/cafe_san_vuon', 'proc/cafe_quay_bar', 'proc/quan_tra_sua_viet'],
+  nha_hang: ['proc/nha_hang_sang', 'proc/quan_an_viet', 'cu/quan_nhau', 'cu/bep_quan'],
+  benh_vien: ['phong_benh_vip', 'cu/benh_vien', 'proc/hanh_lang_benh_vien_dem', 'proc/phong_kham_bac_si', 'proc/phong_cap_cuu', 'proc/nha_thuoc_viet'],
+  nha_o: ['biet_thu_trong', 'proc/chung_cu_hien_dai', 'proc/penthouse', 'proc/phong_bep_hien_dai', 'proc/phong_lam_viec_tai_nha', 'proc/ban_cong_chung_cu_dem', 'proc/hanh_lang_chung_cu', 'cu/phong_khach', 'proc/ky_tuc_xa_viet'],
+  toa_an: ['proc/toa_an', 'proc/hanh_lang_toa_an', 'proc/van_phong_luat_su', 'proc/phong_tham_van', 'proc/sanh_hanh_chinh_vn'],
   khach_san: ['cua_khach_san', 'proc/sanh_khach_san', 'proc/phong_khach_san_dem'],
   ham_xe: ['ham_xe', 'proc/bai_do_xe_ngam'],
-  duong_pho: ['cu/pho_viet', 'proc/hem_nho_dem', 'proc/cong_vien_chieu', 'cu/pho_mua_bao', 'cu/dai_bac_101'],
-  san_thuong: ['proc/san_thuong_hoang_hon', 'cu/han_san_thuong', 'cu/san_thuong'],
-  lop_hoc: ['proc/lop_hoc_hien_dai', 'cu/lop_hoc', 'proc/nha_sach_hien_dai', 'cu/thu_vien'],
+  duong_pho: ['cu/pho_viet', 'proc/pho_dem_viet', 'proc/cho_dem_viet', 'proc/pho_co_hoi_an', 'proc/trung_tam_sai_gon', 'proc/hem_nho_dem', 'proc/cong_vien_chieu', 'cu/pho_mua_bao'],
+  san_thuong: ['proc/san_thuong_hoang_hon', 'cu/san_thuong'],
+  lop_hoc: ['proc/lop_hoc_hien_dai', 'proc/nha_sach_hien_dai', 'cu/san_truong', 'cu/truong_cap3'],
 };
 function xoayNenTrung(q, usedList) {
   if (!usedList.includes(q)) return q;
@@ -129,7 +159,13 @@ const DOAN_NEN_MAP = [
   [/sảnh khách sạn|lễ tân khách sạn/, 'proc/sanh_khach_san'],
   [/showroom|siêu xe|đại lý xe/, 'proc/showroom_oto'],
   [/nhà sách|hiệu sách/, 'proc/nha_sach_hien_dai'],
-  [/chứng khoán|tài chính|cổ phiếu|tiền ảo|đầu tư|lãi suất|ngân hàng/, 'proc/san_giao_dich'],
+  [/nhà thuốc|hiệu thuốc|dược phẩm/, 'proc/nha_thuoc_viet'],
+  [/chợ đêm|phố ẩm thực/, 'proc/cho_dem_viet'],
+  [/trà sữa|trà chanh|trà đào/, 'proc/quan_tra_sua_viet'],
+  [/metro|tàu điện|sân ga/, 'proc/toa_tau_metro_vn'],
+  [/ký túc xá|phòng trọ sinh viên/, 'proc/ky_tuc_xa_viet'],
+  [/ngân hàng|quầy giao dịch/, 'proc/ngan_hang_viet'],
+  [/chứng khoán|tài chính|cổ phiếu|tiền ảo|đầu tư|lãi suất/, 'proc/san_giao_dich'],
   [/trí tuệ nhân tạo|\bai\b|robot|máy chủ|lập trình|công nghệ|phòng lab/, 'proc/phong_lab_ai'],
   [/tòa án|pháp đình|kiện tụng|luật sư|thẩm phán|bồi thường/, 'proc/toa_an'],
   [/bệnh viện|bác sĩ|khám bệnh|nhập viện|cấp cứu|y tá/, 'phong_benh_vip'],
@@ -140,10 +176,10 @@ const DOAN_NEN_MAP = [
   [/livestream|chốt đơn|bán hàng online|tiktok shop/, 'proc/phong_livestream'],
   [/podcast|thu âm|studio|ghi hình|ca sĩ/, 'proc/studio_quay_phim'],
   [/tâm lý|trầm cảm|áp lực|tư vấn|chữa lành/, 'proc/phong_tam_ly'],
-  [/nhà hàng nhật|sushi|izakaya/, 'proc/nha_hang_nhat'],
+  [/quán ăn|quán phở|quán bún|quán mì|ẩm thực việt|nhà hàng việt/, 'proc/quan_an_viet'],
   [/nhà hàng|tiệc tối|đầu bếp|ẩm thực|rượu vang/, 'proc/nha_hang_sang'],
   [/startup|khởi nghiệp|gọi vốn|giám đốc|họp nhóm/, 'proc/van_phong_hien_dai'],
-  [/hoàng cung|bệ hạ|hoàng thượng|vương gia|cung nữ|phi tần|cổ trang/, 'dai_dien'],
+  [/hội an|phố cổ|áo dài|truyền thống|đèn lồng/, 'proc/pho_co_hoi_an'],
   [/sinh viên|lớp học|giảng viên|trường học|thi cử/, 'proc/lop_hoc_hien_dai'],
   [/mưa bão|bão|đêm mưa|sấm sét/, 'cong_biet_thu_mua'],
   [/biển|du lịch|nghỉ dưỡng|resort/, 'proc/bo_bien_hoang_hon'],
@@ -1049,25 +1085,306 @@ function veNenProc(n) {
     return cv;
   }
 
-  if (n === 'proc/nha_hang_nhat') {
-    // Nhà hàng Nhật Izakaya ấm cúng: đèn lồng đỏ, rèm Noren xanh navy, vách gỗ nan & cửa Shoji sáng dịu
-    g.fillStyle = lin(0, 0, 0, 1020, [0, '#3b2416'], [1, '#26160d']); g.fillRect(0, 0, BW, 1020);
-    // Vách cửa kéo giấy Shoji hai cánh
-    [100, 1820].forEach(sx => {
-      box(sx, 180, 500, 760, '#fef3c7', 8);
-      for (let gx = sx + 125; gx < sx + 500; gx += 125) { g.strokeStyle = '#5c3317'; g.lineWidth = 6; g.beginPath(); g.moveTo(gx, 180); g.lineTo(gx, 940); g.stroke(); }
-      for (let gy = 330; gy < 940; gy += 150) { g.strokeStyle = '#5c3317'; g.lineWidth = 6; g.beginPath(); g.moveTo(sx, gy); g.lineTo(sx + 500, gy); g.stroke(); }
+  if (n === 'proc/quan_an_viet' || n === 'proc/nha_hang_nhat') {
+    // Quán ăn Việt Nam ấm cúng: tường vàng kem Hội An, đèn lồng lụa vàng/đỏ, tranh hoa sen, bàn gỗ hai cánh & biển PHỞ · BÚN · CƠM
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f4d58d'], [1, '#d9a05b']); g.fillRect(0, 0, BW, 1020);
+    // Ốp lam gỗ nâu ấm chân tường & hai bên
+    g.fillStyle = '#5c3317'; g.fillRect(0, 690, BW, 330);
+    g.strokeStyle = '#3b1d0c'; g.lineWidth = 4;
+    for (let x = 0; x < BW; x += 68) { g.beginPath(); g.moveTo(x, 690); g.lineTo(x, 1020); g.stroke(); }
+    [80, 1980].forEach(px => {
+      box(px, 140, 360, 520, '#6b3e1f', 7, 8);
+      for (let gx = px + 60; gx < px + 360; gx += 60) { g.strokeStyle = '#8b5a2b'; g.lineWidth = 5; g.beginPath(); g.moveTo(gx, 140); g.lineTo(gx, 660); g.stroke(); }
     });
-    // Rèm Noren xanh indigo chính giữa
-    for (let i = 0; i < 4; i++) { box(740 + i * 240, 120, 215, 290, '#1e3a8a', 6, 6); g.strokeStyle = '#fef3c7'; g.lineWidth = 5; g.beginPath(); g.arc(847 + i * 240, 265, 42, 0, Math.PI * 2); g.stroke(); }
-    // Đèn lồng giấy đỏ hai bên
-    [660, 1760].forEach(lx => {
-      g.strokeStyle = '#1c1917'; g.lineWidth = 6; g.beginPath(); g.moveTo(lx, 0); g.lineTo(lx, 170); g.stroke();
-      g.beginPath(); g.ellipse(lx, 260, 68, 96, 0, 0, Math.PI * 2); g.fillStyle = '#dc2626'; g.fill(); g.lineWidth = 6; g.strokeStyle = OL; g.stroke();
-      g.strokeStyle = '#7f1d1d'; g.lineWidth = 3; [220, 260, 300].forEach(ly => { g.beginPath(); g.moveTo(lx - 62, ly); g.lineTo(lx + 62, ly); g.stroke(); });
+    // Biển gỗ tên quán ở chính giữa trên cao
+    box(760, 130, 900, 132, '#7f1d1d', 8, 14);
+    g.strokeStyle = '#facc15'; g.lineWidth = 4; g.strokeRect(778, 148, 864, 96);
+    g.fillStyle = '#fef08a'; g.font = '900 58px T'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('PHỞ · BÚN · CƠM', 1210, 198);
+    // Tranh hoa sen Việt Nam giữa tường
+    box(990, 315, 440, 290, '#fffdf5', 8, 8);
+    g.fillStyle = '#bae6fd'; g.fillRect(1006, 331, 408, 258);
+    g.fillStyle = '#15803d'; g.beginPath(); g.ellipse(1150, 520, 74, 24, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(1290, 535, 62, 20, 0, 0, Math.PI * 2); g.fill();
+    [[1210, 445, '#ec4899'], [1175, 465, '#f472b6'], [1245, 465, '#f472b6'], [1210, 468, '#fbcfe8']].forEach(([lx, ly, c]) => {
+      g.fillStyle = c; g.beginPath(); g.ellipse(lx, ly, 24, 42, lx < 1210 ? -.35 : lx > 1210 ? .35 : 0, 0, Math.PI * 2); g.fill();
     });
-    box(660, 740, 1100, 270, '#8b5a2b', 6, 8); box(630, 710, 1160, 38, '#d4a373', 6, 8);
-    san(1015, '#c4a484', '#9c7c5c', 175, 'rgba(69,26,3,.18)');
+    // Đèn lồng Hội An vàng & đỏ-vàng
+    [[590, 230, '#f59e0b'], [1830, 230, '#dc2626'], [730, 310, '#dc2626'], [1690, 310, '#f59e0b']].forEach(([lx, ly, c]) => {
+      g.strokeStyle = '#3b1d0c'; g.lineWidth = 5; g.beginPath(); g.moveTo(lx, 0); g.lineTo(lx, ly - 70); g.stroke();
+      g.beginPath(); g.ellipse(lx, ly, 58, 72, 0, 0, Math.PI * 2); g.fillStyle = c; g.fill(); g.lineWidth = 5; g.strokeStyle = OL; g.stroke();
+      g.fillStyle = '#fde047'; g.fillRect(lx - 22, ly - 74, 44, 14); g.fillRect(lx - 22, ly + 62, 44, 14);
+      g.fillRect(lx - 6, ly + 76, 12, 34);
+    });
+    // Bàn ghế gỗ quán ăn Việt hai bên (giữa thoáng cho nhân vật đứng)
+    [130, 1910].forEach(tx => {
+      box(tx, 770, 380, 245, '#8b5a2b', 6, 8); box(tx - 16, 745, 412, 32, '#d4a373', 5, 8);
+      g.fillStyle = '#fef3c7'; g.fillRect(tx + 60, 700, 62, 46); g.fillRect(tx + 240, 692, 48, 54);
+    });
+    san(1015, '#c87d55', '#9a5330', 165, 'rgba(59,29,12,.22)');
+    return cv;
+  }
+
+  if (n === 'proc/pho_dem_viet') {
+    // Phố đêm Việt Nam rực rỡ: nhà ống đặc trưng, đèn đường vàng ấm & biển hiệu thuần Việt
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#0f172a'], [.55, '#1e293b'], [1, '#334155']); g.fillRect(0, 0, BW, 1020);
+    g.fillStyle = '#fef3c7'; g.beginPath(); g.arc(1980, 160, 54, 0, Math.PI * 2); g.fill();
+    const shops = [
+      [0, 340, 680, '#fde68a', '#b91c1c', 'PHỞ BÒ'],
+      [340, 300, 760, '#bbf7d0', '#0f766e', 'NHÀ THUỐC'],
+      [640, 330, 640, '#fecdd3', '#1d4ed8', 'CÀ PHÊ'],
+      [970, 480, 720, '#fef9c3', '#991b1b', 'BÁNH MÌ'],
+      [1450, 320, 670, '#fed7aa', '#c2410c', 'BÚN CHẢ'],
+      [1770, 330, 780, '#ddd6fe', '#6d28d9', 'TRÀ SỮA'],
+      [2100, 320, 660, '#bae6fd', '#0369a1', 'TẠP HÓA'],
+    ];
+    shops.forEach(([x, w, h, wall, sign, txt], i) => {
+      const y = 1015 - h;
+      box(x, y, w, h, wall, 6);
+      g.fillStyle = 'rgba(15,23,42,.38)'; g.fillRect(x, y, w, h);
+      for (let wy = y + 60; wy < 680; wy += 140) {
+        box(x + 42, wy, w * .34, 86, (i + wy) % 3 === 0 ? '#fde68a' : '#1e293b', 4);
+        box(x + w * .52, wy, w * .34, 86, (i + wy) % 2 === 0 ? '#fde68a' : '#1e293b', 4);
+      }
+      box(x + 14, 710, w - 28, 72, sign, 5, 8);
+      g.fillStyle = '#fff'; g.font = `900 ${txt.length > 8 ? 28 : 32}px T`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(txt, x + w / 2, 747);
+      box(x + 24, 790, w - 48, 225, '#fef3c7', 4);
+    });
+    // Hai cột đèn đường đặt gọn giữa ranh giới các gian nhà để không che biển hiệu
+    [340, 2100].forEach(lx => {
+      g.strokeStyle = '#475569'; g.lineWidth = 10; g.beginPath(); g.moveTo(lx, 260); g.lineTo(lx, 1015); g.stroke();
+      g.fillStyle = 'rgba(254,240,138,.20)'; g.beginPath(); g.arc(lx, 260, 180, 0, Math.PI * 2); g.fill();
+      box(lx - 44, 244, 88, 28, '#fef08a', 4, 8);
+    });
+    san(1015, '#334155', '#0f172a', 170, 'rgba(254,240,138,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/cho_dem_viet') {
+    // Chợ đêm Việt Nam nhộn nhịp: mái bạt sọc đỏ-vàng, dây đèn lung linh & bảng hiệu thuần Việt
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#1e1b4b'], [.6, '#312e81'], [1, '#4c1d95']); g.fillRect(0, 0, BW, 1020);
+    // Dây đèn lễ hội giăng ngang
+    g.strokeStyle = '#1e293b'; g.lineWidth = 4;
+    [220, 340].forEach((y0, ri) => {
+      g.beginPath(); g.moveTo(0, y0); g.quadraticCurveTo(1210, y0 + 130, BW, y0); g.stroke();
+      for (let i = 1; i < 14; i++) {
+        const u = i / 14, px = u * BW, py = y0 + 4 * 130 * u * (1 - u);
+        g.fillStyle = ['#fef08a', '#fb923c', '#f472b6', '#38bdf8'][(i + ri) % 4];
+        g.beginPath(); g.arc(px, py + 12, 16, 0, Math.PI * 2); g.fill();
+      }
+    });
+    // Cổng bảng hiệu chợ đêm giữa trên cao
+    box(760, 110, 900, 116, '#b91c1c', 7, 16);
+    g.fillStyle = '#fef08a'; g.font = '900 58px T'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('CHỢ ĐÊM VIỆT NAM', 1210, 168);
+    // Hai gian hàng sọc đỏ-trắng & vàng-đỏ hai cánh
+    [[40, 'BÚN NƯỚNG', '#dc2626'], [1780, 'TRÀ CHANH', '#f59e0b']].forEach(([sx, txt, col]) => {
+      box(sx + 20, 620, 560, 395, '#fef3c7', 6);
+      for (let q = 0; q < 8; q++) box(sx + q * 75, 495, 75, 86, q % 2 ? '#fffdf5' : col, 4);
+      box(sx + 60, 586, 480, 64, col, 5, 8);
+      g.fillStyle = '#fff'; g.font = '900 34px T'; g.fillText(txt, sx + 300, 619);
+      box(sx + 10, 760, 580, 255, '#92400e', 6, 8);
+    });
+    cay(680, 995, .85); cay(1740, 995, .85);
+    san(1015, '#475569', '#1e293b', 160, 'rgba(254,240,138,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/pho_co_hoi_an') {
+    // Phố cổ Hội An: tường vàng nghệ đặc trưng, mái ngói rêu phong, giàn hoa giấy & đèn lồng lụa Việt Nam
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#38bdf8'], [.55, '#bae6fd'], [1, '#fef3c7']); g.fillRect(0, 0, BW, 1020);
+    // Dãy nhà cổ tường vàng rực nắng
+    [[0, 720, 620], [720, 980, 540], [1700, 720, 640]].forEach(([x, w, h]) => {
+      const y = 1015 - h;
+      box(x, y, w, h, '#f5c542', 6);
+      // Mái ngói âm dương nâu sẫm
+      g.beginPath(); g.moveTo(x - 24, y + 10); g.lineTo(x + 48, y - 104); g.lineTo(x + w - 48, y - 104); g.lineTo(x + w + 24, y + 10); g.closePath();
+      g.fillStyle = '#78350f'; g.fill(); g.lineWidth = 6; g.strokeStyle = OL; g.stroke();
+      // Cửa gỗ nâu cổ điển
+      box(x + w * .2, y + 200, w * .22, h - 200, '#5c3317', 6);
+      box(x + w * .58, y + 200, w * .22, h - 200, '#5c3317', 6);
+    });
+    // Biển gỗ "PHỐ CỔ HỘI AN"
+    box(910, 510, 600, 94, '#5c3317', 7, 10);
+    g.fillStyle = '#fde047'; g.font = '900 44px T'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('PHỐ CỔ HỘI AN', 1210, 558);
+    // Giàn hoa giấy hồng tươi hai góc trên
+    [[140, 290], [280, 250], [420, 310], [2020, 280], [2160, 250], [2290, 315]].forEach(([bx, by], i) => {
+      g.fillStyle = i % 2 ? '#ec4899' : '#f43f5e'; g.beginPath(); g.arc(bx, by, 72, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#15803d'; g.beginPath(); g.arc(bx + 24, by + 26, 26, 0, Math.PI * 2); g.fill();
+    });
+    // Dây đèn lồng lụa nhiều màu đặc trưng Hội An
+    g.strokeStyle = '#3b1d0c'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 210); g.quadraticCurveTo(1210, 360, BW, 210); g.stroke();
+    const lc = ['#dc2626', '#f59e0b', '#ec4899', '#10b981', '#0ea5e9', '#facc15'];
+    for (let i = 1; i < 12; i++) {
+      const u = i / 12, lx = u * BW, ly = 210 + 4 * 150 * u * (1 - u) + 38;
+      g.beginPath(); g.ellipse(lx, ly, 36, 48, 0, 0, Math.PI * 2); g.fillStyle = lc[i % lc.length]; g.fill(); g.lineWidth = 4; g.strokeStyle = OL; g.stroke();
+    }
+    san(1015, '#d6b48e', '#a3805c', 155, 'rgba(92,51,23,.18)');
+    return cv;
+  }
+
+  if (n === 'proc/trung_tam_sai_gon') {
+    // Trung tâm thành phố hiện đại Việt Nam (lấy cảm hứng skyline TP.HCM / Landmark 81)
+    g.fillStyle = lin(0, 0, 0, 880, [0, '#1d4ed8'], [.55, '#60a5fa'], [1, '#fef3c7']); g.fillRect(0, 0, BW, 880);
+    g.fillStyle = '#fef08a'; g.beginPath(); g.arc(1850, 220, 96, 0, Math.PI * 2); g.fill();
+    // Dãy cao ốc hiện đại hai bên
+    for (let bx = 0; bx < BW; bx += 140) {
+      if (bx > 960 && bx < 1380) continue;
+      const bh = 210 + Math.abs(Math.sin(bx * .014)) * 310;
+      box(bx, 900 - bh, 120, bh, '#334155', 4);
+      for (let wy = 920 - bh; wy < 880; wy += 36) for (let wx = bx + 16; wx < bx + 104; wx += 28) {
+        g.fillStyle = 'rgba(186,230,253,.55)'; g.fillRect(wx, wy, 16, 20);
+      }
+    }
+    // Tòa tháp chóp kính trung tâm (cảm hứng Landmark 81)
+    const tiers = [[1090, 240, 240, 660], [1120, 210, 180, 560], [1148, 175, 124, 420], [1174, 130, 72, 280], [1196, 70, 28, 160]];
+    tiers.forEach(([tx, ty, tw, th]) => box(tx, 900 - th, tw, th, lin(tx, 0, tx + tw, 0, [0, '#38bdf8'], [.5, '#e0f2fe'], [1, '#0284c7']), 4));
+    g.strokeStyle = '#e0f2fe'; g.lineWidth = 8; g.beginPath(); g.moveTo(1210, 130); g.lineTo(1210, 38); g.stroke();
+    // Công viên bờ sông & đại lộ sạch đẹp
+    g.fillStyle = '#16a34a'; g.fillRect(0, 880, BW, 135);
+    cay(320, 1005, 1.15); cay(2100, 1005, 1.15);
+    san(1015, '#cbd5e1', '#94a3b8', 175, 'rgba(15,23,42,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/quan_tra_sua_viet') {
+    // Quán trà sữa & trà trái cây hiện đại Việt Nam: pastel kem-mint, quầy gỗ sáng & menu thuần Việt
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#fef9ee'], [1, '#d1fae5']); g.fillRect(0, 0, BW, 1020);
+    // Bảng menu trung tâm
+    box(740, 170, 940, 320, '#0f766e', 8, 18);
+    g.fillStyle = '#fef08a'; g.font = '900 54px T'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('TRÀ SỮA · TRÀ ĐÀO', 1210, 268);
+    g.fillStyle = '#ffffff'; g.font = '700 36px T';
+    g.fillText('TRÀ SỮA TRÂN CHÂU  ·  TRÀ CHANH  ·  CÀ PHÊ', 1210, 368);
+    g.fillStyle = '#fde68a'; g.font = '700 32px T';
+    g.fillText('25K  –  35K  –  45K', 1210, 434);
+    // Cửa kính lớn trái & kệ cốc phải
+    citySky(120, 210, 460, 560, 0);
+    box(1840, 220, 460, 520, '#fef3c7', 6, 12);
+    for (let i = 0; i < 4; i++) {
+      box(1885 + i * 96, 360, 58, 84, ['#fbbf24', '#f472b6', '#34d399', '#fb923c'][i], 4, 8);
+      box(1885 + i * 96, 540, 58, 84, ['#60a5fa', '#a78bfa', '#f87171', '#facc15'][i], 4, 8);
+    }
+    // Quầy order hai bên để giữa thoáng
+    [60, 1800].forEach(qx => { box(qx, 770, 560, 245, '#fffbeb', 6, 10); box(qx - 14, 742, 588, 34, '#d4a373', 5, 8); });
+    [620, 1210, 1800].forEach(lx => denTreo(lx, 110, 150, '#fef3c7'));
+    san(1015, '#f5ebe0', '#d6ccc2', 165, 'rgba(15,118,110,.1)');
+    return cv;
+  }
+
+  if (n === 'proc/sanh_hanh_chinh_vn') {
+    // Sảnh hành chính công Việt Nam: trang nghiêm, sáng thoáng, tường kem-đá, quầy số 1 & số 2
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f8fafc'], [1, '#e2e8f0']); g.fillRect(0, 0, BW, 1020);
+    box(660, 115, 1100, 116, '#b91c1c', 7, 10);
+    g.fillStyle = '#fde047'; g.font = '900 48px T'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('BỘ PHẬN TIẾP NHẬN & TRẢ KẾT QUẢ', 1210, 174);
+    // Cờ đỏ sao vàng trang trí nhỏ gọn trên tường giữa
+    box(1090, 280, 240, 160, '#dc2626', 4, 4);
+    g.fillStyle = '#facc15'; g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? 44 : 18, a = -Math.PI / 2 + i * Math.PI / 5;
+      const sx = 1210 + Math.cos(a) * r, sy = 360 + Math.sin(a) * r;
+      if (i === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy);
+    } g.closePath(); g.fill();
+    // Hai quầy phục vụ hai bên
+    [[100, 'QUẦY SỐ 1'], [1780, 'QUẦY SỐ 2']].forEach(([qx, txt]) => {
+      box(qx, 340, 540, 82, '#1d4ed8', 5, 8);
+      g.fillStyle = '#fff'; g.font = '900 36px T'; g.fillText(txt, qx + 270, 382);
+      box(qx, 520, 540, 240, 'rgba(186,230,253,.45)', 5, 6);
+      box(qx, 760, 540, 255, '#1e3a8a', 6);
+    });
+    san(1015, '#e2e8f0', '#cbd5e1', 180, 'rgba(15,23,42,.1)');
+    return cv;
+  }
+
+  if (n === 'proc/toa_tau_metro_vn') {
+    // Toa tàu điện Metro Việt Nam hiện đại: cửa sổ kính sáng, tay vịn vàng & màn hình GA BẾN THÀNH
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f1f5f9'], [1, '#cbd5e1']); g.fillRect(0, 0, BW, 1020);
+    // Dải đèn trần LED dài
+    [340, 1210, 2080].forEach(lx => box(lx - 210, 48, 420, 24, '#e0f2fe', 3, 10));
+    // Màn hình LED lộ trình chính giữa
+    box(780, 130, 860, 96, '#0f172a', 6, 12);
+    g.fillStyle = '#38bdf8'; g.font = '900 38px T'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('GA TIẾP THEO: BẾN THÀNH', 1210, 178);
+    // 4 cửa sổ nhìn ra phố Việt
+    [110, 680, 1250, 1820].forEach(wx => citySky(wx, 280, 490, 390, 0));
+    // Ghế xanh Metro chạy dưới cửa sổ
+    box(0, 740, BW, 145, '#2563eb', 6);
+    box(0, 885, BW, 60, '#1d4ed8', 5);
+    // Thanh tay vịn dọc & ngang
+    g.strokeStyle = '#facc15'; g.lineWidth = 14;
+    g.beginPath(); g.moveTo(0, 245); g.lineTo(BW, 245); g.stroke();
+    [540, 1880].forEach(px => { g.beginPath(); g.moveTo(px, 90); g.lineTo(px, 1015); g.stroke(); });
+    for (let x = 220; x < BW; x += 220) {
+      g.strokeStyle = '#475569'; g.lineWidth = 5; g.beginPath(); g.moveTo(x, 245); g.lineTo(x, 325); g.stroke();
+      g.beginPath(); g.arc(x, 345, 22, 0, Math.PI * 2); g.strokeStyle = '#0ea5e9'; g.lineWidth = 7; g.stroke();
+    }
+    san(1015, '#94a3b8', '#64748b', 175, 'rgba(15,23,42,.15)');
+    return cv;
+  }
+
+  if (n === 'proc/nha_thuoc_viet') {
+    // Nhà thuốc Việt Nam hiện đại: tông trắng - xanh ngọc sạch sẽ, chữ thập xanh & kệ thuốc ngay ngắn
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f0fdfa'], [1, '#ccfbf1']); g.fillRect(0, 0, BW, 1020);
+    box(760, 120, 900, 126, '#0d9488', 7, 14);
+    g.fillStyle = '#fff'; g.font = '900 58px T'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('NHÀ THUỐC ĐẠT CHUẨN', 1210, 183);
+    // Dấu thập xanh y tế ở chính giữa
+    g.fillStyle = '#059669';
+    g.fillRect(1176, 310, 68, 196); g.fillRect(1112, 374, 196, 68);
+    // Hai tủ thuốc gọn gàng ở hai cánh
+    [90, 1790].forEach(bx => {
+      box(bx, 220, 540, 600, '#ffffff', 6, 10);
+      for (let r = 0; r < 4; r++) {
+        const sy = 270 + r * 136; box(bx + 18, sy + 96, 504, 14, '#cbd5e1', 2);
+        for (let k = 0; k < 6; k++) box(bx + 30 + k * 80, sy + 20, 62, 74, ['#38bdf8', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#94a3b8'][(r + k) % 6], 3, 6);
+      }
+      box(bx - 10, 770, 560, 245, '#0f766e', 6, 8);
+    });
+    san(1015, '#e2e8f0', '#cbd5e1', 165, 'rgba(13,148,136,.12)');
+    return cv;
+  }
+
+  if (n === 'proc/ky_tuc_xa_viet') {
+    // Ký túc xá / phòng trọ sinh viên Việt Nam sáng gọn: giường tầng gỗ, bàn học, lịch Việt & cửa sổ phố
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#f5f0e6'], [1, '#e6dcc8']); g.fillRect(0, 0, BW, 1020);
+    // Giường tầng bên trái
+    box(80, 260, 560, 755, '#8b5a2b', 7, 8);
+    box(106, 460, 508, 92, '#bae6fd', 5, 10); box(116, 420, 140, 48, '#fff', 4, 12);
+    box(106, 820, 508, 92, '#fecdd3', 5, 10); box(116, 780, 140, 48, '#fff', 4, 12);
+    // Cửa sổ giữa cao nhìn ra thành phố
+    citySky(880, 190, 660, 440, 0);
+    // Lịch treo tường Việt Nam cạnh bàn
+    box(1640, 220, 180, 240, '#fff', 5, 6); box(1640, 220, 180, 64, '#dc2626', 4, 4);
+    g.fillStyle = '#fff'; g.font = '900 32px T'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TẾT', 1730, 253);
+    g.fillStyle = '#dc2626'; g.font = '900 84px T'; g.fillText('15', 1730, 365);
+    // Bàn học bên phải
+    box(1880, 730, 460, 34, '#c89b6e', 5, 6); box(1910, 764, 34, 250, '#8b5a2b', 4); box(2270, 764, 34, 250, '#8b5a2b', 4);
+    box(1980, 580, 220, 150, '#1e293b', 5, 8); g.fillStyle = '#38bdf8'; g.fillRect(1994, 594, 192, 122);
+    san(1015, '#d6c3a5', '#b39972', 165, 'rgba(92,51,23,.14)');
+    return cv;
+  }
+
+  if (n === 'proc/ngan_hang_viet') {
+    // Sảnh ngân hàng hiện đại Việt Nam: đá hoa cương sáng, quầy giao dịch xanh-vàng & bảng tỷ giá
+    g.fillStyle = lin(0, 0, 0, 1020, [0, '#eff6ff'], [1, '#dbeafe']); g.fillRect(0, 0, BW, 1020);
+    box(760, 120, 900, 122, '#1e3a8a', 7, 14);
+    g.fillStyle = '#facc15'; g.font = '900 54px T'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('NGÂN HÀNG VIỆT NAM', 1210, 182);
+    // Bảng điện tử tỷ giá ở giữa
+    box(860, 290, 700, 260, '#0f172a', 7, 12);
+    g.fillStyle = '#38bdf8'; g.font = '700 30px T'; g.fillText('TỶ GIÁ & LÃI SUẤT HÔM NAY', 1210, 346);
+    g.fillStyle = '#4ade80'; g.font = '900 36px T'; g.fillText('USD  25.450   ·   EUR  27.680', 1210, 422);
+    g.fillStyle = '#fde047'; g.font = '900 34px T'; g.fillText('TIẾT KIỆM  6,2% / NĂM', 1210, 488);
+    // Hai quầy giao dịch xanh-vàng
+    [90, 1790].forEach(qx => {
+      box(qx, 730, 540, 285, '#1e40af', 6, 8);
+      box(qx - 12, 702, 564, 34, '#facc15', 5, 6);
+      box(qx + 60, 560, 420, 142, 'rgba(186,230,253,.45)', 5, 6);
+    });
+    san(1015, '#e2e8f0', '#cbd5e1', 180, 'rgba(30,58,138,.12)');
     return cv;
   }
 
@@ -1469,4 +1786,4 @@ function veNenProc(n) {
   san(1015, '#d6b48e', '#b58d63', 165, 'rgba(92,59,38,.14)');
   return cv;
 }
-async function nap(kb) { await document.fonts.load('900 40px T', 'Ắ'); for (const n of new Set(kb.canh.map(c => c.nen))) { if (ANH[n]) continue; if (n.startsWith('proc/')) { ANH[n] = veNenProc(n); continue; } try { const i = new Image(); i.src = DUONG(n); await i.decode(); ANH[n] = i; } catch (e) { ANH[n] = veNenProc(n); } } }
+async function nap(kb) { await document.fonts.load('900 40px T', 'Ắ'); for (const c of kb.canh) { if (LEGACY_REDIRECT[c.nen]) c.nen = LEGACY_REDIRECT[c.nen]; } for (const n of new Set(kb.canh.map(c => c.nen))) { if (ANH[n]) continue; if (n.startsWith('proc/')) { ANH[n] = veNenProc(n); continue; } try { const i = new Image(); i.src = DUONG(n); await i.decode(); ANH[n] = i; } catch (e) { ANH[n] = veNenProc(n); } } }
