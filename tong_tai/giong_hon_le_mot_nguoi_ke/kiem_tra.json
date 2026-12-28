@@ -1,0 +1,162 @@
+[
+ {
+  "cau": "Nếu được sống lại đúng ngày cưới, bạn có cưới người đó nữa không?",
+  "nghe": "Nếu được sống lại đúng ngày cưới, bạn có cưới người đó nữa không?",
+  "diem": 1.0,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Kiếp trước, tôi nằm viện, còn chồng tôi cướp sạch công ty của bố.",
+  "nghe": "Kiếp trước, tôi nằm viện, còn chồng tôi cướp sạch công ty của bố.",
+  "diem": 1.0,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Kẻ giúp anh ta, lại chính là cô em họ tôi thương nhất.",
+  "nghe": "Kể giúp anh ta, lại chính là cô em họ tôi thường nhất.",
+  "diem": 0.96,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Tôi nhắm mắt lại, rồi giật mình tỉnh dậy ở ba năm trước.",
+  "nghe": "Tôi nhắm mắt lại, rồi giật mình tỉnh dậy ở 3 năm trước.",
+  "diem": 1.0,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Tôi nhìn xuống, thấy mình đang mặc váy cưới.",
+  "nghe": "Tôi nhìn xuống, thấy mình đang mặc vãi cưới.",
+  "diem": 0.95,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Tờ lịch trên tường ghi đúng ngày tôi mất tất cả.",
+  "nghe": "Tô lịch trên tường ghi đúng ngày tôi mất tất cả.",
+  "diem": 0.98,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Em họ bước vào, trong tay áo giấu sẵn cái kéo để rạch váy tôi.",
+  "nghe": "Em họ bước vào, trong tay áo dấu sẵn cái kéo để dịch vầy tôi.",
+  "diem": 0.92,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Tôi không nói một lời, tát thẳng vào mặt nó.",
+  "nghe": "Tôi không nói một lời, tác thẳng vào mặt nó.",
+  "diem": 0.97,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Chú rể lao vào, mắng tôi là đồ chanh chua.",
+  "nghe": "Chú dễ lao vào, mắng tôi là đồ chanh chua.",
+  "diem": 0.95,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Tôi mỉm cười bước ra ngoài, nhưng để lại chiếc điện thoại đang ghi âm.",
+  "nghe": "Tôi mỉm cười bước ra ngoài, nhưng để lại chức điện thoại đang ghi âm.",
+  "diem": 0.98,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Tưởng tôi đi rồi, hai người họ nói ra hết kế hoạch cướp công ty.",
+  "nghe": "Tưởng tôi đi rồi, hai người họ nói ra hết kế hoạch cướp công ty.",
+  "diem": 1.0,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Giữa lễ đường, mẹ chồng chìa ra một tờ giấy bắt tôi ký.",
+  "nghe": "Giữ lễ đường, mẹ chồng chia ra một tờ giấy bắt tôi ký.",
+  "diem": 0.97,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Chỉ cần ký vào đây, cả công ty của bố sẽ thành của họ.",
+  "nghe": "Chỉ cần ký vào đây, cả công ty của bố sẽ thành của họ.",
+  "diem": 1.0,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Không ký thì hủy hôn, cho tôi mất mặt trước ba trăm khách mời.",
+  "nghe": "Không kí thì hủy hôn, cho tôi mất mặt trước 300 khách mời.",
+  "diem": 0.92,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Kiếp trước tôi vừa khóc vừa ký. Kiếp này, tôi xé đôi tờ giấy.",
+  "nghe": "Kiếp trước tôi vừa khóc vừa ký, kiếp này tôi sẽ đôi tờ giấy.",
+  "diem": 0.97,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Rồi tôi bật đoạn ghi âm cho cả lễ đường cùng nghe.",
+  "nghe": "Rồi tốt bật đoạn ghi âm cho cả lễ đường cùng nghe.",
+  "diem": 0.96,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Chú rể tái mặt, còn cô em họ thì đứng không vững.",
+  "nghe": "Chú rể tái mặt, còn cô em họ thì đứng không vững.",
+  "diem": 1.0,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Tôi nói, hôm nay tôi vẫn cưới, nhưng chú rể không phải là anh.",
+  "nghe": "Tôi nói, hôm nay tôi vẫn cưới, nhưng chú rể không phải là anh.",
+  "diem": 1.0,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Đúng lúc đó, cửa lễ đường mở ra, một người đàn ông bước vào.",
+  "nghe": "Đúng lúc đó, cửa lễ đường mở ra, một người đàn ông bước vào.",
+  "diem": 1.0,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ },
+ {
+  "cau": "Cả nhà họ Đặng vội cúi đầu, vì đó là người mà họ sợ nhất.",
+  "nghe": "Cả nhà họ đặng vội cuối đầu, vì đó là người mà họ sợ nhất.",
+  "diem": 0.97,
+  "mat_tieng": false,
+  "chua_kiem": false,
+  "giong": "Ngọc Huyền"
+ }
+]
