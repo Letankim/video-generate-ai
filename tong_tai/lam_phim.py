@@ -20,7 +20,7 @@ anh = lambda pg, js, *a: base64.b64decode(pg.evaluate(js, *a).split(',')[1])
 def phan(tam, n, a, b):  # một tiến trình dựng một khúc hình
     d = json.load(open(f'{tam}/du_lieu.json', encoding='utf-8')); ng = int(n == 'ngang'); ra = f'{tam}/{n}_{a:06d}.mp4'
     with sync_playwright() as p:
-        br, pg, loi, _ = mo(p, d['script']); pg.evaluate('async ([d,e])=>{dung(kb,d);ENV=e;await nap(kb)}', [d['dai'], d['env']]); pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920}', ng)
+        br, pg, loi, _ = mo(p, d['script']); pg.evaluate('async ([d,e,sb])=>{window.SHOW_BRAND=sb;dung(kb,d);ENV=e;await nap(kb)}', [d['dai'], d['env'], d.get('show_brand', True)]); pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920}', ng)
         f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '20', '-preset', 'superfast', '-threads', '2', ra + '.t.mp4'], stdin=subprocess.PIPE)
         for i in range(a, b, 20):
             for u in pg.evaluate("([a,n,g])=>{const r=[];for(let i=a;i<n;i++){ve(i/30,g);r.push(C.toDataURL('image/jpeg',.88))}return r}", [i, min(b, i + 20), ng]): f.stdin.write(base64.b64decode(u.split(',')[1]))
@@ -30,14 +30,15 @@ def nhanh(x, k):  # kể liền mạch: đọc nhanh hơn một chút, giữ ngu
     y = subprocess.run([FF, '-v', 'error', '-f', 'f32le', '-ar', str(D.SR), '-ac', '1', '-i', '-', '-af', f'atempo={k}', '-f', 'f32le', '-'], input=x.astype(np.float32).tobytes(), capture_output=True).stdout; return np.frombuffer(y, np.float32).copy()
 def lam(job, out, gd=None, che='ca'):
     t0 = time.time(); os.makedirs(out, exist_ok=True); tam = f'{out}/_tam'; os.makedirs(tam, exist_ok=True); kt = []
+    show_brand = job.get('show_brand', True) is not False
     with sync_playwright() as p:
-        br, pg, loi, kb = mo(p, job['script']); D.log('Phim:', kb['ten'], len(kb['loi']), 'câu', 'Lưu ý:', kb['bao'], loi)
+        br, pg, loi, kb = mo(p, job['script']); pg.evaluate('v=>{window.SHOW_BRAND=v}', show_brand); D.log('Phim:', kb['ten'], len(kb['loi']), 'câu | Hiện kênh:', show_brand, 'Lưu ý:', kb['bao'], loi)
         if not kb['loi']: raise RuntimeError('Kịch bản chưa có câu thoại nào đúng dạng "Tên (nét mặt): lời". Hãy xem kịch bản mẫu.')
         if gd: giong = [D.doc_wav(f'{gd}/{i:02d}.wav') for i in range(len(kb['loi']))]
-        else: giong, kt = D.doc_giong(kb['loi'], tam, engine=job.get('voice_engine', 'edge'), speed=float(job.get('toc_do') or 1.0))
+        else: giong, kt = D.doc_giong(kb['loi'], tam, engine=job.get('voice_engine', 'edge'), speed=float(job.get('toc_do') or 1.0), voice=job.get('voice', ''))
         if kb['kieu'] == 'ke': giong = [nhanh(x, 1.1) for x in giong]
         D.log(f'Giọng xong sau {time.time() - t0:.0f}s'); dai = [round(len(x) / D.SR, 3) for x in giong]; tl = pg.evaluate('d=>dung(kb,d)', dai)
-        w, env = D.tron_tieng(tl, giong, job.get('nhac') or kb['nhac'], float(job.get('nhac_vol', 50)), tam); json.dump({'script': job['script'], 'dai': dai, 'env': env}, open(f'{tam}/du_lieu.json', 'w', encoding='utf-8'), ensure_ascii=False)
+        w, env = D.tron_tieng(tl, giong, job.get('nhac') or kb['nhac'], float(job.get('nhac_vol', 50)), tam); json.dump({'script': job['script'], 'dai': dai, 'env': env, 'show_brand': show_brand}, open(f'{tam}/du_lieu.json', 'w', encoding='utf-8'), ensure_ascii=False)
         ban = [n for n in ('doc', 'ngang') if che in ('ca', n)]; pg.evaluate('async()=>{await nap(kb)}')
         for n in ban: pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920}', int(n == 'ngang')); open(f'{out}/bia_{n}.jpg', 'wb').write(anh(pg, "n=>{bia(n);return C.toDataURL('image/jpeg',.92)}", int(n == 'ngang')))
         br.close(); assert not loi, loi

@@ -14,6 +14,7 @@ import {
   Select,
   Slider,
   Space,
+  Switch,
   Tag,
   Typography,
   message,
@@ -41,10 +42,13 @@ import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { validateStoryScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
+import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
 
 interface Props {
   me: MeResponse | null;
   musicList: MusicTrack[];
+  voices: string[];
+  clones: string[];
   activeJob: string | null;
   onJobStarted: (id: string) => void;
   onJobReset: () => void;
@@ -71,16 +75,26 @@ function loadScriptOnce(src: string): Promise<void> {
   });
 }
 
-export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobStarted, onJobReset, onVideoCreated }) => {
+export const StoryStudio: React.FC<Props> = ({
+  me,
+  musicList,
+  voices,
+  clones,
+  activeJob,
+  onJobStarted,
+  onJobReset,
+  onVideoCreated,
+}) => {
   const brand = getBrandSettings();
   const [script, setScript] = useState(STORY_TEMPLATES[0].script);
   const [mode, setMode] = useState<'yt' | 'phim' | 'sankhau' | 'duhoc'>('yt');
   const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca_hai'>('doc');
   const [music, setMusic] = useState(STORY_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
-  const [voiceEngine, setVoiceEngine] = useState<'edge' | 'vieneu'>('edge');
+  const [voice, setVoice] = useState('edge:auto');
   const [speed, setSpeed] = useState(1.0);
   const [aiModal, setAiModal] = useState(false);
+  const [showBrand, setShowBrand] = useState(true);
   const [channel, setChannel] = useState(brand.channelName);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sceneFilter, setSceneFilter] = useState('');
@@ -115,7 +129,7 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
     if (!window.KC || !canvasRef.current) return;
     try {
       setPreviewErr(null);
-      window.KC.dat({ kenh: channel, che: mode, nhan: 'huy' });
+      window.KC.dat({ kenh: showBrand ? channel : '', ghichu: showBrand ? brand.disclaimer : '', che: mode, nhan: 'huy' });
       const kb = window.KC.parse(script);
       const tl = window.KC.build(kb);
       await window.KC.load([tl], '/kc/nen/');
@@ -168,10 +182,12 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
           script,
           nhac: music,
           nhac_vol: musicVol,
-          voice_engine: voiceEngine,
+          voice_engine: voice.startsWith('edge:') ? 'edge' : 'vieneu',
+          voice,
           toc_do: speed,
-          kenh: channel,
-          ghichu: brand.disclaimer,
+          show_brand: showBrand,
+          kenh: showBrand ? channel : '',
+          ghichu: showBrand ? brand.disclaimer : '',
           che: mode,
           khung: aspect,
         }),
@@ -197,6 +213,11 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
     value: m.key,
     label: m.ten,
   }));
+
+  const voiceOptions = useMemo(
+    () => buildVoiceSelectOptions(voices, clones, { multiRole: true, vieneuPrefix: 'vieneu:' }),
+    [voices, clones]
+  );
 
   const storyReport = useMemo(() => validateStoryScript(script, music), [script, music]);
 
@@ -360,19 +381,19 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
                   </Col>
                 </Row>
                 <Row gutter={12}>
-                  <Col span={12}>
-                    <Form.Item label="Công nghệ giọng đọc">
+                  <Col span={14}>
+                    <Form.Item label="Giọng đọc (27+ giọng)">
                       <Select
-                        value={voiceEngine}
-                        onChange={setVoiceEngine}
-                        options={[
-                          { value: 'edge', label: '★ Neural Tự nhiên (Hoài My / Nam Minh)' },
-                          { value: 'vieneu', label: 'VieNeu-TTS + Whisper (25 giọng)' },
-                        ]}
+                        value={voice}
+                        onChange={setVoice}
+                        options={voiceOptions}
+                        showSearch
+                        optionFilterProp="label"
+                        popupMatchSelectWidth={false}
                       />
                     </Form.Item>
                   </Col>
-                  <Col span={12}>
+                  <Col span={10}>
                     <Form.Item label="Nhịp đọc">
                       <Select
                         value={speed}
@@ -386,9 +407,20 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
                     </Form.Item>
                   </Col>
                 </Row>
-                <Form.Item label="Tên kênh hiển thị">
-                  <Input value={channel} onChange={(e) => setChannel(e.target.value)} />
+                <Form.Item
+                  style={{ marginBottom: showBrand ? 10 : 12 }}
+                  extra="Tắt để ẩn tên kênh và dòng ghi chú cuối khung hình."
+                >
+                  <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                    <Typography.Text strong>Hiện tên kênh & ghi chú trên video</Typography.Text>
+                    <Switch checked={showBrand} onChange={setShowBrand} checkedChildren="Hiện" unCheckedChildren="Ẩn" />
+                  </Space>
                 </Form.Item>
+                {showBrand && (
+                  <Form.Item label="Tên kênh hiển thị">
+                    <Input value={channel} onChange={(e) => setChannel(e.target.value)} />
+                  </Form.Item>
+                )}
                 <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
                   <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
                 </Form.Item>

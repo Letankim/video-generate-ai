@@ -1,28 +1,41 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Button, Card, Col, Drawer, Form, Input, Row, Select, Slider, Space, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Col, Drawer, Form, Input, Row, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
 import { CheckCircleOutlined, CopyOutlined, PictureOutlined, RocketOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
 import { apiFetch, MeResponse, MusicTrack } from '../lib/api';
 import { DRAMA_CHARACTERS, DRAMA_SCENES, DRAMA_TEMPLATES, MUSIC_OPTIONS_FALLBACK } from '../data/templates';
 import { validateDramaScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
+import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 
 interface Props {
   me: MeResponse | null;
   musicList: MusicTrack[];
+  voices: string[];
+  clones: string[];
   activeJob: string | null;
   onJobStarted: (id: string) => void;
   onJobReset: () => void;
   onVideoCreated: () => void;
 }
 
-export const DramaStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobStarted, onJobReset, onVideoCreated }) => {
+export const DramaStudio: React.FC<Props> = ({
+  me,
+  musicList,
+  voices,
+  clones,
+  activeJob,
+  onJobStarted,
+  onJobReset,
+  onVideoCreated,
+}) => {
   const [script, setScript] = useState(DRAMA_TEMPLATES[0].script);
   const [music, setMusic] = useState(DRAMA_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
-  const [voiceEngine, setVoiceEngine] = useState<'edge' | 'vieneu'>('edge');
+  const [voice, setVoice] = useState('edge:auto');
   const [speed, setSpeed] = useState(1.0);
+  const [showBrand, setShowBrand] = useState(true);
   const [aiModal, setAiModal] = useState(false);
   const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca'>('doc');
   const [charDrawer, setCharDrawer] = useState(false);
@@ -37,6 +50,11 @@ export const DramaStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
     value: m.key,
     label: m.ten,
   }));
+
+  const voiceOptions = useMemo(
+    () => buildVoiceSelectOptions(voices, clones, { multiRole: true, vieneuPrefix: 'vieneu:' }),
+    [voices, clones]
+  );
 
   const filteredScenes = DRAMA_SCENES.filter(
     (sc) =>
@@ -62,7 +80,16 @@ export const DramaStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
     try {
       const res = await apiFetch<{ id: string }>('/api/kt/tao', {
         method: 'POST',
-        body: JSON.stringify({ script, nhac: music, nhac_vol: musicVol, khung: aspect, voice_engine: voiceEngine, toc_do: speed }),
+        body: JSON.stringify({
+          script,
+          nhac: music,
+          nhac_vol: musicVol,
+          khung: aspect,
+          voice_engine: voice.startsWith('edge:') ? 'edge' : 'vieneu',
+          voice,
+          toc_do: speed,
+          show_brand: showBrand,
+        }),
       });
       onJobStarted(res.id);
       message.success(`Đã gửi lệnh dựng Phim Kịch Tính #${res.id}`);
@@ -201,14 +228,14 @@ export const DramaStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
                 <Form.Item label={`Nhạc nền (${musicOptions.length} lựa chọn)`}>
                   <Select value={music} onChange={setMusic} options={musicOptions} showSearch optionFilterProp="label" />
                 </Form.Item>
-                <Form.Item label="Công nghệ giọng đọc">
+                <Form.Item label="Giọng đọc (27+ giọng)">
                   <Select
-                    value={voiceEngine}
-                    onChange={setVoiceEngine}
-                    options={[
-                      { value: 'edge', label: '★ Neural Tự nhiên (tự đổi pitch/tốc độ từng vai)' },
-                      { value: 'vieneu', label: 'VieNeu-TTS + Whisper (25 giọng)' },
-                    ]}
+                    value={voice}
+                    onChange={setVoice}
+                    options={voiceOptions}
+                    showSearch
+                    optionFilterProp="label"
+                    popupMatchSelectWidth={false}
                   />
                 </Form.Item>
                 <Form.Item label="Nhịp đọc">
@@ -221,6 +248,12 @@ export const DramaStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
                       { value: 1.08, label: 'Dồn dập năng động (1.08×)' },
                     ]}
                   />
+                </Form.Item>
+                <Form.Item extra="Tắt nếu muốn ẩn thẻ tiêu đề phim nổi ở phía trên khung hình.">
+                  <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                    <Typography.Text strong>Hiện thẻ tiêu đề / kênh trên video</Typography.Text>
+                    <Switch checked={showBrand} onChange={setShowBrand} checkedChildren="Hiện" unCheckedChildren="Ẩn" />
+                  </Space>
                 </Form.Item>
                 <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
                   <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />

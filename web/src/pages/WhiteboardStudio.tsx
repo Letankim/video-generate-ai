@@ -31,6 +31,7 @@ import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { validateWhiteboardScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
+import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
 
 interface Props {
   me: MeResponse | null;
@@ -103,6 +104,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
   const [painterMode, setPainterMode] = useState<'vp3stage' | 'classic'>('vp3stage');
   const [brand, setBrand] = useState(brandDefaults.brandName);
   const [phone, setPhone] = useState(brandDefaults.hotline);
+  const [showBrand, setShowBrand] = useState(true);
   const [cta, setCta] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
@@ -119,14 +121,10 @@ export const WhiteboardStudio: React.FC<Props> = ({
     musicOptions.push({ value: 'tat', label: 'Tắt nhạc nền' });
   }
 
-  const voiceOptions = [
-    { value: 'edge:vi-VN-HoaiMyNeural', label: '★ Neural Tự nhiên — Hoài My (Nữ)' },
-    { value: 'edge:vi-VN-NamMinhNeural', label: '★ Neural Tự nhiên — Nam Minh (Nam)' },
-    { value: 'auto:nam', label: 'VieNeu-TTS — Tự động (Nam Bắc)' },
-    { value: 'auto:nu', label: 'VieNeu-TTS — Tự động (Nữ Bắc)' },
-    ...voices.map((v) => ({ value: v, label: `VieNeu — ${v}` })),
-    ...clones.map((c) => ({ value: `clone:${c}`, label: `🎙 Giọng nhân bản: ${c}` })),
-  ];
+  const voiceOptions = useMemo(
+    () => buildVoiceSelectOptions(voices, clones, { multiRole: false, vieneuPrefix: 'vieneu:' }),
+    [voices, clones]
+  );
 
   const handleRender = async () => {
     if (parsed.cells.length === 0) {
@@ -143,9 +141,10 @@ export const WhiteboardStudio: React.FC<Props> = ({
           voice,
           toc_do: speed,
           tu_nhien: true,
-          phone,
-          brand,
-          cta,
+          show_brand: showBrand,
+          phone: showBrand ? phone : '',
+          brand: showBrand ? brand : '',
+          cta: showBrand ? cta : false,
           nhac: music,
           nhac_vol: musicVol,
           mau: colorMode,
@@ -276,13 +275,21 @@ export const WhiteboardStudio: React.FC<Props> = ({
               <Form layout="vertical" size="middle">
                 <Row gutter={12}>
                   <Col span={12}>
-                    <Form.Item label="Giọng đọc (Neural & VieNeu)">
-                      <Select value={voice} onChange={setVoice} options={voiceOptions} showSearch />
+                    <Form.Item label="Giọng đọc (27+ giọng)">
+                      <Select
+                        value={voice}
+                        onChange={setVoice}
+                        options={voiceOptions}
+                        showSearch
+                        optionFilterProp="label"
+                        popupMatchSelectWidth={false}
+                        placeholder="Chọn giọng đọc..."
+                      />
                     </Form.Item>
                   </Col>
                   <Col span={12}>
-                    <Form.Item label="Nhạc nền (Auto-Ducking)">
-                      <Select value={music} onChange={setMusic} options={musicOptions} />
+                    <Form.Item label="Nhạc nền (Auto-Duck)">
+                      <Select value={music} onChange={setMusic} options={musicOptions} showSearch optionFilterProp="label" />
                     </Form.Item>
                   </Col>
                 </Row>
@@ -300,18 +307,33 @@ export const WhiteboardStudio: React.FC<Props> = ({
                     ]}
                   />
                 </Form.Item>
-                <Row gutter={12}>
-                  <Col span={12}>
-                    <Form.Item label="Nhãn thương hiệu góc trên">
-                      <Input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="AI VIDEO STUDIO" />
-                    </Form.Item>
-                  </Col>
-                  <Col span={12}>
-                    <Form.Item label="Hotline / Zalo cuối video">
-                      <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Để trống nếu không cần" />
+                <Row gutter={12} align="middle" style={{ marginBottom: showBrand ? 0 : 12 }}>
+                  <Col span={24}>
+                    <Form.Item
+                      style={{ marginBottom: showBrand ? 10 : 0 }}
+                      extra="Tắt nếu muốn xuất video nền sạch (ẩn logo, nhãn góc trên, hotline và ô kết thương hiệu)."
+                    >
+                      <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                        <Typography.Text strong>Hiện thông tin kênh / thương hiệu</Typography.Text>
+                        <Switch checked={showBrand} onChange={setShowBrand} checkedChildren="Hiện" unCheckedChildren="Ẩn" />
+                      </Space>
                     </Form.Item>
                   </Col>
                 </Row>
+                {showBrand && (
+                  <Row gutter={12}>
+                    <Col span={12}>
+                      <Form.Item label="Nhãn thương hiệu góc trên">
+                        <Input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="AI VIDEO STUDIO" />
+                      </Form.Item>
+                    </Col>
+                    <Col span={12}>
+                      <Form.Item label="Hotline / Zalo cuối video">
+                        <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Để trống nếu không cần" />
+                      </Form.Item>
+                    </Col>
+                  </Row>
+                )}
                 <Row gutter={12}>
                   <Col span={12}>
                     <Form.Item label="Chất liệu giấy (VideoPaint)">
@@ -356,7 +378,13 @@ export const WhiteboardStudio: React.FC<Props> = ({
                   </Col>
                   <Col span={12}>
                     <Form.Item label="Tự thêm kêu gọi hành động">
-                      <Switch checked={cta} onChange={setCta} checkedChildren="Bật" unCheckedChildren="Tắt" />
+                      <Switch
+                        checked={showBrand && cta}
+                        disabled={!showBrand}
+                        onChange={setCta}
+                        checkedChildren="Bật"
+                        unCheckedChildren="Tắt"
+                      />
                     </Form.Item>
                   </Col>
                 </Row>

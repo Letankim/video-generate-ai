@@ -43,26 +43,38 @@ def giong_bac(g):
         if k.lower() == g.lower(): return v
     return g if any(b.lower() in g.lower() for b in GIONG_BAC) else 'Thiện Minh'
 
-def doc_giong_edge(loi, work, speed=1.0):
-    """Đọc song song từng câu bằng Microsoft Edge Neural TTS có cảm xúc & ngữ điệu tự nhiên như người thật."""
+def doc_giong_edge(loi, work, speed=1.0, voice=''):
+    """Đọc song song từng câu bằng Microsoft Edge Neural TTS có cảm xúc & ngữ điệu tự nhiên như người thật.
+    Nếu voice chỉ định rõ (vd: edge:vi-VN-HoaiMyNeural / edge:vi-VN-NamMinhNeural) thì dùng đúng giọng đó;
+    nếu là '' hoặc 'edge:auto' thì tự phân vai Nam/Nữ kèm biến tấu nhẹ pitch/rate."""
     sys.path.insert(0, os.path.join(GOC, 'engine'))
     import giong_tu_nhien as GTN
     rx, mp = phat_am()
+    forced_voice = ''
+    if voice and voice.startswith('edge:'):
+        v = voice[5:].strip()
+        if v and v.lower() != 'auto':
+            forced_voice = v
     role_map = {}
     items = []
     meta = []
     for i, l in enumerate(loi):
         role = (l.get('ai') or l.get('giong') or 'ke').strip()
-        if role not in role_map:
+        if forced_voice:
+            if role not in role_map:
+                ri = len(role_map)
+                p_off = '+0Hz' if ri == 0 else ('+2Hz' if ri % 2 == 1 else '-2Hz')
+                role_map[role] = (forced_voice, p_off, '+0%')
+        elif role not in role_map:
             role_map[role] = GTN.chon_giong_edge_theo_vai(role, role_index=len(role_map))
-        voice, pitch, rate = role_map[role]
+        v_id, pitch, rate = role_map[role]
         chu = sach(l['loi'], rx, mp)
         p = os.path.join(work, f'edge_{i:03d}.wav')
         emo = l.get('cam') or l.get('e') or ''
         items.append({
             'text': chu,
             'out_wav': p,
-            'voice': voice,
+            'voice': v_id,
             'pitch': pitch,
             'rate': rate,
             'speed': speed,
@@ -70,43 +82,72 @@ def doc_giong_edge(loi, work, speed=1.0):
             'idx': i,
             'total': len(loi),
         })
-        meta.append((l['loi'], chu, voice, role, emo, p))
-    log(f'  tổng hợp song song {len(items)} câu bằng Edge Neural TTS...')
+        meta.append((l['loi'], chu, v_id, role, emo, p))
+    log(f'  tổng hợp song song {len(items)} câu bằng Edge Neural TTS (chuẩn nhịp VideoPaint)...')
     GTN.doc_edge_tts_batch(items, ff=FF, sr=SR, concurrency=4)
     ra = []
     kt = []
-    for i, (raw_l, chu, voice, role, emo, p) in enumerate(meta):
+    for i, (raw_l, chu, v_id, role, emo, p) in enumerate(meta):
         ra.append(doc_wav(p))
         kt.append({'cau': raw_l, 'nghe': chu, 'diem': 1.0, 'mat_tieng': False, 'chua_kiem': False})
         if (i + 1) % 5 == 0 or i + 1 == len(meta):
-            log(f'  giọng tự nhiên {i + 1}/{len(meta)} {voice} ({role}/{emo or "bt"}): {chu[:44]}')
+            log(f'  giọng tự nhiên {i + 1}/{len(meta)} {v_id} ({role}/{emo or "bt"}): {chu[:44]}')
     return ra, kt
 
 
-def doc_giong(loi, work, engine='edge', speed=1.0):
-    """Đọc mỗi câu bằng Edge Neural TTS tự nhiên (mặc định) hoặc VieNeu-TTS + Faster-Whisper."""
+def doc_giong(loi, work, engine='edge', speed=1.0, voice=''):
+    """Đọc mỗi câu bằng Edge Neural TTS tự nhiên (mặc định) hoặc VieNeu-TTS + Faster-Whisper.
+    Hỗ trợ chọn cụ thể từ danh sách 27+ giọng: edge:auto, edge:<VoiceID>, vieneu:auto, vieneu:<Ten>, clone:<file>."""
     rx, mp = phat_am(); ra = []
     if os.environ.get('FAKE_TTS'):
         for l in loi:
             n = int(SR * max(.8, len(l['loi'].split()) / 4.4)); t = np.arange(n) / SR
             ra.append((np.sin(2 * np.pi * 170 * t) * .12 * np.abs(np.sin(t * 13))).astype(np.float32))
         return ra, []
-    if engine == 'edge':
+    v_str = (voice or '').strip()
+    use_edge = (v_str.startswith('edge:')) or (not v_str and engine == 'edge')
+    if use_edge:
         try:
-            return doc_giong_edge(loi, work, speed=speed)
+            return doc_giong_edge(loi, work, speed=speed, voice=v_str)
         except Exception as e:
             log('Edge-TTS lỗi, tự chuyển sang VieNeu-TTS:', e)
     from vieneu import Vieneu
     try: tts = Vieneu(precision='fp32')
     except TypeError: tts = Vieneu()
     ds = [str(x[1] if isinstance(x, (list, tuple)) else x) for x in tts.list_preset_voices()]
+    forced_vieneu = ''
+    ref_audio = ''
+    if v_str.startswith('clone:'):
+        cand = os.path.join(GOC, 'engine', 'assets', 'giong', v_str[6:].strip())
+        if os.path.exists(cand):
+            ref_wav = os.path.join(work, 'clone_ref.wav')
+            subprocess.run([FF, '-v', 'error', '-y', '-i', cand, '-ac', '1', '-ar', '24000', '-t', '15', ref_wav], check=True)
+            ref_audio = ref_wav
+            log('  dùng giọng nhân bản:', os.path.basename(cand))
+        else:
+            log('  không tìm thấy file giọng nhân bản, rơi về giọng mặc định:', v_str[6:])
+    elif v_str.startswith('vieneu:'):
+        nm = v_str[7:].strip()
+        if nm and nm.lower() != 'auto':
+            forced_vieneu = nm
+    elif v_str and v_str not in ('auto', 'auto:nam', 'auto:nu') and not v_str.startswith('edge:'):
+        forced_vieneu = v_str
     LUOT = int(os.environ.get('SO_LUOT', '3')); tep = []; giong_cua = []; cam = []
     for i, l in enumerate(loi):
-        chu = sach(l['loi'], rx, mp); gb = giong_bac(l['giong']); g = gb if gb in ds else next((d for d in ds if gb.lower() in d.lower()), next((d for d in ds if 'Thiện Minh' in d), ds[0])); f = []
+        chu = sach(l['loi'], rx, mp)
+        if ref_audio:
+            g = 'clone'
+        elif forced_vieneu:
+            g = forced_vieneu if forced_vieneu in ds else next((d for d in ds if forced_vieneu.lower() in d.lower()), next((d for d in ds if 'Thiện Minh' in d), ds[0]))
+        else:
+            gb = giong_bac(l['giong'])
+            g = gb if gb in ds else next((d for d in ds if gb.lower() in d.lower()), next((d for d in ds if 'Thiện Minh' in d), ds[0]))
+        f = []
         for k in range(LUOT):
             p = os.path.join(work, f'g{i:03d}_{k}.wav')
             try:
-                tts.save(tts.infer(chu, voice=g), p)
+                wav = tts.infer(chu, ref_audio=ref_audio) if ref_audio else tts.infer(chu, voice=g)
+                tts.save(wav, p)
                 if co_tieng(p): f.append(p)
                 else: log('  câu không ra tiếng, đọc lại', i, k)
             except Exception as e: log('  lỗi giọng', i, k, e)
@@ -134,7 +175,8 @@ def doc_giong(loi, work, engine='edge', speed=1.0):
                 if q == len(f) and tot < .92 and len(f) < LUOT + 3:          # chưa rõ chữ: đọc thêm lượt
                     p2 = os.path.join(work, f'g{i:03d}_{len(f)}.wav')
                     try:
-                        tts.save(tts.infer(chu, voice=giong_cua[i]), p2)
+                        wav2 = tts.infer(chu, ref_audio=ref_audio) if giong_cua[i] == 'clone' and ref_audio else tts.infer(chu, voice=giong_cua[i])
+                        tts.save(wav2, p2)
                         if co_tieng(p2): f.append(p2)
                         else: break
                     except Exception: break
@@ -286,15 +328,18 @@ def phan(work, ten_f, ng, a, b):
 def dung(job, out):
     from playwright.sync_api import sync_playwright
     t0 = time.time(); os.makedirs(out, exist_ok=True); work = os.path.join(out, '_tam'); os.makedirs(work, exist_ok=True)
+    show_brand = job.get('show_brand', True) is not False
+    kenh_val = (job.get('kenh') if show_brand else '')
+    ghichu_val = (job.get('ghichu') if show_brand else '')
     with sync_playwright() as p:
         b, pg, loi_js = mo_trang(p)
         try: pg.evaluate('d=>KC.themNen(d)', json.load(open(os.path.join(HERE, 'nen', '_them.json'), encoding='utf-8')))   # nơi anh tự thêm trên trang web
         except FileNotFoundError: pass
-        pg.evaluate('o=>KC.dat(o)', {k: job[k] for k in ('kenh', 'ghichu', 'che') if job.get(k) is not None})
+        pg.evaluate('o=>KC.dat(o)', {'kenh': kenh_val or '', 'ghichu': ghichu_val or '', **({'che': job['che']} if job.get('che') is not None else {})})
         kb = pg.evaluate('s=>{window.kb=KC.parse(s);return {ten:kb.ten,nhac:kb.nhac,bao:kb.bao,loi:KC.loiCua(kb)}}', job['script'])
         if not kb['loi']: raise RuntimeError('Kịch bản chưa có câu nào để đọc. Hãy xem lại kịch bản mẫu.')
-        log(f"Phim: {kb['ten']} – {len(kb['loi'])} câu")
-        giong, kt = doc_giong(kb['loi'], work, engine=job.get('voice_engine', 'edge'), speed=float(job.get('toc_do') or 1.0))
+        log(f"Phim: {kb['ten']} – {len(kb['loi'])} câu | Hiện kênh: {show_brand}")
+        giong, kt = doc_giong(kb['loi'], work, engine=job.get('voice_engine', 'edge'), speed=float(job.get('toc_do') or 1.0), voice=job.get('voice', ''))
         log(f'Giọng xong sau {time.time() - t0:.0f}s')
         dai = [round(len(x) / SR, 3) for x in giong]
         nhip = [nhip_cau(x) for x in giong]
@@ -319,7 +364,7 @@ def dung(job, out):
         if loi_js: raise RuntimeError('Lỗi vẽ: ' + loi_js[0])
     if n > 180:
         json.dump(
-            {'script': job['script'], 'kenh': job.get('kenh'), 'ghichu': job.get('ghichu'), 'che': job.get('che'),
+            {'script': job['script'], 'kenh': kenh_val or '', 'ghichu': ghichu_val or '', 'che': job.get('che'),
              'dai': dai, 'nhip': nhip, 'env': env},
             open(os.path.join(work, 'du_lieu.json'), 'w', encoding='utf-8'), ensure_ascii=False,
         )

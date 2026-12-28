@@ -538,6 +538,7 @@ export default {
           mau: d.mau === 'it' ? 'it' : 'het',
           paper_style: ['paper', 'whiteboard', 'kraft', 'notebook', 'chalkboard'].includes(d.paper_style) ? d.paper_style : 'paper',
           painter_mode: d.painter_mode === 'classic' ? 'classic' : 'vp3stage',
+          show_brand: d.show_brand !== false,
         });
         const r = await gh(env, `/actions/workflows/${WF_WHITEBOARD}/dispatches`, {
           method: 'POST',
@@ -628,9 +629,11 @@ export default {
           nhac: String(d.nhac || 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
           voice_engine: d.voice_engine === 'vieneu' ? 'vieneu' : 'edge',
+          voice: String(d.voice || '').slice(0, 80),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
-          kenh: String(d.kenh ?? env.STUDIO_NAME ?? 'AI Video Studio').slice(0, 60),
-          ghichu: String(d.ghichu ?? '').slice(0, 80),
+          show_brand: d.show_brand !== false,
+          kenh: d.show_brand === false ? '' : String(d.kenh ?? env.STUDIO_NAME ?? 'AI Video Studio').slice(0, 60),
+          ghichu: d.show_brand === false ? '' : String(d.ghichu ?? '').slice(0, 80),
           che: ['yt', 'doi', 'sankhau', 'phim', 'duhoc'].includes(d.che) ? d.che : 'yt',
           khung: ['doc', 'ngang', 'ca_hai'].includes(d.khung) ? d.khung : 'doc',
           bia: d.bia ? { k: Number(d.bia.k) || 0, d1: String(d.bia.d1 ?? '').slice(0, 60), d2: String(d.bia.d2 ?? '').slice(0, 60) } : undefined,
@@ -694,7 +697,9 @@ export default {
           nhac: String(d.nhac || 'kich_tinh').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
           voice_engine: d.voice_engine === 'vieneu' ? 'vieneu' : 'edge',
+          voice: String(d.voice || '').slice(0, 80),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
+          show_brand: d.show_brand !== false,
         });
         const r = await gh(env, `/actions/workflows/${WF_DRAMA}/dispatches`, {
           method: 'POST',
@@ -870,22 +875,47 @@ export default {
         return jsonRes({ ok: true, key });
       }
       if (p === '/api/giong' && req.method === 'GET') {
-        const [rels, dir] = await Promise.all([
-          ghJson<any[]>(env, '/releases?per_page=50'),
+        const DEFAULT_VIENEU_VOICES = [
+          'Hải Đăng', 'Quốc Tuấn', 'Phạm Tuyên', 'Xuân Vĩnh', 'Thiện Minh',
+          'Thanh Bình', 'Minh Đức', 'Thiền Tâm Đức', 'Adam bựa',
+          'Đoan Trang', 'Ngọc Huyền', 'Trúc Ly', 'Ngọc Linh', 'Quỳnh Anh', 'Mai Anh',
+          'Quang Sơn', 'Thái Sơn', 'Minh Triết', 'Đức Trí', 'Adam',
+          'Ngọc Trân', 'Thùy Dung', 'Thục Đoan', 'Mỹ Duyên', 'Kim Thanh',
+        ];
+        const [gmRel, rels, dir] = await Promise.all([
+          ghJson<any>(env, '/releases/tags/giong-mau'),
+          ghJson<any[]>(env, '/releases?per_page=20'),
           ghJson<any[]>(env, '/contents/engine/assets/giong'),
         ]);
-        let voices: string[] = [];
+        const merged = new Set<string>(DEFAULT_VIENEU_VOICES);
+        // Lấy thêm danh sách đầy đủ từ bản nghe thử `giong-mau` nếu có
+        const metaAsset = (gmRel?.assets || []).find((a: any) => a.name === 'giong.json');
+        if (metaAsset) {
+          try {
+            const mr = await gh(env, `/releases/assets/${metaAsset.id}`, { headers: { accept: 'application/octet-stream' } });
+            const list = (await mr.json().catch(() => [])) as any[];
+            for (const x of list || []) {
+              const lbl = String(x?.label || x?.voice || '').trim();
+              if (!lbl || lbl.startsWith('clone:') || lbl.startsWith('edge:')) continue;
+              const clean = lbl.replace(/^Giọng nhân bản:\s*/i, '').trim();
+              if (clean && !clean.includes('(')) merged.add(clean);
+            }
+          } catch {}
+        }
+        // Bổ sung mọi giọng VieNeu khác xuất hiện trong release gần đây (bỏ qua danh sách chỉ có 2 giọng edge:)
         for (const r of rels || []) {
           try {
             const info = JSON.parse(r.body || '{}');
-            if (Array.isArray(info.voices) && info.voices.length) {
-              voices = info.voices;
-              break;
+            if (Array.isArray(info.voices)) {
+              for (const v of info.voices) {
+                const sv = String(v || '').trim();
+                if (sv && !sv.startsWith('edge:') && !sv.startsWith('clone:')) merged.add(sv);
+              }
             }
           } catch {}
         }
         const clones = (dir || []).map((f) => f.name).filter((n: string) => /\.(wav|mp3|m4a|aac|ogg|webm)$/i.test(n));
-        return jsonRes({ voices, clones });
+        return jsonRes({ voices: Array.from(merged), clones });
       }
       if (p === '/api/giong' && req.method === 'POST') {
         const { name, b64, ext } = (await req.json()) as any;

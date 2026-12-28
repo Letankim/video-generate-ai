@@ -43,8 +43,20 @@ def apply_theme(style='paper'):
 CW, CH = 1080, 1060                       # một ô trên bảng (khít vùng nội dung)
 GX, GY = 220, 200                         # khe giữa các ô (chỗ vẽ mũi tên)
 COLS = 3
-SCX, SCY = 540, 830                       # tâm vùng nội dung trên màn hình
+SAFE_TOP = 195                            # đáy dải thương hiệu gọn phía trên (64 khi ẩn thương hiệu)
+SAFE_BOT = 1360                           # mép trên vùng phụ đề
+SAFE_MARGIN_X = 32                        # lề an toàn hai bên màn hình
+SCX, SCY = 540, (SAFE_TOP + SAFE_BOT) // 2  # tâm vùng nội dung an toàn trên màn hình
 SUB_Y = 1440
+
+
+def configure_viewport(show_brand=True):
+    """Cập nhật vùng nhìn an toàn theo chế độ Hiện / Ẩn thông tin thương hiệu."""
+    global SAFE_TOP, SAFE_BOT, SCX, SCY
+    SAFE_TOP = 195 if show_brand else 64
+    SAFE_BOT = 1360
+    SCX = W // 2
+    SCY = (SAFE_TOP + SAFE_BOT) // 2
 PER_CHAPTER = 8                           # tối đa số ô nội dung trên một bảng
 DEFAULT_PHONE = ''
 GAP = 0.32                                # nghỉ giữa các ô
@@ -154,11 +166,12 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True):
             GTN.doc_edge_tts_batch(items, ff=FF, sr=44100, concurrency=4)
             log(f'  giọng xong {len(texts)}/{len(texts)}')
             USED_VOICE[0] = f'edge:{edge_v}'
-            VOICES[:] = ['edge:vi-VN-HoaiMyNeural', 'edge:vi-VN-NamMinhNeural']
             return outs
         except Exception as e:
             log('Edge-TTS lỗi, tự chuyển sang VieNeu-TTS:', e)
             voice = 'auto:nu' if 'HoaiMy' in voice else 'auto:nam'
+    if voice and voice.startswith('vieneu:'):
+        voice = voice[7:].strip() or 'auto:nam'
     jf = os.path.join(work, 'tts.json')
     job = {'texts': texts, 'outs': outs, 'voice': voice or 'auto:nam'}
     if voice and voice.startswith('clone:'):                     # giọng nhân bản từ file ghi âm trong kho
@@ -836,22 +849,27 @@ _ICON_CACHE = {}
 
 
 def top_band(brand_label='AI VIDEO STUDIO PRO'):
-    band = np.zeros((300, W, 4), np.uint8); band[:, :, :3] = PAPER
-    al = np.ones(300, np.float32); al[230:] = np.linspace(1, 0, 70)
+    bh = 195
+    band = np.zeros((bh, W, 4), np.uint8); band[:, :, :3] = PAPER
+    al = np.ones(bh, np.float32); al[138:] = np.linspace(1, 0, bh - 138)
     band[:, :, 3] = (al[:, None] * 255).astype(np.uint8)
     im = Image.fromarray(band)
-    logo = Image.open(A + 'logo.png').convert('RGBA'); logo.thumbnail((320, 118))
+    logo = Image.open(A + 'logo.png').convert('RGBA'); logo.thumbnail((260, 82))
     if ACTIVE_THEME['dark']:
-        pad = 12
+        pad = 10
         bg = Image.new('RGBA', (logo.width + pad * 2, logo.height + pad * 2), (0, 0, 0, 0))
-        ImageDraw.Draw(bg).rounded_rectangle((0, 0, bg.width - 1, bg.height - 1), radius=20, fill=(255, 255, 255, 240))
+        ImageDraw.Draw(bg).rounded_rectangle((0, 0, bg.width - 1, bg.height - 1), radius=16, fill=(255, 255, 255, 240))
         bg.alpha_composite(logo, (pad, pad))
-        im.alpha_composite(bg, (54, 134))
+        im.alpha_composite(bg, (48, 42))
     else:
-        im.alpha_composite(logo, (58, 142))
-    d = ImageDraw.Draw(im); f = F(30, 'Bold'); t = (brand_label or 'AI VIDEO STUDIO PRO').strip()[:26].upper(); tw = d.textlength(t, font=f)
-    d.rounded_rectangle((W - 150 - tw - 56, 166, W - 150, 226), radius=30, fill=BLUE)
-    d.text((W - 150 - tw - 28, 176), t, font=f, fill=(15, 23, 42) if ACTIVE_THEME['dark'] else 'white')
+        im.alpha_composite(logo, (52, 50))
+    lbl = (brand_label or '').strip()[:26].upper()
+    if lbl:
+        d = ImageDraw.Draw(im); f = F(28, 'Bold'); tw = d.textlength(lbl, font=f)
+        x1 = W - 52
+        x0 = x1 - tw - 48
+        d.rounded_rectangle((x0, 62, x1, 118), radius=28, fill=BLUE)
+        d.text((x0 + 24, 71), lbl, font=f, fill=(15, 23, 42) if ACTIVE_THEME['dark'] else 'white')
     return np.asarray(im).copy()
 
 
@@ -885,7 +903,8 @@ class Chapter:
         self.BW = CW * self.cols + GX * (self.cols - 1)
         self.BH = CH * self.rows + GY * (self.rows - 1)
         self.first, self.last = first, last
-        self.board = paper(self.BW, self.BH, seed=len(blocks) + 3)
+        self.pad = 450
+        self.board = paper(self.BW + 2 * self.pad, self.BH + 2 * self.pad, seed=len(blocks) + 3)
         self.items, self.focus, self.conns = [], {}, {}
 
     def origin(self, k):
@@ -898,12 +917,21 @@ class Chapter:
 
     def build(self, n_color):
         self.cells = []
+        self.cell_bounds = {}
         for k, b in enumerate(self.blocks):
             ox, oy = self.origin(k)
             col = (self.first and k == 0) or (k in n_color)
             items, fb, ft = build_cell(b, k, ox, oy, col)
             self.cells.append(items)
             self.focus[k] = (fb, ft)
+            if items:
+                ax0 = min(it.x for it in items)
+                ay0 = min(it.y for it in items)
+                ax1 = max(it.x + it.layer.shape[1] for it in items)
+                ay1 = max(it.y + it.layer.shape[0] for it in items)
+                self.cell_bounds[k] = (ax0, ay0, ax1, ay1)
+            else:
+                self.cell_bounds[k] = (ox, oy, ox + CW, oy + CH)
             if k > 0:
                 (r0, c0), (r1, c1) = self.snake[k - 1], self.snake[k]
                 px, py = self.origin(k - 1)
@@ -916,8 +944,29 @@ class Chapter:
                 self.conns[k] = arrow(*a)
         self.all = [it for c in self.cells for it in c] + list(self.conns.values())
 
+    def _safe_camera(self, k, target_x, target_y, desired_scale):
+        """Khóa góc máy sao cho TOÀN BỘ hình vẽ + chữ của ô k nằm gọn 100% trong vùng nhìn an toàn."""
+        ax0, ay0, ax1, ay1 = self.cell_bounds.get(k, (*self.origin(k), self.origin(k)[0] + CW, self.origin(k)[1] + CH))
+        aw = max(1.0, float(ax1 - ax0))
+        ah = max(1.0, float(ay1 - ay0))
+        acx = (ax0 + ax1) / 2.0
+        acy = (ay0 + ay1) / 2.0
+        safe_w = W - 2 * SAFE_MARGIN_X
+        safe_h = SAFE_BOT - SAFE_TOP
+        s_fit = min((safe_w - 20.0) / aw, (safe_h - 24.0) / ah)
+        s = min(float(desired_scale), s_fit)
+        s = max(0.5, s)
+        # Giới hạn cx, cy để cả 4 biên (ax0, ax1, ay0, ay1) không bao giờ vượt ra ngoài vùng an toàn
+        cx_lo = ax1 - (W - SAFE_MARGIN_X - SCX) / s
+        cx_hi = ax0 + (SCX - SAFE_MARGIN_X) / s
+        cy_lo = ay1 - (SAFE_BOT - 12 - SCY) / s
+        cy_hi = ay0 + (SCY - SAFE_TOP - 12) / s
+        cx = acx if cx_lo > cx_hi else min(max(float(target_x), cx_lo), cx_hi)
+        cy = acy if cy_lo > cy_hi else min(max(float(target_y), cy_lo), cy_hi)
+        return (cx, cy, s)
+
     def schedule(self, times):
-        """times[k] = (bắt đầu nói, hết nói) của ô k. Gán thời gian cho từng nét + sự kiện phóng to."""
+        """times[k] = (bắt đầu nói, hết nói) của ô k. Gán thời gian cho từng nét + sự kiện phóng to an toàn."""
         self.starts, self.ends = [], []
         n = len(self.blocks)
         for k in range(n):
@@ -958,37 +1007,45 @@ class Chapter:
             if ft and not self.blocks[k]['cta']:
                 x0 = min(i.x for i in fb); y0 = min(i.y for i in fb)
                 x1 = max(i.x + i.layer.shape[1] for i in fb); y1 = max(i.y + i.layer.shape[0] for i in fb)
-                fs = max(1.3, min(1.75, 0.8 * min(W / max(1, x1 - x0), 1000 / max(1, y1 - y0))))
+                ax0, ay0, ax1, ay1 = self.cell_bounds[k]
+                acx, acy = (ax0 + ax1) / 2.0, (ay0 + ay1) / 2.0
+                tx = 0.35 * ((x0 + x1) / 2.0) + 0.65 * acx
+                ty = 0.35 * ((y0 + y1) / 2.0) + 0.65 * acy
+                fx, fy, fs = self._safe_camera(k, tx, ty, 1.12)
                 f0 = max(0.0, min(i.t0 for i in ft)) - 0.15
                 f1 = min(max(i.t1 for i in ft) + 0.9, self.ends[k] - 0.45)
                 if f1 - f0 > 0.6:
-                    self.fev[k] = (f0, f1, (x0 + x1) / 2, (y0 + y1) / 2, fs)
-        self.s_full = min(1000 / self.BW, 1080 / self.BH)
+                    self.fev[k] = (f0, f1, fx, fy, fs)
+        self.s_full = min((W - 80) / self.BW, (SAFE_BOT - SAFE_TOP - 40) / self.BH)
         for it in self.all:
             if it.t0 < 0:
-                over(self.board, it.layer, it.x, it.y); it.baked = True
+                over(self.board, it.layer, it.x + self.pad, it.y + self.pad); it.baked = True
+
+    def _cell_base(self, k, s_des=0.93):
+        ax0, ay0, ax1, ay1 = self.cell_bounds[k]
+        return self._safe_camera(k, (ax0 + ax1) / 2.0, (ay0 + ay1) / 2.0, s_des)
 
     def camera(self, t):
         full = (self.BW / 2, self.BH / 2, self.s_full)
         n = len(self.blocks)
-        z0 = self.ends[-1]
         cta = self.blocks[-1]['cta']
         last_main = n - 2 if cta else n - 1
-        if cta and self.starts[n - 1] - 0.0 <= t:                   # ô kết: vào viết lời kêu gọi rồi lùi ra
+        if cta and self.starts[n - 1] - 0.0 <= t:                   # ô kết: vào viết lời kêu gọi rồi giữ rõ hotline
             zin = self.starts[n - 1]
+            cp = self._cell_base(n - 1, 0.95)
             if t < zin + 0.55:
-                return lerp(full, self.center(n - 1) + (1.0,), ease((t - (zin)) / 0.55))
-            if t < self.ends[n - 1]:
-                return self.center(n - 1) + (1.0,)
-            return self.center(n - 1) + (1.0,)                    # giữ máy ở ô kết để đọc rõ hotline
+                return lerp(full, cp, ease((t - zin) / 0.55))
+            return cp
         if t >= self.ends[last_main]:
             zout = self.ends[last_main]
-            return lerp(self.center(last_main) + (1.0,), full, ease((t - zout) / 1.1))
+            return lerp(self._cell_base(last_main, 0.97), full, ease((t - zout) / 1.1))
         k = max(i for i, s in enumerate(self.starts) if s <= t + 1e-6)
         dur = max(0.5, self.ends[k] - self.starts[k])
-        c = self.center(k) + (1.0 + 0.04 * ease((t - self.starts[k]) / dur),)
+        p0 = self._cell_base(k, 0.93)
+        p1 = self._cell_base(k, 0.97)
+        c = lerp(p0, p1, ease((t - self.starts[k]) / dur))
         if k > 0 and t < self.starts[k] + 0.5:
-            return lerp(self.center(k - 1) + (1.0,), self.center(k) + (1.0,), ease((t - self.starts[k]) / 0.5))
+            return lerp(self._cell_base(k - 1, 0.97), p0, ease((t - self.starts[k]) / 0.5))
         fe = self.fev.get(k)
         if fe:
             f0, f1, fx, fy, fs = fe
@@ -1003,28 +1060,29 @@ class Chapter:
         """Trả về (khung hình RGB, vị trí tay hoặc None) — tối ưu cắt ROI viewport, không copy cả bảng 25MB."""
         for it in self.all:
             if not it.baked and it.t1 <= t and it.t0 >= 0:
-                over(self.board, it.layer, it.x, it.y); it.baked = True
+                over(self.board, it.layer, it.x + self.pad, it.y + self.pad); it.baked = True
         active = [it for it in self.all if not it.baked and it.t0 <= t < it.t1]
         cx, cy, s = self.camera(t)
+        pad = self.pad
         if abs(s - 1.0) < 1e-4:
             x0, y0 = int(cx - SCX), int(cy - SCY)
             fr = np.full((H, W, 3), PAPER, np.uint8)
-            sx0, sy0 = max(0, x0), max(0, y0)
-            sx1, sy1 = min(self.BW, x0 + W), min(self.BH, y0 + H)
+            sx0, sy0 = max(-pad, x0), max(-pad, y0)
+            sx1, sy1 = min(self.BW + pad, x0 + W), min(self.BH + pad, y0 + H)
             if sx1 > sx0 and sy1 > sy0:
-                fr[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = self.board[sy0:sy1, sx0:sx1]
+                fr[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = self.board[sy0 + pad:sy1 + pad, sx0 + pad:sx1 + pad]
             for it in active:
                 p = (t - it.t0) / max(1e-3, it.t1 - it.t0)
                 over(fr, it.part(p), it.x - x0, it.y - y0)
         else:
-            rx0 = max(0, int(cx - SCX / s) - 4)
-            ry0 = max(0, int(cy - SCY / s) - 4)
-            rx1 = min(self.BW, int(cx + (W - SCX) / s) + 4)
-            ry1 = min(self.BH, int(cy + (H - SCY) / s) + 4)
+            rx0 = max(-pad, int(cx - SCX / s) - 4)
+            ry0 = max(-pad, int(cy - SCY / s) - 4)
+            rx1 = min(self.BW + pad, int(cx + (W - SCX) / s) + 4)
+            ry1 = min(self.BH + pad, int(cy + (H - SCY) / s) + 4)
             if rx1 <= rx0 or ry1 <= ry0:
                 fr = np.full((H, W, 3), PAPER, np.uint8)
             else:
-                roi_src = self.board[ry0:ry1, rx0:rx1]
+                roi_src = self.board[ry0 + pad:ry1 + pad, rx0 + pad:rx1 + pad]
                 vis = [
                     it for it in active
                     if it.x + it.layer.shape[1] > rx0 and it.x < rx1
@@ -1041,7 +1099,7 @@ class Chapter:
                 fr = cv2.warpAffine(roi, M, (W, H), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR,
                                     borderMode=cv2.BORDER_CONSTANT, borderValue=PAPER)
         hand = None
-        if s >= 0.9:
+        if s >= 0.80:
             for it in active:
                 if it.hand:
                     p = (t - it.t0) / max(1e-3, it.t1 - it.t0)
@@ -1052,17 +1110,19 @@ class Chapter:
 
 
 # =========================================================== ảnh bìa cho TikTok / Reels / Shorts
-def make_cover(b, title, outpath, brand_label='AI VIDEO STUDIO PRO'):
+def make_cover(b, title, outpath, brand_label='AI VIDEO STUDIO PRO', show_brand=True):
     """Ảnh bìa 9:16 chuẩn thương mại. Lưới hồ sơ TikTok chỉ hiện phần giữa 3:4 (y 240..1680), nên chữ và hình đặt gọn trong đó."""
     im = Image.fromarray(paper(W, H, seed=7)).convert('RGBA')
     d = ImageDraw.Draw(im)
-    tag = VP.detect_cover_tag(title, b['say'], brand_label)
-    f = F(44, 'ExtraBold'); tw = d.textlength(tag, font=f)
-    d.rounded_rectangle(((W - tw) / 2 - 36, 300, (W + tw) / 2 + 36, 376), radius=38, fill=BLUE)
-    d.text(((W - tw) / 2, 310), tag, font=f, fill=(15, 23, 42) if ACTIVE_THEME['dark'] else 'white')
+    y = 320
+    if show_brand:
+        tag = VP.detect_cover_tag(title, b['say'], brand_label)
+        f = F(44, 'ExtraBold'); tw = d.textlength(tag, font=f)
+        d.rounded_rectangle(((W - tw) / 2 - 36, 300, (W + tw) / 2 + 36, 376), radius=38, fill=BLUE)
+        d.text(((W - tw) / 2, 310), tag, font=f, fill=(15, 23, 42) if ACTIVE_THEME['dark'] else 'white')
+        y = 410
     # tiêu đề viết tay thật to
     big = hand_text(b['big'], 190 if len(b['big']) <= 10 else 150, RED, 980)
-    y = 410
     im.alpha_composite(Image.fromarray(big), ((W - big.shape[1]) // 2, y)); y += int(big.shape[0] * 0.9)
     if b['small']:
         sm = hand_text(b['small'], 104, INK, 980)
@@ -1075,17 +1135,18 @@ def make_cover(b, title, outpath, brand_label='AI VIDEO STUDIO PRO'):
         if k > 0.2:
             pic = pic.resize((int(pic.width * k), int(pic.height * k)), Image.LANCZOS)
             im.alpha_composite(pic, ((W - pic.width) // 2, y + 10))
-    # đáy tối dần (chỗ TikTok in số lượt xem) + logo
-    g = np.zeros((H, W, 4), np.uint8); g[:, :, :3] = (24, 34, 70)
-    al = np.zeros(H, np.float32); al[1440:1700] = np.linspace(0, 0.78, 260); al[1700:] = 0.78
-    g[:, :, 3] = (al[:, None] * 255).astype(np.uint8)
-    im.alpha_composite(Image.fromarray(g))
-    logo = Image.open(A + 'logo.png').convert('RGBA'); logo.thumbnail((300, 110))
-    pad = 12
-    lg_bg = Image.new('RGBA', (logo.width + pad * 2, logo.height + pad * 2), (0, 0, 0, 0))
-    ImageDraw.Draw(lg_bg).rounded_rectangle((0, 0, lg_bg.width - 1, lg_bg.height - 1), radius=18, fill=(255, 255, 255, 240))
-    lg_bg.alpha_composite(logo, (pad, pad))
-    im.alpha_composite(lg_bg, (W - lg_bg.width - 54, 1510))
+    if show_brand:
+        # đáy tối dần (chỗ TikTok in số lượt xem) + logo
+        g = np.zeros((H, W, 4), np.uint8); g[:, :, :3] = (24, 34, 70)
+        al = np.zeros(H, np.float32); al[1440:1700] = np.linspace(0, 0.78, 260); al[1700:] = 0.78
+        g[:, :, 3] = (al[:, None] * 255).astype(np.uint8)
+        im.alpha_composite(Image.fromarray(g))
+        logo = Image.open(A + 'logo.png').convert('RGBA'); logo.thumbnail((300, 110))
+        pad = 12
+        lg_bg = Image.new('RGBA', (logo.width + pad * 2, logo.height + pad * 2), (0, 0, 0, 0))
+        ImageDraw.Draw(lg_bg).rounded_rectangle((0, 0, lg_bg.width - 1, lg_bg.height - 1), radius=18, fill=(255, 255, 255, 240))
+        lg_bg.alpha_composite(logo, (pad, pad))
+        im.alpha_composite(lg_bg, (W - lg_bg.width - 54, 1510))
     im.convert('RGB').save(outpath, quality=92)
     return outpath
 
@@ -1173,17 +1234,22 @@ def make(job, outdir):
     work = os.path.join(outdir, 'tmp'); os.makedirs(work, exist_ok=True)
     apply_theme(job.get('paper_style', 'paper'))
     PAINTER_MODE[0] = 'classic' if job.get('painter_mode') == 'classic' else 'vp3stage'
+    show_brand = job.get('show_brand', True) is not False
+    configure_viewport(show_brand)
     d = KB.parse(job.get('script', ''))
     blocks = [b for b in d['blocks'] if b['say'] or b['big']]
     if not blocks:
         raise RuntimeError('Kịch bản trống.')
-    brand_name = (job.get('brand') or 'AI Video Studio Pro').strip()
-    log(f'Theme giấy: {ACTIVE_THEME["style"]} | Chế độ vẽ: {PAINTER_MODE[0]}')
-    if not any(b['cta'] for b in blocks):
+    brand_name = (job.get('brand') or 'AI Video Studio Pro').strip() if show_brand else ''
+    log(f'Theme giấy: {ACTIVE_THEME["style"]} | Chế độ vẽ: {PAINTER_MODE[0]} | Hiện kênh: {show_brand}')
+    has_cta = any(b['cta'] for b in blocks)
+    if show_brand and not has_cta:
         blocks.append({'big': f'Inbox {brand_name}', 'small': '', 'num': None, 'img': 'logo', 'cta': True,
                        'say': f'Cần tư vấn, liên hệ {brand_name} nhé.'})
-    cta = [b for b in blocks if b['cta']][-1]
-    blocks = [b for b in blocks if not b['cta']] + [cta]           # ô kết luôn ở cuối
+        has_cta = True
+    if has_cta:
+        cta = [b for b in blocks if b['cta']][-1]
+        blocks = [b for b in blocks if not b['cta']] + [cta]       # ô kết luôn ở cuối
     used = []
     school = d.get('school') or job.get('school') or ''
     for b in blocks:
@@ -1191,23 +1257,24 @@ def make(job, outdir):
         used.append(b['image'])
     if school:                                                     # ảnh thật chưa dùng: đặt vào các ô chưa có ảnh trường
         rest = [p['file'] for p in KB.school_photos(school).values() if p['file'] not in used and not p['logo']]
+        end_idx = -1 if has_cta else len(blocks)
         if rest and not blocks[0].get('img') and not blocks[0].get('kind') and not blocks[0]['image'].startswith('truong/'):
             blocks[0]['image'] = rest.pop(0)                       # mở đầu bằng ảnh thật của trường
-        for i, b in enumerate(blocks[1:-1], start=1):
+        for i, b in enumerate(blocks[1:end_idx], start=1):
             if not rest:
                 break
             if not b.get('img') and not b.get('kind') and not b['image'].startswith('truong/') and i % 3 == 1:
                 b['image'] = rest.pop(0)
     log('Số ô:', len(blocks))
     # ---- giọng đọc
-    phone = (job['phone'] if 'phone' in job else DEFAULT_PHONE).strip()
-    want_cta = job.get('cta', True)
+    phone = (job['phone'] if 'phone' in job else DEFAULT_PHONE).strip() if show_brand else ''
+    want_cta = bool(job.get('cta', True)) and show_brand
     last = blocks[-1]
-    if want_cta or phone:                                          # ô kết luôn: thương hiệu + hotline
+    if has_cta and (want_cta or phone):                            # ô kết luôn: thương hiệu + hotline
         if not re.match(r'(?i)\s*(bình luận|comment)\s+\S', last['big']) and 'inbox' in last['big'].lower():
             last['big'] = f'Liên hệ {brand_name}'
         last['small'] = phone or last['small']
-    if want_cta:                                                   # tự thêm lời nhắc thả tim / lưu / theo dõi nếu chưa có
+    if has_cta and want_cta:                                       # tự thêm lời nhắc thả tim / lưu / theo dõi nếu chưa có
         low = last['say'].lower()
         if 'theo dõi' not in low and 'thả tim' not in low:
             last['say'] = last['say'].rstrip() + ' Thả tim, lưu video và theo dõi kênh để biết thêm nhiều thông tin hữu ích nhé.'
@@ -1221,13 +1288,13 @@ def make(job, outdir):
     )
     clips = [trim(read_wav(w)) for w in wavs]
     # ---- chia chương
-    main = blocks[:-1]
+    main = blocks[:-1] if has_cta else blocks
     nch = max(1, math.ceil(len(main) / PER_CHAPTER))
     per = math.ceil(len(main) / nch) if main else 0
     chapters = []
     for c in range(nch):
         part = main[c * per:(c + 1) * per]
-        if c == nch - 1:
+        if has_cta and c == nch - 1:
             part = part + [blocks[-1]]
         chapters.append(Chapter(part, c == 0, c == nch - 1))
     # ---- dòng thời gian âm thanh
@@ -1312,7 +1379,8 @@ def make(job, outdir):
         return None
 
     # ---- ghi video
-    TB, BB = top_band(brand_name), bottom_band()
+    TB = top_band(brand_name) if show_brand else None
+    BB = bottom_band()
     HAND, HAND_C = load_hand('hand'), load_hand('hand_to')
     out_mp4 = os.path.join(outdir, 'video.mp4')
     n = int(total * FPS)
@@ -1337,7 +1405,9 @@ def make(job, outdir):
             im, sh, tip = HAND if hand[0] != 'color' else HAND_C
             hx, hy = hand[1] - tip[0] + hand[3] * 16, hand[2] - tip[1] - hand[3] * 30
             over(fr, sh, int(hx + 22), int(hy + 30)); over(fr, im, int(hx), int(hy))
-        over(fr, TB, 0, 0); over(fr, BB, 0, 1360)
+        if TB is not None:
+            over(fr, TB, 0, 0)
+        over(fr, BB, 0, 1360)
         s = sub_at(tm)
         if s:
             sb = subtitle_img(*s)
@@ -1357,7 +1427,7 @@ def make(job, outdir):
     ff.stdin.close(); ff.wait()
     title = d.get('title') or blocks[0]['big']
     try:
-        make_cover(blocks[0], title, os.path.join(outdir, 'bia.jpg'), brand_name)
+        make_cover(blocks[0], title, os.path.join(outdir, 'bia.jpg'), brand_name or 'AI VIDEO STUDIO PRO', show_brand=show_brand)
     except Exception as e:                                         # bìa lỗi: dùng khung hình trong video
         log('Không vẽ được bìa:', e)
         if cover is not None:

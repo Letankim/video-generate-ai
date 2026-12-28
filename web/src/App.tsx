@@ -418,6 +418,8 @@ export const App: React.FC = () => {
                 <StoryStudio
                   me={me}
                   musicList={musicList}
+                  voices={voices}
+                  clones={clones}
                   activeJob={activeJobs.ke_chuyen || null}
                   onJobStarted={(id) => {
                     saveActiveJob('ke_chuyen', id);
@@ -431,6 +433,8 @@ export const App: React.FC = () => {
                 <DramaStudio
                   me={me}
                   musicList={musicList}
+                  voices={voices}
+                  clones={clones}
                   activeJob={activeJobs.kich_tinh || null}
                   onJobStarted={(id) => {
                     saveActiveJob('kich_tinh', id);
