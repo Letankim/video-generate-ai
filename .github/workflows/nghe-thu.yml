@@ -3,6 +3,10 @@ run-name: "nghe thu giong"
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'engine/nghe_thu.py'
 
 permissions:
   contents: write

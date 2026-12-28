@@ -99,7 +99,9 @@ export const WhiteboardStudio: React.FC<Props> = ({
   const [speed, setSpeed] = useState(1.0);
   const [music, setMusic] = useState(WHITEBOARD_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
-  const [colorMode, setColorMode] = useState<'it' | 'het'>('it');
+  const [colorMode, setColorMode] = useState<'it' | 'het'>('het');
+  const [paperStyle, setPaperStyle] = useState<'paper' | 'whiteboard' | 'kraft' | 'notebook' | 'chalkboard'>('paper');
+  const [painterMode, setPainterMode] = useState<'vp3stage' | 'classic'>('vp3stage');
   const [brand, setBrand] = useState(brandDefaults.brandName);
   const [phone, setPhone] = useState(brandDefaults.hotline);
   const [cta, setCta] = useState(true);
@@ -139,7 +141,20 @@ export const WhiteboardStudio: React.FC<Props> = ({
     try {
       const res = await apiFetch<{ id: string }>('/api/tao', {
         method: 'POST',
-        body: JSON.stringify({ script, voice, toc_do: speed, tu_nhien: true, phone, brand, cta, nhac: music, nhac_vol: musicVol, mau: colorMode }),
+        body: JSON.stringify({
+          script,
+          voice,
+          toc_do: speed,
+          tu_nhien: true,
+          phone,
+          brand,
+          cta,
+          nhac: music,
+          nhac_vol: musicVol,
+          mau: colorMode,
+          paper_style: paperStyle,
+          painter_mode: painterMode,
+        }),
       });
       onJobStarted(res.id);
       message.success(`Đã gửi lệnh dựng video #${res.id}`);
@@ -328,6 +343,35 @@ export const WhiteboardStudio: React.FC<Props> = ({
                     </Form.Item>
                   </Col>
                 </Row>
+                <Row gutter={12}>
+                  <Col span={12}>
+                    <Form.Item label="Chất liệu giấy (VideoPaint)">
+                      <Select
+                        value={paperStyle}
+                        onChange={setPaperStyle}
+                        options={[
+                          { value: 'paper', label: 'Giấy Kem Mỹ Thuật' },
+                          { value: 'whiteboard', label: 'Bảng Trắng Marker' },
+                          { value: 'kraft', label: 'Giấy Kraft Cổ Điển' },
+                          { value: 'notebook', label: 'Sổ Tay Kẻ Ô' },
+                          { value: 'chalkboard', label: 'Bảng Đen Phấn Trắng' },
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item label="Hiệu ứng vẽ tay">
+                      <Select
+                        value={painterMode}
+                        onChange={setPainterMode}
+                        options={[
+                          { value: 'vp3stage', label: '★ VideoPaint 3 tầng (Chì → Màu nước)' },
+                          { value: 'classic', label: 'Cổ điển (Nét mực)' },
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                </Row>
                 <Row gutter={12} align="middle">
                   <Col span={12}>
                     <Form.Item label="Chế độ màu">
@@ -335,8 +379,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
                         value={colorMode}
                         onChange={setColorMode}
                         options={[
+                          { value: 'het', label: 'Tô màu watercolor toàn bộ' },
                           { value: 'it', label: 'Nét đen + điểm nhấn màu' },
-                          { value: 'het', label: 'Tô màu toàn bộ hình' },
                         ]}
                       />
                     </Form.Item>

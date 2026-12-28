@@ -529,13 +529,15 @@ export default {
           script,
           voice: d.voice || 'auto:nam',
           phone: String(d.phone || '').slice(0, 60),
-          brand: String(d.brand || env.STUDIO_NAME || 'AI VIDEO STUDIO').slice(0, 40),
+          brand: String(d.brand || env.STUDIO_NAME || 'AI VIDEO STUDIO PRO').slice(0, 40),
           cta: d.cta !== false,
           nhac: String(d.nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           tu_nhien: d.tu_nhien !== false,
-          mau: d.mau === 'het' ? 'het' : 'it',
+          mau: d.mau === 'it' ? 'it' : 'het',
+          paper_style: ['paper', 'whiteboard', 'kraft', 'notebook', 'chalkboard'].includes(d.paper_style) ? d.paper_style : 'paper',
+          painter_mode: d.painter_mode === 'classic' ? 'classic' : 'vp3stage',
         });
         const r = await gh(env, `/actions/workflows/${WF_WHITEBOARD}/dispatches`, {
           method: 'POST',

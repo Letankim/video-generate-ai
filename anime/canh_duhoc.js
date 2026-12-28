@@ -1,4 +1,4 @@
-// KHO CẢNH DU HỌC
+// KHO CẢNH ĐỜI SỐNG & QUỐC TẾ
 function bienP(L,p,r,sang=1,c='#ffffff'){L.mat(p,c,sang?7:5,[[r[0],r[3]],[r[2],r[3]],[r[2],r[1]],[r[0],r[1]]]);}
 const bien=(L,x0,y0,z,x1,y1,r,sang=1,c)=>bienP(L,[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],r,sang,c);
 function phongHop(L,o){const{x=3,z=5,h=3.1,t='#d8cbb4',s='#c98c5a',sm=2,tr_='#e6ded0',c,z0=-1.4,mt=1}=o;if(c){const[a0,b0,a1,b1]=c;L.hop(-x,0,z,a0,h,z+.14,t,mt);L.hop(a1,0,z,x,h,z+.14,t,mt);if(b0>0)L.hop(a0,0,z,a1,b0,z+.14,t,mt);if(b1<h)L.hop(a0,b1,z,a1,h,z+.14,t,mt);}else L.hop(-x,0,z,x,h,z+.14,t,mt);
@@ -27,7 +27,7 @@ KHO.nha_que_trong={ten:'Trong nhà, mâm cơm',kenh:'duhoc',buoi:['nha'],den:[0,
   // quạt cây
   L.tien(-2.1,0,3.7,[[.2,0],[.2,.04],[.03,.05],[.02,1.1]],'#4a6a9a',0,{n:20});L.ong([-2.1,1.15,3.66],[-2.1,1.15,3.60],.30,.30,'#b9d4e4',0,26);L.ong([-2.1,1.15,3.60],[-2.1,1.15,3.57],.07,.07,'#4a6a9a',0,16);chauCay(L,-2.35,4.6,1);L.tien(0,2.5,2.9,[[.24,0],[.10,.13],[.02,.15]],['#f7dc9a','#e8b04c'],6);L.hop(-.006,2.62,2.894,.006,3.1,2.906,'#3a2420');}};
 
-KHO.van_phong={ten:'Văn phòng tư vấn du học',kenh:'duhoc',buoi:['nhaSang'],den:[-.2,2.9,2.2],sang:1.5,troi:1,loc:'sang',nui:0,thu:['nam',-.95,3.3,-.35],cs:.7,cw:[2.2,1.7,5],
+KHO.van_phong={ten:'Văn phòng tư vấn',kenh:'duhoc',buoi:['nhaSang'],den:[-.2,2.9,2.2],sang:1.5,troi:1,loc:'sang',nui:0,thu:['nam',-.95,3.3,-.35],cs:.7,cw:[2.2,1.7,5],
  anh(g){o_(g,0,0,1500,300,'#1f56a8');cu(g,((typeof window!=='undefined'&&window.STUDIO_BRAND)||'AI VIDEO STUDIO').toUpperCase(),750,125,120);cu(g,'Đào tạo · Công nghệ · Truyền thông',750,235,62,'#ffd76a','T',700);
   o_(g,0,320,900,620,'#bfe0f2');g.fillStyle='#8fbf7a';for(const[x,y,a,b,r]of[[250,470,220,120,.2],[330,700,60,130,.3],[640,560,36,70,.5],[700,430,60,90,-.4],[760,380,50,60,0],[520,800,130,46,.1]]){g.beginPath();g.ellipse(x,y,a,b,r,0,7);g.fill();}g.fillStyle='#d8453a';g.beginPath();g.ellipse(560,650,17,34,.4,0,7);g.fill();cu(g,'ĐÀI LOAN',680,660,42,'#b02a28');cu(g,'VIỆT NAM',200,770,42,'#2a5a3a');g.strokeStyle='#d8453a';g.lineWidth=7;g.setLineDash([18,14]);g.beginPath();g.moveTo(330,650);g.quadraticCurveTo(440,540,545,640);g.stroke();g.setLineDash([]);
   for(let i=0;i<8;i++){const x=(i%4)*225,y=960+(i/4|0)*320;o_(g,x,y,215,300,['#e88a3a','#3f8fc0','#c24a54','#4c9a6a','#7a5ab0','#e0b03c','#2f6f8a','#d8607a'][i]);o_(g,x+18,y+150,179,120,'#fff');cu(g,['TAIWAN','KOREA','JAPAN','HỌC BỔNG'][i%4],x+107,y+80,42);for(let k=0;k<4;k++)o_(g,x+34,y+172+k*22,140-k*18,9,'#b8b4c8');}

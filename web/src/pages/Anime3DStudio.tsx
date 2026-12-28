@@ -396,7 +396,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
                   options={[
                     { value: 'all', label: 'Tất cả' },
                     { value: 'hien_dai', label: 'Hiện đại' },
-                    { value: 'duhoc', label: 'Du học' },
+                    { value: 'duhoc', label: 'Đời sống' },
                     { value: 'cotich', label: 'Cổ tích' },
                   ]}
                 />

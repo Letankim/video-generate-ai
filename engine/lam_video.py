@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
-"""HD Vẽ Tay – dựng video vẽ tay du học từ kịch bản.
+"""HD Vẽ Tay (VideoPaint Studio 3-Stage Engine) – dựng video vẽ tay chuyên nghiệp từ kịch bản.
 
 Cách chạy:  python engine/lam_video.py job.json out/
-job.json:   {"id": "...", "script": "<kịch bản>", "voice": "auto:nam"}
+job.json:   {"id": "...", "script": "<kịch bản>", "voice": "edge:vi-VN-HoaiMyNeural",
+             "paper_style": "paper|whiteboard|kraft|notebook|chalkboard",
+             "painter_mode": "vp3stage|classic"}
 
-Phong cách: một tấm bảng lớn, máy quay lia theo lời đọc, nét đen là chính + một điểm màu,
-chữ viết tay từng nét, máy quay phóng vào chỗ quan trọng, cuối mỗi chương lùi ra xem toàn cảnh.
+Phong cách: một tấm bảng lớn có vân giấy thật, máy quay lia theo lời đọc, phác chì XDoG →
+màu nước trong suốt → hoàn thiện màu gouache, nét bút dạ quang nổi bật, phụ đề Karaoke.
 """
 import json, math, os, re, subprocess, sys, wave
 import numpy as np
@@ -16,11 +18,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import stroke
 import kichban as KB
+import vp_painter as VP
 
 A = os.path.join(HERE, 'assets') + '/'
 W, H, FPS = 1080, 1920, 30
-PAPER = (247, 243, 233)
-INK = (38, 36, 34); RED = (206, 40, 44); OR = (236, 124, 22); BLUE = (32, 70, 170)
+ACTIVE_THEME = dict(VP.get_theme('paper'))
+PAPER = ACTIVE_THEME['bg']
+INK = ACTIVE_THEME['ink']; RED = ACTIVE_THEME['red']; OR = ACTIVE_THEME['accent']; BLUE = ACTIVE_THEME['blue']
+PAINTER_MODE = ['vp3stage']
+
+
+def apply_theme(style='paper'):
+    """Đồng bộ toàn bộ bảng màu, nền giấy, phụ đề & biểu tượng theo chất liệu giấy đã chọn."""
+    global ACTIVE_THEME, PAPER, INK, RED, OR, BLUE, GREY
+    ACTIVE_THEME = dict(VP.get_theme(style))
+    PAPER = ACTIVE_THEME['bg']
+    INK = ACTIVE_THEME['ink']
+    RED = ACTIVE_THEME['red']
+    OR = ACTIVE_THEME['accent']
+    BLUE = ACTIVE_THEME['blue']
+    GREY = ACTIVE_THEME['grey']
+    _subcache.clear()
+    _ICON_CACHE.clear()
 CW, CH = 1080, 1060                       # một ô trên bảng (khít vùng nội dung)
 GX, GY = 220, 200                         # khe giữa các ô (chỗ vẽ mũi tên)
 COLS = 3
@@ -170,11 +189,7 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True):
 
 # =========================================================== hình, chữ, nét
 def paper(w, h, seed=1):
-    rng = np.random.RandomState(seed)
-    n = rng.normal(0, 1, (h // 4 + 1, w // 4 + 1)).astype(np.float32)
-    n = cv2.resize(n, (w, h), interpolation=cv2.INTER_CUBIC)
-    n = cv2.GaussianBlur(n, (0, 0), 2.5)
-    return (np.array(PAPER, np.float32)[None, None, :] + n[:, :, None] * 4.0).clip(0, 255).astype(np.uint8)
+    return VP.make_paper(w, h, ACTIVE_THEME['style'], seed=seed)
 
 
 def over(dst, src, x, y, mult=1.0):
@@ -319,6 +334,26 @@ def kho_items(name, box=600, color=False):
     k = min(box / im.width, (box - 40) / im.height)
     im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
     a = np.asarray(im).copy()
+    if PAINTER_MODE[0] == 'vp3stage':
+        line_mask, sketch_rgba, wash_rgba, final_rgba = VP.extract_3stage(a, is_dark_bg=ACTIVE_THEME['dark'])
+        rev, pen = stroke.plan(line_mask, 'img', unit=40) or (
+            np.zeros(line_mask.shape, np.float32), np.array([[0, 0, 0], [1, 0, 0]], np.float32)
+        )
+        # Lớp 1: phác chì / phấn XDoG nguyên bản sắc nét
+        sk_m = sketch_rgba[:, :, 3] > 8
+        out = [Item(sketch_rgba, 0, 0, np.where(sk_m, rev, np.inf).astype(np.float32), pen, weight=1.9)]
+        if color:
+            cm = a[:, :, 3] > 30
+            res = stroke.brush(a, cm)
+            if res is not None:
+                crev, cpen = res
+                crev_m = np.where(cm, crev, np.inf).astype(np.float32)
+                # Lớp 2: quét màu nước trong suốt (under-wash) vẫn hiện rõ nét phác ở trên
+                out.append(Item(wash_rgba, 0, 0, crev_m, cpen, kind='color', weight=0.95))
+                # Lớp 3: hoàn thiện lớp màu đậm & độ tương phản gốc
+                out.append(Item(final_rgba, 0, 0, crev_m, cpen, kind='color', weight=1.15))
+        return out, (a.shape[1], a.shape[0])
+    # Chế độ cổ điển (nét mực)
     lum = a[:, :, :3].astype(np.int32).mean(axis=2)
     m = (a[:, :, 3] > 120) & (lum < 100)
     lay = a.copy(); lay[:, :, :3] = INK; lay[:, :, 3] = np.where(m, 255, 0).astype(np.uint8)
@@ -371,7 +406,13 @@ def photo_items(path, k=0):
 
 
 def logo_items():
-    lg = Image.open(A + 'logo.png').convert('RGBA'); lg.thumbnail((520, 500))
+    lg = Image.open(A + 'logo.png').convert('RGBA'); lg.thumbnail((680, 320))
+    if ACTIVE_THEME['dark']:
+        pad = 24
+        bg = Image.new('RGBA', (lg.width + pad * 2, lg.height + pad * 2), (0, 0, 0, 0))
+        ImageDraw.Draw(bg).rounded_rectangle((0, 0, bg.width - 1, bg.height - 1), radius=34, fill=(255, 255, 255, 244))
+        bg.alpha_composite(lg, (pad, pad))
+        lg = bg
     a = np.asarray(lg).copy()
     cm = a[:, :, 3] > 30
     res = stroke.brush(a, cm)
@@ -550,6 +591,16 @@ def build_cell(b, k, ox, oy, used_color):
     bigsz = 150 if len(b['big']) <= 10 else (124 if len(b['big']) <= 16 else 100)
     big = text_item(b['big'], bigsz, RED, 960)
     big.x, big.y = ox + (CW - big.layer.shape[1]) // 2, ty
+    # Quét bút dạ quang VideoPaint dưới tiêu đề chính để tăng độ nổi bật
+    hi_items = []
+    if not b['cta'] and PAINTER_MODE[0] == 'vp3stage':
+        hi_lay = VP.highlighter_sweep(big.layer.shape[1], int(big.layer.shape[0] * 0.72), ACTIVE_THEME['hi'], seed=k)
+        h_h, h_w = hi_lay.shape[:2]
+        yy, xx = np.mgrid[0:h_h, 0:h_w]
+        h_rev = np.where(hi_lay[:, :, 3] > 6, xx / max(1.0, float(h_w)), np.inf).astype(np.float32)
+        h_pen = np.array([[0, 0, h_h / 2], [1, h_w, h_h / 2]], np.float32)
+        hi_items.append(Item(hi_lay, big.x - 16, big.y + int(big.layer.shape[0] * 0.22), h_rev, h_pen, kind='color', weight=0.18, hand=False))
+    tl = tl + hi_items
     tl.append(big)
     ty += int(big.layer.shape[0] * 0.86)
     small = None
@@ -624,12 +675,14 @@ def subtitle_img(words, wi):
     tw = sum(ws) + sp * (len(words) - 1)
     scale = min(1.0, 880 / (tw + 80))
     im = Image.new('RGBA', (int(tw) + 80, 104), (0, 0, 0, 0)); dd = ImageDraw.Draw(im)
-    dd.rounded_rectangle((0, 0, im.width - 1, 103), radius=26, fill=(255, 255, 255), outline=(226, 220, 208), width=3)
+    pbg = ACTIVE_THEME['pill_bg']
+    pbd = ACTIVE_THEME['pill_border']
+    dd.rounded_rectangle((0, 0, im.width - 1, 103), radius=26, fill=pbg, outline=pbd, width=3)
     x = 40
     for i, (w, ww) in enumerate(zip(words, ws)):
         if i == wi:
             dd.rounded_rectangle((x - 10, 16, x + ww + 10, 88), radius=12, fill=OR)
-            dd.text((x, 22), w, font=f, fill='white')
+            dd.text((x, 22), w, font=f, fill=(15, 23, 42) if ACTIVE_THEME['dark'] else 'white')
         else:
             dd.text((x, 22), w, font=f, fill=INK)
         x += ww + sp
@@ -701,8 +754,14 @@ def music_bed(key, voice, sr, vol=50):
     if len(m) < sr:
         return None
     n = len(voice)
-    tu_soan = key in ('nhe_nhang', 'tuoi_sang', 'tram_lang')
-    if tu_soan:                                                    # vòng lặp liền mạch sẵn
+    tu_soan = False
+    try:
+        ds_path = os.path.join(folder, '_danh_sach.json')
+        meta_nhac = json.load(open(ds_path, encoding='utf-8')) if os.path.exists(ds_path) else {}
+        tu_soan = bool(meta_nhac.get(key, {}).get('tu_soan'))
+    except Exception:
+        tu_soan = key in ('nhe_nhang', 'tuoi_sang', 'tram_lang', 'kich_tinh', 'cong_nghe', 'hao_hung')
+    if tu_soan:                                                    # vòng lặp liền mạch sẵn (cả 14 bài studio)
         reps = n // len(m) + 1
         bed = np.tile(m, reps)[:n]
     else:                                                          # nhạc tải lên: nối vòng có đan chéo 1,5 giây
@@ -774,16 +833,23 @@ def draw_icons(fr, dt, size=150):
 _ICON_CACHE = {}
 
 
-def top_band(brand_label='AI VIDEO STUDIO'):
+def top_band(brand_label='AI VIDEO STUDIO PRO'):
     band = np.zeros((300, W, 4), np.uint8); band[:, :, :3] = PAPER
     al = np.ones(300, np.float32); al[230:] = np.linspace(1, 0, 70)
     band[:, :, 3] = (al[:, None] * 255).astype(np.uint8)
     im = Image.fromarray(band)
-    logo = Image.open(A + 'logo.png').convert('RGBA'); logo.thumbnail((240, 122))
-    im.alpha_composite(logo, (64, 140))
-    d = ImageDraw.Draw(im); f = F(34, 'Bold'); t = (brand_label or 'AI VIDEO STUDIO').strip()[:28].upper(); tw = d.textlength(t, font=f)
-    d.rounded_rectangle((W - 170 - tw - 60, 164, W - 170, 226), radius=31, fill=BLUE)
-    d.text((W - 170 - tw - 30, 172), t, font=f, fill='white')
+    logo = Image.open(A + 'logo.png').convert('RGBA'); logo.thumbnail((320, 118))
+    if ACTIVE_THEME['dark']:
+        pad = 12
+        bg = Image.new('RGBA', (logo.width + pad * 2, logo.height + pad * 2), (0, 0, 0, 0))
+        ImageDraw.Draw(bg).rounded_rectangle((0, 0, bg.width - 1, bg.height - 1), radius=20, fill=(255, 255, 255, 240))
+        bg.alpha_composite(logo, (pad, pad))
+        im.alpha_composite(bg, (54, 134))
+    else:
+        im.alpha_composite(logo, (58, 142))
+    d = ImageDraw.Draw(im); f = F(30, 'Bold'); t = (brand_label or 'AI VIDEO STUDIO PRO').strip()[:26].upper(); tw = d.textlength(t, font=f)
+    d.rounded_rectangle((W - 150 - tw - 56, 166, W - 150, 226), radius=30, fill=BLUE)
+    d.text((W - 150 - tw - 28, 176), t, font=f, fill=(15, 23, 42) if ACTIVE_THEME['dark'] else 'white')
     return np.asarray(im).copy()
 
 
@@ -966,19 +1032,14 @@ class Chapter:
 
 
 # =========================================================== ảnh bìa cho TikTok / Reels / Shorts
-def make_cover(b, title, outpath):
-    """Ảnh bìa 9:16. Lưới hồ sơ TikTok chỉ hiện phần giữa 3:4 (y 240..1680), nên chữ và hình đặt gọn trong đó;
-    đáy phần đó tối dần để số lượt xem màu trắng đọc rõ."""
+def make_cover(b, title, outpath, brand_label='AI VIDEO STUDIO PRO'):
+    """Ảnh bìa 9:16 chuẩn thương mại. Lưới hồ sơ TikTok chỉ hiện phần giữa 3:4 (y 240..1680), nên chữ và hình đặt gọn trong đó."""
     im = Image.fromarray(paper(W, H, seed=7)).convert('RGBA')
     d = ImageDraw.Draw(im)
-    # nhãn chủ đề
-    t = KB.khong_dau(title + ' ' + b['say'])
-    tag = 'DU HỌC ĐÀI LOAN' if 'dai loan' in t else ('DU HỌC HÀN QUỐC' if ('han quoc' in t or 'topik' in t) else 'CHUYỆN DU HỌC')
-    if b.get('image', '').startswith('truong/') or re.search(r'\btap \d+', t):
-        tag = 'MỖI NGÀY MỘT TRƯỜNG'
-    f = F(46, 'ExtraBold'); tw = d.textlength(tag, font=f)
+    tag = VP.detect_cover_tag(title, b['say'], brand_label)
+    f = F(44, 'ExtraBold'); tw = d.textlength(tag, font=f)
     d.rounded_rectangle(((W - tw) / 2 - 36, 300, (W + tw) / 2 + 36, 376), radius=38, fill=BLUE)
-    d.text(((W - tw) / 2, 310), tag, font=f, fill='white')
+    d.text(((W - tw) / 2, 310), tag, font=f, fill=(15, 23, 42) if ACTIVE_THEME['dark'] else 'white')
     # tiêu đề viết tay thật to
     big = hand_text(b['big'], 190 if len(b['big']) <= 10 else 150, RED, 980)
     y = 410
@@ -999,8 +1060,12 @@ def make_cover(b, title, outpath):
     al = np.zeros(H, np.float32); al[1440:1700] = np.linspace(0, 0.78, 260); al[1700:] = 0.78
     g[:, :, 3] = (al[:, None] * 255).astype(np.uint8)
     im.alpha_composite(Image.fromarray(g))
-    logo = Image.open(A + 'logo.png').convert('RGBA'); logo.thumbnail((170, 150))
-    im.alpha_composite(logo, (W - logo.width - 60, 1500))
+    logo = Image.open(A + 'logo.png').convert('RGBA'); logo.thumbnail((300, 110))
+    pad = 12
+    lg_bg = Image.new('RGBA', (logo.width + pad * 2, logo.height + pad * 2), (0, 0, 0, 0))
+    ImageDraw.Draw(lg_bg).rounded_rectangle((0, 0, lg_bg.width - 1, lg_bg.height - 1), radius=18, fill=(255, 255, 255, 240))
+    lg_bg.alpha_composite(logo, (pad, pad))
+    im.alpha_composite(lg_bg, (W - lg_bg.width - 54, 1510))
     im.convert('RGB').save(outpath, quality=92)
     return outpath
 
@@ -1086,11 +1151,14 @@ def qa_check(job, blocks, chapters, timeline, out_mp4, total, sr, tail):
 def make(job, outdir):
     os.makedirs(outdir, exist_ok=True)
     work = os.path.join(outdir, 'tmp'); os.makedirs(work, exist_ok=True)
+    apply_theme(job.get('paper_style', 'paper'))
+    PAINTER_MODE[0] = 'classic' if job.get('painter_mode') == 'classic' else 'vp3stage'
     d = KB.parse(job.get('script', ''))
     blocks = [b for b in d['blocks'] if b['say'] or b['big']]
     if not blocks:
         raise RuntimeError('Kịch bản trống.')
-    brand_name = (job.get('brand') or 'AI Video Studio').strip()
+    brand_name = (job.get('brand') or 'AI Video Studio Pro').strip()
+    log(f'Theme giấy: {ACTIVE_THEME["style"]} | Chế độ vẽ: {PAINTER_MODE[0]}')
     if not any(b['cta'] for b in blocks):
         blocks.append({'big': f'Inbox {brand_name}', 'small': '', 'num': None, 'img': 'logo', 'cta': True,
                        'say': f'Cần tư vấn, liên hệ {brand_name} nhé.'})
@@ -1224,7 +1292,7 @@ def make(job, outdir):
         return None
 
     # ---- ghi video
-    TB, BB = top_band(job.get('brand') or 'AI VIDEO STUDIO'), bottom_band()
+    TB, BB = top_band(brand_name), bottom_band()
     HAND, HAND_C = load_hand('hand'), load_hand('hand_to')
     out_mp4 = os.path.join(outdir, 'video.mp4')
     n = int(total * FPS)
@@ -1269,7 +1337,7 @@ def make(job, outdir):
     ff.stdin.close(); ff.wait()
     title = d.get('title') or blocks[0]['big']
     try:
-        make_cover(blocks[0], title, os.path.join(outdir, 'bia.jpg'))
+        make_cover(blocks[0], title, os.path.join(outdir, 'bia.jpg'), brand_name)
     except Exception as e:                                         # bìa lỗi: dùng khung hình trong video
         log('Không vẽ được bìa:', e)
         if cover is not None:

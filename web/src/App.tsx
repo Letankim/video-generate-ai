@@ -24,7 +24,6 @@ import {
   LogoutOutlined,
   RocketOutlined,
   SettingOutlined,
-  VideoCameraAddOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons';
 import { apiFetch, MeResponse, MusicTrack, RenderRun, VideoItem } from './lib/api';
@@ -260,10 +259,12 @@ export const App: React.FC = () => {
             }}
           >
             <div className="studio-logo">
-              <div className="studio-logo-badge">
-                <VideoCameraAddOutlined />
-              </div>
-              {!collapsed && <span>Video Studio Pro</span>}
+              <img
+                src="/icon-180.png"
+                alt="AI Video Studio Pro"
+                style={{ width: 34, height: 34, minWidth: 34, borderRadius: 10, boxShadow: '0 6px 18px rgba(37,99,235,0.32)' }}
+              />
+              {!collapsed && <span>Studio Pro</span>}
             </div>
             <Menu
               mode="inline"

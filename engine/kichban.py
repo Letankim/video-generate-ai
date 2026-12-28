@@ -3,14 +3,14 @@
 
 Kịch bản (mỗi Ô cách nhau 1 dòng trống):
 
-    TIÊU ĐỀ: TOPIK 4 khỏi chứng minh tài chính?
-    NGUỒN: Bộ Tư pháp Hàn Quốc (moj.go.kr), thông báo 7/10/2026
+    TIÊU ĐỀ: Quy tắc 50/30/20 quản lý tiền lương
+    NGUỒN: AI Video Studio Pro – Cẩm nang tài chính cá nhân
 
-    TOPIK 4 | khỏi chứng minh tiền?
-    Có TOPIK cấp bốn, sắp không cần chứng minh tài chính khi xin visa du học Hàn?
+    Lương 15 triệu | vẫn hết cuối tháng?
+    Tại sao lương 15 triệu mà cuối tháng vẫn rỗng túi?
 
-    1. Miễn chứng minh | tài chính
-    Một: người có TOPIK cấp bốn được miễn chứng minh tài chính khi xin visa.
+    1. 50% Thiết yếu | ăn, ở, đi lại
+    Một: dành 50 phần trăm thu nhập cho tiền nhà, ăn uống và đi lại.
 
 Dòng đầu của Ô = chữ viết lên bảng ("chữ to | chữ nhỏ"). Các dòng sau = lời đọc.
 Thêm @ten_hinh để tự chọn hình, @logo cho Ô kết (logo + lời kêu gọi).

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Alert, Button, Card, Form, Input, Space, Typography } from 'antd';
-import { LockOutlined, VideoCameraAddOutlined } from '@ant-design/icons';
+import { LockOutlined } from '@ant-design/icons';
 import { apiFetch, MeResponse } from '../lib/api';
 
 interface Props {
@@ -33,12 +33,18 @@ export const LoginModal: React.FC<Props> = ({ me, onSuccess }) => {
       <Card className="login-card" styles={{ body: { padding: 36 } }}>
         <Space direction="vertical" size={20} style={{ width: '100%' }}>
           <div style={{ textAlign: 'center' }}>
-            <div
-              className="studio-logo-badge"
-              style={{ width: 56, height: 56, borderRadius: 16, fontSize: 26, margin: '0 auto 14px' }}
-            >
-              <VideoCameraAddOutlined />
-            </div>
+            <img
+              src="/icon-180.png"
+              alt="AI Video Studio Pro"
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 16,
+                margin: '0 auto 14px',
+                display: 'block',
+                boxShadow: '0 10px 28px rgba(37,99,235,0.45)',
+              }}
+            />
             <Typography.Title level={3} style={{ color: '#fff', margin: 0 }}>
               {me?.studioName || 'AI Video Studio Pro'}
             </Typography.Title>
