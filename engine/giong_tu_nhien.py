@@ -412,14 +412,30 @@ def _normalize_voice_id(voice: str) -> str:
     return voice or 'vi-VN-HoaiMyNeural'
 
 
-async def _edge_save_mp3_retry(text: str, mp3_path: str, voice: str, rate: str, pitch: str, retries: int = 3):
+def _run_coro(coro_fn):
+    """Chạy coroutine factory an toàn kể cả khi luồng hiện tại đang có asyncio event loop (vd: trong sync_playwright)."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro_fn())
+    with ThreadPoolExecutor(max_workers=1) as ex:
+        return ex.submit(lambda: asyncio.run(coro_fn())).result()
+
+
+async def _edge_save_mp3_retry(text: str, mp3_path: str, voice: str, rate: str, pitch: str, retries: int = 5):
     import edge_tts
     base_p = _parse_int(pitch, 'Hz')
     last_err = None
     for attempt in range(max(1, retries)):
         try:
-            p_try = f'{max(-12, min(12, base_p + (1 if attempt == 1 else -1 if attempt == 2 else 0))):+d}Hz'
-            comm = edge_tts.Communicate(text, voice=voice, rate=rate, pitch=p_try)
+            if attempt >= 3:
+                r_try, p_try = '+0%', '+0Hz'
+                tx_try = re.sub(r'[,;:]+$', '', str(text or '').strip()) or ' '
+            else:
+                r_try = rate
+                p_try = f'{max(-12, min(12, base_p + (1 if attempt == 1 else -1 if attempt == 2 else 0))):+d}Hz'
+                tx_try = text
+            comm = edge_tts.Communicate(tx_try, voice=voice, rate=r_try, pitch=p_try)
             await comm.save(mp3_path)
             if os.path.exists(mp3_path) and os.path.getsize(mp3_path) > 256:
                 return
@@ -482,11 +498,16 @@ def _plan_speaking_units(
 
 def _decode_trim_mp3(mp3_path: str, ff_bin: str, sr: int = 44100) -> np.ndarray:
     """Giải mã MP3 → mono float32 và cắt khoảng lặng chết đầu/cuối (chừa đệm 22ms/35ms + fade chống tách tiếng)."""
-    raw = subprocess.run(
-        [ff_bin, '-v', 'error', '-i', mp3_path, '-f', 's16le', '-ac', '1', '-ar', str(sr), '-'],
-        capture_output=True,
-        check=True,
-    ).stdout
+    if not mp3_path or not os.path.exists(mp3_path) or os.path.getsize(mp3_path) < 128:
+        return np.zeros(int(0.15 * sr), dtype=np.float32)
+    try:
+        raw = subprocess.run(
+            [ff_bin, '-v', 'error', '-i', mp3_path, '-f', 's16le', '-ac', '1', '-ar', str(sr), '-'],
+            capture_output=True,
+            check=True,
+        ).stdout
+    except Exception:
+        return np.zeros(int(0.15 * sr), dtype=np.float32)
     x = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
     if len(x) < 256:
         return x
@@ -621,7 +642,7 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
                     pass
 
     try:
-        asyncio.run(_run_all())
+        _run_coro(_run_all)
         with ThreadPoolExecutor(max_workers=workers) as ex:
             futs = [ex.submit(_stitch_and_master, pos) for pos in range(len(items))]
             for fut in futs:

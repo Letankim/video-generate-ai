@@ -579,6 +579,14 @@ export default {
             return jsonRes({ ok: true, mode: 'dispatch', jobId });
           }
         }
+        // Chặn chạy lại commit cũ đã lỗi thời (trước bản sửa lỗi)
+        const mainCommit = await ghJson<any>(env, '/commits/main');
+        if (mainCommit?.sha && run.head_sha && mainCommit.sha !== run.head_sha) {
+          return errRes(
+            'Tác vụ này thuộc phiên bản cũ trước bản sửa lỗi. Hãy quay lại Studio bấm tạo mới để chạy trên bản đã sửa lỗi & tăng tốc mới nhất!',
+            409
+          );
+        }
         const rr = await gh(env, `/actions/runs/${runId}/rerun`, { method: 'POST' });
         if (!rr.ok && rr.status !== 201 && rr.status !== 202) {
           return ghDispatchError(rr, `actions/runs/${runId}/rerun`);
