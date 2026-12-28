@@ -135,9 +135,9 @@ export function buildVoiceSelectOptions(
   }
 
   const groups: VoiceOptionGroup[] = [
-    { label: '★ Giọng Neural chuẩn VideoPaint', options: neuralOpts },
-    { label: `🎙 Giọng VieNeu Miền Bắc (${DEFAULT_VIENEU_NORTH.length} giọng)`, options: northOpts },
-    { label: `🎙 Giọng VieNeu Miền Nam & Trung (${southOpts.length} giọng)`, options: southOpts },
+    { label: '★ Giọng Neural chuẩn VideoPaint (⚡ Siêu nhanh · tự nhiên nhất)', options: neuralOpts },
+    { label: `🎙 Giọng VieNeu Miền Bắc (${DEFAULT_VIENEU_NORTH.length} giọng · CPU chậm hơn)`, options: northOpts },
+    { label: `🎙 Giọng VieNeu Miền Nam & Trung (${southOpts.length} giọng · CPU chậm hơn)`, options: southOpts },
   ];
 
   if (clones && clones.length > 0) {

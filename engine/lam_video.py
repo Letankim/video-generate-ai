@@ -21,7 +21,7 @@ import kichban as KB
 import vp_painter as VP
 
 A = os.path.join(HERE, 'assets') + '/'
-W, H, FPS = 1080, 1920, 30
+W, H, FPS = 1080, 1920, 24
 ACTIVE_THEME = dict(VP.get_theme('paper'))
 PAPER = ACTIVE_THEME['bg']
 INK = ACTIVE_THEME['ink']; RED = ACTIVE_THEME['red']; OR = ACTIVE_THEME['accent']; BLUE = ACTIVE_THEME['blue']
@@ -163,7 +163,7 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True):
                 {'text': t, 'out_wav': o, 'voice': edge_v, 'speed': speed, 'idx': i, 'total': len(texts)}
                 for i, (t, o) in enumerate(zip(texts, outs))
             ]
-            GTN.doc_edge_tts_batch(items, ff=FF, sr=44100, concurrency=4)
+            GTN.doc_edge_tts_batch(items, ff=FF, sr=44100, concurrency=8)
             log(f'  giọng xong {len(texts)}/{len(texts)}')
             USED_VOICE[0] = f'edge:{edge_v}'
             return outs

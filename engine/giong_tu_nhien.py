@@ -426,7 +426,7 @@ async def _edge_save_mp3_retry(text: str, mp3_path: str, voice: str, rate: str, 
             last_err = RuntimeError('Edge-TTS trả về file rỗng')
         except Exception as e:
             last_err = e
-            await asyncio.sleep(0.35 * (attempt + 1))
+            await asyncio.sleep(0.25 * (attempt + 1))
     raise last_err
 
 
@@ -543,7 +543,7 @@ def doc_edge_tts(
     return out_wav
 
 
-def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int = 4):
+def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int = 8):
     """Tổng hợp song song hàng loạt câu/cụm thoại chuẩn VideoPaint Studio:
     Tách mỗi block thành câu + cụm hơi thở 3–10 từ → gọi Edge-TTS song song →
     cắt khoảng lặng chết → nối bằng nhịp nghỉ hơi thở tự nhiên → master phòng thu 1 lần.
@@ -551,7 +551,7 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
     """
     if not items:
         return []
-    workers = max(4, min(8, int(concurrency or 4)))
+    workers = max(6, min(10, int(concurrency or 8)))
     flat_chunks = []  # (item_pos, chunk_pos, clean, mp3_tmp, v_id, r_str, p_str, pre_p, post_p, gain_db)
     item_buckets = [[] for _ in items]
     item_gains = [0.0 for _ in items]

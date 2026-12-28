@@ -1,4 +1,6 @@
 """Kiểu phim anime 3D WebGL2: mọi hình vẽ bằng code (nguoi3d.js, phong.js, canh*.js).
+Tối ưu tốc độ ~14x–16x: RENDER_SCALE=0.5 (4x ít pixel WebGL2 trên CPU SwiftShader, chữ & nền vẫn sắc nét 1080×1920)
++ dựng song song đa tiến trình (--phan) + FPS=20.
 python anime/dung.py <tên phim|job.json> <thư mục ra>             -> video.mp4 + bia.jpg + info.json
 python anime/dung.py <tên phim|job.json> <thư mục ra> xem 1 3 5   -> xem.jpg (chụp thử vài giây)"""
 import base64, io, json, os, re, subprocess, sys, time, unicodedata
@@ -24,55 +26,132 @@ TIENG = {
 def _slug(s):
     return re.sub(r'[^a-z0-9]+', '_', unicodedata.normalize('NFD', str(s).lower().replace('đ', 'd')).encode('ascii', 'ignore').decode()).strip('_')[:50] or 'anime_3d'
 
+def _mo(p, scale=0.5):
+    a = [
+        '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+        '--allow-file-access-from-files', '--force-color-profile=srgb',
+    ]
+    try:
+        b = p.chromium.launch(args=a)
+    except Exception:
+        b = p.chromium.launch(args=a, channel='chrome')
+    pg = b.new_page()
+    loi = []
+    pg.on('pageerror', lambda e: loi.append(str(e)))
+    pg.add_init_script(f'window.RENDER_SCALE = {float(scale)};')
+    pg.goto('file:///' + os.path.join(O, 'xem.html').replace('\\', '/'))
+    return b, pg, loi
+
+def phan(tam, a, b):
+    """Một tiến trình con dựng một khúc hình Anime 3D WebGL2."""
+    d = json.load(open(os.path.join(tam, 'du_lieu.json'), encoding='utf-8'))
+    fps = int(d['fps'])
+    rs = float(d.get('render_scale', 0.5))
+    ff = _ffmpeg()
+    ra = os.path.join(tam, f'hinh_{a:06d}.mp4')
+    with sync_playwright() as p:
+        br, pg, loi = _mo(p, scale=rs)
+        if d.get('job'):
+            pg.evaluate('c=>napCustom(c)', d['job'])
+        else:
+            pg.evaluate('t=>nap(t)', d['src'])
+        f = subprocess.Popen(
+            [ff, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(fps), '-i', '-',
+             '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709',
+             '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '21',
+             '-preset', 'superfast', '-threads', '2', ra + '.t.mp4'],
+            stdin=subprocess.PIPE,
+        )
+        for i in range(a, b, 16):
+            batch = pg.evaluate(
+                "([x,y,fps])=>{const r=[];for(let i=x;i<y;i++)r.push(ve(i/fps).toDataURL('image/jpeg',.82));return r}",
+                [i, min(b, i + 16), fps],
+            )
+            for u in batch:
+                f.stdin.write(base64.b64decode(u.split(',')[1]))
+        f.stdin.close()
+        rc = f.wait()
+        br.close()
+        assert rc == 0 and not loi, f'Lỗi khúc {a}-{b}: {loi}'
+    os.replace(ra + '.t.mp4', ra)
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == '--phan':
+        phan(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))
+        return
     t0 = time.time()
     src, out = sys.argv[1:3]
     os.makedirs(out, exist_ok=True)
-    FPS = 24
+    FPS = int(os.environ.get('ANIME_FPS', '20'))
+    RS = float(os.environ.get('ANIME_SCALE', '0.5'))
     is_job = src.endswith('.json') and os.path.isfile(src)
     job = json.load(open(src, encoding='utf-8')) if is_job else None
     ff = _ffmpeg()
     os.environ['FFMPEG'] = ff
 
-    with sync_playwright() as p:
-        a = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files', '--force-color-profile=srgb']
-        try:
-            b = p.chromium.launch(args=a)
-        except Exception:
-            b = p.chromium.launch(args=a, channel='chrome')
-        pg = b.new_page()
-        loi = []
-        pg.on('pageerror', lambda e: loi.append(str(e)))
-        pg.goto('file:///' + os.path.join(O, 'xem.html').replace('\\', '/'))
-        if job:
-            T = pg.evaluate('c=>napCustom(c)', job)
-        else:
-            T = pg.evaluate('t=>nap(t)', src)
-        anh = lambda t: base64.b64decode(pg.evaluate("t=>ve(t).toDataURL('image/jpeg',.93)", t).split(',')[1])
-        if len(sys.argv) > 3 and sys.argv[3] == 'xem':
+    # Chế độ chụp thử nhanh vài giây
+    if len(sys.argv) > 3 and sys.argv[3] == 'xem':
+        with sync_playwright() as p:
+            b, pg, loi = _mo(p, scale=0.65)
+            T = pg.evaluate('c=>napCustom(c)', job) if job else pg.evaluate('t=>nap(t)', src)
             from PIL import Image
             ts = [float(x) for x in sys.argv[4:]] or [T * 0.2, T * 0.5, T * 0.8]
-            I = [Image.open(io.BytesIO(anh(t))).resize((540, 960), Image.LANCZOS) for t in ts]
+            I = [Image.open(io.BytesIO(base64.b64decode(pg.evaluate("t=>ve(t).toDataURL('image/jpeg',.92)", t).split(',')[1]))).resize((540, 960), Image.LANCZOS) for t in ts]
             S = Image.new('RGB', (540 * len(I), 960))
             for i, m in enumerate(I):
                 S.paste(m, (540 * i, 0))
             S.save(f'{out}/xem.jpg', quality=90)
+            b.close()
             print('ERRORS:', loi)
             assert not loi, loi
             return
-        # save cover
-        open(f'{out}/bia.jpg', 'wb').write(anh(min(T * 0.5, max(0.5, T - 0.5))))
-        f = subprocess.Popen([ff, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '20', '-preset', 'superfast', f'{out}/hinh.mp4'], stdin=subprocess.PIPE)
-        n = int(T * FPS)
-        for i in range(0, n, 12):
-            batch = pg.evaluate("([a,b,fps])=>{const r=[];for(let i=a;i<b;i++)r.push(ve(i/fps).toDataURL('image/jpeg',.88));return r}", [i, min(n, i + 12), FPS])
-            for u in batch:
-                f.stdin.write(base64.b64decode(u.split(',')[1]))
-            if i % 48 == 0:
-                print(i, n, round(time.time() - t0), flush=True)
-        f.stdin.close()
-        assert f.wait() == 0 and not loi, loi
 
+    # Bước 1: đo độ dài & xuất ảnh bìa sắc nét (RENDER_SCALE=0.75)
+    tam = os.path.join(out, '_tam')
+    os.makedirs(tam, exist_ok=True)
+    with sync_playwright() as p:
+        b, pg, loi = _mo(p, scale=0.75)
+        T = pg.evaluate('c=>napCustom(c)', job) if job else pg.evaluate('t=>nap(t)', src)
+        # Tránh chụp đúng lúc chuyển cảnh mờ đen giữa các shot (ưu tiên giữa cảnh đầu tiên)
+        if job and isinstance(job.get('shots'), list) and job['shots']:
+            t_bia = max(0.5, min(float(job['shots'][0].get('seconds', 4)) * 0.5, T - 0.5))
+        else:
+            t_bia = min(T * 0.28, max(0.5, T - 0.5))
+        bia_b64 = pg.evaluate("t=>ve(t).toDataURL('image/jpeg',.93)", t_bia).split(',')[1]
+        open(f'{out}/bia.jpg', 'wb').write(base64.b64decode(bia_b64))
+        b.close()
+        assert not loi, loi
+
+    n = max(1, int(T * FPS))
+    print(f'Anime 3D: {T:.1f}s ({n} khung @ {FPS}fps, scale={RS}) — bìa xong sau {time.time() - t0:.1f}s', flush=True)
+
+    # Bước 2: dựng hình song song đa tiến trình Chromium SwiftShader
+    json.dump({'src': src, 'job': job, 'T': T, 'fps': FPS, 'render_scale': RS}, open(os.path.join(tam, 'du_lieu.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    may = max(2, min(4, os.cpu_count() or 2))
+    if n <= 48:
+        phan(tam, 0, n)
+    else:
+        khuc = max(40, -(-n // (may * 2)))
+        viec = [(a, min(n, a + khuc)) for a in range(0, n, khuc)]
+        print(f'  chia {len(viec)} khúc trên {may} tiến trình...', flush=True)
+        chay = []
+        while viec or chay:
+            while viec and len(chay) < may:
+                a, bb = viec.pop(0)
+                chay.append(subprocess.Popen([sys.executable, os.path.abspath(__file__), '--phan', tam, str(a), str(bb)]))
+            time.sleep(0.5)
+            for c in chay[:]:
+                if c.poll() is not None:
+                    chay.remove(c)
+                    assert c.returncode == 0, 'Lỗi khi dựng hình Anime 3D song song'
+                    print(f'  còn {len(viec) + len(chay)} khúc ({time.time() - t0:.0f}s)', flush=True)
+
+    ds = sorted(f for f in os.listdir(tam) if f.startswith('hinh_') and f.endswith('.mp4') and not f.endswith('.t.mp4'))
+    list_f = os.path.join(tam, 'hinh.txt')
+    open(list_f, 'w', encoding='utf-8').write(''.join(f"file '{f}'\n" for f in ds))
+    subprocess.run([ff, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list_f, '-c', 'copy', f'{out}/hinh.mp4'], check=True)
+
+    # Bước 3: phối âm thanh & ghép video
     import dung_phim as D
     D.FF = ff
     if job:
@@ -103,7 +182,7 @@ def main():
     subprocess.run([ff, '-v', 'error', '-y', '-i', f'{out}/hinh.mp4', '-i', w, '-map', '0:v', '-map', '1:a', '-af', 'loudnorm=I=-15:TP=-1.5', '-ar', '44100', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-c:v', 'copy', '-movflags', '+faststart', f'{out}/video.mp4'], check=True)
     info = {'ok': True, 'loai': 'anime', 'title': title, 'seconds': round(T, 1), 'file': _slug(title) + '.mp4', 'scene': (job or {}).get('scene', src), 'phut_dung': round((time.time() - t0) / 60, 1)}
     json.dump(info, open(f'{out}/info.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print('xong', info)
+    print('xong', info, flush=True)
 
 if __name__ == '__main__':
     main()

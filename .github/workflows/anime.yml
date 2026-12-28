@@ -36,12 +36,15 @@ jobs:
           path: ~/.cache/ms-playwright
           key: an-playwright-v1
       - run: |
-          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && break; sleep 10; done
+          command -v ffmpeg >/dev/null || (for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && break; sleep 5; done)
       - if: steps.venv.outputs.cache-hit != 'true'
         run: |
           python -m venv ~/venv
           ~/venv/bin/pip install numpy scipy pillow playwright imageio-ffmpeg
-      - run: ~/venv/bin/playwright install --with-deps chromium-headless-shell || ~/venv/bin/playwright install chromium
+      - run: |
+          if ! find ~/.cache/ms-playwright -maxdepth 2 -name 'chromium*' 2>/dev/null | grep -q .; then
+            ~/venv/bin/playwright install --with-deps chromium-headless-shell || ~/venv/bin/playwright install chromium
+          fi
       - env:
           JOB: ${{ inputs.job }}
         run: |

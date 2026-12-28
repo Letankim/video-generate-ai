@@ -7,7 +7,7 @@ import numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, lfilter, resample_poly
 
-HERE = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.dirname(HERE); SR = 44100; FPS = 30
+HERE = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.dirname(HERE); SR = 44100; FPS = 24
 FF = os.environ.get('FFMPEG', 'ffmpeg')
 def log(*a): print(*a, flush=True)
 
@@ -84,7 +84,7 @@ def doc_giong_edge(loi, work, speed=1.0, voice=''):
         })
         meta.append((l['loi'], chu, v_id, role, emo, p))
     log(f'  tổng hợp song song {len(items)} câu bằng Edge Neural TTS (chuẩn nhịp VideoPaint)...')
-    GTN.doc_edge_tts_batch(items, ff=FF, sr=SR, concurrency=4)
+    GTN.doc_edge_tts_batch(items, ff=FF, sr=SR, concurrency=8)
     ra = []
     kt = []
     for i, (raw_l, chu, v_id, role, emo, p) in enumerate(meta):
@@ -132,7 +132,7 @@ def doc_giong(loi, work, engine='edge', speed=1.0, voice=''):
             forced_vieneu = nm
     elif v_str and v_str not in ('auto', 'auto:nam', 'auto:nu') and not v_str.startswith('edge:'):
         forced_vieneu = v_str
-    LUOT = int(os.environ.get('SO_LUOT', '3')); tep = []; giong_cua = []; cam = []
+    LUOT = int(os.environ.get('SO_LUOT', '1')); tep = []; giong_cua = []; cam = []
     for i, l in enumerate(loi):
         chu = sach(l['loi'], rx, mp)
         if ref_audio:
@@ -143,7 +143,10 @@ def doc_giong(loi, work, engine='edge', speed=1.0, voice=''):
             gb = giong_bac(l['giong'])
             g = gb if gb in ds else next((d for d in ds if gb.lower() in d.lower()), next((d for d in ds if 'Thiện Minh' in d), ds[0]))
         f = []
-        for k in range(LUOT):
+        max_try = max(LUOT, 2)  # mặc định đọc 1 lượt để nhanh 5x; chỉ tự đọc lại khi bị câm/lỗi
+        for k in range(max_try):
+            if k >= LUOT and f:
+                break
             p = os.path.join(work, f'g{i:03d}_{k}.wav')
             try:
                 wav = tts.infer(chu, ref_audio=ref_audio) if ref_audio else tts.infer(chu, voice=g)
@@ -155,10 +158,11 @@ def doc_giong(loi, work, engine='edge', speed=1.0, voice=''):
             p = os.path.join(work, f'g{i:03d}_im.wav'); n = int(SR * max(1, len(chu.split()) / 4)); wavfile.write(p, SR, np.zeros(n, np.int16)); cam.append(l['loi']); log('  BỎ QUA câu không đọc được:', l['loi'][:60]); f = [p]
         giong_cua.append(g); tep.append((chu, f)); log(f'  giọng {i + 1}/{len(loi)} {g}: {chu[:50]}')
     kt = []; m = None
-    try:
-        from faster_whisper import WhisperModel
-        m = WhisperModel(os.environ.get('WHISPER', 'small'), device='cpu', compute_type='int8')
-    except Exception as e: log('Không có Whisper, lấy lượt đầu.', e)
+    if os.environ.get('KIEM_GIONG') == '1':
+        try:
+            from faster_whisper import WhisperModel
+            m = WhisperModel(os.environ.get('WHISPER', 'small'), device='cpu', compute_type='int8')
+        except Exception as e: log('Không có Whisper, lấy lượt đầu.', e)
     for i, (chu, f) in enumerate(tep):
         tot, best = -1, f[0]; nghe = ''
         if m:
@@ -234,13 +238,14 @@ def tieng(ten):
         'tu': lambda: ghep((0, hinh(np.sin(2 * np.pi * (210 * t_(.6) + 60 * np.sin(5 * t_(.6)))) * .3 + on(.6, 200, 900) * .6), .18), (.55, np.sin(2 * np.pi * 95 * t) * np.exp(-16 * t), .4)),
         'tram': lambda: ghep((0, np.sin(2 * np.pi * (58 * t_(1.6) + 14 * np.exp(-9 * t_(1.6)))) * np.exp(-2.6 * t_(1.6)), .5), (0, hinh(on(1.2, 80, 400), 2), .12)), 'tach': lambda: not_(160, .25, 18) * .5, 'ting': lambda: ghep((0, not_(1046, .9), .24), (.09, not_(1318, .9), .24)),
         'dau': lambda: ghep((0, np.sin(2 * np.pi * (70 * t + 25 * np.exp(-20 * t))) * np.exp(-11 * t), .75), (0, hinh(on(.08, 300, 3000)), .3)), 'boong': lambda: np.sin(2 * np.pi * (300 * t + 500 * t * t)) * np.exp(-9 * t) * .4, 'chot': lambda: ghep((0, hinh(on(.08, 300, 3000)), .25), (0, not_(233, .3, 9), .4), (.17, not_(175, 1.1, 3.2), .5)), 'nuoc': lambda: hinh(on(2.6, 900, 6000), .5) * .13, 'may': lambda: ghep(*[(k * .5, not_(95, .2, 20) + on(.2, 300, 2000) * np.exp(-30 * t_(.2)) * .5, .2) for k in range(5)]), 'vali': lambda: hinh(on(1.1, 150, 1200), .6) * .14,
-        'bua_toa': lambda: ghep(*[(k * .24, hinh(on(.06, 220, 1800), .4) * .55 + np.sin(2 * np.pi * (145 - 60 * t_(.12)) * t_(.12)) * np.exp(-24 * t_(.12)) * .6, .9) for k in (0, 1)]),
+        'bua_toa': lambda: ghep(*[(k * .24, hinh(on(.06, 220, 1800), .4) * .55, .9) for k in (0, 1)], *[(k * .24, np.sin(2 * np.pi * (145 - 60 * t_(.12)) * t_(.12)) * np.exp(-24 * t_(.12)) * .6, .9) for k in (0, 1)]),
         'vo_tay': lambda: ghep(*[(k * .035, hinh(on(.08, 700, 4800), 1.5), .09 * np.sin(np.pi * k / 48)) for k in range(48)]),
         'tin_tuc': lambda: ghep((0, not_(880, .35, 6), .22), (.14, not_(1175, .35, 6), .22), (.28, not_(1568, .7, 4), .24)),
         'cang_thang': lambda: hinh(np.sin(2 * np.pi * (55 * t_(1.8) + 28 * t_(1.8) ** 2)) * .38 + on(1.8, 120, 900) * .16, 1.8),
     }.get(ten, lambda: np.zeros(10))()
 def nen_tieng(loai, d):
     """Tiếng nền của từng nơi: chim, dế, mưa, xưởng máy, phố..."""
+    d = max(0.2, float(d))
     n = int(d * SR); t = np.arange(n) / SR; y = on(d, 60, 500) * .05
     if loai == 'que':
         for _ in range(int(d * 1.1)):
@@ -306,7 +311,7 @@ def phan(work, ten_f, ng, a, b):
             pass
         pg.evaluate('o=>KC.dat(o)', {k: d[k] for k in ('kenh', 'ghichu', 'che') if d.get(k) is not None})
         pg.evaluate(
-            "async ([s,dai,nh,e,n])=>{window.kb=KC.parse(s);window.tl=KC.build(window.kb,dai,nh);window.ENV=e;const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920;window.G=c.getContext('2d',{alpha:false});await KC.load([window.tl]);window.KH=(t,g)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,g);return c.toDataURL('image/jpeg',.88)}}",
+            "async ([s,dai,nh,e,n])=>{window.kb=KC.parse(s);window.tl=KC.build(window.kb,dai,nh);window.ENV=e;const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920;window.G=c.getContext('2d',{alpha:false});await KC.load([window.tl]);window.KH=(t,g)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,g);return c.toDataURL('image/jpeg',.82)}}",
             [d['script'], d['dai'], d['nhip'], d['env'], ng],
         )
         f = subprocess.Popen(
@@ -316,8 +321,8 @@ def phan(work, ten_f, ng, a, b):
              '-preset', 'superfast', '-threads', '2', ra + '.t.mp4'],
             stdin=subprocess.PIPE,
         )
-        for i in range(a, b, 20):
-            for u in pg.evaluate('([x,y,g])=>{const r=[];for(let i=x;i<y;i++)r.push(KH(i/%d,g));return r}' % FPS, [i, min(b, i + 20), ng]):
+        for i in range(a, b, 30):
+            for u in pg.evaluate('([x,y,g])=>{const r=[];for(let i=x;i<y;i++)r.push(KH(i/%d,g));return r}' % FPS, [i, min(b, i + 30), ng]):
                 f.stdin.write(base64.b64decode(u.split(',')[1]))
         f.stdin.close()
         assert f.wait() == 0 and not loi_js, loi_js
@@ -350,19 +355,19 @@ def dung(job, out):
         elif khung == 'doc' or not co_ngang: ban = [('video.mp4', 0)]                  # TikTok: chỉ dựng khung dọc
         else: ban = [('video.mp4', 0), ('video_ngang.mp4', 1)]                         # cả hai: chung giọng, chung nhịp
         khung = 'ngang' if ban == [('video.mp4', 1)] else 'doc' if len(ban) == 1 else 'ca_hai'
-        pg.evaluate("async e=>{window.ENV=e;window.G=document.getElementById('c').getContext('2d',{alpha:false});await KC.load([tl]);window.KH=(t,n)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,n);return document.getElementById('c').toDataURL('image/jpeg',.88)}}", env)
+        pg.evaluate("async e=>{window.ENV=e;window.G=document.getElementById('c').getContext('2d',{alpha:false});await KC.load([tl]);window.KH=(t,n)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,n);return document.getElementById('c').toDataURL('image/jpeg',.82)}}", env)
         bia = pg.evaluate("o=>{const c=document.getElementById('c');c.width=o.ngang?1920:1080;c.height=o.ngang?1080:1920;KC.bia(c.getContext('2d'),tl,o);return c.toDataURL('image/jpeg',.92)}", {**(job.get('bia') or {}), 'ngang': 1 if khung == 'ngang' else 0}); open(os.path.join(out, 'bia.jpg'), 'wb').write(base64.b64decode(bia.split(',')[1]))
-        if n <= 180:
+        if n <= 120:
             for ten_f, ng in ban:
                 pg.evaluate("n=>{const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920}", ng)
                 f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '20', '-preset', 'superfast', os.path.join(work, ten_f)], stdin=subprocess.PIPE)
-                for i in range(0, n, 20):
-                    for u in pg.evaluate('([a,n,g])=>{const r=[];for(let i=a;i<n;i++)r.push(KH(i/%d,g));return r}' % FPS, [i, min(n, i + 20), ng]): f.stdin.write(base64.b64decode(u.split(',')[1]))
+                for i in range(0, n, 30):
+                    for u in pg.evaluate('([a,n,g])=>{const r=[];for(let i=a;i<n;i++)r.push(KH(i/%d,g));return r}' % FPS, [i, min(n, i + 30), ng]): f.stdin.write(base64.b64decode(u.split(',')[1]))
                     if i % 600 == 0: log(f'  hình {"ngang" if ng else "dọc"} {i}/{n} ({time.time() - t0:.0f}s)')
                 f.stdin.close(); assert f.wait() == 0, 'ffmpeg lỗi'
         b.close()
         if loi_js: raise RuntimeError('Lỗi vẽ: ' + loi_js[0])
-    if n > 180:
+    if n > 120:
         json.dump(
             {'script': job['script'], 'kenh': kenh_val or '', 'ghichu': ghichu_val or '', 'che': job.get('che'),
              'dai': dai, 'nhip': nhip, 'env': env},

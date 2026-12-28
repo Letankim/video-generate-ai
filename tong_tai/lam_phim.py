@@ -7,7 +7,7 @@ import numpy as np
 O = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(O, '..', 'ke_chuyen'))
 import dung_phim as D
 from playwright.sync_api import sync_playwright
-FF = D.FF; FPS = 30
+FF = D.FF; FPS = 24
 def mo(p, script):
     a = ['--allow-file-access-from-files', '--force-color-profile=srgb']
     try: b = p.chromium.launch(args=a)
@@ -22,8 +22,8 @@ def phan(tam, n, a, b):  # một tiến trình dựng một khúc hình
     with sync_playwright() as p:
         br, pg, loi, _ = mo(p, d['script']); pg.evaluate('async ([d,e,sb])=>{window.SHOW_BRAND=sb;dung(kb,d);ENV=e;await nap(kb)}', [d['dai'], d['env'], d.get('show_brand', True)]); pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920}', ng)
         f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '20', '-preset', 'superfast', '-threads', '2', ra + '.t.mp4'], stdin=subprocess.PIPE)
-        for i in range(a, b, 20):
-            for u in pg.evaluate("([a,n,g])=>{const r=[];for(let i=a;i<n;i++){ve(i/30,g);r.push(C.toDataURL('image/jpeg',.88))}return r}", [i, min(b, i + 20), ng]): f.stdin.write(base64.b64decode(u.split(',')[1]))
+        for i in range(a, b, 30):
+            for u in pg.evaluate("([a,n,g,fps])=>{const r=[];for(let i=a;i<n;i++){ve(i/fps,g);r.push(C.toDataURL('image/jpeg',.82))}return r}", [i, min(b, i + 30), ng, FPS]): f.stdin.write(base64.b64decode(u.split(',')[1]))
         f.stdin.close(); assert f.wait() == 0 and not loi, loi
     os.rename(ra + '.t.mp4', ra)
 def nhanh(x, k):  # kể liền mạch: đọc nhanh hơn một chút, giữ nguyên cao độ

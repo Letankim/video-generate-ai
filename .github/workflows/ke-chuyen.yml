@@ -39,15 +39,19 @@ jobs:
             ~/.cache/ms-playwright
           key: kc-models-v1
       - run: |
-          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk && break; sleep 10; done
+          command -v ffmpeg >/dev/null && fc-list : family | grep -qi noto || (for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk && break; sleep 5; done)
       - if: steps.venv.outputs.cache-hit != 'true'
         run: |
           python -m venv ~/venv
           ~/venv/bin/pip install -r ke_chuyen/requirements.txt
           ~/venv/bin/pip install vieneu==3.8.7 tokenizers==0.22.2 huggingface-hub==1.33.0 --extra-index-url https://download.pytorch.org/whl/cpu
-      - run: ~/venv/bin/playwright install --with-deps chromium-headless-shell || ~/venv/bin/playwright install chromium
+      - run: |
+          if ! find ~/.cache/ms-playwright -maxdepth 2 -name 'chromium*' 2>/dev/null | grep -q .; then
+            ~/venv/bin/playwright install --with-deps chromium-headless-shell || ~/venv/bin/playwright install chromium
+          fi
       - env:
           JOB: ${{ inputs.job }}
+          SO_LUOT: "1"
         run: |
           printf '%s' "$JOB" > job.json
           ~/venv/bin/python ke_chuyen/dung_phim.py job.json out
