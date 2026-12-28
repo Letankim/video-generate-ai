@@ -62,4 +62,55 @@ KHO.cong_vien_anh_dao={ten:'Công viên hoa anh đào',kenh:'hien_dai',buoi:['sa
   for(const x of[-2.2,2.2])for(const z of[3.6,6.4]){L.ong([x,0,z],[x,2.1,z],.18,.11,'#5c4033',0,10);L.mem(x,2.6,z,1.25,.85,1.25,'#fbcfe8',0,1.0);L.mem(x+.4,2.3,z-.2,.75,.55,.75,'#f9a8d4',0,.9);}
   L.hop(-1.9,0,2.8,-1.35,.42,3.9,'#92400e',3,{b:1});L.hop(-1.92,.42,2.8,-1.84,.88,3.9,'#78350f',3);
   thamCo(L,-6,6,0,10,2400,{tranh:(x)=>x>-1.1&&x<1.1,hoa:.06});}};
+
+// ---- 8 cảnh 3D mở rộng đa lĩnh vực (tổng 39 cảnh WebGL2) ----
+KHO.truong_quay_tin_tuc={ten:'Trường quay Tin tức / Bản tin',kenh:'hien_dai',buoi:['nha'],den:[0,3.2,2.0],sang:1.9,troi:0,thu:['nam',0,2.35,0],cam:{y:1.4,z:-1.25,hor:940},quang:[[-1.7,2.8,3.5,1.6,'56,189,248',.45],[1.7,2.8,3.5,1.6,'239,68,68',.4]],hat:['bui'],
+ anh(g){o_(g,0,0,1400,520,'#0f172a');o_(g,0,0,1400,140,'#dc2626');cu(g,'BREAKING NEWS',700,70,84,'#fff');cu(g,'BẢN TIN CÔNG NGHỆ 24H',700,320,66,'#38bdf8');},
+ dung(L){phongHop(L,{x:3.4,z:5.0,t:'#0f2557',s:'#0b1936',sm:.3,tr_:'#020617'});
+  bien(L,-2.4,1.25,4.9,2.4,2.75,uv(0,0,1400,520),1);
+  L.hop(-1.6,0,2.8,1.6,.82,3.45,'#f8fafc',0,{b:1});L.hop(-1.5,.68,2.78,1.5,.76,2.8,'#2563eb',6);}};
+
+KHO.can_ho_penthouse_3d={ten:'Căn hộ Penthouse sang trọng',kenh:'hien_dai',buoi:['dem','chieu'],den:[0,3.0,2.2],sang:{dem:1.5,chieu:1.0},troi:1,nui:0,thu:['nam',-.4,2.6,.18],cam:{y:1.4,z:-1.2,hor:930},hat:{dem:['bui'],chieu:['bui']},
+ dung(L,b){const d=b==='dem';phongHop(L,{x:3.2,z:5.2,t:d?'#1e293b':'#f1f5f9',s:d?'#334155':'#d6d3d1',sm:.3,c:[-2.6,.6,2.6,2.7]});
+  for(let i=-3;i<=3;i++){const h=2.4+((i*5+9)%4)*.9;L.hop(i*1.3-.55,-1,9.0,i*1.3+.55,h,10.5,d?'#0f172a':'#64748b',0);}
+  L.hop(-1.8,0,3.5,1.8,.48,4.3,'#f8fafc',0,{b:1});L.hop(-1.8,.48,4.15,1.8,.92,4.35,'#e2e8f0',0,{b:1});
+  L.hop(-.9,0,2.4,.9,.34,3.0,'#92400e',3,{b:1});chauCay(L,-2.4,4.2,1.25);chauCay(L,2.4,4.2,1.25);}};
+
+KHO.showroom_cong_nghe={ten:'Showroom Sản phẩm Công nghệ',kenh:'hien_dai',buoi:['nhaSang'],den:[0,3.4,2.2],sang:1.8,troi:0,thu:['nam',-.7,2.4,.22],cam:{y:1.4,z:-1.25,hor:940},quang:[[0,2.8,3.6,2.2,'226,232,240',.45]],hat:['bui'],
+ anh(g){o_(g,0,0,1200,320,'#0f172a');cu(g,'TECH FLAGSHIP',600,160,104,'#f8fafc');},
+ dung(L){phongHop(L,{x:3.5,z:5.2,t:'#f8fafc',s:'#e2e8f0',sm:.3,tr_:'#ffffff'});
+  bien(L,-1.8,1.8,5.08,1.8,2.65,uv(0,0,1200,320),1);
+  for(const x of[-1.2,1.2]){L.hop(x-.55,0,3.3,x+.55,.85,3.9,'#cbd5e1',0,{b:1});L.hop(x-.4,.85,3.4,x+.4,.92,3.8,'#38bdf8',6);}}};
+
+KHO.rung_thong_da_lat={ten:'Rừng thông Đà Lạt sương mù',kenh:'hien_dai',buoi:['sang','chieu','dem'],ngoaiTroi:1,troi:1,nui:1,thu:['nam',0,2.6,.1],cam:{y:1.42,z:-1.3,hor:940},hat:{sang:['suong','bui'],chieu:['bui'],dem:['dom','suong']},
+ dung(L){datNen(L,'#4d7c43',12,-2,15);L.hop(-.9,0,-2,.9,.03,14,'#a87f5a',.3);
+  for(const[x,z,h]of[[-2.3,3.8,3.4],[-1.5,5.6,4.0],[1.9,4.2,3.6],[2.8,6.0,4.2],[-3.2,7.2,4.4],[.8,7.8,4.0]]){
+   L.ong([x,0,z],[x,h,z],.16,.08,'#5c3a21',0,8);
+   L.tien(x,h*.38,z,[[1.1,0],[.65,.9],[.85,.9],[.45,1.8],[.6,1.8],[0,2.9]],'#14532d',0,{n:14});}}};
+
+KHO.phong_gym_3d={ten:'Phòng Gym & Fitness hiện đại',kenh:'hien_dai',buoi:['nha'],den:[0,3.2,2.0],sang:1.7,troi:0,thu:['nam',-.4,2.4,.15],cam:{y:1.4,z:-1.2,hor:940},quang:[[-1.6,2.8,3.5,1.4,'250,204,21',.35],[1.6,2.8,3.5,1.4,'56,189,248',.35]],hat:['bui'],
+ anh(g){o_(g,0,0,1200,320,'#111827');cu(g,'FITNESS CLUB',600,160,112,'#facc15');},
+ dung(L){phongHop(L,{x:3.2,z:5.0,t:'#1f2937',s:'#374151',sm:.3,tr_:'#111827'});
+  bien(L,-1.7,1.85,4.9,1.7,2.65,uv(0,0,1200,320),1);
+  L.hop(.4,0,3.2,1.6,.5,4.1,'#111827',0,{b:1});L.ong([.2,.82,3.55],[1.8,.82,3.55],.03,.03,'#e2e8f0',0,10);
+  for(const x of[.28,1.72])L.ong([x-.05,.82,3.55],[x+.05,.82,3.55],.24,.24,'#dc2626',0,14);}};
+
+KHO.nha_hang_nhat={ten:'Nhà hàng Nhật / Quán ấm cúng',kenh:'hien_dai',buoi:['nha'],den:[0,2.7,2.3],sang:1.7,troi:0,thu:['nam',-.25,2.4,.2],cam:{y:1.38,z:-1.15,hor:950},hat:['bui'],
+ anh(g){o_(g,0,0,900,360,'#7f1d1d');cu(g,'OMAKASE',450,180,120,'#fde68a');},
+ dung(L){phongHop(L,{x:3.0,z:4.8,t:'#e7d7bf',s:'#6b4a30',sm:2,tr_:'#3b2616'});
+  bien(L,-1.2,1.7,4.7,1.2,2.5,uv(0,0,900,360),1);
+  L.hop(-2.2,0,3.4,2.2,.82,4.15,'#b45309',3,{b:1});
+  for(const x of[-1.2,0,1.2]){L.ong([x,2.95,2.5],[x,2.45,2.5],.01,.01,'#222',0,6);L.mem(x,2.3,2.5,.16,.24,.16,'#fde68a',6,1);}}};
+
+KHO.dai_lo_tuong_lai={ten:'Đại lộ Tương lai Cyberpunk',kenh:'hien_dai',buoi:['dem'],ngoaiTroi:1,troi:1,nui:0,thu:['nam',0,2.55,.1],cam:{y:1.42,z:-1.3,hor:930},quang:[[-1.8,1.8,4.6,1.6,'56,189,248',.55],[1.8,1.8,4.6,1.6,'236,72,153',.55]],hat:['bui'],
+ dung(L){datNen(L,'#0f172a',10,-2,14);L.hop(-.8,0,-2,.8,.03,14,'#1e293b',.3);
+  for(const x of[-1.1,1.1])L.hop(x-.04,.03,-2,x+.04,.06,14,x<0?'#38bdf8':'#ec4899',6);
+  for(let i=-3;i<=3;i++)if(i!==0){const x=i*1.9,h=3.2+(Math.abs(i)*1.1);L.hop(x-.65,0,5.2+Math.abs(i)*.8,x+.65,h,7.0+Math.abs(i)*.8,'#090d1a',0);
+   L.hop(x-.7,h*.6,5.15+Math.abs(i)*.8,x+.7,h*.66,5.2+Math.abs(i)*.8,i<0?'#38bdf8':'#ec4899',6);}}};
+
+KHO.phong_hop_vip_3d={ten:'Phòng họp Hội đồng VIP',kenh:'hien_dai',buoi:['nhaSang'],den:[0,3.1,2.2],sang:1.6,troi:1,nui:0,thu:['nam',-.55,2.35,.22],cam:{y:1.4,z:-1.2,hor:940},hat:['bui'],
+ anh(g){o_(g,0,0,1200,480,'#0f172a');cu(g,'CHIẾN LƯỢC 2026',600,150,88,'#f8fafc');for(let i=0;i<5;i++){const h=80+i*46;o_(g,240+i*156,430-h,96,h,'#22c55e');}},
+ dung(L){phongHop(L,{x:3.4,z:5.2,t:'#e2e8f0',s:'#475569',sm:.3,c:[-2.7,.8,-1.8,2.5],tr_:'#f8fafc'});
+  bien(L,-1.5,1.25,5.08,2.1,2.6,uv(0,0,1200,480),1);
+  L.hop(-1.3,0,2.9,2.1,.7,3.9,'#78350f',3,{b:1});L.hop(-1.4,.7,2.8,2.2,.76,4.0,'#92400e',3,{b:1});chauCay(L,2.6,4.4,1.3);}};
 })();

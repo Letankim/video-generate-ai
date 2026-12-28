@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Alert, Button, Card, Col, Drawer, Form, Input, Row, Select, Slider, Space, Tag, Typography, message } from 'antd';
-import { PictureOutlined, RocketOutlined, TeamOutlined } from '@ant-design/icons';
-import { apiFetch, MusicTrack } from '../lib/api';
+import { PictureOutlined, RocketOutlined, TeamOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { apiFetch, MeResponse, MusicTrack } from '../lib/api';
 import { DRAMA_CHARACTERS, DRAMA_SCENES, DRAMA_TEMPLATES, MUSIC_OPTIONS_FALLBACK } from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
+import { AIDirectorModal } from '../components/AIDirectorModal';
 
 interface Props {
+  me: MeResponse | null;
   musicList: MusicTrack[];
   activeJob: string | null;
   onJobStarted: (id: string) => void;
@@ -13,10 +15,13 @@ interface Props {
   onVideoCreated: () => void;
 }
 
-export const DramaStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarted, onJobReset, onVideoCreated }) => {
+export const DramaStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobStarted, onJobReset, onVideoCreated }) => {
   const [script, setScript] = useState(DRAMA_TEMPLATES[0].script);
   const [music, setMusic] = useState(DRAMA_TEMPLATES[0].music || 'kich_tinh');
   const [musicVol, setMusicVol] = useState(50);
+  const [voiceEngine, setVoiceEngine] = useState<'edge' | 'vieneu'>('edge');
+  const [speed, setSpeed] = useState(1.0);
+  const [aiModal, setAiModal] = useState(false);
   const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca'>('doc');
   const [charDrawer, setCharDrawer] = useState(false);
   const [sceneDrawer, setSceneDrawer] = useState(false);
@@ -34,7 +39,7 @@ export const DramaStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarte
     try {
       const res = await apiFetch<{ id: string }>('/api/kt/tao', {
         method: 'POST',
-        body: JSON.stringify({ script, nhac: music, nhac_vol: musicVol, khung: aspect }),
+        body: JSON.stringify({ script, nhac: music, nhac_vol: musicVol, khung: aspect, voice_engine: voiceEngine, toc_do: speed }),
       });
       onJobStarted(res.id);
       message.success(`Đã gửi lệnh dựng Phim Kịch Tính #${res.id}`);
@@ -74,6 +79,9 @@ export const DramaStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarte
                   }}
                   options={DRAMA_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
                 />
+                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
+                  Đạo diễn AI
+                </Button>
                 <Button icon={<TeamOutlined />} onClick={() => setCharDrawer(true)}>
                   50+ Nhân vật
                 </Button>
@@ -108,6 +116,27 @@ export const DramaStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarte
               <Form.Item label="Nhạc nền">
                 <Select value={music} onChange={setMusic} options={musicOptions} />
               </Form.Item>
+              <Form.Item label="Công nghệ giọng đọc">
+                <Select
+                  value={voiceEngine}
+                  onChange={setVoiceEngine}
+                  options={[
+                    { value: 'edge', label: '★ Neural Tự nhiên (tự đổi pitch/tốc độ từng vai)' },
+                    { value: 'vieneu', label: 'VieNeu-TTS + Whisper (25 giọng)' },
+                  ]}
+                />
+              </Form.Item>
+              <Form.Item label="Nhịp đọc">
+                <Select
+                  value={speed}
+                  onChange={setSpeed}
+                  options={[
+                    { value: 0.92, label: 'Chậm kịch tính (0.92×)' },
+                    { value: 1.0, label: 'Tự nhiên (1.0×)' },
+                    { value: 1.08, label: 'Dồn dập năng động (1.08×)' },
+                  ]}
+                />
+              </Form.Item>
               <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
                 <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
               </Form.Item>
@@ -126,6 +155,17 @@ export const DramaStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarte
           </Card>
         </Col>
       </Row>
+
+      <AIDirectorModal
+        open={aiModal}
+        onClose={() => setAiModal(false)}
+        engine="kich_tinh"
+        me={me}
+        onApply={(res) => {
+          if (res.script) setScript(res.script);
+          if (res.recommendedMusic) setMusic(res.recommendedMusic);
+        }}
+      />
 
       <Drawer title="Kho nhân vật (gồm 8 vai mới)" open={charDrawer} onClose={() => setCharDrawer(false)} width={440}>
         <Space direction="vertical" size={14} style={{ width: '100%' }}>

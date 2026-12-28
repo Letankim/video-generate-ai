@@ -27,6 +27,7 @@ import {
 import { apiFetch, getBrandSettings, MeResponse, MusicTrack } from '../lib/api';
 import { MUSIC_OPTIONS_FALLBACK, WHITEBOARD_TEMPLATES } from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
+import { AIDirectorModal } from '../components/AIDirectorModal';
 
 interface Props {
   me: MeResponse | null;
@@ -90,7 +91,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
 }) => {
   const brandDefaults = getBrandSettings();
   const [script, setScript] = useState(WHITEBOARD_TEMPLATES[0].script);
-  const [voice, setVoice] = useState('auto:nam');
+  const [voice, setVoice] = useState('edge:vi-VN-HoaiMyNeural');
+  const [speed, setSpeed] = useState(1.0);
   const [music, setMusic] = useState(WHITEBOARD_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
   const [colorMode, setColorMode] = useState<'it' | 'het'>('it');
@@ -115,9 +117,11 @@ export const WhiteboardStudio: React.FC<Props> = ({
   }
 
   const voiceOptions = [
-    { value: 'auto:nam', label: 'Tự động (Nam miền Bắc)' },
-    { value: 'auto:nu', label: 'Tự động (Nữ miền Bắc)' },
-    ...voices.map((v) => ({ value: v, label: v })),
+    { value: 'edge:vi-VN-HoaiMyNeural', label: '★ Neural Tự nhiên — Hoài My (Nữ)' },
+    { value: 'edge:vi-VN-NamMinhNeural', label: '★ Neural Tự nhiên — Nam Minh (Nam)' },
+    { value: 'auto:nam', label: 'VieNeu-TTS — Tự động (Nam Bắc)' },
+    { value: 'auto:nu', label: 'VieNeu-TTS — Tự động (Nữ Bắc)' },
+    ...voices.map((v) => ({ value: v, label: `VieNeu — ${v}` })),
     ...clones.map((c) => ({ value: `clone:${c}`, label: `🎙 Giọng nhân bản: ${c}` })),
   ];
 
@@ -131,7 +135,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
     try {
       const res = await apiFetch<{ id: string }>('/api/tao', {
         method: 'POST',
-        body: JSON.stringify({ script, voice, phone, brand, cta, nhac: music, nhac_vol: musicVol, mau: colorMode }),
+        body: JSON.stringify({ script, voice, toc_do: speed, tu_nhien: true, phone, brand, cta, nhac: music, nhac_vol: musicVol, mau: colorMode }),
       });
       onJobStarted(res.id);
       message.success(`Đã gửi lệnh dựng video #${res.id}`);
@@ -276,6 +280,17 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 <Form.Item label={`Âm lượng nhạc nền: ${musicVol}%`}>
                   <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
                 </Form.Item>
+                <Form.Item label="Nhịp đọc giọng nói">
+                  <Select
+                    value={speed}
+                    onChange={setSpeed}
+                    options={[
+                      { value: 0.92, label: 'Chậm rõ ràng (0.92×)' },
+                      { value: 1.0, label: 'Tự nhiên như người nói (1.0×)' },
+                      { value: 1.08, label: 'Năng động / Nhanh gọn (1.08×)' },
+                    ]}
+                  />
+                </Form.Item>
                 <Row gutter={12}>
                   <Col span={12}>
                     <Form.Item label="Nhãn thương hiệu góc trên">
@@ -351,41 +366,17 @@ export const WhiteboardStudio: React.FC<Props> = ({
         </Col>
       </Row>
 
-      <Modal
-        title="Trợ lý AI viết kịch bản"
+      <AIDirectorModal
         open={aiModal}
-        onCancel={() => setAiModal(false)}
-        footer={[
-          <Button key="copy" icon={<CopyOutlined />} onClick={handleCopyPrompt}>
-            Chép Prompt (ChatGPT / Gemini)
-          </Button>,
-          <Button
-            key="ai"
-            type="primary"
-            icon={<ThunderboltOutlined />}
-            loading={aiLoading}
-            disabled={!me?.capabilities.ai}
-            onClick={handleClaudeWrite}
-          >
-            Claude viết ngay
-          </Button>,
-        ]}
-      >
-        {!me?.capabilities.ai && (
-          <Alert
-            type="info"
-            showIcon
-            style={{ marginBottom: 12 }}
-            message="Chưa gắn CLAUDE_KEY — bạn có thể bấm 'Chép Prompt' để dán vào ChatGPT hoặc Gemini miễn phí."
-          />
-        )}
-        <Input.TextArea
-          rows={5}
-          value={aiTopic}
-          onChange={(e) => setAiTopic(e.target.value)}
-          placeholder="Nhập chủ đề, ý chính hoặc dữ liệu nguồn..."
-        />
-      </Modal>
+        onClose={() => setAiModal(false)}
+        engine="vetay"
+        me={me}
+        onApply={(res) => {
+          if (res.script) setScript(res.script);
+          if (res.recommendedMusic) setMusic(res.recommendedMusic);
+          if (res.recommendedVoice) setVoice(res.recommendedVoice);
+        }}
+      />
     </Space>
   );
 };

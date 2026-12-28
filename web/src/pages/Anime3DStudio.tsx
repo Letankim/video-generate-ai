@@ -16,8 +16,8 @@ import {
   Typography,
   message,
 } from 'antd';
-import { DeleteOutlined, PlusOutlined, RocketOutlined } from '@ant-design/icons';
-import { apiFetch, getBrandSettings, MusicTrack } from '../lib/api';
+import { DeleteOutlined, PlusOutlined, RocketOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { apiFetch, getBrandSettings, MeResponse, MusicTrack } from '../lib/api';
 import {
   ANIME_3D_PRESETS,
   ANIME_3D_SCENES,
@@ -25,8 +25,10 @@ import {
   MUSIC_OPTIONS_FALLBACK,
 } from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
+import { AIDirectorModal } from '../components/AIDirectorModal';
 
 interface Props {
+  me: MeResponse | null;
   musicList: MusicTrack[];
   activeJob: string | null;
   onJobStarted: (id: string) => void;
@@ -34,7 +36,7 @@ interface Props {
   onVideoCreated: () => void;
 }
 
-export const Anime3DStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarted, onJobReset, onVideoCreated }) => {
+export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobStarted, onJobReset, onVideoCreated }) => {
   const brand = getBrandSettings();
   const [title, setTitle] = useState(ANIME_3D_PRESETS[0].name);
   const [shots, setShots] = useState<Anime3DShot[]>(ANIME_3D_PRESETS[0].shots);
@@ -43,6 +45,7 @@ export const Anime3DStudio: React.FC<Props> = ({ musicList, activeJob, onJobStar
   const [musicVol, setMusicVol] = useState(55);
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
+  const [aiModal, setAiModal] = useState(false);
 
   const totalSec = shots.reduce((a, s) => a + (Number(s.seconds) || 0), 0);
   const filteredScenes = ANIME_3D_SCENES.filter((s) => category === 'all' || s.kenh === category);
@@ -114,8 +117,15 @@ export const Anime3DStudio: React.FC<Props> = ({ musicList, activeJob, onJobStar
       )}
 
       <Card
-        title="10 Preset phim Anime 3D đa cảnh (chọn 1 chạm)"
-        extra={<Tag color="purple">{shots.length} cảnh · {totalSec.toFixed(1)}s</Tag>}
+        title="10 Preset phim Anime 3D đa cảnh (chọn 1 chạm hoặc nhờ Đạo diễn AI)"
+        extra={
+          <Space>
+            <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
+              Đạo diễn AI chọn cảnh 3D
+            </Button>
+            <Tag color="purple">{shots.length} cảnh · {totalSec.toFixed(1)}s</Tag>
+          </Space>
+        }
       >
         <Select
           style={{ width: '100%' }}
@@ -160,7 +170,18 @@ export const Anime3DStudio: React.FC<Props> = ({ musicList, activeJob, onJobStar
                       <Space>
                         <Tag color="purple">Cảnh {idx + 1}</Tag>
                         <Typography.Text strong>{scMeta.ten}</Typography.Text>
-                      </Space>
+                        <AIDirectorModal
+        open={aiModal}
+        onClose={() => setAiModal(false)}
+        engine="anime"
+        me={me}
+        onApply={(res) => {
+          if (res.title) setTitle(res.title);
+          if (Array.isArray(res.shots) && res.shots.length) setShots(res.shots);
+          if (res.recommendedMusic) setMusic(res.recommendedMusic);
+        }}
+      />
+    </Space>
                     }
                     extra={
                       <Button
@@ -258,7 +279,18 @@ export const Anime3DStudio: React.FC<Props> = ({ musicList, activeJob, onJobStar
                   </Card>
                 );
               })}
-            </Space>
+              <AIDirectorModal
+        open={aiModal}
+        onClose={() => setAiModal(false)}
+        engine="anime"
+        me={me}
+        onApply={(res) => {
+          if (res.title) setTitle(res.title);
+          if (Array.isArray(res.shots) && res.shots.length) setShots(res.shots);
+          if (res.recommendedMusic) setMusic(res.recommendedMusic);
+        }}
+      />
+    </Space>
           </Card>
         </Col>
 
@@ -288,7 +320,7 @@ export const Anime3DStudio: React.FC<Props> = ({ musicList, activeJob, onJobStar
             </Card>
 
             <Card
-              title="Kho 31 bối cảnh 3D (bấm để thêm vào Timeline)"
+              title="Kho 39 bối cảnh 3D (bấm để thêm vào Timeline)"
               extra={
                 <Segmented
                   size="small"
@@ -335,9 +367,31 @@ export const Anime3DStudio: React.FC<Props> = ({ musicList, activeJob, onJobStar
                 ))}
               </Row>
             </Card>
-          </Space>
+            <AIDirectorModal
+        open={aiModal}
+        onClose={() => setAiModal(false)}
+        engine="anime"
+        me={me}
+        onApply={(res) => {
+          if (res.title) setTitle(res.title);
+          if (Array.isArray(res.shots) && res.shots.length) setShots(res.shots);
+          if (res.recommendedMusic) setMusic(res.recommendedMusic);
+        }}
+      />
+    </Space>
         </Col>
       </Row>
+      <AIDirectorModal
+        open={aiModal}
+        onClose={() => setAiModal(false)}
+        engine="anime"
+        me={me}
+        onApply={(res) => {
+          if (res.title) setTitle(res.title);
+          if (Array.isArray(res.shots) && res.shots.length) setShots(res.shots);
+          if (res.recommendedMusic) setMusic(res.recommendedMusic);
+        }}
+      />
     </Space>
   );
 };

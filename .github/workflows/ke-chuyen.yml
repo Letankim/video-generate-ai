@@ -30,7 +30,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/venv
-          key: kc-venv-${{ runner.os }}-py312-${{ hashFiles('ke_chuyen/requirements.txt') }}-v2
+          key: kc-venv-${{ runner.os }}-py312-${{ hashFiles('ke_chuyen/requirements.txt') }}-v3
       - uses: actions/cache@v6
         with:
           path: |

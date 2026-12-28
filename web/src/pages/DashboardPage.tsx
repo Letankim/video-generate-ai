@@ -53,11 +53,11 @@ const ENGINES = [
   {
     key: 'anime',
     title: 'Anime 3D (WebGL2)',
-    tag: '31 cảnh · 10 preset',
+    tag: '39 cảnh · 10 preset',
     color: '#7c3aed',
     icon: <RocketOutlined style={{ fontSize: 22 }} />,
     desc: 'Hỗ trợ ghép chuỗi 3–6 cảnh 3D khác nhau có chuyển cảnh mượt, ánh sáng & góc quay riêng từng shot.',
-    features: ['Timeline đa cảnh', '31 bối cảnh 3D', 'Cel-shading GLSL'],
+    features: ['Timeline đa cảnh', '39 bối cảnh 3D', 'Cel-shading GLSL'],
   },
 ];
 
@@ -120,7 +120,7 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, onOpenQueue, 
                 <Card size="small" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
                   <Statistic
                     title={<span style={{ color: '#cbd5e1' }}>Cảnh 3D / 2D</span>}
-                    value={126}
+                    value={144}
                     suffix="+"
                     valueStyle={{ color: '#38bdf8', fontWeight: 700 }}
                   />

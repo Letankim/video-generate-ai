@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Alert, Button, Card, Col, Descriptions, Form, Input, Row, Space, Tag, Typography, message } from 'antd';
-import { CheckCircleOutlined, SafetyCertificateOutlined, SaveOutlined } from '@ant-design/icons';
-import { apiFetch, getBrandSettings, MeResponse, saveBrandSettings } from '../lib/api';
+import { CheckCircleOutlined, SafetyCertificateOutlined, SaveOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { getAISettings, getBrandSettings, MeResponse, saveAISettings, saveBrandSettings, apiFetch } from '../lib/api';
 
 interface Props {
   me: MeResponse | null;
@@ -9,12 +9,18 @@ interface Props {
 
 export const SettingsPage: React.FC<Props> = ({ me }) => {
   const [brand, setBrand] = useState(getBrandSettings());
+  const [aiCfg, setAiCfg] = useState(getAISettings());
   const [diag, setDiag] = useState<any>(null);
   const [checking, setChecking] = useState(false);
 
   const handleSave = () => {
     saveBrandSettings(brand);
     message.success('Đã lưu thông tin thương hiệu mặc định trên trình duyệt!');
+  };
+
+  const handleSaveAI = () => {
+    saveAISettings(aiCfg);
+    message.success('Đã lưu cấu hình Đạo diễn AI ngay trên trình duyệt (không gửi lên GitHub)!');
   };
 
   const handleCheck = async () => {
@@ -47,6 +53,53 @@ export const SettingsPage: React.FC<Props> = ({ me }) => {
             </Form.Item>
             <Button type="primary" icon={<SaveOutlined />} onClick={handleSave}>
               Lưu mặc định thương hiệu
+            </Button>
+          </Form>
+        </Card>
+
+        <Card title={<Space><ThunderboltOutlined style={{ color: '#f59e0b' }} /><span>Cấu hình Đạo diễn AI (Đa nhà cung cấp)</span></Space>} style={{ marginTop: 16 }}>
+          <Form layout="vertical">
+            <Form.Item label="Nhà cung cấp AI">
+              <select
+                value={aiCfg.provider}
+                onChange={(e) => setAiCfg({ ...aiCfg, provider: e.target.value as any })}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #475569', background: 'transparent', color: 'inherit' }}
+              >
+                <option value="auto">Tự động (ưu tiên Secret trên Cloudflare)</option>
+                <option value="gemini">Google Gemini (có gói miễn phí)</option>
+                <option value="openai">OpenAI / DeepSeek / OpenRouter</option>
+                <option value="claude">Anthropic Claude</option>
+              </select>
+            </Form.Item>
+            <Form.Item label="API Key (lưu bảo mật ngay trên trình duyệt của bạn)">
+              <Input.Password
+                value={aiCfg.apiKey}
+                onChange={(e) => setAiCfg({ ...aiCfg, apiKey: e.target.value })}
+                placeholder="Dán key Gemini (AIza...) / OpenAI (sk-...) / DeepSeek / Claude..."
+              />
+            </Form.Item>
+            <Row gutter={12}>
+              <Col span={12}>
+                <Form.Item label="Model (tùy chọn)">
+                  <Input
+                    value={aiCfg.model}
+                    onChange={(e) => setAiCfg({ ...aiCfg, model: e.target.value })}
+                    placeholder="vd: gemini-2.5-flash"
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label="Base URL (nếu dùng DeepSeek/OpenRouter)">
+                  <Input
+                    value={aiCfg.baseUrl}
+                    onChange={(e) => setAiCfg({ ...aiCfg, baseUrl: e.target.value })}
+                    placeholder="https://api.openai.com/v1"
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+            <Button type="primary" icon={<SaveOutlined />} onClick={handleSaveAI}>
+              Lưu cấu hình Đạo diễn AI
             </Button>
           </Form>
         </Card>

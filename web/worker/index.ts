@@ -7,6 +7,8 @@ export interface Env {
   GH_TOKEN?: string;
   APP_PASSWORD?: string;
   CLAUDE_KEY?: string;
+  GEMINI_KEY?: string;
+  OPENAI_KEY?: string;
   SUPADATA_KEY?: string;
   ASSETS: { fetch: (request: Request) => Promise<Response> };
   AIPROXY?: {
@@ -348,7 +350,13 @@ export default {
         hasGitHub: !!env.GH_TOKEN,
         repo: env.REPO,
         studioName: env.STUDIO_NAME || 'AI Video Studio Pro',
-        capabilities: { ai: !!env.CLAUDE_KEY, link: !!env.SUPADATA_KEY },
+        capabilities: {
+          ai: !!(env.CLAUDE_KEY || env.GEMINI_KEY || env.OPENAI_KEY),
+          claude: !!env.CLAUDE_KEY,
+          gemini: !!env.GEMINI_KEY,
+          openai: !!env.OPENAI_KEY,
+          link: !!env.SUPADATA_KEY,
+        },
       });
     }
     if (p === '/api/login' && req.method === 'POST') {
@@ -532,6 +540,8 @@ export default {
           cta: d.cta !== false,
           nhac: String(d.nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
+          toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
+          tu_nhien: d.tu_nhien !== false,
           mau: d.mau === 'het' ? 'het' : 'it',
         });
         const r = await gh(env, `/actions/workflows/${WF_WHITEBOARD}/dispatches`, {
@@ -622,6 +632,8 @@ export default {
           script,
           nhac: String(d.nhac || 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
+          voice_engine: d.voice_engine === 'vieneu' ? 'vieneu' : 'edge',
+          toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           kenh: String(d.kenh ?? env.STUDIO_NAME ?? 'AI Video Studio').slice(0, 60),
           ghichu: String(d.ghichu ?? '').slice(0, 80),
           che: ['yt', 'doi', 'sankhau', 'phim', 'duhoc'].includes(d.che) ? d.che : 'yt',
@@ -686,6 +698,8 @@ export default {
           khung: ['doc', 'ngang', 'ca'].includes(d.khung) ? d.khung : 'doc',
           nhac: String(d.nhac || 'kich_tinh').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
+          voice_engine: d.voice_engine === 'vieneu' ? 'vieneu' : 'edge',
+          toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
         });
         const r = await gh(env, `/actions/workflows/${WF_DRAMA}/dispatches`, {
           method: 'POST',
@@ -939,6 +953,162 @@ export default {
         if (!r.ok) return ghDispatchError(r, 'contents/engine/phat_am.json');
         return jsonRes({ ok: true, map });
       }
+      // ---------- MULTI-PROVIDER AI DIRECTOR ----------
+      if (p === '/api/ai/director' && req.method === 'POST') {
+        const d = (await req.json().catch(() => ({}))) as any;
+        const userKey = (req.headers.get('x-ai-key') || '').trim();
+        const requestedProvider = String(d.provider || 'auto');
+        const provider =
+          requestedProvider !== 'auto'
+            ? requestedProvider
+            : userKey
+            ? 'gemini'
+            : env.GEMINI_KEY
+            ? 'gemini'
+            : env.OPENAI_KEY
+            ? 'openai'
+            : env.CLAUDE_KEY
+            ? 'claude'
+            : '';
+
+        const apiKey =
+          userKey ||
+          (provider === 'gemini' ? env.GEMINI_KEY : provider === 'openai' ? env.OPENAI_KEY : env.CLAUDE_KEY) ||
+          '';
+
+        if (!provider || !apiKey) {
+          return errRes(
+            'Chưa có API Key AI (Gemini / OpenAI / DeepSeek / Claude). Bạn có thể dán API Key miễn phí của Google Gemini trong mục Cài đặt hoặc bấm "Chép Prompt Đạo diễn AI" để dùng trên ChatGPT/Gemini web.',
+            400
+          );
+        }
+
+        const engine = String(d.engine || 'ke_chuyen');
+        const topic = String(d.topic || '').trim();
+        const niche = String(d.niche || 'Đa lĩnh vực');
+        const tone = String(d.tone || 'Kể chuyện cuốn hút, tự nhiên như người thật');
+        const durationSec = Math.max(20, Math.min(180, Number(d.durationSec) || 60));
+        const avoidTitles = Array.isArray(d.avoidTitles) ? d.avoidTitles.slice(0, 15) : [];
+        const avoidScenes = Array.isArray(d.avoidScenes) ? d.avoidScenes.slice(0, 15) : [];
+        const extraNotes = String(d.extraNotes || '').slice(0, 600);
+
+        const formatGuide =
+          engine === 'vetay'
+            ? `Định dạng kịch bản HD VẼ TAY:
+TIÊU ĐỀ: ...
+NGUỒN: ...
+
+Chữ to (tối đa 18 ký tự) | chữ nhỏ
+Lời đọc tiếng Việt tự nhiên, như người nói chuyện.
+
+(Mỗi Ô cách nhau 1 dòng trống. Đánh số 1. 2. 3. cho ý chính. Ô cuối thêm @logo).`
+            : engine === 'kich_tinh'
+            ? `Định dạng kịch bản PHIM KỊCH TÍNH:
+TÊN: ...
+NHẠC: kich_tinh
+VAI: Tên = Vai trò (CEO Công nghệ / MC Bản tin / Chuyên gia tài chính / Streamer / HLV Gym / Luật sư / Nhà khoa học / Đầu bếp trưởng / Tổng tài / Nữ tổng tài / Hoàng đế / Thần y...)
+
+CẢNH: (chọn trong: phòng họp công ty, sàn giao dịch, sân khấu diễn thuyết, phòng livestream, văn phòng hiện đại, studio, phòng lab ai, phòng tổng tài, sảnh tiệc sang trọng, lễ đường, đại điện hoàng cung, phòng bệnh vip)
+CÓ: Nhân vật (lạnh/cười/lo/giận/sốc/vênh)
+Nhân vật (biểu cảm, cử chỉ): Lời thoại tự nhiên ngắn gọn dưới 25 từ.
+KỂ: Lời dẫn chuyển cảnh.
+
+KẾT: Dòng chốt 1 | Dòng chốt 2`
+            : engine === 'anime'
+            ? `Trả về mảng JSON "shots" (4 đến 6 cảnh 3D khác nhau không lặp lại). Mỗi shot gồm:
+{"scene":"<id trong kho 3D>","buoi":"sang|chieu|dem|nhaSang|nha","camera":"zoom_in|zoom_out|pan|orbit|static","character":"nam|nam_balo|me|none","seconds":4,"title":"Tiêu đề ngắn","sub":"Mô tả ngắn"}
+Kho 3D IDs: van_phong_ai, quan_cafe_chill, san_thuong_thanh_pho, bai_bien_nang, san_khau_anh_sang, phong_livestream_3d, thu_vien_co_dien, cong_vien_anh_dao, truong_quay_tin_tuc, can_ho_penthouse_3d, showroom_cong_nghe, rung_thong_da_lat, phong_gym_3d, nha_hang_nhat, dai_lo_tuong_lai, phong_hop_vip_3d, san_bay, may_bay, pho_dem, cua_hang, ga_tau, lop_hoc, cong_truong, lang_da, rung_than, ao_sen, ben_song, cung_vua, san_rong, hang_kho_bau, thuy_cung, nui_tien.`
+            : `Định dạng kịch bản KỂ CHUYỆN 2D (tối thiểu 4 cảnh khác nhau không lặp):
+TÊN: ...
+NHẠC: cong_nghe
+CẢNH: <tên cảnh> | Nhân vật 1, Nhân vật 2
+(Danh sách cảnh đa dạng: văn phòng hiện đại, studio quay phim, quán cà phê hiện đại, sàn giao dịch, phòng họp, phòng lab ai, sân khấu diễn thuyết, phòng livestream, cửa hàng thời trang, phòng gym, nhà hàng sang, bãi biển hoàng hôn, trường quay thời sự, tòa án, phòng khám nha khoa, showroom ô tô, rừng thông đà lạt, sân vận động, nhà sách hiện đại, phòng thu âm, thành phố tương lai, căn hộ penthouse, sân bay, phố đêm đài loan, quán trà đá, thư viện, công viên).
+Có thể chèn các khối trực quan: BẢNG:, SO SÁNH:, HÓA ĐƠN:, THẺ:, ĐÁ RƠI:, NGÃ RẼ:, BẬC THANG:, DANH SÁCH:.
+Cuối kịch bản phải có dòng KẾT: Dòng 1 | Dòng 2 | Câu hỏi tương tác`;
+
+        const systemPrompt = `Bạn là Đạo diễn AI chuyên sản xuất video ngắn triệu view bằng tiếng Việt tự nhiên (tránh văn mẫu máy móc, viết câu ngắn có nhịp thở như người thật nói).
+Nhiệm vụ: tự quyết định góc khai thác mới lạ, kịch bản, chuỗi bối cảnh KHÔNG lặp lại, nhạc nền và giọng đọc phù hợp nhất.
+Nhạc nền có sẵn: nhe_nhang, tuoi_sang, tram_lang, kich_tinh, cong_nghe, hao_hung.
+Giọng đọc có sẵn: edge:vi-VN-HoaiMyNeural (Nữ tự nhiên), edge:vi-VN-NamMinhNeural (Nam tự nhiên).
+${avoidTitles.length ? `TUYỆT ĐỐI KHÔNG TRÙNG các chủ đề gần đây: ${avoidTitles.join(' | ')}` : ''}
+${avoidScenes.length ? `HẠN CHẾ dùng lại các bối cảnh vừa dùng: ${avoidScenes.join(', ')}` : ''}
+${formatGuide}
+
+BẮT BUỘC trả về duy nhất 1 object JSON hợp lệ (không giải thích ngoài JSON):
+{
+  "title": "Tiêu đề hấp dẫn",
+  "hookReason": "Giải thích ngắn vì sao hook 3 giây đầu cuốn hút",
+  "recommendedMusic": "cong_nghe",
+  "recommendedVoice": "edge:vi-VN-HoaiMyNeural",
+  "scenesUsed": ["scene_1", "scene_2"],
+  "script": "Toàn bộ kịch bản đúng định dạng (hoặc rỗng nếu engine=anime)",
+  "shots": []
+}`;
+
+        const userPrompt = topic
+          ? `Chủ đề: ${topic}\nLĩnh vực: ${niche}\nPhong cách: ${tone}\nĐộ dài mục tiêu: ~${durationSec} giây.\n${extraNotes ? 'Ghi chú thêm: ' + extraNotes : ''}`
+          : `Hãy tự sáng tạo 1 chủ đề hoàn toàn mới lạ, thực tế, dễ viral trong lĩnh vực "${niche}".\nPhong cách: ${tone}\nĐộ dài mục tiêu: ~${durationSec} giây.\n${extraNotes ? 'Ghi chú thêm: ' + extraNotes : ''}`;
+
+        let rawText = '';
+        if (provider === 'gemini') {
+          const model = String(d.model || 'gemini-2.5-flash').replace(/[^a-zA-Z0-9._-]/g, '');
+          const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
+              contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+              generationConfig: { temperature: 0.9, responseMimeType: 'application/json' },
+            }),
+          });
+          const j = (await r.json().catch(() => ({}))) as any;
+          if (!r.ok) return errRes(`Gemini API lỗi (${r.status}): ${j?.error?.message || 'Kiểm tra lại GEMINI_KEY'}`, 502);
+          rawText = j?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        } else if (provider === 'openai') {
+          const baseUrl = String(d.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+          const model = String(d.model || 'gpt-4o-mini');
+          const r = await fetch(`${baseUrl}/chat/completions`, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              temperature: 0.9,
+              messages: [
+                { role: 'system', content: systemPrompt },
+                { role: 'user', content: userPrompt },
+              ],
+            }),
+          });
+          const j = (await r.json().catch(() => ({}))) as any;
+          if (!r.ok) return errRes(`OpenAI/Compatible API lỗi (${r.status}): ${j?.error?.message || 'Kiểm tra lại Key/BaseURL'}`, 502);
+          rawText = j?.choices?.[0]?.message?.content || '';
+        } else {
+          const r = await claudeFetch({ ...env, CLAUDE_KEY: apiKey }, {
+            model: String(d.model || 'claude-sonnet-4-20250514'),
+            max_tokens: 4096,
+            system: systemPrompt,
+            messages: [{ role: 'user', content: userPrompt }],
+          });
+          const j = (await r.json().catch(() => ({}))) as any;
+          if (!r.ok) return errRes(`Claude API lỗi (${r.status}): ${j?.error?.message || 'Kiểm tra lại CLAUDE_KEY'}`, 502);
+          rawText = (j?.content || []).filter((b: any) => b.type === 'text').map((b: any) => b.text).join('');
+        }
+
+        const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+        let parsed: any;
+        try {
+          parsed = JSON.parse(cleaned);
+        } catch {
+          const match = cleaned.match(/\{[\s\S]*\}/);
+          if (!match) return errRes('AI không trả về đúng định dạng JSON, vui lòng bấm thử lại.', 502);
+          parsed = JSON.parse(match[0]);
+        }
+        return jsonRes({ ok: true, provider, ...parsed });
+      }
+
       if (p === '/api/viet' && req.method === 'POST') {
         if (!env.CLAUDE_KEY) return errRes('Chưa cấu hình Secret CLAUDE_KEY trên Cloudflare Worker.', 400);
         const { system, user } = (await req.json()) as any;

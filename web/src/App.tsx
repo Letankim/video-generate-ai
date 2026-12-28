@@ -331,6 +331,7 @@ export const App: React.FC = () => {
               )}
               {activeKey === 'ke_chuyen' && (
                 <StoryStudio
+                  me={me}
                   musicList={musicList}
                   activeJob={activeJobs.ke_chuyen || null}
                   onJobStarted={(id) => {
@@ -343,6 +344,7 @@ export const App: React.FC = () => {
               )}
               {activeKey === 'kich_tinh' && (
                 <DramaStudio
+                  me={me}
                   musicList={musicList}
                   activeJob={activeJobs.kich_tinh || null}
                   onJobStarted={(id) => {
@@ -355,6 +357,7 @@ export const App: React.FC = () => {
               )}
               {activeKey === 'anime' && (
                 <Anime3DStudio
+                  me={me}
                   musicList={musicList}
                   activeJob={activeJobs.anime || null}
                   onJobStarted={(id) => {

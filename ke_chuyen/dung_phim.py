@@ -43,14 +43,41 @@ def giong_bac(g):
         if k.lower() == g.lower(): return v
     return g if any(b.lower() in g.lower() for b in GIONG_BAC) else 'Thiện Minh'
 
-def doc_giong(loi, work):
-    """Đọc mỗi câu vài lượt, cho Whisper nghe lại, giữ lượt rõ chữ nhất."""
+def doc_giong_edge(loi, work, speed=1.0):
+    """Đọc từng câu bằng Microsoft Edge Neural TTS tự nhiên như người thật, tự chia giọng theo vai."""
+    sys.path.insert(0, os.path.join(GOC, 'engine'))
+    import giong_tu_nhien as GTN
+    rx, mp = phat_am()
+    role_map = {}
+    ra = []
+    kt = []
+    for i, l in enumerate(loi):
+        role = (l.get('ai') or l.get('giong') or 'ke').strip()
+        if role not in role_map:
+            role_map[role] = GTN.chon_giong_edge_theo_vai(role, role_index=len(role_map))
+        voice, pitch, rate = role_map[role]
+        chu = sach(l['loi'], rx, mp)
+        p = os.path.join(work, f'edge_{i:03d}.wav')
+        GTN.doc_edge_tts(chu, p, voice=voice, pitch=pitch, rate=rate, speed=speed, ff=FF)
+        ra.append(doc_wav(p))
+        kt.append({'cau': l['loi'], 'nghe': chu, 'diem': 1.0, 'mat_tieng': False, 'chua_kiem': False})
+        log(f'  giọng tự nhiên {i + 1}/{len(loi)} {voice} ({role}): {chu[:48]}')
+    return ra, kt
+
+
+def doc_giong(loi, work, engine='edge', speed=1.0):
+    """Đọc mỗi câu bằng Edge Neural TTS tự nhiên (mặc định) hoặc VieNeu-TTS + Faster-Whisper."""
     rx, mp = phat_am(); ra = []
     if os.environ.get('FAKE_TTS'):
         for l in loi:
             n = int(SR * max(.8, len(l['loi'].split()) / 4.4)); t = np.arange(n) / SR
             ra.append((np.sin(2 * np.pi * 170 * t) * .12 * np.abs(np.sin(t * 13))).astype(np.float32))
         return ra, []
+    if engine == 'edge':
+        try:
+            return doc_giong_edge(loi, work, speed=speed)
+        except Exception as e:
+            log('Edge-TTS lỗi, tự chuyển sang VieNeu-TTS:', e)
     from vieneu import Vieneu
     try: tts = Vieneu(precision='fp32')
     except TypeError: tts = Vieneu()
@@ -121,8 +148,8 @@ def doc_wav(p):
     if len(x) < 2000 or np.abs(x).max() < 1e-4: return np.zeros(max(len(x), SR), np.float32)
     e = np.convolve(np.abs(x), np.ones(441) / 441, 'same'); w = np.nonzero(e > max(.003, .02 * e.max()))[0]
     x = x[max(0, w[0] - 1500): w[-1] + 3000].copy(); n = min(400, len(x) // 4); x[:n] *= np.linspace(0, 1, n); n = min(1500, len(x) // 3); x[-n:] *= np.linspace(1, 0, n)
-    b, a = butter(2, 80 / (SR / 2), 'high'); x = lfilter(b, a, x); act = np.abs(x) > .03 * np.abs(x).max(); x = x / (np.sqrt((x[act] ** 2).mean()) + 1e-9) * .17
-    return (np.tanh(x * 1.4) / 1.4).astype(np.float32)
+    b, a = butter(2, 75 / (SR / 2), 'high'); x = lfilter(b, a, x); act = np.abs(x) > .03 * np.abs(x).max(); x = x / (np.sqrt((x[act] ** 2).mean()) + 1e-9) * .17
+    return (np.tanh(x * 1.05) / 1.05).astype(np.float32)
 
 # ---------------- tiếng động ----------------
 rg = np.random.default_rng(7)
@@ -207,7 +234,9 @@ def dung(job, out):
         pg.evaluate('o=>KC.dat(o)', {k: job[k] for k in ('kenh', 'ghichu', 'che') if job.get(k) is not None})
         kb = pg.evaluate('s=>{window.kb=KC.parse(s);return {ten:kb.ten,nhac:kb.nhac,bao:kb.bao,loi:KC.loiCua(kb)}}', job['script'])
         if not kb['loi']: raise RuntimeError('Kịch bản chưa có câu nào để đọc. Hãy xem lại kịch bản mẫu.')
-        log(f"Phim: {kb['ten']} – {len(kb['loi'])} câu"); giong, kt = doc_giong(kb['loi'], work); log(f'Giọng xong sau {time.time() - t0:.0f}s')
+        log(f"Phim: {kb['ten']} – {len(kb['loi'])} câu")
+        giong, kt = doc_giong(kb['loi'], work, engine=job.get('voice_engine', 'edge'), speed=float(job.get('toc_do') or 1.0))
+        log(f'Giọng xong sau {time.time() - t0:.0f}s')
         tl = pg.evaluate("([d,nh])=>{window.tl=KC.build(kb,d,nh);return {T:tl.T,phan:tl.phan||[],noi:tl.noi,am:tl.am,canh:tl.canh.map(c=>({t0:c.t0,t1:c.t1,amb:c.amb})),shots:tl.shots.map(s=>({t0:s.t0,t1:s.t1,co:s.co}))}}", [[round(len(x) / SR, 3) for x in giong], [nhip_cau(x) for x in giong]])
         nhac = job.get('nhac') or kb['nhac']; tieng_f, env = tron_tieng(tl, giong, nhac, float(job.get('nhac_vol', 50)), work)
         pg.evaluate("async e=>{window.ENV=e;window.G=document.getElementById('c').getContext('2d',{alpha:false});await KC.load([tl]);window.KH=(t,n)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,n);return document.getElementById('c').toDataURL('image/jpeg',.92)}}", env)

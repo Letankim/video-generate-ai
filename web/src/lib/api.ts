@@ -123,3 +123,38 @@ export function getBrandSettings() {
 export function saveBrandSettings(s: { brandName: string; channelName: string; hotline: string; disclaimer: string }) {
   localStorage.setItem('aivs_brand', JSON.stringify(s));
 }
+
+export interface AISettings {
+  provider: 'auto' | 'gemini' | 'openai' | 'claude';
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+}
+
+export function getAISettings(): AISettings {
+  try {
+    const raw = localStorage.getItem('aivs_ai');
+    if (raw) return { provider: 'auto', apiKey: '', model: '', baseUrl: '', ...JSON.parse(raw) };
+  } catch {}
+  return { provider: 'auto', apiKey: '', model: '', baseUrl: '' };
+}
+
+export function saveAISettings(s: AISettings) {
+  localStorage.setItem('aivs_ai', JSON.stringify(s));
+}
+
+export function getUsedHistory(): { titles: string[]; scenes: string[] } {
+  try {
+    const raw = localStorage.getItem('aivs_history');
+    if (raw) return { titles: [], scenes: [], ...JSON.parse(raw) };
+  } catch {}
+  return { titles: [], scenes: [] };
+}
+
+export function recordUsedHistory(title?: string, scenes?: string[]) {
+  const cur = getUsedHistory();
+  const titles = title ? [title, ...cur.titles.filter((t) => t !== title)].slice(0, 20) : cur.titles;
+  const mergedScenes = [...(scenes || []), ...cur.scenes];
+  const uniqueScenes = [...new Set(mergedScenes)].slice(0, 18);
+  localStorage.setItem('aivs_history', JSON.stringify({ titles, scenes: uniqueScenes }));
+}

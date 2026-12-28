@@ -26,7 +26,7 @@ import {
   RocketOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
-import { apiFetch, getBrandSettings, MusicTrack } from '../lib/api';
+import { apiFetch, getBrandSettings, MeResponse, MusicTrack } from '../lib/api';
 import {
   generateCreativeStoryScript,
   MUSIC_OPTIONS_FALLBACK,
@@ -35,8 +35,10 @@ import {
   STORY_TEMPLATES,
 } from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
+import { AIDirectorModal } from '../components/AIDirectorModal';
 
 interface Props {
+  me: MeResponse | null;
   musicList: MusicTrack[];
   activeJob: string | null;
   onJobStarted: (id: string) => void;
@@ -64,13 +66,16 @@ function loadScriptOnce(src: string): Promise<void> {
   });
 }
 
-export const StoryStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarted, onJobReset, onVideoCreated }) => {
+export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobStarted, onJobReset, onVideoCreated }) => {
   const brand = getBrandSettings();
   const [script, setScript] = useState(STORY_TEMPLATES[0].script);
   const [mode, setMode] = useState<'yt' | 'phim' | 'sankhau' | 'duhoc'>('yt');
   const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca_hai'>('doc');
   const [music, setMusic] = useState(STORY_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
+  const [voiceEngine, setVoiceEngine] = useState<'edge' | 'vieneu'>('edge');
+  const [speed, setSpeed] = useState(1.0);
+  const [aiModal, setAiModal] = useState(false);
   const [channel, setChannel] = useState(brand.channelName);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sceneFilter, setSceneFilter] = useState('');
@@ -158,6 +163,8 @@ export const StoryStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarte
           script,
           nhac: music,
           nhac_vol: musicVol,
+          voice_engine: voiceEngine,
+          toc_do: speed,
           kenh: channel,
           ghichu: brand.disclaimer,
           che: mode,
@@ -227,7 +234,10 @@ export const StoryStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarte
                   }}
                   options={STORY_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
                 />
-                <Button type="primary" ghost icon={<ThunderboltOutlined />} onClick={() => setGenOpen(true)}>
+                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
+                  Đạo diễn AI
+                </Button>
+                <Button icon={<ThunderboltOutlined />} onClick={() => setGenOpen(true)}>
                   Sinh đa cảnh
                 </Button>
                 <Button icon={<AppstoreAddOutlined />} onClick={() => setDrawerOpen(true)}>
@@ -325,6 +335,33 @@ export const StoryStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarte
                     </Form.Item>
                   </Col>
                 </Row>
+                <Row gutter={12}>
+                  <Col span={12}>
+                    <Form.Item label="Công nghệ giọng đọc">
+                      <Select
+                        value={voiceEngine}
+                        onChange={setVoiceEngine}
+                        options={[
+                          { value: 'edge', label: '★ Neural Tự nhiên (Hoài My / Nam Minh)' },
+                          { value: 'vieneu', label: 'VieNeu-TTS + Whisper (25 giọng)' },
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item label="Nhịp đọc">
+                      <Select
+                        value={speed}
+                        onChange={setSpeed}
+                        options={[
+                          { value: 0.92, label: 'Chậm rõ (0.92×)' },
+                          { value: 1.0, label: 'Tự nhiên (1.0×)' },
+                          { value: 1.08, label: 'Năng động (1.08×)' },
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                </Row>
                 <Form.Item label="Tên kênh hiển thị">
                   <Input value={channel} onChange={(e) => setChannel(e.target.value)} />
                 </Form.Item>
@@ -339,6 +376,17 @@ export const StoryStudio: React.FC<Props> = ({ musicList, activeJob, onJobStarte
           </Space>
         </Col>
       </Row>
+
+      <AIDirectorModal
+        open={aiModal}
+        onClose={() => setAiModal(false)}
+        engine="ke_chuyen"
+        me={me}
+        onApply={(res) => {
+          if (res.script) setScript(res.script);
+          if (res.recommendedMusic) setMusic(res.recommendedMusic);
+        }}
+      />
 
       <Modal
         title="Sinh kịch bản đa cảnh sáng tạo (không trùng bối cảnh)"

@@ -110,8 +110,10 @@ def trim(a, sr=44100):
 VOICES, USED_VOICE = [], ['']
 
 
-def tts_all(texts, voice, work):
-    """Đọc từng ô bằng VieNeu-TTS (chạy tiến trình riêng). FAKE_TTS=1: tạo im lặng để thử."""
+def tts_all(texts, voice, work, speed=1.0, natural_master=True):
+    """Đọc từng ô bằng Edge Neural TTS (giọng tự nhiên như người thật) hoặc VieNeu-TTS.
+    Nếu voice bắt đầu bằng `edge:` thì ưu tiên Microsoft Neural (Hoài My / Nam Minh) kèm lọc ấm phòng thu;
+    nếu lỗi mạng tự rơi về VieNeu-TTS. FAKE_TTS=1: tạo sóng thử."""
     outs = [os.path.join(work, f'say_{i:03d}.wav') for i in range(len(texts))]
     if os.environ.get('FAKE_TTS'):
         for t, o in zip(texts, outs):
@@ -121,6 +123,21 @@ def tts_all(texts, voice, work):
                 tone = (np.sin(np.arange(n) / 44100 * 2 * np.pi * 180) * 600).astype(np.int16)
                 w.writeframes(tone.tobytes())
         return outs
+    if voice and voice.startswith('edge:'):
+        try:
+            import giong_tu_nhien as GTN
+            edge_v = voice[5:].strip() or 'vi-VN-HoaiMyNeural'
+            log(f'Đọc bằng Edge Neural TTS: {edge_v} (tốc độ {speed}×)')
+            for i, (t, o) in enumerate(zip(texts, outs)):
+                GTN.doc_edge_tts(t, o, voice=edge_v, speed=speed, ff=FF)
+                if (i + 1) % 3 == 0 or i + 1 == len(texts):
+                    log(f'  giọng {i + 1}/{len(texts)}')
+            USED_VOICE[0] = f'edge:{edge_v}'
+            VOICES[:] = ['edge:vi-VN-HoaiMyNeural', 'edge:vi-VN-NamMinhNeural']
+            return outs
+        except Exception as e:
+            log('Edge-TTS lỗi, tự chuyển sang VieNeu-TTS:', e)
+            voice = 'auto:nu' if 'HoaiMy' in voice else 'auto:nam'
     jf = os.path.join(work, 'tts.json')
     job = {'texts': texts, 'outs': outs, 'voice': voice or 'auto:nam'}
     if voice and voice.startswith('clone:'):                     # giọng nhân bản từ file ghi âm trong kho
@@ -139,6 +156,15 @@ def tts_all(texts, voice, work):
         USED_VOICE[0] = picked[0]
     if p.returncode != 0 or not all(os.path.exists(o) for o in outs):
         raise RuntimeError('Không tạo được giọng đọc VieNeu.\n' + (p.stderr or '')[-1500:])
+    if natural_master or abs(float(speed or 1.0) - 1.0) >= 0.02:
+        try:
+            import giong_tu_nhien as GTN
+            for o in outs:
+                tmp_m = o + '.m.wav'
+                GTN.master_voice_wav(o, tmp_m, speed=float(speed or 1.0), ff=FF)
+                os.replace(tmp_m, o)
+        except Exception as e:
+            log('Bỏ qua bước làm ấm giọng:', e)
     return outs
 
 
@@ -1098,7 +1124,13 @@ def make(job, outdir):
         if 'theo dõi' not in low and 'thả tim' not in low:
             last['say'] = last['say'].rstrip() + ' Thả tim, lưu video và theo dõi kênh để biết thêm nhiều thông tin hữu ích nhé.'
     say_txt = [clean_say(b['say']) for b in blocks]
-    wavs = tts_all(say_txt, job.get('voice') or d.get('voice') or 'auto:nam', work)
+    wavs = tts_all(
+        say_txt,
+        job.get('voice') or d.get('voice') or 'edge:vi-VN-HoaiMyNeural',
+        work,
+        speed=float(job.get('toc_do') or 1.0),
+        natural_master=job.get('tu_nhien', True),
+    )
     clips = [trim(read_wav(w)) for w in wavs]
     # ---- chia chương
     main = blocks[:-1]

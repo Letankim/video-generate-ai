@@ -1,0 +1,205 @@
+import React, { useState } from 'react';
+import {
+  Alert,
+  Button,
+  Col,
+  Form,
+  Input,
+  Modal,
+  Row,
+  Segmented,
+  Select,
+  Space,
+  Tag,
+  Typography,
+  message,
+} from 'antd';
+import { CopyOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { apiFetch, getAISettings, getUsedHistory, MeResponse, recordUsedHistory } from '../lib/api';
+import { Anime3DShot } from '../data/templates';
+
+export interface AIDirectorResult {
+  title?: string;
+  hookReason?: string;
+  recommendedMusic?: string;
+  recommendedVoice?: string;
+  scenesUsed?: string[];
+  script?: string;
+  shots?: Anime3DShot[];
+}
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime';
+  me: MeResponse | null;
+  onApply: (result: AIDirectorResult) => void;
+  onOpenSettings?: () => void;
+}
+
+export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, onApply }) => {
+  const [topic, setTopic] = useState('');
+  const [niche, setNiche] = useState('Công nghệ & AI');
+  const [tone, setTone] = useState('Kể chuyện tự nhiên, cuốn hút như người thật');
+  const [durationSec, setDurationSec] = useState(60);
+  const [extraNotes, setExtraNotes] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const aiCfg = getAISettings();
+  const hasServerAI = !!me?.capabilities?.ai;
+  const hasKey = hasServerAI || !!aiCfg.apiKey.trim();
+  const history = getUsedHistory();
+
+  const handleRun = async () => {
+    setLoading(true);
+    setErr(null);
+    try {
+      const headers: Record<string, string> = {};
+      if (aiCfg.apiKey.trim()) headers['x-ai-key'] = aiCfg.apiKey.trim();
+      const res = await apiFetch<AIDirectorResult & { provider?: string }>('/api/ai/director', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          engine,
+          topic,
+          niche,
+          tone,
+          durationSec,
+          extraNotes,
+          provider: aiCfg.provider || 'auto',
+          model: aiCfg.model || undefined,
+          baseUrl: aiCfg.baseUrl || undefined,
+          avoidTitles: history.titles,
+          avoidScenes: history.scenes,
+        }),
+      });
+      recordUsedHistory(res.title, res.scenesUsed);
+      onApply(res);
+      message.success(`Đạo diễn AI (${res.provider || 'auto'}) đã lên kịch bản & bối cảnh mới!`);
+      if (res.hookReason) message.info(`Hook: ${res.hookReason}`);
+      onClose();
+    } catch (e: any) {
+      setErr(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCopyPrompt = () => {
+    const prompt = `Bạn là Đạo diễn AI chuyên làm video ngắn tiếng Việt tự nhiên cho engine "${engine}".\nChủ đề: ${topic || '(tự chọn chủ đề mới lạ không trùng)'}\nLĩnh vực: ${niche}\nPhong cách: ${tone}\nĐộ dài: ~${durationSec} giây.\n${history.titles.length ? 'Tránh trùng: ' + history.titles.slice(0, 8).join(', ') + '\n' : ''}${extraNotes ? 'Ghi chú: ' + extraNotes + '\n' : ''}Hãy viết lời thoại ngắn gọn, tự nhiên như người nói chuyện, đổi nhiều bối cảnh khác nhau và chọn nhạc nền phù hợp.`;
+    navigator.clipboard.writeText(prompt);
+    message.success('Đã chép Prompt Đạo diễn AI! Bạn có thể dán vào Gemini hoặc ChatGPT web miễn phí.');
+  };
+
+  return (
+    <Modal
+      open={open}
+      onCancel={onClose}
+      width={600}
+      title={
+        <Space>
+          <ThunderboltOutlined style={{ color: '#f59e0b' }} />
+          <span>Đạo diễn AI — Tự quyết kịch bản, bối cảnh & âm thanh</span>
+          <Tag color={hasKey ? 'success' : 'warning'}>{hasKey ? 'AI Sẵn sàng' : 'Chưa có API Key'}</Tag>
+        </Space>
+      }
+      footer={[
+        <Button key="copy" icon={<CopyOutlined />} onClick={handleCopyPrompt}>
+          Chép Prompt miễn phí
+        </Button>,
+        <Button key="run" type="primary" icon={<ThunderboltOutlined />} loading={loading} onClick={handleRun}>
+          AI tự lên toàn bộ kịch bản
+        </Button>,
+      ]}
+    >
+      <Space direction="vertical" size={12} style={{ width: '100%' }}>
+        {!hasKey && (
+          <Alert
+            type="info"
+            showIcon
+            message="Chưa gắn API Key AI (Gemini miễn phí / OpenAI / DeepSeek / Claude)"
+            description="Vào mục Cài đặt → Cấu hình Đạo diễn AI để dán key miễn phí của Google Gemini (lưu ngay trên trình duyệt của bạn), hoặc thêm GEMINI_KEY vào GitHub Secrets."
+          />
+        )}
+        {err && <Alert type="error" showIcon message={err} />}
+
+        <Form layout="vertical">
+          <Form.Item label="Chủ đề video (để trống = AI tự nghĩ ý tưởng mới hoàn toàn)">
+            <Input
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder="VD: Vì sao người làm việc 12 tiếng vẫn nghèo? Hoặc để trống..."
+            />
+          </Form.Item>
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item label="Lĩnh vực nội dung">
+                <Select
+                  value={niche}
+                  onChange={setNiche}
+                  options={[
+                    'Công nghệ & AI',
+                    'Tài chính & Đầu tư',
+                    'Marketing & Bán hàng',
+                    'Kinh doanh thực chiến',
+                    'Sức khỏe & Kỷ luật',
+                    'Tâm lý học hành vi',
+                    'Pháp lý & Đời sống',
+                    'Du lịch & Khám phá',
+                    'Ẩm thực & Review',
+                    'Giáo dục & Ngoại ngữ',
+                    'Cổ tích & Truyền thuyết',
+                  ].map((x) => ({ value: x, label: x }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item label="Thời lượng mục tiêu">
+                <Segmented
+                  block
+                  value={durationSec}
+                  onChange={(v) => setDurationSec(Number(v))}
+                  options={[
+                    { value: 30, label: '30s' },
+                    { value: 60, label: '60s' },
+                    { value: 90, label: '90s' },
+                    { value: 120, label: '2p' },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Form.Item label="Phong cách kể chuyện">
+            <Select
+              value={tone}
+              onChange={setTone}
+              options={[
+                'Kể chuyện tự nhiên, cuốn hút như người thật',
+                'Lật ngược tư duy gây tò mò 3 giây đầu',
+                'Phân tích số liệu thực tế, dễ hiểu',
+                'Hài hước dí dỏm, bắt trend',
+                'Cảnh báo thẳng thắn, nhiều cao trào',
+                'Review chân thực & kêu gọi hành động',
+              ].map((x) => ({ value: x, label: x }))}
+            />
+          </Form.Item>
+          <Form.Item label="Yêu cầu thêm (tùy chọn)">
+            <Input.TextArea
+              rows={2}
+              value={extraNotes}
+              onChange={(e) => setExtraNotes(e.target.value)}
+              placeholder="VD: Dùng giọng nữ ấm áp, nhấn mạnh con số, kết bài gợi mở bình luận..."
+            />
+          </Form.Item>
+        </Form>
+
+        {history.titles.length > 0 && (
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            Bộ nhớ chống lặp đang loại trừ {history.titles.length} chủ đề & {history.scenes.length} bối cảnh vừa dùng.
+          </Typography.Text>
+        )}
+      </Space>
+    </Modal>
+  );
+};
