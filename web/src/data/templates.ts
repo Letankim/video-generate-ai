@@ -3,6 +3,7 @@ import {
   STORY_SCENES_ALL,
   SceneTime,
 } from './sceneCatalog';
+import { ILLUSTRATED_SCENES } from './illustratedScenes';
 
 export interface ScriptTemplate {
   id: string;
@@ -1475,7 +1476,7 @@ export function generateCreativeStoryScript(
 }
 
 // ================= DANH MỤC BỐI CẢNH & NHÂN VẬT =================
-export const STORY_SCENES_CATALOG = [
+export const STORY_SCENES_CATALOG: { id: string; label: string; group: string; time?: SceneTime; illustrated?: boolean; thumbUrl?: string; isNew?: boolean }[] = [
   { id: 'van_phong_hien_dai', label: 'Văn phòng hiện đại / Startup', group: 'Thương mại & Công nghệ', isNew: true },
   { id: 'studio_quay_phim', label: 'Studio quay phim / Podcast', group: 'Thương mại & Công nghệ', isNew: true },
   { id: 'quan_ca_phe_hien_dai', label: 'Quán cà phê hiện đại', group: 'Thương mại & Công nghệ', isNew: true },
@@ -1539,6 +1540,20 @@ export const STORY_SCENES_CATALOG = [
   { id: 'san_khau', label: 'Sân khấu tối ẩn dụ', group: 'Khác' },
 ];
 const _legacyStoryIds = new Set(STORY_SCENES_CATALOG.map((s) => s.id));
+ILLUSTRATED_SCENES.slice().reverse().forEach((s) => {
+  if (!_legacyStoryIds.has(s.id)) {
+    STORY_SCENES_CATALOG.unshift({
+      id: s.id,
+      label: s.label,
+      group: s.group,
+      time: s.time,
+      illustrated: true,
+      thumbUrl: s.thumbUrl,
+      isNew: s.isNew,
+    });
+    _legacyStoryIds.add(s.id);
+  }
+});
 STORY_SCENES_ALL.forEach((s) => {
   if (!_legacyStoryIds.has(s.id)) {
     STORY_SCENES_CATALOG.push(s as any);
@@ -1615,7 +1630,7 @@ export const DRAMA_CHARACTERS = [
   ]},
 ];
 
-export const DRAMA_SCENES: { id: string; keyword: string; label: string; group: string }[] = [
+export const DRAMA_SCENES: { id: string; keyword: string; label: string; group: string; time?: SceneTime; illustrated?: boolean; thumbUrl?: string; isNew?: boolean }[] = [
   // Văn phòng (Nhiều góc — chống trùng lặp)
   { id: 'proc/van_phong_hien_dai', keyword: 'văn phòng hiện đại', label: 'Văn phòng hiện đại (kính panorama)', group: 'Văn phòng (Nhiều góc)' },
   { id: 'proc/van_phong_open_space', keyword: 'văn phòng mở', label: 'Văn phòng mở / Startup (Kanban)', group: 'Văn phòng (Nhiều góc)' },
@@ -1712,6 +1727,21 @@ export const DRAMA_SCENES: { id: string; keyword: string; label: string; group: 
   { id: 'cu/doi_che', keyword: 'đà lạt', label: 'Đồi chè / Cao nguyên Đà Lạt', group: 'Việt Nam & Du lịch' },
 ];
 const _legacyDramaIds = new Set(DRAMA_SCENES.map((s) => s.id));
+ILLUSTRATED_SCENES.slice().reverse().forEach((s) => {
+  if (!_legacyDramaIds.has(s.id)) {
+    DRAMA_SCENES.unshift({
+      id: s.id,
+      keyword: s.keyword,
+      label: s.label,
+      group: s.group,
+      time: s.time,
+      illustrated: true,
+      thumbUrl: s.thumbUrl,
+      isNew: s.isNew,
+    });
+    _legacyDramaIds.add(s.id);
+  }
+});
 DRAMA_SCENES_ALL.forEach((s) => {
   if (!_legacyDramaIds.has(s.id)) {
     DRAMA_SCENES.push(s);

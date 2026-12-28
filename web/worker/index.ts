@@ -2,6 +2,7 @@
 // Serves React + Ant Design SPA via Workers Static Assets and dispatches renders to Letankim/video-generate-ai.
 
 import { getPromptScenesForNiche, LIFE_NICHES, SCENE_CATALOG } from '../src/data/sceneCatalog';
+import { ILLUSTRATED_SCENES } from '../src/data/illustratedScenes';
 
 export interface Env {
   REPO: string;
@@ -1135,7 +1136,7 @@ TÊN: ...
 NHẠC: <chọn 1 mã nhạc hợp chủ đề trong 14 bài>
 VAI: Tên = Vai trò (CEO Công nghệ, MC Bản tin, Chuyên gia tài chính, Streamer / Reviewer, HLV Gym, Luật sư, Nhà khoa học, Đầu bếp trưởng, Nhà đầu tư, Cô giáo trẻ, Kỹ sư AI, Chuyên gia tâm lý, Ca sĩ thần tượng, Nhà thiết kế, Phóng viên điều tra, Cơ trưởng phi công, Kiến trúc sư, Chủ shop thời trang, Tổng tài, Nữ tổng tài, Nữ chính nghèo, Nữ chính lột xác, Nữ phụ trà xanh, Thiếu gia ăn chơi, Trợ lý, Vệ sĩ, Bác sĩ, Lão gia chủ tịch, Mẹ chồng phu nhân, Cô dâu, Áo dài nam Việt Nam, Áo dài nữ Việt Nam, Nữ sinh áo dài trắng, Cô gái nón lá, Doanh nhân áo dài gấm, Cảnh sát / Công an, Thẩm phán / Chủ tọa, Tài xế công nghệ, Bác nông dân, Thầy thuốc Đông y, Sinh viên nam, Sinh viên nữ, Chủ quán phở Việt, Mẹ quê, Bố quê)
 
-CẢNH: (BẮT BUỘC 100% bối cảnh Việt Nam từ kho ${SCENE_CATALOG.length}+ cảnh / ${LIFE_NICHES.length} ngách đời sống; ĐỔI GÓC MÁY nếu cùng địa điểm):
+CẢNH: (ƯU TIÊN ${ILLUSTRATED_SCENES.length} nền TRANH VẼ TAY HD: ${ILLUSTRATED_SCENES.map((s) => s.keyword).join(', ')}. Hoặc chọn từ kho ${SCENE_CATALOG.length}+ cảnh / ${LIFE_NICHES.length} ngách đời sống; ĐỔI GÓC MÁY nếu cùng địa điểm):
 ${getPromptScenesForNiche(niche)}
 CÓ: Nhân vật (lạnh/cười/lo/giận/sốc/vênh/nghiêm/khóc/buồn)
 Nhân vật (biểu cảm, cử chỉ): Lời thoại tự nhiên ngắn gọn dưới 25 từ.

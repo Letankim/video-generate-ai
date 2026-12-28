@@ -45,3 +45,13 @@ LƯỢT 5: CỔ TRANG
 2. Phố cổ ban ngày: nhà gỗ hai bên, đèn lồng, đường lát đá
 3. Sân trước hoàng cung: sân đá rộng, bậc thềm cao, cung điện mái vàng
 4. Nhà lao cổ: song gỗ, rơm trên sàn, đuốc trên tường
+
+LƯỢT 6–13: BỘ MỞ RỘNG THƯƠNG MẠI (Cắt tự động bằng: python scripts/slice_bg_grid.py <anh.png> ma1 ma2 ma3 ma4)
+- LƯỢT 6 (Pháp lý & Điều tra): toa_an_vn | hanh_lang_toa | vp_luat_su | phong_tham_van
+- LƯỢT 7 (Tài chính & BĐS): ngan_hang_vn | san_chung_khoan | san_bds_saban | tiem_vang_sang
+- LƯỢT 8 (Bán lẻ & Chợ đêm): shop_thoi_trang | showroom_oto | sieu_thi_mini | cho_dem_viet
+- LƯỢT 9 (Media & Sân khấu): studio_podcast | phong_livestream | truong_quay_tv | san_khau_keynote
+- LƯỢT 10 (AI Lab & Thể thao): phong_lab_ai | phong_gym_pro | phong_yoga | san_bong_dem
+- LƯỢT 11 (Giao thông & Du lịch): khoang_may_bay | sanh_san_bay | trong_xe_hoi | ga_tau_metro
+- LƯỢT 12 (Đô thị VN & Biển): pho_sai_gon_dem | pho_co_hoi_an | hem_nho_dem | bo_bien_hoang_hon
+- LƯỢT 13 (Thiên nhiên & Công nghiệp): rung_thong_dalat | ruong_lua_vn | nha_may_sx | sanh_khach_san_5sao

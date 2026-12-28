@@ -200,6 +200,75 @@ const doanNen = (text, prev, idx = 0) => {
   }
   return 'proc/van_phong_hien_dai';
 };
+// Tự động nạp toàn bộ 28 bối cảnh tranh vẽ tay HD mới trong tong_tai/nen/ + nâng cấp proc/... tương ứng
+const NEW_ART_SCENES = [
+  ['vp_open_space', ['văn phòng mở tranh', 'văn phòng mở', 'open space', 'khu làm việc mở'], 'phong', 0, 'van_phong'],
+  ['vp_tang_ca_dem', ['văn phòng tăng ca đêm', 'văn phòng đêm', 'tăng ca đêm'], 'phong', 0.14, 'van_phong'],
+  ['vp_hanh_lang', ['hành lang văn phòng', 'hành lang thang máy công ty', 'hành lang tầng 18'], 'phong', 0, 'van_phong'],
+  ['vp_pantry', ['pantry văn phòng', 'góc nghỉ pantry', 'góc cà phê văn phòng'], 'cafe', 0, 'van_phong'],
+  ['vp_le_tan', ['sảnh lễ tân', 'sảnh lễ tân hạng a', 'quầy lễ tân công ty'], 'phong', 0, 'van_phong'],
+  ['vp_hop_kinh', ['phòng họp kính', 'phòng họp vách kính trái', 'phòng họp nhóm sáng'], 'phong', 0, 'phong_hop'],
+  ['vp_hop_hd_dem', ['phòng họp hội đồng đêm', 'phòng họp hội đồng vip', 'họp cổ đông đêm'], 'phong', 0.14, 'phong_hop'],
+  ['vp_ban_cong', ['ban công văn phòng', 'ban công công ty chiều', 'sân vườn tầng 12'], 'pho', 0, 'van_phong'],
+  ['cafe_mua_dem', ['quán cà phê mưa', 'cà phê góc kính mưa', 'cà phê đêm mưa'], 'mua', 0.16, 'cafe'],
+  ['cafe_san_vuon', ['cà phê sân vườn', 'cà phê sân vườn sáng', 'quán cà phê cây xanh'], 'que', 0, 'cafe'],
+  ['quan_pho_viet', ['quán phở việt', 'quán phở hà nội sáng', 'quán phở sáng', 'quán ăn việt'], 'cafe', 0, 'nha_hang'],
+  ['nha_hang_sang', ['nhà hàng sang', 'nhà hàng việt sang trọng', 'tiệc tối nhà hàng'], 'cafe', 0.12, 'nha_hang'],
+  ['chung_cu_sang', ['chung cư hiện đại', 'phòng khách chung cư sáng', 'phòng khách chung cư'], 'phong', 0, 'nha_o'],
+  ['penthouse_dem', ['penthouse đêm', 'penthouse kính tràn đêm', 'căn hộ penthouse', 'penthouse'], 'phong', 0.14, 'nha_o'],
+  ['bep_hien_dai', ['bếp hiện đại', 'phòng bếp có đảo bếp', 'nhà bếp hiện đại sáng'], 'bep', 0, 'nha_o'],
+  ['home_office', ['phòng làm việc tại nhà', 'góc làm việc tại nhà', 'home office'], 'phong', 0, 'nha_o'],
+  ['phong_ngu_hien_dai', ['phòng ngủ hiện đại', 'phòng ngủ tối giản', 'phòng ngủ master'], 'phong', 0, 'nha_o'],
+  ['ban_cong_cc_dem', ['ban công chung cư đêm', 'ban công nhìn phố đêm', 'ban công đêm'], 'dem', 0.16, 'nha_o'],
+  ['hanh_lang_cc', ['hành lang chung cư', 'hành lang chung cư tầng 15', 'trước cửa căn hộ'], 'phong', 0, 'nha_o'],
+  ['san_nha_que_tet', ['sân nhà quê tết', 'phòng khách ngày tết', 'nhà quê đón tết', 'sân nhà tết'], 'que', 0, 'nha_o'],
+  ['hanh_lang_bv_dem', ['hành lang bệnh viện đêm', 'hành lang trực đêm bệnh viện', 'hành lang khoa cấp cứu'], 'dem', 0.18, 'benh_vien'],
+  ['phong_kham_bs', ['phòng khám bác sĩ', 'phòng khám tư vấn', 'phòng khám nội'], 'phong', 0, 'benh_vien'],
+  ['phong_cap_cuu', ['phòng cấp cứu', 'phòng hồi sức icu', 'khu cấp cứu'], 'phong', 0.04, 'benh_vien'],
+  ['nha_thuoc_spa', ['spa chăm sóc da', 'phòng spa trị liệu', 'nhà thuốc spa'], 'phong', 0, 'benh_vien'],
+  ['lop_hoc_hien_dai', ['lớp học hiện đại', 'lớp học phổ thông', 'lớp 12a1'], 'phong', 0, 'lop_hoc'],
+  ['thu_vien_sach', ['thư viện đại học', 'thư viện sách', 'không gian đọc sách', 'nhà sách hiện đại'], 'phong', 0, 'lop_hoc'],
+  ['san_truong_vn', ['sân trường việt nam', 'sân trường ghế đá', 'khuôn viên trường chiều'], 'que', 0, 'lop_hoc'],
+  ['ky_tuc_xa_sv', ['ký túc xá sinh viên', 'ký túc xá khu b', 'phòng ktx buổi tối'], 'phong', 0.12, 'nha_o'],
+];
+const JPG_UPGRADE = {
+  'proc/van_phong_open_space': 'vp_open_space', 'proc/vp_mo_sang': 'vp_open_space',
+  'proc/van_phong_dem': 'vp_tang_ca_dem', 'proc/vp_tang_ca_mua': 'vp_tang_ca_dem',
+  'proc/van_phong_hanh_lang': 'vp_hanh_lang', 'proc/vp_hanh_lang_kinh': 'vp_hanh_lang',
+  'proc/van_phong_pantry': 'vp_pantry', 'proc/vp_pantry_cafe': 'vp_pantry',
+  'proc/van_phong_le_tan': 'vp_le_tan', 'proc/vp_le_tan_vip': 'vp_le_tan',
+  'proc/phong_hop_kinh': 'vp_hop_kinh', 'proc/vp_hop_kinh_trai': 'vp_hop_kinh',
+  'proc/phong_hop_hoi_dong': 'vp_hop_hd_dem', 'proc/vp_hop_hd_dem': 'vp_hop_hd_dem',
+  'proc/van_phong_ban_cong': 'vp_ban_cong', 'proc/vp_ban_cong_chieu': 'vp_ban_cong',
+  'proc/cafe_cua_so_mua': 'cafe_mua_dem', 'proc/at_cafe_mua': 'cafe_mua_dem',
+  'proc/cafe_san_vuon': 'cafe_san_vuon', 'proc/at_cafe_san_vuon': 'cafe_san_vuon',
+  'proc/quan_an_viet': 'quan_pho_viet', 'proc/at_pho_sang': 'quan_pho_viet',
+  'proc/nha_hang_sang': 'nha_hang_sang', 'proc/at_nha_hang_tiec': 'nha_hang_sang',
+  'proc/chung_cu_hien_dai': 'chung_cu_sang', 'proc/no_khach_sang': 'chung_cu_sang',
+  'proc/penthouse': 'penthouse_dem', 'proc/no_penthouse_toi': 'penthouse_dem',
+  'proc/phong_bep_hien_dai': 'bep_hien_dai', 'proc/no_bep_dao': 'bep_hien_dai',
+  'proc/phong_lam_viec_tai_nha': 'home_office', 'proc/no_home_office': 'home_office',
+  'proc/no_ngu_master': 'phong_ngu_hien_dai',
+  'proc/ban_cong_chung_cu_dem': 'ban_cong_cc_dem', 'proc/no_ban_cong_dem': 'ban_cong_cc_dem',
+  'proc/hanh_lang_chung_cu': 'hanh_lang_cc', 'proc/no_hanh_lang_cc': 'hanh_lang_cc',
+  'proc/lt_nha_tet_sang': 'san_nha_que_tet',
+  'proc/hanh_lang_benh_vien_dem': 'hanh_lang_bv_dem', 'proc/yt_hanh_lang_dem': 'hanh_lang_bv_dem',
+  'proc/phong_kham_bac_si': 'phong_kham_bs', 'proc/yt_kham_bac_si': 'phong_kham_bs',
+  'proc/phong_cap_cuu': 'phong_cap_cuu', 'proc/yt_cap_cuu_icu': 'phong_cap_cuu',
+  'proc/yt_spa_thu_gian': 'nha_thuoc_spa',
+  'proc/lop_hoc_hien_dai': 'lop_hoc_hien_dai', 'proc/gd_lop_thpt': 'lop_hoc_hien_dai',
+  'proc/nha_sach_hien_dai': 'thu_vien_sach', 'proc/gd_thu_vien_sang': 'thu_vien_sach',
+  'proc/gd_san_truong': 'san_truong_vn',
+  'proc/ky_tuc_xa_viet': 'ky_tuc_xa_sv', 'proc/gd_ky_tuc_xa': 'ky_tuc_xa_sv',
+};
+for (const [id, kws, amb, dark, grp] of NEW_ART_SCENES) {
+  NOI[id] = kws;
+  DUNG[id] = [580, 1840, 1135, .86];
+  TIENG[id] = amb;
+  if (dark) TOI[id] = dark;
+  NEN_NHOM[grp] = [id, ...(NEN_NHOM[grp] || [])];
+}
+Object.assign(LEGACY_REDIRECT, JPG_UPGRADE);
 // Tự động nạp toàn bộ 320+ bối cảnh từ shared/scene_catalog.json (20 ngách đời sống × 16 góc/cảnh)
 if (typeof window !== 'undefined' && Array.isArray(window.VP_SCENE_CATALOG)) {
   const _vpPools = {};
@@ -513,7 +582,7 @@ function phude(t) {
 function veStageFX(g, s, u, t, q) {
   if (window.STUDIO_FX === false) return;
   const vpMeta = window.VP_SCENES ? window.VP_SCENES.get(s.nen) : null;
-  const isRain = ['cong_biet_thu_mua', 'proc/cafe_cua_so_mua', 'cu/pho_mua_bao'].includes(s.nen) || (vpMeta && vpMeta.time === 'mua');
+  const isRain = ['cong_biet_thu_mua', 'cafe_mua_dem', 'proc/cafe_cua_so_mua', 'cu/pho_mua_bao'].includes(s.nen) || (vpMeta && vpMeta.time === 'mua');
   const isLantern = ['proc/pho_co_hoi_an', 'proc/cho_dem_viet', 'proc/pho_dem_viet'].includes(s.nen) || (vpMeta && Array.isArray(vpMeta.props) && (vpMeta.props.includes('lantern_row') || vpMeta.props.includes('lantern_string')));
   g.save();
   if (isRain) {
@@ -2157,4 +2226,4 @@ function veNenProc(n) {
   san(1015, '#d6b48e', '#b58d63', 165, 'rgba(92,59,38,.14)');
   return cv;
 }
-async function nap(kb) { await document.fonts.load('900 40px T', 'Ắ'); for (const c of kb.canh) { if (LEGACY_REDIRECT[c.nen]) c.nen = LEGACY_REDIRECT[c.nen]; } for (const n of new Set(kb.canh.map(c => c.nen))) { if (ANH[n]) continue; let raw; if (n.startsWith('proc/')) { raw = veNenProc(n); } else { try { const i = new Image(); i.src = DUONG(n); await i.decode(); raw = i; } catch (e) { raw = veNenProc(n); } } paintFinishBg(raw, n); } }
+async function nap(kb) { await document.fonts.load('900 40px T', 'Ắ'); for (const c of kb.canh) { if (LEGACY_REDIRECT[c.nen]) c.nen = LEGACY_REDIRECT[c.nen]; } if (typeof TL !== 'undefined' && TL && Array.isArray(TL.cu)) { for (const cu of TL.cu) { if (LEGACY_REDIRECT[cu.nen]) cu.nen = LEGACY_REDIRECT[cu.nen]; } } for (const n of new Set(kb.canh.map(c => c.nen))) { if (ANH[n]) continue; let raw; if (n.startsWith('proc/')) { raw = veNenProc(n); } else { try { const i = new Image(); i.src = DUONG(n); await i.decode(); raw = i; } catch (e) { raw = veNenProc(n); } } paintFinishBg(raw, n); } }

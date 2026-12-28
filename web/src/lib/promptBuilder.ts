@@ -10,6 +10,7 @@ import {
   STORY_SCENES_CATALOG,
 } from '../data/templates';
 import { getPromptScenesForNiche, LIFE_NICHES } from '../data/sceneCatalog';
+import { ILLUSTRATED_SCENES } from '../data/illustratedScenes';
 import { MusicTrack } from './api';
 
 export interface PromptBuilderOptions {
@@ -67,7 +68,8 @@ ${musicSection}
     const roleGroups = DRAMA_CHARACTERS.map(
       (g) => `  • ${g.group}: ${g.items.map((i) => i.label).join(', ')}`
     ).join('\n');
-    const sceneText = getPromptScenesForNiche(niche);
+    const artList = ILLUSTRATED_SCENES.map((s) => s.keyword).join(', ');
+    const sceneText = `• ƯU TIÊN TRANH VẼ TAY HD (${ILLUSTRATED_SCENES.length} ảnh nền thật): ${artList}\n${getPromptScenesForNiche(niche)}`;
 
     return `${header}
 === KHO NHÂN VẬT CÓ SẴN (chọn tên đúng chính tả — 100% Việt Nam) ===
@@ -100,7 +102,8 @@ KẾT: <Dòng chốt 1> | <Dòng chốt 2>`;
   }
 
   if (engine === 'ke_chuyen') {
-    const sceneText = getPromptScenesForNiche(niche);
+    const artList = ILLUSTRATED_SCENES.map((s) => s.keyword).join(', ');
+    const sceneText = `• ƯU TIÊN TRANH VẼ TAY HD (${ILLUSTRATED_SCENES.length} ảnh nền thật): ${artList}\n${getPromptScenesForNiche(niche)}`;
 
     return `${header}
 === KHO ${STORY_SCENES_CATALOG.length}+ BỐI CẢNH 2D THEO ${LIFE_NICHES.length} NGÁCH ĐỜI SỐNG (nên dùng 4–5 cảnh khác nhau không lặp) ===

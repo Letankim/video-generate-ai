@@ -8,6 +8,7 @@ import {
   STORY_SCENES_CATALOG,
 } from '../data/templates';
 import { SCENE_CATALOG } from '../data/sceneCatalog';
+import { ILLUSTRATED_SCENES } from '../data/illustratedScenes';
 
 export interface ValidationReport {
   ok: boolean;
@@ -23,6 +24,11 @@ const VALID_MUSIC_KEYS = new Set(MUSIC_OPTIONS_FALLBACK.map((m) => m.key));
 const bo = (s: string) => s.normalize('NFC').toLowerCase().trim();
 
 const DRAMA_SCENE_INDEX: { id: string; label: string; keys: string[] }[] = [
+  ...ILLUSTRATED_SCENES.map((s) => ({
+    id: s.id,
+    label: s.label,
+    keys: [bo(s.id), bo(s.keyword), bo(s.label)],
+  })),
   ...DRAMA_SCENES.map((s) => ({
     id: s.id,
     label: s.label,
@@ -271,6 +277,7 @@ export function validateStoryScript(script: string, musicKey: string): Validatio
   }
 
   const knownKeywords = [
+    ...ILLUSTRATED_SCENES.flatMap((s) => [bo(s.id), bo(s.keyword), bo(s.label)]),
     ...STORY_SCENES_CATALOG.flatMap((s) => [bo(s.id), bo(s.label.split('/')[0]), bo(s.label)]),
     ...SCENE_CATALOG.flatMap((s) => [bo(s.id), bo(s.ten), ...s.k.map(bo)]),
   ];

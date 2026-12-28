@@ -9,6 +9,8 @@ export interface SceneBrowserItem {
   group: string;
   keyword?: string;
   time?: SceneTime;
+  illustrated?: boolean;
+  thumbUrl?: string;
   isNew?: boolean;
 }
 
@@ -71,6 +73,7 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
 }) => {
   const [search, setSearch] = useState('');
   const [group, setGroup] = useState('Tất cả');
+  const [kindFilter, setKindFilter] = useState<'all' | 'art'>('all');
   const [timeFilter, setTimeFilter] = useState<'all' | SceneTime>('all');
   const [page, setPage] = useState(1);
   const [previewItem, setPreviewItem] = useState<SceneBrowserItem | null>(null);
@@ -96,9 +99,12 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
     [scenes]
   );
 
+  const artCount = useMemo(() => scenes.filter((s) => s.illustrated && s.thumbUrl).length, [scenes]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return scenes.filter((sc) => {
+      if (kindFilter === 'art' && !sc.illustrated) return false;
       if (group !== 'Tất cả' && sc.group !== group) return false;
       if (timeFilter !== 'all' && sc.time !== timeFilter) return false;
       if (!q) return true;
@@ -109,11 +115,11 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
         sc.id.toLowerCase().includes(q)
       );
     });
-  }, [scenes, group, timeFilter, search]);
+  }, [scenes, kindFilter, group, timeFilter, search]);
 
   useEffect(() => {
     setPage(1);
-  }, [search, group, timeFilter]);
+  }, [search, kindFilter, group, timeFilter]);
 
   useEffect(() => {
     if (!open || !engineReady || !previewItem || !canvasRef.current || !window.VP_SCENES) return;
@@ -129,7 +135,10 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
   }, [open, engineReady, previewItem]);
 
   const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const canPreviewSelected = !!(previewItem && engineReady && window.VP_SCENES?.has(previewItem.id.replace(/^proc\//, '')));
+  const canPreviewSelected = !!(
+    previewItem &&
+    (previewItem.thumbUrl || (engineReady && window.VP_SCENES?.has(previewItem.id.replace(/^proc\//, ''))))
+  );
 
   return (
     <Drawer
@@ -150,6 +159,19 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+
+        {artCount > 0 && (
+          <Segmented
+            block
+            size="small"
+            value={kindFilter}
+            onChange={(v) => setKindFilter(v as 'all' | 'art')}
+            options={[
+              { value: 'all', label: `Tất cả bối cảnh (${scenes.length})` },
+              { value: 'art', label: `🎨 Tranh vẽ tay HD (${artCount})` },
+            ]}
+          />
+        )}
 
         <Segmented
           block
@@ -181,12 +203,20 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
 
         {canPreviewSelected && previewItem && (
           <Card size="small" bodyStyle={{ padding: 8 }}>
-            <canvas
-              ref={canvasRef}
-              width={520}
-              height={290}
-              style={{ width: '100%', height: 'auto', borderRadius: 8, display: 'block', background: '#0f172a' }}
-            />
+            {previewItem.thumbUrl ? (
+              <img
+                src={previewItem.thumbUrl}
+                alt={previewItem.label}
+                style={{ width: '100%', height: 'auto', borderRadius: 8, display: 'block', background: '#0f172a', aspectRatio: '2420 / 1351', objectFit: 'cover' }}
+              />
+            ) : (
+              <canvas
+                ref={canvasRef}
+                width={520}
+                height={290}
+                style={{ width: '100%', height: 'auto', borderRadius: 8, display: 'block', background: '#0f172a' }}
+              />
+            )}
             <Space style={{ width: '100%', justifyContent: 'space-between', marginTop: 8 }}>
               <div>
                 <Typography.Text strong>{previewItem.label}</Typography.Text>
@@ -211,23 +241,37 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
         ) : (
           <Space direction="vertical" size={8} style={{ width: '100%' }}>
             {pageItems.map((sc) => {
-              const hasLive = engineReady && !!window.VP_SCENES?.has(sc.id.replace(/^proc\//, ''));
+              const hasLive = !!sc.thumbUrl || (engineReady && !!window.VP_SCENES?.has(sc.id.replace(/^proc\//, '')));
               return (
                 <Card size="small" key={sc.id} bodyStyle={{ padding: '8px 12px' }}>
                   <Space style={{ width: '100%', justifyContent: 'space-between' }} align="center">
-                    <div style={{ minWidth: 0 }}>
-                      <Space size={4} wrap>
-                        <Typography.Text strong style={{ fontSize: 13 }}>{sc.label}</Typography.Text>
-                        {sc.time && (
-                          <Tag color={TIME_COLORS[sc.time] || 'default'} style={{ margin: 0, fontSize: 11 }}>
-                            {SCENE_TIME_LABELS[sc.time]}
-                          </Tag>
-                        )}
-                      </Space>
-                      <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11.5 }}>
-                        {sc.group} · <code>{sc.keyword ? `CẢNH: ${sc.keyword}` : sc.id}</code>
-                      </Typography.Text>
-                    </div>
+                    <Space size={10} align="center" style={{ minWidth: 0 }}>
+                      {sc.thumbUrl && (
+                        <img
+                          src={sc.thumbUrl}
+                          alt={sc.label}
+                          loading="lazy"
+                          onClick={() => setPreviewItem(sc)}
+                          style={{ width: 88, height: 49, borderRadius: 6, objectFit: 'cover', cursor: 'pointer', flexShrink: 0, border: '1px solid rgba(148,163,184,.3)' }}
+                        />
+                      )}
+                      <div style={{ minWidth: 0 }}>
+                        <Space size={4} wrap>
+                          <Typography.Text strong style={{ fontSize: 13 }}>{sc.label}</Typography.Text>
+                          {sc.illustrated && (
+                            <Tag color="magenta" style={{ margin: 0, fontSize: 10 }}>HD</Tag>
+                          )}
+                          {sc.time && (
+                            <Tag color={TIME_COLORS[sc.time] || 'default'} style={{ margin: 0, fontSize: 11 }}>
+                              {SCENE_TIME_LABELS[sc.time]}
+                            </Tag>
+                          )}
+                        </Space>
+                        <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11.5 }}>
+                          {sc.group} · <code>{sc.keyword ? `CẢNH: ${sc.keyword}` : sc.id}</code>
+                        </Typography.Text>
+                      </div>
+                    </Space>
                     <Space size={4}>
                       {hasLive && (
                         <Button

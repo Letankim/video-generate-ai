@@ -98,6 +98,27 @@ def check_sfx() -> None:
     print(f'[OK]   Studio SFX DSP ({len(keys)} sounds valid, finite, peak <= 0.98)')
 
 
+def check_illustrated_bgs() -> None:
+    from PIL import Image
+    ts_fp = os.path.join(ROOT, 'web', 'src', 'data', 'illustratedScenes.ts')
+    txt = open(ts_fp, encoding='utf-8').read()
+    ids = re.findall(r"thumbUrl:\s*'/kt/nen/([a-z0-9_]+)\.jpg'", txt)
+    assert len(ids) >= 40, f'Expected >=40 illustrated scenes, got {len(ids)}'
+    bad = []
+    for sid in ids:
+        fp = os.path.join(ROOT, 'tong_tai', 'nen', f'{sid}.jpg')
+        if not os.path.exists(fp):
+            bad.append(f'{sid} (missing)')
+            continue
+        with Image.open(fp) as im:
+            if im.size != (2420, 1351):
+                bad.append(f'{sid} ({im.size})')
+    if bad:
+        print('[FAIL] Illustrated backgrounds:', ', '.join(bad[:10]))
+        sys.exit(1)
+    print(f'[OK]   Illustrated JPG backgrounds ({len(ids)} files verified at 2420x1351)')
+
+
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
     run([sys.executable, '-m', 'py_compile', *PY_FILES], f'Python compile ({len(PY_FILES)} files)')
@@ -105,6 +126,7 @@ def main() -> None:
         run(['node', '--check', jf], f'JS syntax {jf}')
     check_cjk()
     check_sfx()
+    check_illustrated_bgs()
     print('\nALL HEALTH CHECKS PASSED.')
 
 
