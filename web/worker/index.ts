@@ -388,7 +388,8 @@ export default {
     try {
       // ---------- GITHUB DIAGNOSTICS ----------
       if (p === '/api/gh-check' && req.method === 'GET') {
-        if (!(env.GH_TOKEN || '').trim()) {
+        const token = (env.GH_TOKEN || '').trim();
+        if (!token) {
           return jsonRes({
             ok: false,
             status: 0,
@@ -399,33 +400,77 @@ export default {
             fixHint: 'Thêm Secret GH_PAT trên GitHub rồi chạy lại workflow Deploy Web.',
           });
         }
-        const [repoRes, wfRes] = await Promise.all([
+        const tokenType = token.startsWith('github_pat_')
+          ? 'fine-grained'
+          : token.startsWith('ghp_')
+          ? 'classic'
+          : 'invalid_format';
+
+        const [userRes, repoRes, wfRes] = await Promise.all([
+          fetch('https://api.github.com/user', {
+            headers: {
+              authorization: `Bearer ${token}`,
+              'user-agent': 'ai-video-studio-pro',
+              'x-github-api-version': '2022-11-28',
+              accept: 'application/vnd.github+json',
+            },
+          }),
           gh(env, ''),
           gh(env, '/actions/workflows'),
         ]);
+        const userJson = (await userRes.json().catch(() => ({}))) as any;
+        const oauthScopes = (userRes.headers.get('x-oauth-scopes') || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
         const repoJson = (await repoRes.json().catch(() => ({}))) as any;
         const wfJson = (await wfRes.json().catch(() => ({}))) as any;
         const repoAccess = repoRes.ok;
         const actionsAccess = wfRes.ok;
         const perms = repoJson?.permissions || null;
+        const canPush = !!perms?.push;
+        const hasWorkflowScope = tokenType !== 'classic' || oauthScopes.includes('workflow');
+        const hasRepoScope = tokenType !== 'classic' || oauthScopes.includes('repo') || oauthScopes.includes('public_repo');
+
+        let ok = false;
+        let detail = '';
         let fixHint = '';
-        if (repoRes.status === 401 || wfRes.status === 401) {
-          fixHint = 'GH_PAT bị sai hoặc đã hết hạn. Hãy tạo Fine-grained token mới và cập nhật Secret GH_PAT.';
+
+        if (!userRes.ok) {
+          detail = `Token xác thực thất bại (${userRes.status}): ${userJson?.message || 'Unauthorized'}`;
+          fixHint = tokenType === 'invalid_format'
+            ? 'Giá trị GH_PAT không đúng định dạng GitHub token (phải bắt đầu bằng github_pat_ hoặc ghp_). Hãy kiểm tra xem có dán nhầm không.'
+            : 'GH_PAT bị sai hoặc đã hết hạn. Hãy tạo token mới trên GitHub và cập nhật Secret GH_PAT rồi chạy lại Deploy Web.';
         } else if (!repoAccess) {
+          detail = repoJson?.message || `Không truy cập được repo ${env.REPO}`;
           fixHint = 'GH_PAT chưa được chọn đúng repo Letankim/video-generate-ai (hoặc token Classic thiếu scope repo).';
+        } else if (tokenType === 'classic' && (!hasRepoScope || !hasWorkflowScope)) {
+          const missing = [!hasRepoScope && 'repo', !hasWorkflowScope && 'workflow'].filter(Boolean).join(', ');
+          detail = `Token Classic (${userJson?.login}) thiếu scope bắt buộc: ${missing}. Scope hiện có: ${oauthScopes.join(', ') || '(trống)'}`;
+          fixHint = `Mở token Classic trên GitHub → tích chọn cả "repo" và "workflow" → Save → cập nhật Secret GH_PAT rồi chạy lại Deploy Web.`;
+        } else if (!canPush) {
+          detail = `Token (${userJson?.login}, loại: ${tokenType}) chỉ có quyền READ-ONLY trên repo ${env.REPO} nên GitHub từ chối mọi lệnh tạo video / nghe thử / lưu tài nguyên!`;
+          fixHint = 'Lỗi hay gặp nhất trên Fine-grained PAT: mục Repository access đang để "Public Repositories (read-only)". Hãy đổi sang "Only select repositories → Letankim/video-generate-ai", và dưới Repository permissions bật Actions = Read and write + Contents = Read and write → cập nhật Secret GH_PAT → chạy lại Deploy Web.';
         } else if (!actionsAccess) {
-          fixHint = 'Token chưa có quyền Actions! Mở GitHub Token → Repository permissions → bật Actions = Read and write & Contents = Read and write.';
+          detail = wfJson?.message || 'Token không có quyền truy cập GitHub Actions.';
+          fixHint = 'Mở GitHub Token → Repository permissions → bật Actions = Read and write & Contents = Read and write → chạy lại Deploy Web.';
+        } else {
+          ok = true;
+          detail = `Đã kết nối thành công tới ${env.REPO} dưới tài khoản ${userJson?.login} (${tokenType}, ${wfJson?.workflows?.length || 0} workflow sẵn sàng).`;
         }
+
         return jsonRes({
-          ok: repoAccess && actionsAccess,
-          status: !repoAccess ? repoRes.status : wfRes.status,
+          ok,
+          status: !userRes.ok ? userRes.status : !repoAccess ? repoRes.status : !actionsAccess ? wfRes.status : ok ? 200 : 403,
+          tokenType,
+          login: userJson?.login || null,
+          oauthScopes: tokenType === 'classic' ? oauthScopes : null,
           repoAccess,
           actionsAccess,
+          canPush,
           workflowCount: Array.isArray(wfJson?.workflows) ? wfJson.workflows.length : 0,
           permissions: perms,
-          detail: repoAccess && actionsAccess
-            ? `Đã kết nối thành công tới ${env.REPO} (${wfJson?.workflows?.length || 0} workflow sẵn sàng).`
-            : (repoJson?.message || wfJson?.message || 'Không xác thực được quyền GitHub Actions.'),
+          detail,
           fixHint,
         });
       }
@@ -522,7 +567,7 @@ export default {
           method: 'PUT',
           body: JSON.stringify({ message: `Studio: upload bg ${id}`, content: b64, sha: old?.sha }),
         });
-        if (!r.ok) return errRes(`Không lưu được ảnh (${r.status}).`, 502);
+        if (!r.ok) return ghDispatchError(r, 'contents/ke_chuyen/nen');
         return jsonRes({ ok: true });
       }
       if (p === '/api/kc/tao' && req.method === 'POST') {
@@ -712,7 +757,7 @@ export default {
           method: 'PUT',
           body: JSON.stringify({ message: `Kho: add ${names.join(', ')}`, content: b.b64 }),
         });
-        if (!r.ok) return errRes('Không lưu được ảnh.', 502);
+        if (!r.ok) return ghDispatchError(r, 'contents/engine/assets/kho_moi');
         KHO_MEMO = null;
         return jsonRes({ ok: true, id });
       }
@@ -763,7 +808,7 @@ export default {
           method: 'PUT',
           body: JSON.stringify({ message: `Music: add ${ten}`, content: b.b64 }),
         });
-        if (!r.ok) return errRes('Không lưu được nhạc.', 502);
+        if (!r.ok) return ghDispatchError(r, 'contents/engine/assets/nhac');
         const cur = await ghJson<any>(env, '/contents/engine/assets/nhac/_danh_sach.json');
         const meta = cur ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(cur.content.replace(/\n/g, '')), (c) => c.charCodeAt(0)))) : {};
         meta[key] = { ten, mo_ta: String(b.nguon || 'Nhạc tải lên').slice(0, 120) };
@@ -802,7 +847,7 @@ export default {
           method: 'PUT',
           body: JSON.stringify({ message: `Voice clone: ${safe}`, content: b64, sha: old?.sha }),
         });
-        if (!r.ok) return errRes('Không lưu được giọng.', 502);
+        if (!r.ok) return ghDispatchError(r, path);
         return jsonRes({ ok: true, file: `${safe}.${e}` });
       }
       if (p === '/api/nghethu' && req.method === 'GET') {
@@ -825,7 +870,7 @@ export default {
       }
       if (p === '/api/nghethu' && req.method === 'POST') {
         const r = await gh(env, `/actions/workflows/${WF_VOICE}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main' }) });
-        if (!r.ok) return errRes('Không kích hoạt được tác vụ nghe thử.', 502);
+        if (!r.ok) return ghDispatchError(r, WF_VOICE);
         return jsonRes({ ok: true });
       }
       m = p.match(/^\/a\/giong\/(\d+)$/);
@@ -849,7 +894,7 @@ export default {
           method: 'PUT',
           body: JSON.stringify({ message: 'Update pronunciation dictionary', content: b64utf8(JSON.stringify(map, null, 2) + '\n'), sha }),
         });
-        if (!r.ok) return errRes('Không lưu được từ điển.', 502);
+        if (!r.ok) return ghDispatchError(r, 'contents/engine/phat_am.json');
         return jsonRes({ ok: true, map });
       }
       if (p === '/api/viet' && req.method === 'POST') {

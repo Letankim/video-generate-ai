@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Alert,
   Button,
   Card,
   Col,
@@ -38,6 +39,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
   const [musicName, setMusicName] = useState('');
   const [cloneName, setCloneName] = useState('');
   const [voiceSamples, setVoiceSamples] = useState<{ label: string; id: number }[]>([]);
+  const [actionErr, setActionErr] = useState<string | null>(null);
 
   const loadDict = async () => {
     try {
@@ -59,6 +61,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
 
   const addWord = async () => {
     if (!word.trim() || !reading.trim()) return;
+    setActionErr(null);
     try {
       const r = await apiFetch<{ map: Record<string, string> }>('/api/phatam', {
         method: 'POST',
@@ -69,11 +72,13 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
       setReading('');
       message.success('Đã thêm vào từ điển phát âm!');
     } catch (e: any) {
+      setActionErr(e.message);
       message.error(e.message);
     }
   };
 
   const removeWord = async (k: string) => {
+    setActionErr(null);
     try {
       const r = await apiFetch<{ map: Record<string, string> }>('/api/phatam', {
         method: 'POST',
@@ -82,6 +87,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
       setDict(r.map);
       message.success(`Đã xóa "${k}"`);
     } catch (e: any) {
+      setActionErr(e.message);
       message.error(e.message);
     }
   };
@@ -92,6 +98,16 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
 
   return (
     <Card title="Quản lý Tài nguyên, Nhạc nền, Giọng đọc & Từ điển">
+      {actionErr && (
+        <Alert
+          type="error"
+          showIcon
+          closable
+          onClose={() => setActionErr(null)}
+          message={actionErr}
+          style={{ marginBottom: 16 }}
+        />
+      )}
       <Tabs
         items={[
           {
@@ -131,6 +147,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
                           return false;
                         }
                         try {
+                          setActionErr(null);
                           const b64 = await fileToBase64(file);
                           const ext = file.name.split('.').pop() || 'mp3';
                           await apiFetch('/api/nhac', { method: 'POST', body: JSON.stringify({ ten: musicName, ext, b64 }) });
@@ -138,6 +155,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
                           onReloadMeta();
                           message.success('Đã tải nhạc lên kho!');
                         } catch (e: any) {
+                          setActionErr(e.message);
                           message.error(e.message);
                         }
                         return false;
@@ -165,11 +183,13 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
                   extra={
                     <Button
                       onClick={async () => {
+                        setActionErr(null);
                         try {
                           await apiFetch('/api/nghethu', { method: 'POST' });
                           message.success('Đã gửi lệnh tạo bản nghe thử trên GitHub Actions!');
                         } catch (e: any) {
-                          message.error(e.message);
+                          setActionErr(e.message);
+                          message.error('Không kích hoạt được tác vụ nghe thử — xem chi tiết lỗi phía trên.');
                         }
                       }}
                     >
@@ -205,6 +225,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
                           return false;
                         }
                         try {
+                          setActionErr(null);
                           const b64 = await fileToBase64(file);
                           const ext = file.name.split('.').pop() || 'm4a';
                           await apiFetch('/api/giong', { method: 'POST', body: JSON.stringify({ name: cloneName, ext, b64 }) });
@@ -212,6 +233,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
                           onReloadMeta();
                           message.success('Đã lưu giọng mẫu!');
                         } catch (e: any) {
+                          setActionErr(e.message);
                           message.error(e.message);
                         }
                         return false;
