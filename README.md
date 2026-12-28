@@ -25,11 +25,27 @@ video-generate-ai/
 │   ├── wrangler.jsonc          # Cấu hình Cloudflare Workers (Static Assets + API + Durable Object)
 │   ├── worker/index.ts         # Backend API Worker (Auth, GitHub Actions dispatch, Releases proxy, AI proxy)
 │   └── src/                    # Giao diện Studio (Dashboard, 4 Studio Editors, Media Library, Assets, Settings)
-├── engine/                     # Engine video vẽ tay + bộ tổng hợp nhạc DSP + từ điển phát âm + kho hình
-├── ke_chuyen/                  # Engine hoạt hình 2D người que (95+ bối cảnh, thêm 12 bối cảnh thương mại mới)
-├── tong_tai/                   # Engine phim kịch tính (50+ nhân vật, thêm 8 vai kinh doanh/công nghệ/đời sống)
-├── anime/                      # Engine 3D WebGL2 (31 cảnh, gồm 8 cảnh hiện đại/studio mới)
+├── shared/                     # Nguồn dữ liệu bối cảnh duy nhất (320+ cảnh / 20 ngách đời sống VN) + renderer dùng chung
+│   ├── scene_catalog.json      # Chỉnh sửa bối cảnh tại ĐÂY (100% tiếng Việt, không CJK)
+│   ├── scene_data.js           # Tự sinh bởi scripts/build_scenes.mjs cho engine JS
+│   └── scene_engine.js         # Bộ dựng kiến trúc/bối cảnh Vector VideoPaint (dùng chung cho Drama, Story 2D & Web Preview)
+├── scripts/
+│   ├── build_scenes.mjs        # Đồng bộ & kiểm tra scene_catalog.json → scene_data.js + sceneCatalog.ts
+│   └── health_check.py         # Kiểm tra sức khỏe toàn dự án bằng 1 lệnh (catalog, Python, JS, Zero-CJK, SFX)
+├── engine/                     # Engine video vẽ tay + VideoPaint Pro + Studio SFX DSP + bộ tổng hợp nhạc
+├── ke_chuyen/                  # Engine hoạt hình 2D người que (340+ bối cảnh, 20 ngách, khung dữ liệu)
+├── tong_tai/                   # Engine phim kịch tính (62 nhân vật, 340+ bối cảnh nhiều góc quay)
+├── anime/                      # Engine 3D WebGL2 (39 cảnh cel-shading)
 └── .github/workflows/          # Tự động deploy Cloudflare Workers & 4 máy dựng video trên GitHub Actions
+```
+
+### Thêm bối cảnh mới & kiểm tra toàn dự án (bảo trì 1 nơi)
+```bash
+# 1. Thêm/sửa bối cảnh trong shared/scene_catalog.json rồi đồng bộ tự động cho tất cả engine + Web UI + Worker:
+node scripts/build_scenes.mjs
+
+# 2. Chạy kiểm tra sức khỏe toàn bộ dự án (catalog, py_compile, node --check, zero-CJK, SFX):
+python scripts/health_check.py
 ```
 
 ## Chạy phát triển cục bộ (Local Development)

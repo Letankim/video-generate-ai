@@ -6,6 +6,15 @@ export default defineConfig({
   build: {
     outDir: 'dist/client',
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-antd': ['react', 'react-dom', 'antd'],
+          'vendor-icons': ['@ant-design/icons'],
+          'scene-catalog': ['./src/data/sceneCatalog.ts'],
+        },
+      },
+    },
   },
   server: {
     port: 5173,
@@ -14,6 +23,7 @@ export default defineConfig({
       '/v': 'http://localhost:8787',
       '/kc': 'http://localhost:8787',
       '/kt': 'http://localhost:8787',
+      '/shared': 'http://localhost:8787',
       '/anime': 'http://localhost:8787',
       '/img': 'http://localhost:8787',
       '/a/': 'http://localhost:8787',

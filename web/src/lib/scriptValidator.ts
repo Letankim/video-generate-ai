@@ -7,6 +7,7 @@ import {
   MUSIC_OPTIONS_FALLBACK,
   STORY_SCENES_CATALOG,
 } from '../data/templates';
+import { SCENE_CATALOG } from '../data/sceneCatalog';
 
 export interface ValidationReport {
   ok: boolean;
@@ -26,6 +27,11 @@ const DRAMA_SCENE_INDEX: { id: string; label: string; keys: string[] }[] = [
     id: s.id,
     label: s.label,
     keys: [bo(s.id), bo(s.keyword), bo(s.label)],
+  })),
+  ...SCENE_CATALOG.map((s) => ({
+    id: `proc/${s.id}`,
+    label: s.ten,
+    keys: [bo(s.id), bo(s.ten), ...s.k.map(bo)],
   })),
   { id: 'phong_tong_tai', label: 'Phòng tổng tài', keys: ['phòng làm việc', 'văn phòng'] },
   { id: 'biet_thu_trong', label: 'Phòng khách biệt thự', keys: ['biệt thự', 'phòng khách biệt thự'] },
@@ -207,7 +213,7 @@ export function validateDramaScript(script: string, musicKey: string): Validatio
       const found = resolveDramaScene(sceneRaw);
       matchedScenes.push({ raw: sceneRaw, resolved: found ? found.label : null });
       if (!found) {
-        errors.push(`Dòng ${idx + 1}: bối cảnh "${sceneRaw}" không khớp kho 80+ cảnh. Hãy chọn từ Kho bối cảnh.`);
+        errors.push(`Dòng ${idx + 1}: bối cảnh "${sceneRaw}" không khớp kho ${DRAMA_SCENES.length}+ cảnh. Hãy chọn từ Kho bối cảnh.`);
       }
     } else if (/^KẾT\s*:/i.test(l)) {
       hasEnding = true;
@@ -264,7 +270,10 @@ export function validateStoryScript(script: string, musicKey: string): Validatio
     warnings.push(`Mã nhạc "${musicKey}" không có trong 14 bài mặc định.`);
   }
 
-  const knownKeywords = STORY_SCENES_CATALOG.flatMap((s) => [bo(s.id), bo(s.label.split('/')[0]), bo(s.label)]);
+  const knownKeywords = [
+    ...STORY_SCENES_CATALOG.flatMap((s) => [bo(s.id), bo(s.label.split('/')[0]), bo(s.label)]),
+    ...SCENE_CATALOG.flatMap((s) => [bo(s.id), bo(s.ten), ...s.k.map(bo)]),
+  ];
   const extraAliases = ['phòng khách', 'phòng ngủ', 'phố đêm', 'bệnh viện', 'quán trà đá', 'sân khấu', 'bếp quán', 'công viên', 'sân bay', 'thư viện', 'phòng họp', 'lớp học', 'phòng lab ai', 'rừng thông đà lạt', 'trường quay thời sự', 'tòa án', 'showroom ô tô', 'căn hộ penthouse', 'sân vận động', 'phòng thu âm', 'thành phố tương lai', 'phòng gym', 'cửa hàng thời trang', 'nhà hàng sang', 'bãi biển hoàng hôn', 'phòng livestream', 'quán cà phê hiện đại', 'văn phòng hiện đại', 'studio quay phim', 'sàn giao dịch', 'nhà sách', 'văn phòng đêm', 'văn phòng mở', 'open space', 'hành lang văn phòng', 'sảnh lễ tân', 'pantry văn phòng', 'pantry', 'ban công văn phòng', 'phòng họp kính', 'phòng họp hội đồng', 'phòng họp nhỏ', 'phòng phỏng vấn', 'quán cà phê mưa', 'cà phê sân vườn', 'quầy cà phê', 'hành lang bệnh viện đêm', 'phòng khám bác sĩ', 'chung cư hiện đại', 'bếp hiện đại', 'phòng làm việc tại nhà', 'home office', 'trong xe hơi', 'hẻm nhỏ đêm', 'phòng thẩm vấn'];
   const allMatchKeys = [...knownKeywords, ...extraAliases];
 

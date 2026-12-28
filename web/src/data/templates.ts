@@ -1,3 +1,9 @@
+import {
+  DRAMA_SCENES_ALL,
+  STORY_SCENES_ALL,
+  SceneTime,
+} from './sceneCatalog';
+
 export interface ScriptTemplate {
   id: string;
   name: string;
@@ -1532,6 +1538,12 @@ export const STORY_SCENES_CATALOG = [
   { id: 'benh_vien', label: 'Bệnh viện', group: 'Khác' },
   { id: 'san_khau', label: 'Sân khấu tối ẩn dụ', group: 'Khác' },
 ];
+const _legacyStoryIds = new Set(STORY_SCENES_CATALOG.map((s) => s.id));
+STORY_SCENES_ALL.forEach((s) => {
+  if (!_legacyStoryIds.has(s.id)) {
+    STORY_SCENES_CATALOG.push(s as any);
+  }
+});
 
 export const STORY_BLOCKS = [
   { label: 'BẢNG số liệu', snippet: '\nBẢNG: Tiêu đề bảng\n+ Mục một = 10 triệu\n+ Mục hai = 5 triệu\nKỂ: Nhìn vào bảng này là thấy ngay.\n' },
@@ -1699,6 +1711,12 @@ export const DRAMA_SCENES: { id: string; keyword: string; label: string; group: 
   { id: 'cu/bien_dai', keyword: 'bãi biển', label: 'Bãi biển Việt Nam', group: 'Việt Nam & Du lịch' },
   { id: 'cu/doi_che', keyword: 'đà lạt', label: 'Đồi chè / Cao nguyên Đà Lạt', group: 'Việt Nam & Du lịch' },
 ];
+const _legacyDramaIds = new Set(DRAMA_SCENES.map((s) => s.id));
+DRAMA_SCENES_ALL.forEach((s) => {
+  if (!_legacyDramaIds.has(s.id)) {
+    DRAMA_SCENES.push(s);
+  }
+});
 
 export const DRAMA_EMOTIONS = ['bình thường', 'cười', 'lạnh', 'nghiêm', 'giận', 'sốc', 'lo', 'khóc', 'buồn', 'vênh', 'ngạc nhiên', 'ấm áp'];
 export const DRAMA_GESTURES = ['chỉ tay', 'khoanh tay', 'chống nạnh', 'ôm đầu', 'giơ tay', 'đưa tay', 'đút túi', 'che miệng', 'nhìn tay', 'cúi chào', 'quỳ', 'nằm', 'run', 'nói'];

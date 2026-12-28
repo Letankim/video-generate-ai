@@ -41,6 +41,7 @@ import {
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
+import { SceneBrowserDrawer } from '../components/SceneBrowserDrawer';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateStoryScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
@@ -100,8 +101,6 @@ export const StoryStudio: React.FC<Props> = ({
   const [studioStyle, setStudioStyle] = useState<StudioStyleState>(DEFAULT_STUDIO_STYLE);
   const [channel, setChannel] = useState(brand.channelName);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [sceneFilter, setSceneFilter] = useState('');
-  const [sceneGroup, setSceneGroup] = useState('Tất cả');
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
 
@@ -122,7 +121,9 @@ export const StoryStudio: React.FC<Props> = ({
   const tlRef = useRef<any>(null);
 
   useEffect(() => {
-    loadScriptOnce('/kc/may_dien.js')
+    loadScriptOnce('/shared/scene_data.js')
+      .then(() => loadScriptOnce('/shared/scene_engine.js'))
+      .then(() => loadScriptOnce('/kc/may_dien.js'))
       .then(() => {
         if (window.KC) setEngineReady(true);
       })
@@ -242,20 +243,6 @@ export const StoryStudio: React.FC<Props> = ({
     navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'ke_chuyen', musicList }));
     message.success('Đã chép Prompt Kể Chuyện 2D kèm đủ bối cảnh, nhân vật, khối hình & 14 nhạc nền!');
   };
-
-  const storySceneGroups = useMemo(
-    () => ['Tất cả', ...Array.from(new Set(STORY_SCENES_CATALOG.map((s) => s.group)))],
-    []
-  );
-
-  const filteredScenes = STORY_SCENES_CATALOG.filter(
-    (s) =>
-      (sceneGroup === 'Tất cả' || s.group === sceneGroup) &&
-      (!sceneFilter ||
-        s.label.toLowerCase().includes(sceneFilter.toLowerCase()) ||
-        s.id.toLowerCase().includes(sceneFilter.toLowerCase()) ||
-        s.group.toLowerCase().includes(sceneFilter.toLowerCase()))
-  );
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
@@ -524,57 +511,17 @@ export const StoryStudio: React.FC<Props> = ({
         </Form>
       </Modal>
 
-      <Drawer
-        title={`Kho bối cảnh Kể Chuyện 2D (${STORY_SCENES_CATALOG.length} cảnh nhiều góc quay)`}
+      <SceneBrowserDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        width={500}
-      >
-        <Input.Search
-          placeholder="Tìm bối cảnh (vd: văn phòng đêm, phòng họp kính, cà phê mưa, xe hơi...)"
-          allowClear
-          onChange={(e) => setSceneFilter(e.target.value)}
-          style={{ marginBottom: 10 }}
-        />
-        <Space size={[6, 6]} wrap style={{ marginBottom: 12 }}>
-          {storySceneGroups.map((grp) => (
-            <Tag.CheckableTag
-              key={grp}
-              checked={sceneGroup === grp}
-              onChange={() => setSceneGroup(grp)}
-              style={{ border: '1px solid rgba(148,163,184,.35)', borderRadius: 6, padding: '2px 8px', margin: 0 }}
-            >
-              {grp}
-            </Tag.CheckableTag>
-          ))}
-        </Space>
-        <Space direction="vertical" size={8} style={{ width: '100%' }}>
-          {filteredScenes.map((s) => (
-            <Card size="small" key={s.id}>
-              <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                <div>
-                  <Typography.Text strong>{s.label}</Typography.Text>{' '}
-                  {s.isNew && <Tag color="green">MỚI</Tag>}
-                  <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
-                    {s.group} · <code>{s.id}</code>
-                  </Typography.Text>
-                </div>
-                <Button
-                  size="small"
-                  type="primary"
-                  ghost
-                  onClick={() => {
-                    insertText(`\nCẢNH: ${s.label.split('/')[0].trim().toLowerCase()} | Minh\nKỂ: ...\n`);
-                    setDrawerOpen(false);
-                  }}
-                >
-                  Chèn cảnh
-                </Button>
-              </Space>
-            </Card>
-          ))}
-        </Space>
-      </Drawer>
+        title="Kho bối cảnh Kể Chuyện 2D"
+        scenes={STORY_SCENES_CATALOG}
+        insertLabel="Chèn cảnh"
+        onInsert={(s) => {
+          insertText(`\nCẢNH: ${s.label.split('/')[0].trim().toLowerCase()} | Minh\nKỂ: ...\n`);
+          setDrawerOpen(false);
+        }}
+      />
     </Space>
   );
 };

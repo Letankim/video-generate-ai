@@ -187,6 +187,10 @@ const DOAN_NEN_MAP = [
 ];
 const doanNen = (text, prev, idx = 0) => {
   const s = bo(text || '');
+  if (window.VP_SCENES) {
+    const vp = window.VP_SCENES.match(text, prev ? [prev] : []);
+    if (vp) return 'proc/' + vp.id;
+  }
   for (const [rx, target] of DOAN_NEN_MAP) {
     if (rx.test(s) && target !== prev) return target;
   }
@@ -196,6 +200,23 @@ const doanNen = (text, prev, idx = 0) => {
   }
   return 'proc/van_phong_hien_dai';
 };
+// Tự động nạp toàn bộ 320+ bối cảnh từ shared/scene_catalog.json (20 ngách đời sống × 16 góc/cảnh)
+if (typeof window !== 'undefined' && Array.isArray(window.VP_SCENE_CATALOG)) {
+  const _vpPools = {};
+  for (const sc of window.VP_SCENE_CATALOG) {
+    const key = 'proc/' + sc.id;
+    const kws = [...new Set([bo(sc.ten), ...(sc.k || []).map(bo)].filter(Boolean))];
+    if (!NOI[key]) NOI[key] = kws;
+    else NOI[key] = [...new Set([...NOI[key], ...kws])];
+    if (!DUNG[key]) DUNG[key] = [600, 1820, 1135, .86];
+    if (!TIENG[key]) TIENG[key] = sc.amb || 'phong';
+    if (sc.dark && !TOI[key]) TOI[key] = sc.dark;
+    (_vpPools[sc.niche] = _vpPools[sc.niche] || []).push(key);
+  }
+  for (const [nid, keys] of Object.entries(_vpPools)) {
+    NEN_NHOM['vp_' + nid] = keys;
+  }
+}
 const boDau = s => bo(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 function parsePhuKien(spec) {
   const ov = {};
@@ -491,8 +512,9 @@ function phude(t) {
 }
 function veStageFX(g, s, u, t, q) {
   if (window.STUDIO_FX === false) return;
-  const isRain = ['cong_biet_thu_mua', 'proc/cafe_cua_so_mua', 'cu/pho_mua_bao'].includes(s.nen);
-  const isLantern = ['proc/pho_co_hoi_an', 'proc/cho_dem_viet', 'proc/pho_dem_viet'].includes(s.nen);
+  const vpMeta = window.VP_SCENES ? window.VP_SCENES.get(s.nen) : null;
+  const isRain = ['cong_biet_thu_mua', 'proc/cafe_cua_so_mua', 'cu/pho_mua_bao'].includes(s.nen) || (vpMeta && vpMeta.time === 'mua');
+  const isLantern = ['proc/pho_co_hoi_an', 'proc/cho_dem_viet', 'proc/pho_dem_viet'].includes(s.nen) || (vpMeta && Array.isArray(vpMeta.props) && (vpMeta.props.includes('lantern_row') || vpMeta.props.includes('lantern_string')));
   g.save();
   if (isRain) {
     g.strokeStyle = 'rgba(205,228,255,0.36)'; g.lineWidth = 2.6; g.beginPath();
@@ -2110,6 +2132,11 @@ function veNenProc(n) {
     cay(520, 995, .95); cay(1900, 995, .95);
     san(1015, '#d6b48e', '#b08968', 165, 'rgba(92,59,38,.12)');
     return cv;
+  }
+
+  if (n.startsWith('proc/') && window.VP_SCENES && window.VP_SCENES.has(n)) {
+    const vpCv = window.VP_SCENES.render(n, BW, BH);
+    if (vpCv) return vpCv;
   }
 
   // Mặc định: proc/van_phong_hien_dai — Văn phòng hiện đại tràn ngập ánh sáng, kính panorama, cây xanh & kệ sách

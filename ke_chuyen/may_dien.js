@@ -486,6 +486,7 @@ function parse(src) {
     cafe: ['quan_ca_phe_hien_dai', 'cafe_cua_so_mua', 'cafe_san_vuon', 'cafe_quay_bar'],
     benh_vien: ['benh_vien', 'hanh_lang_benh_vien_dem', 'phong_kham_bac_si', 'phong_kham_nha_khoa'],
     nha_o: ['phong_khach', 'chung_cu_hien_dai', 'can_ho_penthouse', 'phong_bep_hien_dai', 'phong_lam_viec_tai_nha'],
+    ...(window.VP_SCENES ? window.VP_SCENES.nichePools() : {}),
   };
   const used2D = [];
   const xoay2D = q => {
@@ -1418,7 +1419,7 @@ function anhSangNen(id, q) { if (id === 'may_bay') return; const dem = q === 'de
 // tối dần ra mép khung (vẽ theo khung hình, đi theo máy quay)
 function toiVien(dem) { const R0 = Math.hypot(QW, QH) / 2, G = g.createRadialGradient(QM, QH * .5, R0 * .42, QM, QH * .5, R0 * 1.02); G.addColorStop(0, 'rgba(24,18,36,0)'); G.addColorStop(1, `rgba(24,18,36,${dem ? .55 : .26})`); g.fillStyle = G; g.fillRect(0, 0, QW, QH); }
 const khoaQ = (id, gio) => 'q:' + id + ':' + (gio || '');
-function napQ(id, gio) { const k = khoaQ(id, gio); if (KHO[k]) return; const c = document.createElement('canvas'); c.width = WW; c.height = WH; const og = g; g = c.getContext('2d'); boil = 0; sd = 0; HALO = 0; const of = FT; FT = FTQ; const q = gio || (['ky_tuc_xa', 'pho_dai', 'quan_an', 'lang_que', 'cua_hang'].includes(id) ? '' : 'ngay'), N = NEN[id] || {}; if (NQ[id]) { NQ[id](q); if (ANH_SANG && id !== 'san_khau') anhSangNen(id, q); } else if (N.tam && VE_TAM[N.tam[0]]) { FT = FTT; VE_TAM[N.tam[0]]({ ...(N.tam[1] || {}), ...(gio === 'dem' ? { troi: 'dem' } : {}) }); trangHong(); } else { const fk = NQ[N.gan] ? N.gan : 'nha_que'; NQ[fk](q); if (ANH_SANG && id !== 'san_khau') anhSangNen(fk, q); } FT = of; g = og; KHO[k] = { c }; }
+function napQ(id, gio) { const k = khoaQ(id, gio); if (KHO[k]) return; const c = document.createElement('canvas'); c.width = WW; c.height = WH; const og = g; g = c.getContext('2d'); boil = 0; sd = 0; HALO = 0; const of = FT; FT = FTQ; const q = gio || (['ky_tuc_xa', 'pho_dai', 'quan_an', 'lang_que', 'cua_hang'].includes(id) ? '' : 'ngay'), N = NEN[id] || {}; if (NQ[id]) { NQ[id](q); if (ANH_SANG && id !== 'san_khau') anhSangNen(id, q); } else if (window.VP_SCENES && window.VP_SCENES.has(id)) { const cv = window.VP_SCENES.render(id, WW, WH); if (cv) g.drawImage(cv, 0, 0, WW, WH); } else if (N.tam && VE_TAM[N.tam[0]]) { FT = FTT; VE_TAM[N.tam[0]]({ ...(N.tam[1] || {}), ...(gio === 'dem' ? { troi: 'dem' } : {}) }); trangHong(); } else { const fk = NQ[N.gan] ? N.gan : 'nha_que'; NQ[fk](q); if (ANH_SANG && id !== 'san_khau') anhSangNen(fk, q); } FT = of; g = og; KHO[k] = { c }; }
 
 /* ---------- cảnh ẩn dụ: biến ý thành hình ---------- */
 const buocQ = ph => { const L = q => { const a = 30 * Math.sin(q), b = 52 * Math.max(0, Math.cos(q)); return [a, a - b - 4]; }, s = Math.sin(ph); return { l1: L(ph), l2: L(ph + Math.PI), dy: -Math.abs(Math.cos(ph)) * 7, aF: [-28 * s, -28 * s + 22], aB: [28 * s, 28 * s + 18], lean: 6 }; };
@@ -1546,7 +1547,7 @@ function nhanDau(s, x, y, u) { const k = back(u / .35); if (k <= 0) return; cons
 function canhQ(tl, S, cs, nen, A, cam, t, bien, ox) { const K = KHO[khoaQ(nen, cs.gio)]; g.save(); g.translate(ox, QH / 2); g.scale(cam.z, cam.z); g.translate(-cam.cx, -cam.cy); if (K) for (let q = Math.floor((cam.cx - 1300) / WW); q <= Math.floor((cam.cx + 1300) / WW); q++) if (q === 0 || A.some(a => a.dc && a.dc.length)) g.drawImage(K.c, q * WW, 0); if (nen === 'may_bay') { MAYBAY(t, cs.t0); g.restore(); return; }
   const san = nen === 'san_khau'; if (san) { g.save(); g.globalCompositeOperation = 'screen'; A.forEach(a => { const st = tinh(a, t, 0); if (st.an) return; chum(st.x, -60, 80, 300, QG + 20, '255,232,185', .2); quang(st.x, QG + 8, 360, '255,226,170', .6, .22); }); g.restore(); } // đèn rọi từ trên xuống từng người
   const nn = tl.noi.find(q => t >= q.t && t < q.t + q.d); A.forEach((a, q) => { const no = nn && nn.ai === a.ten ? cl(bien(t)) : 0, st = tinh(a, t, no); if (st.an) return; if (st.p.dx && A.length > 1) st.x += (A.reduce((z, b) => z + b.x, 0) / A.length - a.x) * .62 * st.p.dx; const s = QS * (DANG[a.dang].be || 1); if (ANH_SANG) { const n = cl(1 + st.p.dy / 120); E(st.x, QG + 4, 96 * s * n, 15 * s * n, `rgba(30,22,44,${.26 * n})`, 0); } for (const h of san ? [1, 0] : [0]) { HALO = h; if (h) HC = 'rgba(255,246,226,.9)'; g.save(); g.translate(st.x, QG + st.p.dy * s); g.scale(s, s); sd = q * 500; if (!st.p.cho) doSau(st.p, st.f); nguoiQ({ dang: a.dang, f: st.f, p: st.p, cam: st.cam, noi: no, ph: q * .7 + .2, balo: a.dang === 'nam' && ['san_bay', 'pho_dai', 'lop_hoc', 'cua_hang', 'lang_que', 'van_phong'].includes(nen) && !st.p.keo }); g.restore(); } HALO = 0; HC = HC0; if (!st.p.cho) doSan(st.p, st.x, QG, s, st.f); }); g.restore();
-  if (cs.mua) { g.strokeStyle = 'rgba(90,130,190,.55)'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i < (NG ? 130 : 80); i++) { const y = (i * 197 + t * (1400 + i % 5 * 200)) % (QH + 100) - 50, x = (i * 331) % (QW + 120); g.moveTo(x, y); g.lineTo(x - 8, y + 48); } g.stroke(); } }
+  if (cs.mua || (window.VP_SCENES && window.VP_SCENES.get(nen)?.time === 'mua')) { g.strokeStyle = 'rgba(90,130,190,.55)'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i < (NG ? 130 : 80); i++) { const y = (i * 197 + t * (1400 + i % 5 * 200)) % (QH + 100) - 50, x = (i * 331) % (QW + 120); g.moveTo(x, y); g.lineTo(x - 8, y + 48); } g.stroke(); } }
 function chotQ(S, t, v) { // chớp sáng và các vệt tập trung quanh mặt người vừa nói câu chốt
   const q = t - S.t0; if (q < .1) { g.globalAlpha = .6 * (1 - q / .1); FR(0, 0, QW, QH, '#fff'); g.globalAlpha = 1; } const al = cl(1 - (q - .45) / .3) * .45; if (!v || al <= 0) return;
   const cx = v[0], cy = v[1] + 120, R = Math.hypot(QW, QH); g.save(); g.globalAlpha = al; g.fillStyle = INK; for (let k = 0; k < 30; k++) { const an = k / 30 * 6.283 + (hash('c' + k) % 100) / 300, r1 = (NG ? 470 : 340) + hash('r' + k) % 150, w = .011 + (hash('w' + k) % 10) / 1200; g.beginPath(); g.moveTo(cx + Math.cos(an - w) * R, cy + Math.sin(an - w) * R); g.lineTo(cx + Math.cos(an) * r1, cy + Math.sin(an) * r1); g.lineTo(cx + Math.cos(an + w) * R, cy + Math.sin(an + w) * R); g.fill(); } g.restore(); }
@@ -1980,5 +1981,29 @@ function baiDang(kb, kenh, chuong) { // chuong: [{t, so, ten}] lấy từ video 
 const tuDien = () => ({ canh: Object.values(NEN).filter(n => !n.an && (CP || !n.moi)).map(n => n.ten), cam: CAM.map(c => c[0].split('|')[0]), hanh: HANH.map(c => c[0].split('|')[0]), vat: VAT.map(c => c[0].split('|')[0]) });
 // nơi do anh tự thêm trên trang web: [{ id, ten, k, amb }]
 function themNen(ds) { (ds || []).forEach(n => { if (!n || !/^[a-z0-9_]+$/.test(n.id || '') || !n.ten || NEN[n.id] && !NEN[n.id].tu) return; NEN[n.id] = { moi: 1, tu: 1, gan: 'pho_viet', ten: n.ten, k: [n.ten, ...String(n.k || '').split(/[,|]/)].map(x => x.trim().toLowerCase()).filter(Boolean).join('|'), fx: 1210, gy: 1250, s: 1.5, amb: ['que', 'pho', 'phong', 'xuong', 'bep', 'dem'].includes(n.amb) ? n.amb : 'phong', tam: [{ que: 'canh', pho: 'pho', dem: 'canh' }[n.amb] || 'phong', { troi: n.amb === 'dem' ? 'dem' : 'ngay', lop: ['nui', 'cay'] }] }; }); }
+// Tự động nạp toàn bộ 320+ bối cảnh từ shared/scene_catalog.json vào NEN & VE_NEN
+if (typeof window !== 'undefined' && Array.isArray(window.VP_SCENE_CATALOG)) {
+  for (const sc of window.VP_SCENE_CATALOG) {
+    if (!NEN[sc.id]) {
+      NEN[sc.id] = {
+        ve: 1,
+        vp: 1,
+        ten: sc.ten,
+        k: [sc.ten, ...(sc.k || [])].map(x => String(x).toLowerCase()).join('|'),
+        fx: 1210,
+        gy: 1250,
+        s: 1.5,
+        amb: sc.amb || 'phong',
+        tint: sc.time === 'dem' ? 'rgba(30,41,59,0.14)' : sc.time === 'hoang_hon' ? 'rgba(251,146,60,0.08)' : undefined,
+      };
+    }
+    if (!VE_NEN[sc.id]) {
+      VE_NEN[sc.id] = () => {
+        const cv = window.VP_SCENES ? window.VP_SCENES.render(sc.id, WW, WH) : null;
+        if (cv) g.drawImage(cv, 0, 0, WW, WH);
+      };
+    }
+  }
+}
 window.KC = { khop, themNen, veHinh, tuDien, bia, dsBia, chuBia, baiDang, parse, build, load, draw, loiCua, NEN, DANG, VE_VAT, HD, uoc, W, H, dat: o => { if (o.che != null) { CHE = o.che === 'yt' ? 'yt' : 'duhoc'; SKC = o.che === 'sankhau' ? 1 : 0; CP = o.che === 'phim' ? 1 : 0; if (CHE === 'yt' && o.kenh == null && /AI Video Studio/.test(CH)) CH = 'Chuyện Đời'; } if (o.nhan != null) NHAN = o.nhan; if (o.kenh != null) CH = o.kenh; if (o.ghichu != null) GC = o.ghichu; if (o.look != null) LOOK = o.look; if (o.transition != null) TRANS = o.transition; if (o.sub_style != null) SUB_STYLE = o.sub_style; if (o.studio_fx != null) STUDIO_FX = o.studio_fx !== false; }, KHO };
 })();

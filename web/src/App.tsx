@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Button,
@@ -8,6 +8,7 @@ import {
   notification,
   Select,
   Space,
+  Spin,
   Tag,
   theme,
   Typography,
@@ -36,14 +37,14 @@ import {
 } from './lib/themePresets';
 import { LoginModal } from './components/LoginModal';
 import { RenderQueueDrawer } from './components/RenderQueueDrawer';
-import { DashboardPage } from './pages/DashboardPage';
-import { WhiteboardStudio } from './pages/WhiteboardStudio';
-import { StoryStudio } from './pages/StoryStudio';
-import { DramaStudio } from './pages/DramaStudio';
-import { Anime3DStudio } from './pages/Anime3DStudio';
-import { MediaLibraryPage } from './pages/MediaLibraryPage';
-import { AssetsManagerPage } from './pages/AssetsManagerPage';
-import { SettingsPage } from './pages/SettingsPage';
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const WhiteboardStudio = lazy(() => import('./pages/WhiteboardStudio').then((m) => ({ default: m.WhiteboardStudio })));
+const StoryStudio = lazy(() => import('./pages/StoryStudio').then((m) => ({ default: m.StoryStudio })));
+const DramaStudio = lazy(() => import('./pages/DramaStudio').then((m) => ({ default: m.DramaStudio })));
+const Anime3DStudio = lazy(() => import('./pages/Anime3DStudio').then((m) => ({ default: m.Anime3DStudio })));
+const MediaLibraryPage = lazy(() => import('./pages/MediaLibraryPage').then((m) => ({ default: m.MediaLibraryPage })));
+const AssetsManagerPage = lazy(() => import('./pages/AssetsManagerPage').then((m) => ({ default: m.AssetsManagerPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 const { Header, Sider, Content } = Layout;
 
@@ -389,6 +390,13 @@ export const App: React.FC = () => {
               </Space>
             </Header>
             <Content style={{ padding: 24, maxWidth: 1480, width: '100%', margin: '0 auto' }}>
+              <Suspense
+                fallback={
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 280 }}>
+                    <Spin size="large" tip="Đang tải Studio..." />
+                  </div>
+                }
+              >
               {activeKey === 'dashboard' && (
                 <DashboardPage
                   me={me}
@@ -464,6 +472,7 @@ export const App: React.FC = () => {
               {activeKey === 'settings' && (
                 <SettingsPage themeId={themeId} onChangeTheme={handleChangeTheme} />
               )}
+              </Suspense>
             </Content>
           </Layout>
           <RenderQueueDrawer

@@ -9,6 +9,7 @@ import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
+import { SceneBrowserDrawer } from '../components/SceneBrowserDrawer';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 
 interface Props {
@@ -43,8 +44,6 @@ export const DramaStudio: React.FC<Props> = ({
   const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca'>('doc');
   const [charDrawer, setCharDrawer] = useState(false);
   const [sceneDrawer, setSceneDrawer] = useState(false);
-  const [sceneFilter, setSceneFilter] = useState('');
-  const [sceneGroup, setSceneGroup] = useState('Tất cả');
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
 
@@ -58,20 +57,6 @@ export const DramaStudio: React.FC<Props> = ({
   const voiceOptions = useMemo(
     () => buildVoiceSelectOptions(voices, clones, { multiRole: true, vieneuPrefix: 'vieneu:' }),
     [voices, clones]
-  );
-
-  const sceneGroups = useMemo(
-    () => ['Tất cả', ...Array.from(new Set(DRAMA_SCENES.map((s) => s.group)))],
-    []
-  );
-
-  const filteredScenes = DRAMA_SCENES.filter(
-    (sc) =>
-      (sceneGroup === 'Tất cả' || sc.group === sceneGroup) &&
-      (!sceneFilter ||
-        sc.label.toLowerCase().includes(sceneFilter.toLowerCase()) ||
-        sc.keyword.toLowerCase().includes(sceneFilter.toLowerCase()) ||
-        sc.group.toLowerCase().includes(sceneFilter.toLowerCase()))
   );
 
   const handleCopyPrompt = () => {
@@ -329,50 +314,18 @@ export const DramaStudio: React.FC<Props> = ({
         </Space>
       </Drawer>
 
-      <Drawer title={`Kho ${DRAMA_SCENES.length} bối cảnh nhiều góc quay`} open={sceneDrawer} onClose={() => setSceneDrawer(false)} width={480}>
-        <Space direction="vertical" size={10} style={{ width: '100%' }}>
-          <Input
-            allowClear
-            placeholder="Tìm bối cảnh (vd: văn phòng đêm, phòng họp kính, xe hơi, thẩm vấn...)"
-            value={sceneFilter}
-            onChange={(e) => setSceneFilter(e.target.value)}
-          />
-          <Space size={[6, 6]} wrap>
-            {sceneGroups.map((grp) => (
-              <Tag.CheckableTag
-                key={grp}
-                checked={sceneGroup === grp}
-                onChange={() => setSceneGroup(grp)}
-                style={{ border: '1px solid rgba(148,163,184,.35)', borderRadius: 6, padding: '2px 8px', margin: 0 }}
-              >
-                {grp}
-              </Tag.CheckableTag>
-            ))}
-          </Space>
-          {filteredScenes.map((sc) => (
-            <Card size="small" key={sc.id}>
-              <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                <div>
-                  <Typography.Text strong>{sc.label}</Typography.Text>
-                  <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>
-                    {sc.group} · <code>CẢNH: {sc.keyword}</code>
-                  </Typography.Text>
-                </div>
-                <Button
-                  size="small"
-                  onClick={() => {
-                    setScript((s) => `${s}\n\nCẢNH: ${sc.keyword}\n`);
-                    setSceneDrawer(false);
-                    message.success(`Đã chèn bối cảnh: ${sc.label}`);
-                  }}
-                >
-                  Chèn
-                </Button>
-              </Space>
-            </Card>
-          ))}
-        </Space>
-      </Drawer>
+      <SceneBrowserDrawer
+        open={sceneDrawer}
+        onClose={() => setSceneDrawer(false)}
+        title="Kho bối cảnh Phim Kịch Tính"
+        scenes={DRAMA_SCENES}
+        insertLabel="Chèn"
+        onInsert={(sc) => {
+          setScript((s) => `${s}\n\nCẢNH: ${sc.keyword || sc.label.toLowerCase()}\n`);
+          setSceneDrawer(false);
+          message.success(`Đã chèn bối cảnh: ${sc.label}`);
+        }}
+      />
     </Space>
   );
 };

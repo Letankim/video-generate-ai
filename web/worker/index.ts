@@ -1,6 +1,8 @@
 // AI Video Studio Pro — Cloudflare Workers API Backend (100% self-contained)
 // Serves React + Ant Design SPA via Workers Static Assets and dispatches renders to Letankim/video-generate-ai.
 
+import { getPromptScenesForNiche, LIFE_NICHES, SCENE_CATALOG } from '../src/data/sceneCatalog';
+
 export interface Env {
   REPO: string;
   STUDIO_NAME?: string;
@@ -372,6 +374,18 @@ export default {
       return jsonRes({ ok: true }, 200, {
         'set-cookie': 'aivs=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
       });
+    }
+
+    // Public shared scene engine assets for live Studio previews (zero secret data)
+    if (p === '/shared/scene_data.js' || p === '/shared/scene_engine.js' || p === '/shared/scene_catalog.json') {
+      const target = p.slice(1);
+      const r = await rawFile(env, target);
+      const ct = p.endsWith('.json')
+        ? 'application/json; charset=utf-8'
+        : 'text/javascript; charset=utf-8';
+      return r.ok
+        ? new Response(r.body, { headers: { 'content-type': ct, 'cache-control': 'public, max-age=120' } })
+        : new Response('Not found', { status: 404 });
     }
 
     // Public preview assets for Anime 3D / Story / Drama live canvas previews (no secret data)
@@ -1121,7 +1135,8 @@ TÊN: ...
 NHẠC: <chọn 1 mã nhạc hợp chủ đề trong 14 bài>
 VAI: Tên = Vai trò (CEO Công nghệ, MC Bản tin, Chuyên gia tài chính, Streamer / Reviewer, HLV Gym, Luật sư, Nhà khoa học, Đầu bếp trưởng, Nhà đầu tư, Cô giáo trẻ, Kỹ sư AI, Chuyên gia tâm lý, Ca sĩ thần tượng, Nhà thiết kế, Phóng viên điều tra, Cơ trưởng phi công, Kiến trúc sư, Chủ shop thời trang, Tổng tài, Nữ tổng tài, Nữ chính nghèo, Nữ chính lột xác, Nữ phụ trà xanh, Thiếu gia ăn chơi, Trợ lý, Vệ sĩ, Bác sĩ, Lão gia chủ tịch, Mẹ chồng phu nhân, Cô dâu, Áo dài nam Việt Nam, Áo dài nữ Việt Nam, Nữ sinh áo dài trắng, Cô gái nón lá, Doanh nhân áo dài gấm, Cảnh sát / Công an, Thẩm phán / Chủ tọa, Tài xế công nghệ, Bác nông dân, Thầy thuốc Đông y, Sinh viên nam, Sinh viên nữ, Chủ quán phở Việt, Mẹ quê, Bố quê)
 
-CẢNH: (BẮT BUỘC 100% bối cảnh Việt Nam, KHỚP 100% nội dung và ĐỔI GÓC MÁY nếu cùng địa điểm — ví dụ: văn phòng hiện đại → phòng họp kính → hành lang văn phòng → pantry văn phòng → văn phòng đêm. Danh sách: văn phòng hiện đại, văn phòng mở, hành lang văn phòng, sảnh lễ tân, pantry văn phòng, ban công văn phòng, văn phòng đêm, phòng giám đốc, phòng tổng tài, phòng họp công ty, phòng họp kính, phòng họp hội đồng, phòng họp nhỏ, quán cà phê, quán cà phê mưa, cà phê sân vườn, quầy cà phê, nhà hàng sang, quán ăn việt, quán trà sữa, quán nhậu, bếp nhà hàng, phòng bệnh VIP, hành lang bệnh viện, hành lang bệnh viện đêm, phòng khám bác sĩ, phòng cấp cứu, nhà thuốc, biệt thự, cổng biệt thự, chung cư hiện đại, penthouse, bếp hiện đại, phòng làm việc tại nhà, ban công chung cư, hành lang chung cư, ký túc xá, phòng khách, phòng ngủ, trong xe hơi, bãi đỗ xe ngầm, hầm xe, hẻm nhỏ đêm, sân thượng hoàng hôn, công viên chiều, bờ biển hoàng hôn, công viên, phố mưa bão, phố đêm việt nam, chợ đêm việt nam, phố cổ hội an, trung tâm sài gòn, phố việt nam, tàu điện, tòa án, sảnh tòa án, văn phòng luật sư, phòng thẩm vấn, sảnh khách sạn, phòng khách sạn đêm, cơ quan nhà nước, ngân hàng, studio quay phim, sàn giao dịch, phòng lab ai, sân khấu diễn thuyết, phòng livestream, trường quay thời sự, khoang máy bay, cửa hàng thời trang, phòng tâm lý, phòng gym, showroom ô tô, nhà sách hiện đại, lớp học hiện đại, lễ đường, sảnh tiệc sang trọng, nhà kho hoang, sân bay, nhà quê, làng quê, chợ dân sinh, bãi biển, đà lạt)
+CẢNH: (BẮT BUỘC 100% bối cảnh Việt Nam từ kho ${SCENE_CATALOG.length}+ cảnh / ${LIFE_NICHES.length} ngách đời sống; ĐỔI GÓC MÁY nếu cùng địa điểm):
+${getPromptScenesForNiche(niche)}
 CÓ: Nhân vật (lạnh/cười/lo/giận/sốc/vênh/nghiêm/khóc/buồn)
 Nhân vật (biểu cảm, cử chỉ): Lời thoại tự nhiên ngắn gọn dưới 25 từ.
 KỂ: Lời dẫn chuyển cảnh.
@@ -1135,7 +1150,8 @@ Kho 3D IDs: van_phong_ai, quan_cafe_chill, san_thuong_thanh_pho, bai_bien_nang, 
 TÊN: ...
 NHẠC: <chọn 1 mã nhạc hợp chủ đề trong 14 bài>
 CẢNH: <tên cảnh> | Nhân vật 1, Nhân vật 2
-(Danh sách cảnh đa dạng & nhiều góc quay — 100% Việt Nam, không lặp lại: văn phòng hiện đại, văn phòng mở, hành lang văn phòng, sảnh lễ tân, pantry văn phòng, ban công văn phòng, văn phòng đêm, phòng họp lớn, phòng họp kính, phòng họp hội đồng, phòng họp nhỏ, quán cà phê hiện đại, quán cà phê mưa, cà phê sân vườn, quầy cà phê, hành lang bệnh viện đêm, phòng khám bác sĩ, chung cư hiện đại, bếp hiện đại, phòng làm việc tại nhà, trong xe hơi, hẻm nhỏ đêm, phòng thẩm vấn, studio quay phim, sàn giao dịch, phòng lab ai, sân khấu diễn thuyết, phòng livestream, cửa hàng thời trang, phòng gym, nhà hàng sang, bãi biển hoàng hôn, trường quay thời sự, tòa án, phòng khám nha khoa, showroom ô tô, rừng thông đà lạt, sân vận động, nhà sách hiện đại, phòng thu âm, thành phố tương lai, căn hộ penthouse, sân bay, phố đêm việt nam, chợ đêm việt nam, phố cổ hội an, quán trà đá, thư viện, công viên).
+(Chọn từ kho ${SCENE_CATALOG.length}+ bối cảnh / ${LIFE_NICHES.length} ngách đời sống — 100% Việt Nam, không lặp lại):
+${getPromptScenesForNiche(niche)}
 Có thể chèn các khối trực quan: BẢNG:, SO SÁNH:, HÓA ĐƠN:, THẺ:, ĐÁ RƠI:, NGÃ RẼ:, BẬC THANG:, DANH SÁCH:.
 Cuối kịch bản phải có dòng KẾT: Dòng 1 | Dòng 2 | Câu hỏi tương tác`;
 

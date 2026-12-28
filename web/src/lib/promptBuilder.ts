@@ -9,6 +9,7 @@ import {
   STORY_CHARACTER_PRESETS,
   STORY_SCENES_CATALOG,
 } from '../data/templates';
+import { getPromptScenesForNiche, LIFE_NICHES } from '../data/sceneCatalog';
 import { MusicTrack } from './api';
 
 export interface PromptBuilderOptions {
@@ -66,22 +67,14 @@ ${musicSection}
     const roleGroups = DRAMA_CHARACTERS.map(
       (g) => `  • ${g.group}: ${g.items.map((i) => i.label).join(', ')}`
     ).join('\n');
-    const scenesByGroup = new Map<string, string[]>();
-    DRAMA_SCENES.forEach((s) => {
-      const arr = scenesByGroup.get(s.group) || [];
-      arr.push(s.keyword);
-      scenesByGroup.set(s.group, arr);
-    });
-    const sceneText = Array.from(scenesByGroup.entries())
-      .map(([g, list]) => `  • ${g}: ${list.join(', ')}`)
-      .join('\n');
+    const sceneText = getPromptScenesForNiche(niche);
 
     return `${header}
 === KHO NHÂN VẬT CÓ SẴN (chọn tên đúng chính tả — 100% Việt Nam) ===
 ${roleGroups}
   • Vai bổ sung khác: Chàng rể bị khinh, Quản gia, Đại ca xã hội, Bảo mẫu, Y tá, Bé trai thiên tài, Bé gái, Thầy cố vấn, Chiến thần, Sát thủ, Bảo vệ, Cô hàng xóm, Ông hàng xóm, Chuyên viên tư vấn
 
-=== KHO BỐI CẢNH CÓ SẴN (PHẢI chọn đúng cụm từ tiếng Việt sau CẢNH:) ===
+=== KHO ${DRAMA_SCENES.length}+ BỐI CẢNH THEO ${LIFE_NICHES.length} NGÁCH ĐỜI SỐNG (PHẢI chọn đúng cụm từ sau CẢNH:) ===
 ${sceneText}
 
 === BIỂU CẢM & CỬ CHỈ HỖ TRỢ ===
@@ -107,18 +100,10 @@ KẾT: <Dòng chốt 1> | <Dòng chốt 2>`;
   }
 
   if (engine === 'ke_chuyen') {
-    const scenesByGroup = new Map<string, string[]>();
-    STORY_SCENES_CATALOG.forEach((s) => {
-      const arr = scenesByGroup.get(s.group) || [];
-      arr.push(s.label);
-      scenesByGroup.set(s.group, arr);
-    });
-    const sceneText = Array.from(scenesByGroup.entries())
-      .map(([g, list]) => `  • ${g}: ${list.join(', ')}`)
-      .join('\n');
+    const sceneText = getPromptScenesForNiche(niche);
 
     return `${header}
-=== KHO BỐI CẢNH 2D CÓ SẴN (nên dùng 4–5 cảnh khác nhau không lặp) ===
+=== KHO ${STORY_SCENES_CATALOG.length}+ BỐI CẢNH 2D THEO ${LIFE_NICHES.length} NGÁCH ĐỜI SỐNG (nên dùng 4–5 cảnh khác nhau không lặp) ===
 ${sceneText}
 
 === TỪ KHÓA ĐẶT TÊN NHÂN VẬT ĐỂ HỆ THỐNG TỰ MẶC ĐÚNG TRANG PHỤC ===
