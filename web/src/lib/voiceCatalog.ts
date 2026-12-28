@@ -10,20 +10,20 @@ export interface VoiceOptionGroup {
 
 export const DEFAULT_VIENEU_NORTH: string[] = [
   'Hải Đăng',
-  'Quốc Tuấn',
-  'Phạm Tuyên',
   'Xuân Vĩnh',
-  'Thiện Minh',
-  'Thanh Bình',
-  'Minh Đức',
-  'Thiền Tâm Đức',
-  'Adam bựa',
-  'Đoan Trang',
   'Ngọc Huyền',
   'Trúc Ly',
-  'Ngọc Linh',
   'Quỳnh Anh',
+  'Thiện Minh',
   'Mai Anh',
+  'Quốc Tuấn',
+  'Phạm Tuyên',
+  'Thanh Bình',
+  'Minh Đức',
+  'Ngọc Linh',
+  'Đoan Trang',
+  'Thiền Tâm Đức',
+  'Adam bựa',
 ];
 
 export const DEFAULT_VIENEU_SOUTH: string[] = [
@@ -76,17 +76,17 @@ export function buildVoiceSelectOptions(
   if (multiRole) {
     neuralOpts.push({
       value: 'edge:auto',
-      label: '★ Tự động phân vai Nam/Nữ — Edge Neural (VideoPaint)',
+      label: 'Tự động phân vai Nam/Nữ — Edge Neural (phát thanh)',
     });
   }
   neuralOpts.push(
     {
       value: 'edge:vi-VN-HoaiMyNeural',
-      label: '★ Hoài My — Nữ tự nhiên truyền cảm (VideoPaint)',
+      label: 'Hoài My — Nữ phát thanh (Edge Neural)',
     },
     {
       value: 'edge:vi-VN-NamMinhNeural',
-      label: '★ Nam Minh — Nam trầm ấm kể chuyện (VideoPaint)',
+      label: 'Nam Minh — Nam phát thanh (Edge Neural)',
     }
   );
 
@@ -108,12 +108,12 @@ export function buildVoiceSelectOptions(
   if (multiRole) {
     northOpts.push({
       value: 'vieneu:auto',
-      label: 'Tự động phân vai miền Bắc (VieNeu + Whisper)',
+      label: '★ Tự động phân vai Nam/Nữ — Giọng người thật (Khuyên dùng)',
     });
   } else {
     northOpts.push(
-      { value: 'auto:nam', label: 'Tự động chọn Nam Bắc (VieNeu)' },
-      { value: 'auto:nu', label: 'Tự động chọn Nữ Bắc (VieNeu)' }
+      { value: 'auto:nam', label: '★ Tự động chọn Nam Bắc — Giọng người thật (Khuyên dùng)' },
+      { value: 'auto:nu', label: '★ Tự động chọn Nữ Bắc — Giọng người thật' }
     );
   }
   for (const name of DEFAULT_VIENEU_NORTH) {
@@ -135,9 +135,9 @@ export function buildVoiceSelectOptions(
   }
 
   const groups: VoiceOptionGroup[] = [
-    { label: '★ Giọng Neural chuẩn VideoPaint (⚡ Siêu nhanh · tự nhiên nhất)', options: neuralOpts },
-    { label: `🎙 Giọng VieNeu Miền Bắc (${DEFAULT_VIENEU_NORTH.length} giọng · CPU chậm hơn)`, options: northOpts },
-    { label: `🎙 Giọng VieNeu Miền Nam & Trung (${southOpts.length} giọng · CPU chậm hơn)`, options: southOpts },
+    { label: '★ Giọng người thật VieNeu v3-Turbo (chuẩn VideoPaint · tự nhiên nhất)', options: northOpts },
+    { label: `🎙 Giọng VieNeu Miền Nam & Trung (${southOpts.length} giọng)`, options: southOpts },
+    { label: '⚡ Giọng Edge Neural phổ thông (tạo nhanh, kiểu phát thanh)', options: neuralOpts },
   ];
 
   if (clones && clones.length > 0) {

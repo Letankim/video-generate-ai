@@ -8,9 +8,12 @@
 - Chuỗi lọc phòng thu FFmpeg: lọc ù nền, EQ ấm 240Hz, rõ chữ 3.1kHz, khử chói 6.8kHz, nén động phát thanh, limiter.
 """
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import hashlib
+import math
+import multiprocessing
 import os
+import platform
 import re
 import subprocess
 import tempfile
@@ -18,12 +21,12 @@ import wave
 import numpy as np
 
 FFMPEG_FILTER_STUDIO = (
-    'highpass=f=75,'
-    'equalizer=f=240:width_type=o:width=1.4:g=1.6,'
-    'equalizer=f=3100:width_type=o:width=1.5:g=1.2,'
-    'equalizer=f=6800:width_type=o:width=1.2:g=-1.8,'
-    'acompressor=threshold=-18dB:ratio=2.3:attack=12:release=140:makeup=1.5,'
-    'alimiter=limit=0.92'
+    'highpass=f=80,'
+    'equalizer=f=220:width_type=o:width=1.4:g=1.2,'
+    'equalizer=f=3200:width_type=o:width=1.5:g=1.0,'
+    'equalizer=f=7000:width_type=o:width=1.2:g=-1.5,'
+    'acompressor=threshold=-19dB:ratio=2.0:attack=12:release=140:makeup=1.2,'
+    'alimiter=limit=0.94'
 )
 
 FEMALE_HINTS = (
@@ -34,7 +37,7 @@ FEMALE_HINTS = (
 )
 
 # Tốc độ nền hội thoại tự nhiên tiếng Việt cho Edge Neural (giọng mặc định +0% hơi chậm kiểu phát thanh tin tức)
-BASE_VI_EDGE_RATE = 14
+BASE_VI_EDGE_RATE = 18
 
 # Bảng cảm xúc hội thoại tự nhiên: (rate_delta_%, pitch_delta_Hz, gain_dB)
 EMOTIONS = {
@@ -336,11 +339,11 @@ def tinh_ngu_dieu(
     rate_off += round((h - 0.5) * 4)
     pitch_off += round(((h * 7) % 1 - 0.5) * 2)
 
-    # Giữ biên độ tự nhiên, lanh lợi như người nói chuyện thật
+    # Giữ biên độ tự nhiên, lanh lợi như người nói chuyện thật; tránh méo kim loại do dịch pitch quá mạnh
     rate_off = max(-10, min(14, int(round(rate_off))))
-    pitch_off = max(-5, min(6, int(round(pitch_off))))
+    pitch_off = max(-3, min(3, int(round(pitch_off))))
     rate = max(-15, min(38, b_rate + rate_off))
-    pitch = max(-10, min(10, b_pitch + pitch_off))
+    pitch = max(-4, min(4, b_pitch + pitch_off))
     gain = max(-2.0, min(2.0, round(gain, 2)))
     return f'{rate:+d}%', f'{pitch:+d}Hz', gain
 
@@ -452,11 +455,25 @@ def _plan_speaking_units(
     base_rate_pct: int = 0,
     speed: float = 1.0,
 ):
-    """Tách 1 đoạn/ô kịch bản thành các đơn vị đọc chuẩn VideoPaint Studio:
-    (clean_text, pre_pause_s, post_pause_s, rate_str, pitch_str, gain_db)."""
+    """Tách 1 đoạn/ô kịch bản thành các đơn vị đọc tự nhiên:
+    Câu thoại thông thường (<= 28 từ và <= 180 ký tự) giữ NGUYÊN 1 lượt đọc để Neural nối âm tự nhiên;
+    chỉ tách khi đoạn quá dài theo ranh giới câu (max_words=26)."""
     raw = str(raw_text or '').strip()
     if not raw:
         return [(' ', 0.0, 0.0, '+0%', '+0Hz', 0.0)]
+    if len(raw.split()) <= 28 and len(raw) <= 180:
+        clean = chuan_hoa_tu_nhien(raw) or ' '
+        r_str, p_str, gain_db = tinh_ngu_dieu(
+            raw,
+            emotion=emotion,
+            idx=idx,
+            total=total,
+            base_pitch_hz=base_pitch_hz,
+            base_rate_pct=base_rate_pct,
+            speed=speed,
+        )
+        return [(clean, 0.0, 0.0, r_str, p_str, gain_db)]
+
     sents = split_sentences(raw)
     if not sents:
         sents = [raw]
@@ -464,7 +481,7 @@ def _plan_speaking_units(
     units = []
     unit_k = 0
     for si, sent in enumerate(sents):
-        chunks = natural_chunks(sent, max_words=18, min_words=4)
+        chunks = natural_chunks(sent, max_words=26, min_words=5)
         if not chunks:
             chunks = [sent]
         for ci, chunk in enumerate(chunks):
@@ -474,7 +491,6 @@ def _plan_speaking_units(
             clean = chuan_hoa_tu_nhien(chunk) or ' '
             if is_clause and had_comma and not clean.endswith((',', ';', ':', '.', '!', '?')):
                 clean = clean + ','
-            # Tính vị trí tương đối câu để mở/kết mượt cả ở cấp đoạn lẫn cấp câu
             eff_idx = idx if (len(sents) == 1 and len(chunks) == 1) else unit_k
             eff_tot = total if (len(sents) == 1 and len(chunks) == 1) else max(total, len(sents) * len(chunks))
             r_str, p_str, gain_db = tinh_ngu_dieu(
@@ -653,3 +669,482 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
                 except OSError:
                     pass
     return [it['out_wav'] for it in items]
+
+
+# ==============================================================================
+# VieNeu-TTS v3-Turbo Human-Voice Pipeline (ported from VideoPaint Studio)
+# ==============================================================================
+
+_VIENEU_EMOTION_SAMPLING = {
+    'calm': (-0.05, -3, -0.02),
+    'whisper': (-0.05, -3, -0.02),
+    'serious': (-0.02, -2, -0.01),
+    'sad': (-0.03, -2, -0.01),
+    'neutral': (0.00, 0, 0.00),
+    'warm': (0.00, 0, 0.00),
+    'dramatic': (0.03, 3, 0.01),
+    'curious': (0.02, 2, 0.01),
+    'excited': (0.05, 4, 0.02),
+    'surprised': (0.05, 4, 0.02),
+    'funny': (0.05, 4, 0.02),
+}
+
+
+def _clean_text_for_vieneu(text: str) -> str:
+    """Chuẩn hóa đơn vị/tiền tệ/dấu câu cho VieNeu v3-Turbo mà GIỮ NGUYÊN từ tiếng Anh
+    (AI, CEO, USB, VIP, studio, camera...) để bộ phát âm song ngữ IPA đọc chuẩn tự nhiên."""
+    s = str(text or '').strip()
+    if not s:
+        return ''
+    s = re.sub(r'\$(\d+(?:[.,]\d+)?)\s*T\b', r'\1 nghìn tỷ đô la', s)
+    s = re.sub(r'\$(\d+(?:[.,]\d+)?)\s*B\b', r'\1 tỷ đô la', s)
+    s = re.sub(r'\$(\d+(?:[.,]\d+)?)\s*M\b', r'\1 triệu đô la', s)
+    s = re.sub(r'\$(\d+(?:[.,]\d+)?)\s*K\b', r'\1 nghìn đô la', s)
+    s = re.sub(r'\b(\d+)\s*tr\b', r'\1 triệu', s, flags=re.I)
+    s = re.sub(r'\b(\d+)\s*k\b', r'\1 nghìn', s, flags=re.I)
+    s = re.sub(r'\b(\d+)\s*đ\b', r'\1 đồng', s, flags=re.I)
+    s = re.sub(r'\bVNĐ\b|\bVND\b', 'việt nam đồng', s)
+    s = re.sub(r'\bUSD\b', 'đô la Mỹ', s)
+    s = re.sub(r'(?<!\w)P/E(?!\w)', 'pê trên e', s)
+    s = re.sub(r'(?<!\w)Q([1-4])(?!\w)', r'quý \1', s)
+    s = re.sub(r'\b(\d+(?:[.,]\d+)?)x\b', r'\1 lần', s, flags=re.I)
+    s = re.sub(r'(\d+(?:[.,]\d+)?)\s*\+\s*ha\b', r'hơn \1 héc ta', s, flags=re.I)
+    s = re.sub(r'\b(\d+(?:[.,]\d+)?)\s*ha\b', r'\1 héc ta', s, flags=re.I)
+    s = re.sub(r'(\d+(?:[.,]\d+)?)\s*\+(?=\s|$|[.,!?;:])', r'hơn \1', s)
+    s = re.sub(r'\bkm2\b|km²', 'ki lô mét vuông', s, flags=re.I)
+    s = re.sub(r'\bm2\b|m²', 'mét vuông', s, flags=re.I)
+    s = re.sub(r'\b24\s*/\s*7\b', 'hai mươi bốn trên bảy', s)
+    s = re.sub(r'(\d+(?:[.,]\d+)?)\s*°\s*C\b', r'\1 độ xê', s, flags=re.I)
+    s = re.sub(r'(\d+(?:[.,]\d+)?)\s*mg\b', r'\1 mi li gam', s, flags=re.I)
+    s = re.sub(r'(\d+(?:[.,]\d+)?)\s*ml\b', r'\1 mi li lít', s, flags=re.I)
+    s = re.sub(r'(\d+(?:[.,]\d+)?)\s*cm\b', r'\1 xăng ti mét', s, flags=re.I)
+    s = re.sub(r'(\d+(?:[.,]\d+)?)\s*mm\b', r'\1 mi li mét', s, flags=re.I)
+    s = re.sub(r'(\d+(?:[.,]\d+)?)\s*kg\b', r'\1 ki lô gam', s, flags=re.I)
+    s = re.sub(r'(\d)\s*%', r'\1 phần trăm', s)
+    s = re.sub(r'(?<![:/\d])\b(\d+(?:[.,]\d+)?)\s*[\-\u2013~]\s*(\d+(?:[.,]\d+)?)\b(?![:/\d])', r'\1 đến \2', s)
+    s = re.sub(r'(\d+)\.(\d+)(?=\s*(?:%|phần trăm|nghìn tỷ|tỷ|triệu|nghìn|lần|héc ta|ki lô mét|mét))', r'\1,\2', s, flags=re.I)
+    s = re.sub(r'\s*(?:\.{3,}|…)\s*(?=\S)', ', ', s)
+    s = re.sub(r'\s*[—–]\s*', ', ', s)
+    s = re.sub(r'\s*,\s*([.!?])', r'\1', s)
+    s = re.sub(r'(\s*,\s*){2,}', ', ', s)
+    s = re.sub(r'\s{2,}', ' ', s).strip(' ,')
+    return s
+
+
+def _speech_activity_mask_float(x, sr: int):
+    """Two-stage hysteresis Speech-Envelope VAD trên float32 [-1..1] port từ VideoPaint Studio."""
+    arr = np.asarray(x, dtype=np.float32).flatten()
+    win = max(1, sr // 100)  # 10ms
+    n_win = arr.size // win
+    if n_win < 12:
+        return win, np.ones(max(1, n_win), dtype=bool)
+    frames = arr[: n_win * win].reshape(n_win, win)
+    rms = np.sqrt(np.mean(frames * frames, axis=1))
+    pk = float(np.max(rms))
+    if pk < 1e-4:
+        return win, np.zeros(n_win, dtype=bool)
+    sm = np.convolve(rms, np.array([0.25, 0.50, 0.25], dtype=np.float32), mode='same')
+    core_thr = max(pk * 0.042, 0.0040)
+    cons_thr = max(pk * 0.008, 0.0012)
+    core = sm > core_thr
+    if not np.any(core):
+        return win, rms > max(pk * 0.015, 0.0015)
+    active = core.copy()
+    for ci in np.flatnonzero(core):
+        l0 = max(0, int(ci) - 4)
+        r1 = min(n_win, int(ci) + 6)
+        active[l0:ci] |= rms[l0:ci] > cons_thr
+        active[ci:r1] |= rms[ci:r1] > cons_thr
+    return win, active
+
+
+def compress_long_internal_pauses(
+    wav_np,
+    sr: int,
+    max_pause_s: float = 0.30,
+    target_pause_s: float = 0.14,
+):
+    """Cắt tạp hơi/khoảng lặng chết ở 2 đầu (chừa 35ms đầu / 55ms cuối bảo toàn phụ âm)
+    và nén các khoảng ngừng lê thê giữa câu (>0.30s → 0.14s) bằng crossfade 16ms."""
+    x = np.asarray(wav_np, dtype=np.float32).flatten()
+    if x.size < int(sr * 0.35):
+        return x
+    win, is_active = _speech_activity_mask_float(x, sr)
+    active_idx = np.flatnonzero(is_active)
+    if active_idx.size < 2:
+        return x
+    first_a, last_a = int(active_idx[0]), int(active_idx[-1])
+    head_s = max(0, first_a * win - int(round(0.035 * sr)))
+    tail_s = min(x.size, (last_a + 1) * win + int(round(0.055 * sr)))
+    if tail_s - head_s > int(sr * 0.22):
+        x = x[head_s:tail_s]
+        win, is_active = _speech_activity_mask_float(x, sr)
+        active_idx = np.flatnonzero(is_active)
+        if active_idx.size < 2:
+            return x
+        first_a, last_a = int(active_idx[0]), int(active_idx[-1])
+
+    min_run_frames = max(12, int(round(max_pause_s * 100)))
+    keep_half = max(4, int(round((target_pause_s * 0.5) * 100)))
+    xfade_n = max(16, int(0.016 * sr))
+
+    cuts = []
+    i = first_a + 1
+    while i < last_a:
+        if not is_active[i]:
+            j = i
+            while j < last_a and not is_active[j]:
+                j += 1
+            if (j - i) > min_run_frames:
+                s_start = (i + keep_half) * win
+                s_end = (j - keep_half) * win
+                if s_end - s_start > xfade_n * 2:
+                    cuts.append((s_start, s_end))
+            i = j
+        else:
+            i += 1
+
+    if not cuts:
+        return x
+
+    out_chunks = []
+    cursor = 0
+    for s_start, s_end in cuts:
+        left_seg = x[cursor:s_start]
+        if left_seg.size:
+            out_chunks.append(left_seg)
+        a_end = min(x.size, s_start + xfade_n)
+        b_start = max(0, s_end - xfade_n)
+        n_ov = min(a_end - s_start, s_end - b_start)
+        if n_ov > 4:
+            fade_out = 0.5 * (1.0 + np.cos(np.linspace(0.0, np.pi, n_ov, dtype=np.float32)))
+            fade_in = 1.0 - fade_out
+            blend = x[s_start : s_start + n_ov] * fade_out + x[s_end - n_ov : s_end] * fade_in
+            out_chunks.append(blend)
+        cursor = s_end
+    if cursor < x.size:
+        out_chunks.append(x[cursor:])
+    return np.concatenate(out_chunks) if out_chunks else x
+
+
+def _estimate_spoken_syllables(text: str) -> float:
+    clean = re.sub(r'\[[^\]]*\]', ' ', str(text or ''))
+    total = 0.0
+    for raw_w in clean.split():
+        stripped = ''.join(ch for ch in raw_w if ch.isalnum())
+        if not stripped:
+            continue
+        digit_cnt = sum(1 for ch in stripped if ch.isdigit())
+        if digit_cnt == len(stripped):
+            if digit_cnt == 1:
+                total += 1.0
+            elif digit_cnt == 2:
+                total += 2.0
+            elif digit_cnt == 3:
+                total += 3.5
+            elif digit_cnt == 4:
+                total += 5.5
+            else:
+                total += digit_cnt * 1.35
+        elif stripped.isascii() and stripped.isalpha() and len(stripped) >= 6:
+            total += max(1.0, min(4.0, len(stripped) / 3.4))
+        elif digit_cnt > 0:
+            total += 1.0 + digit_cnt * 0.9
+        else:
+            total += 1.0
+    return total
+
+
+def _measure_active_speech_sec(wav_np, sr: int) -> float:
+    x = np.asarray(wav_np, dtype=np.float32).flatten()
+    if x.size == 0 or sr <= 0:
+        return 0.05
+    win = max(1, sr // 50)  # 20ms
+    n_win = x.size // win
+    if n_win < 3:
+        return max(0.05, x.size / float(sr))
+    frames = x[: n_win * win].reshape(n_win, win)
+    rms = np.sqrt(np.mean(frames * frames, axis=1))
+    pk = float(np.max(rms))
+    if pk <= 1e-4:
+        return max(0.05, x.size / float(sr))
+    thr = max(pk * 0.032, 0.0033)
+    sm = np.convolve(rms, np.array([0.25, 0.50, 0.25], dtype=np.float32), mode='same')
+    active = sm > thr
+    idx = np.flatnonzero(active)
+    if idx.size == 0:
+        return max(0.05, x.size / float(sr))
+    first_a, last_a = int(idx[0]), int(idx[-1])
+    i = first_a
+    while i <= last_a:
+        if not active[i]:
+            gs = i
+            while i <= last_a and not active[i]:
+                i += 1
+            if i - gs < 8:
+                active[gs:i] = True
+        else:
+            i += 1
+    active_frames = int(np.count_nonzero(active[first_a : last_a + 1]))
+    return max(0.05, active_frames * (win / float(sr)))
+
+
+def compute_human_cadence_tempo(
+    raw_sps: float,
+    anchor_sps: float = 4.95,
+    syllables: float = 0.0,
+    user_speed: float = 1.0,
+    deadband: float = 0.07,
+    max_shift: float = 0.22,
+) -> float:
+    """Ổn định tốc độ hội thoại tự nhiên quanh ~4.95 âm tiết/giây:
+    Câu quá chậm (vd 3.37 syl/s) được kéo mượt lên tối đa 1.22x giữ nguyên cao độ;
+    câu đã tự nhiên (4.6–5.3 syl/s) giữ nguyên 1.00x không méo tiếng."""
+    u = float(user_speed or 1.0)
+    user_mul = 1.0 if abs(u - 1.0) < 0.025 else max(0.78, min(1.30, u))
+    if syllables < 4.5 or not math.isfinite(raw_sps) or raw_sps <= 0.5:
+        return max(0.78, min(1.30, user_mul))
+    anchor = max(4.55, min(5.45, anchor_sps if (math.isfinite(anchor_sps) and anchor_sps > 1.0) else 4.95))
+    lo = anchor * (1.0 - deadband)
+    hi = anchor * (1.0 + deadband)
+    if lo <= raw_sps <= hi:
+        corr = 1.0
+    elif raw_sps > hi:
+        excess = raw_sps / hi
+        corr = max(1.0 - max_shift, min(1.0, 1.0 / (1.0 + (excess - 1.0) * 0.85)))
+    else:
+        deficit = lo / raw_sps
+        corr = max(1.0, min(1.0 + max_shift, 1.0 + (deficit - 1.0) * 0.85))
+    return max(0.78, min(1.32, corr * user_mul))
+
+
+def _cpu_supports_vnni() -> bool:
+    proc = (platform.processor() or '').lower()
+    if 'intel' in proc:
+        m_fam = re.search(r'family\s+(\d+)', proc)
+        m_mod = re.search(r'model\s+(\d+)', proc)
+        if m_fam and m_mod and int(m_fam.group(1)) == 6:
+            model_num = int(m_mod.group(1))
+            if model_num in (125, 126, 140, 141, 167) or model_num >= 151:
+                return True
+    if 'amd' in proc:
+        m_fam = re.search(r'family\s+(\d+)', proc)
+        m_mod = re.search(r'model\s+(\d+)', proc)
+        if m_fam and m_mod:
+            fam, mod = int(m_fam.group(1)), int(m_mod.group(1))
+            if fam >= 26 or (fam == 25 and mod >= 96):
+                return True
+    return False
+
+
+def _load_vieneu_engine(threads: int = 2):
+    from vieneu import Vieneu
+    env_p = (os.environ.get('VIENEU_PRECISION') or '').strip().lower()
+    prec = env_p if env_p in ('fp32', 'int8') else ('int8' if _cpu_supports_vnni() else 'fp32')
+    th = max(1, int(threads or 2))
+    try:
+        return Vieneu(mode='v3turbo', precision=prec, threads=th)
+    except Exception:
+        try:
+            return Vieneu(precision='fp32')
+        except TypeError:
+            return Vieneu()
+
+
+def _vieneu_infer_safe(
+    tts,
+    text: str,
+    voice=None,
+    ref_audio=None,
+    temperature: float = 0.76,
+    top_k: int = 26,
+    top_p: float = 0.93,
+):
+    kw = {'ref_audio': ref_audio} if ref_audio else ({'voice': voice} if voice else {})
+    try:
+        return tts.infer(
+            text=text,
+            temperature=float(max(0.50, min(0.96, temperature))),
+            top_k=int(max(10, min(50, top_k))),
+            top_p=float(max(0.75, min(0.98, top_p))),
+            repetition_penalty=1.18,
+            max_chars=185,
+            silence_p=0.14,
+            crossfade_p=0.012,
+            apply_watermark=False,
+            **kw,
+        )
+    except TypeError:
+        return tts.infer(text, **kw)
+
+
+def _write_pcm16_wav(path: str, wav_np, sr: int):
+    x = np.asarray(wav_np, dtype=np.float32).flatten()
+    pk = float(np.max(np.abs(x))) if x.size else 0.0
+    if pk > 0.95:
+        x = x * (0.94 / pk)
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with wave.open(path, 'wb') as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(int(sr))
+        wf.writeframes((np.clip(x, -1.0, 1.0) * 32767.0).astype(np.int16).tobytes())
+
+
+def _vieneu_synth_one(tts, it: dict, default_sr: int = 48000):
+    """Tổng hợp 1 câu VieNeu v3-Turbo + nén khoảng lặng chết + 1-shot retry nếu quá chậm/nhanh."""
+    raw_text = str(it.get('text') or '').strip()
+    spoken = _clean_text_for_vieneu(raw_text)
+    raw_wav = it['raw_wav']
+    if not spoken:
+        _write_pcm16_wav(raw_wav, np.zeros(int(0.4 * default_sr), dtype=np.float32), default_sr)
+        return it['pos'], raw_wav, 0.0, 0.0, True
+
+    emo_key = chuan_cam_xuc(it.get('emotion', ''))
+    dt, dk, dp = _VIENEU_EMOTION_SAMPLING.get(emo_key, (0.0, 0, 0.0))
+    temp = max(0.64, min(0.86, 0.76 + dt))
+    top_k = max(16, min(36, int(round(26 + dk))))
+    top_p = max(0.86, min(0.96, 0.93 + dp))
+
+    voice = it.get('voice') or None
+    ref_audio = it.get('ref_audio') or None
+    if ref_audio and not os.path.isfile(str(ref_audio)):
+        ref_audio = None
+
+    src_sr = int(getattr(tts, 'sample_rate', default_sr) or default_sr)
+    syl = _estimate_spoken_syllables(spoken)
+
+    def _run_once(t_val, k_val, p_val):
+        audio = _vieneu_infer_safe(
+            tts, spoken, voice=voice, ref_audio=ref_audio,
+            temperature=t_val, top_k=k_val, top_p=p_val,
+        )
+        arr = np.asarray(audio, dtype=np.float32).flatten()
+        if arr.size < int(src_sr * 0.12) or float(np.max(np.abs(arr))) < 0.003:
+            raise RuntimeError('VieNeu trả về audio rỗng/câm')
+        arr = compress_long_internal_pauses(arr, src_sr, max_pause_s=0.30, target_pause_s=0.14)
+        act_s = _measure_active_speech_sec(arr, src_sr)
+        sps = syl / max(act_s, 0.05)
+        return arr, sps
+
+    best_arr, best_sps = None, 0.0
+    last_err = None
+    for attempt in range(2):
+        try:
+            a_t = temp if attempt == 0 else max(0.62, temp - 0.05)
+            a_k = top_k if attempt == 0 else max(14, top_k - 3)
+            a_p = top_p if attempt == 0 else max(0.84, top_p - 0.03)
+            arr, sps = _run_once(a_t, a_k, a_p)
+            if best_arr is None or abs(sps - 4.95) < abs(best_sps - 4.95):
+                best_arr, best_sps = arr, sps
+            if syl < 6.0 or (3.3 <= sps <= 6.5):
+                break
+        except Exception as e:
+            last_err = e
+
+    if best_arr is None:
+        sil_len = int(src_sr * max(0.8, len(spoken.split()) / 4.2))
+        _write_pcm16_wav(raw_wav, np.zeros(sil_len, dtype=np.float32), src_sr)
+        print(f"  [VieNeu] bỏ qua câu lỗi {it['pos']}: {last_err}", flush=True)
+        return it['pos'], raw_wav, syl, 0.0, False
+
+    _write_pcm16_wav(raw_wav, best_arr, src_sr)
+    return it['pos'], raw_wav, syl, best_sps, True
+
+
+def _vieneu_worker_chunk(args):
+    """Hàm top-level picklable cho ProcessPoolExecutor (chạy an toàn cả Windows spawn lẫn Linux fork)."""
+    chunk, threads = args
+    tts = _load_vieneu_engine(threads=threads)
+    results = []
+    for it in chunk:
+        results.append(_vieneu_synth_one(tts, it))
+    return results
+
+
+def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = None, progress_cb=None):
+    """Tổng hợp hàng loạt bằng VieNeu-TTS v3-Turbo chuẩn VideoPaint Studio:
+    - Pass 1: Chạy 2 tiến trình song song khi có >= 6 câu và >= 4 lõi CPU (mỗi tiến trình 2 threads).
+    - Nén khoảng lặng chết/lê thê (>0.30s → 0.14s) + retry 1 lần nếu outlier tốc độ (<3.3 hoặc >6.5 syl/s).
+    - Pass 2: Ổn định nhịp nói tự nhiên (~4.95 syl/s) + master phòng thu 1 lần bằng ThreadPoolExecutor.
+    items: list[dict] với khóa {'text', 'out_wav', 'voice', 'ref_audio', 'emotion', 'speed'}
+    Trả về list dict {'out_wav', 'ok', 'syl', 'raw_sps', 'tempo'}.
+    """
+    if not items:
+        return []
+    ff_bin = _ff(ff)
+    tmp_files = []
+    work_items = []
+    for pos, it in enumerate(items):
+        fd, raw_wav = tempfile.mkstemp(prefix='vn_raw_', suffix='.wav')
+        os.close(fd)
+        tmp_files.append(raw_wav)
+        work_items.append({
+            'pos': pos,
+            'text': it.get('text', ''),
+            'raw_wav': raw_wav,
+            'out_wav': it['out_wav'],
+            'voice': it.get('voice'),
+            'ref_audio': it.get('ref_audio'),
+            'emotion': it.get('emotion', ''),
+            'speed': float(it.get('speed', 1.0) or 1.0),
+        })
+
+    cpu_n = os.cpu_count() or 2
+    if max_workers is None:
+        use_workers = 2 if (len(work_items) >= 6 and cpu_n >= 4) else 1
+    else:
+        use_workers = max(1, min(int(max_workers), 2))
+
+    raw_results = []
+    try:
+        if use_workers > 1:
+            chunks = [work_items[i::use_workers] for i in range(use_workers)]
+            chunks = [c for c in chunks if c]
+            try:
+                ctx = multiprocessing.get_context('spawn' if os.name == 'nt' else 'fork')
+                with ProcessPoolExecutor(max_workers=len(chunks), mp_context=ctx) as ex:
+                    for part_res in ex.map(_vieneu_worker_chunk, [(c, 2) for c in chunks]):
+                        raw_results.extend(part_res)
+            except Exception as e:
+                print(f'  [VieNeu] chuyển về chế độ 1 tiến trình ({e})', flush=True)
+                raw_results = []
+
+        if not raw_results:
+            th = max(2, min(4, cpu_n))
+            tts = _load_vieneu_engine(threads=th)
+            for k, it in enumerate(work_items):
+                res = _vieneu_synth_one(tts, it)
+                raw_results.append(res)
+                if progress_cb:
+                    progress_cb(k + 1, len(work_items), it)
+
+        raw_results.sort(key=lambda r: r[0])
+
+        # Tính anchor_sps từ trung vị các câu hợp lệ, kẹp [4.65, 5.35] (mặc định 4.95)
+        valid_sps = sorted(r[3] for r in raw_results if r[4] and r[2] >= 4.5 and math.isfinite(r[3]) and 2.2 <= r[3] <= 8.5)
+        if valid_sps:
+            mid = len(valid_sps) // 2
+            med = valid_sps[mid] if len(valid_sps) % 2 == 1 else 0.5 * (valid_sps[mid - 1] + valid_sps[mid])
+            anchor_sps = max(4.65, min(5.35, med))
+        else:
+            anchor_sps = 4.95
+
+        def _master_one(r):
+            pos, raw_wav, syl, sps, ok = r
+            it = work_items[pos]
+            out_wav = it['out_wav']
+            tempo = compute_human_cadence_tempo(sps, anchor_sps=anchor_sps, syllables=syl, user_speed=it['speed']) if ok else 1.0
+            master_voice_wav(raw_wav, out_wav, speed=tempo, gain_db=0.0, ff=ff_bin, sr=sr)
+            return {'out_wav': out_wav, 'ok': ok, 'syl': syl, 'raw_sps': round(sps, 2), 'tempo': round(tempo, 3)}
+
+        with ThreadPoolExecutor(max_workers=max(2, min(6, cpu_n))) as ex:
+            final_meta = list(ex.map(_master_one, raw_results))
+        return final_meta
+    finally:
+        for p in tmp_files:
+            if os.path.exists(p):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass

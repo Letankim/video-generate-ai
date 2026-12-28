@@ -42,8 +42,9 @@ _SO = {'một': '1', 'hai': '2', 'ba': '3', 'bốn': '4', 'năm': '5', 'sáu': '
 def so_chu(s): return ' '.join(_SO.get(w, w) for w in s.split())
 
 # Chỉ dùng giọng miền Bắc: giọng Nam/Trung đổi sang giọng Bắc cùng giới
-GIONG_BAC = ['Hải Đăng', 'Quốc Tuấn', 'Phạm Tuyên', 'Xuân Vĩnh', 'Thiện Minh', 'Thanh Bình', 'Minh Đức', 'Thiền Tâm Đức', 'Adam bựa',
-             'Đoan Trang', 'Ngọc Huyền', 'Trúc Ly', 'Ngọc Linh', 'Quỳnh Anh', 'Mai Anh']
+GIONG_BAC = ['Xuân Vĩnh', 'Hải Đăng', 'Quốc Tuấn', 'Phạm Tuyên', 'Thiện Minh', 'Thanh Bình', 'Minh Đức', 'Thiền Tâm Đức', 'Adam bựa',
+             'Ngọc Huyền', 'Trúc Ly', 'Quỳnh Anh', 'Mai Anh', 'Ngọc Linh', 'Đoan Trang']
+GIONG_NU_BAC = ['Ngọc Huyền', 'Trúc Ly', 'Quỳnh Anh', 'Mai Anh', 'Ngọc Linh', 'Đoan Trang']
 DOI_BAC = {'Quang Sơn': 'Phạm Tuyên', 'Thái Sơn': 'Thiện Minh', 'Minh Triết': 'Minh Đức', 'Đức Trí': 'Thanh Bình', 'Adam': 'Hải Đăng',
            'Ngọc Trân': 'Trúc Ly', 'Thùy Dung': 'Mai Anh', 'Thục Đoan': 'Ngọc Linh', 'Mỹ Duyên': 'Quỳnh Anh', 'Kim Thanh': 'Đoan Trang'}
 def giong_bac(g):
@@ -51,7 +52,7 @@ def giong_bac(g):
     if g in GIONG_BAC: return g
     for k, v in DOI_BAC.items():
         if k.lower() == g.lower(): return v
-    return g if any(b.lower() in g.lower() for b in GIONG_BAC) else 'Thiện Minh'
+    return g if any(b.lower() in g.lower() for b in GIONG_BAC) else 'Xuân Vĩnh'
 
 def doc_giong_edge(loi, work, speed=1.0, voice=''):
     """Đọc song song từng câu bằng Microsoft Edge Neural TTS có cảm xúc & ngữ điệu tự nhiên như người thật.
@@ -106,9 +107,9 @@ def doc_giong_edge(loi, work, speed=1.0, voice=''):
     return ra, kt
 
 
-def doc_giong(loi, work, engine='edge', speed=1.0, voice=''):
-    """Đọc mỗi câu bằng Edge Neural TTS tự nhiên (mặc định) hoặc VieNeu-TTS + Faster-Whisper.
-    Hỗ trợ chọn cụ thể từ danh sách 27+ giọng: edge:auto, edge:<VoiceID>, vieneu:auto, vieneu:<Ten>, clone:<file>."""
+def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
+    """Đọc mỗi câu bằng VieNeu-TTS v3-Turbo chuẩn VideoPaint Studio (mặc định, giọng người thật)
+    hoặc Edge Neural TTS (khi người dùng chọn rõ `edge:...`)."""
     rx, mp = phat_am(); ra = []
     if os.environ.get('FAKE_TTS'):
         for l in loi:
@@ -116,16 +117,15 @@ def doc_giong(loi, work, engine='edge', speed=1.0, voice=''):
             ra.append((np.sin(2 * np.pi * 170 * t) * .12 * np.abs(np.sin(t * 13))).astype(np.float32))
         return ra, []
     v_str = (voice or '').strip()
-    use_edge = (v_str.startswith('edge:')) or (not v_str and engine == 'edge')
+    use_edge = v_str.startswith('edge:') or (not v_str and engine == 'edge')
     if use_edge:
         try:
             return doc_giong_edge(loi, work, speed=speed, voice=v_str)
         except Exception as e:
             log('Edge-TTS lỗi, tự chuyển sang VieNeu-TTS:', e)
-    from vieneu import Vieneu
-    try: tts = Vieneu(precision='fp32')
-    except TypeError: tts = Vieneu()
-    ds = [str(x[1] if isinstance(x, (list, tuple)) else x) for x in tts.list_preset_voices()]
+
+    sys.path.insert(0, os.path.join(GOC, 'engine'))
+    import giong_tu_nhien as GTN
     forced_vieneu = ''
     ref_audio = ''
     if v_str.startswith('clone:'):
@@ -143,70 +143,75 @@ def doc_giong(loi, work, engine='edge', speed=1.0, voice=''):
             forced_vieneu = nm
     elif v_str and v_str not in ('auto', 'auto:nam', 'auto:nu') and not v_str.startswith('edge:'):
         forced_vieneu = v_str
-    LUOT = int(os.environ.get('SO_LUOT', '1')); tep = []; giong_cua = []; cam = []
+
+    nu_role_map = {}
+    items = []
+    texts_clean = []
+    giong_cua = []
     for i, l in enumerate(loi):
         chu = sach(l['loi'], rx, mp)
+        texts_clean.append(chu)
         if ref_audio:
-            g = 'clone'
+            g = None
+            g_lbl = 'clone'
         elif forced_vieneu:
-            g = forced_vieneu if forced_vieneu in ds else next((d for d in ds if forced_vieneu.lower() in d.lower()), next((d for d in ds if 'Thiện Minh' in d), ds[0]))
+            g = forced_vieneu
+            g_lbl = forced_vieneu
         else:
-            gb = giong_bac(l['giong'])
-            g = gb if gb in ds else next((d for d in ds if gb.lower() in d.lower()), next((d for d in ds if 'Thiện Minh' in d), ds[0]))
-        f = []
-        max_try = max(LUOT, 2)  # mặc định đọc 1 lượt để nhanh 5x; chỉ tự đọc lại khi bị câm/lỗi
-        for k in range(max_try):
-            if k >= LUOT and f:
-                break
-            p = os.path.join(work, f'g{i:03d}_{k}.wav')
-            try:
-                wav = tts.infer(chu, ref_audio=ref_audio) if ref_audio else tts.infer(chu, voice=g)
-                tts.save(wav, p)
-                if co_tieng(p): f.append(p)
-                else: log('  câu không ra tiếng, đọc lại', i, k)
-            except Exception as e: log('  lỗi giọng', i, k, e)
-        if not f:                                                       # một câu hỏng không được làm hỏng cả phim
-            p = os.path.join(work, f'g{i:03d}_im.wav'); n = int(SR * max(1, len(chu.split()) / 4)); wavfile.write(p, SR, np.zeros(n, np.int16)); cam.append(l['loi']); log('  BỎ QUA câu không đọc được:', l['loi'][:60]); f = [p]
-        giong_cua.append(g); tep.append((chu, f)); log(f'  giọng {i + 1}/{len(loi)} {g}: {chu[:50]}')
-    kt = []; m = None
+            gb = giong_bac(l.get('giong') or 'Xuân Vĩnh')
+            # Bảo vệ giới tính: nếu dòng đánh dấu nữ mà giọng đang là nam thì đổi sang giọng nữ Bắc ổn định
+            if l.get('nu') and gb not in GIONG_NU_BAC:
+                role_k = (l.get('ai') or '').strip().lower() or f'nu_{i}'
+                if role_k not in nu_role_map:
+                    nu_role_map[role_k] = GIONG_NU_BAC[len(nu_role_map) % len(GIONG_NU_BAC)]
+                gb = nu_role_map[role_k]
+            g = gb
+            g_lbl = gb
+        p = os.path.join(work, f'vn_{i:03d}.wav')
+        emo = l.get('cam') or l.get('e') or ''
+        items.append({
+            'text': chu,
+            'out_wav': p,
+            'voice': g,
+            'ref_audio': ref_audio or None,
+            'emotion': emo,
+            'speed': float(speed or 1.0),
+        })
+        giong_cua.append(g_lbl)
+
+    log(f'  tổng hợp {len(items)} câu bằng VieNeu v3-Turbo (chuẩn giọng người thật VideoPaint)...')
+    meta_res = GTN.doc_vieneu_batch(items, ff=FF, sr=SR)
+    cam = []
+    kt = []
+    for i, (it, m_info) in enumerate(zip(items, meta_res)):
+        if not m_info['ok']:
+            cam.append(loi[i]['loi'])
+        if (i + 1) % 10 == 0 or i + 1 == len(items):
+            log(f'  giọng {i + 1}/{len(items)} {giong_cua[i]} ({m_info["raw_sps"]}→x{m_info["tempo"]}): {texts_clean[i][:44]}')
+        ra.append(doc_wav(it['out_wav']))
+        kt.append({
+            'cau': loi[i]['loi'],
+            'nghe': texts_clean[i] if m_info['ok'] else '',
+            'diem': 0 if not m_info['ok'] else 1.0,
+            'mat_tieng': not m_info['ok'],
+            'chua_kiem': False,
+        })
     if os.environ.get('KIEM_GIONG') == '1':
         try:
             from faster_whisper import WhisperModel
-            m = WhisperModel(os.environ.get('WHISPER', 'small'), device='cpu', compute_type='int8')
-        except Exception as e: log('Không có Whisper, lấy lượt đầu.', e)
-    for i, (chu, f) in enumerate(tep):
-        tot, best = -1, f[0]; nghe = ''
-        if m:
-            q = 0
-            while q < len(f):
-                p = f[q]; q += 1
-                try:
-                    a = resample_poly(doc_wav(p), 160, 441).astype(np.float32)      # 44,1 kHz -> 16 kHz
-                    s, _ = m.transcribe(np.concatenate([np.zeros(4800, np.float32), a, np.zeros(4800, np.float32)]), language='vi', beam_size=3); n = ' '.join(q.text for q in s).strip()
-                except Exception as e: log('Whisper lỗi, bỏ qua kiểm tra:', e); m = None; break
-                d = difflib.SequenceMatcher(None, so_chu(tron(chu)), so_chu(tron(n))).ratio()
-                if d > tot: tot, best, nghe = d, p, n
-                if d > .985: break
-                if q == len(f) and tot < .92 and len(f) < LUOT + 3:          # chưa rõ chữ: đọc thêm lượt
-                    p2 = os.path.join(work, f'g{i:03d}_{len(f)}.wav')
-                    try:
-                        wav2 = tts.infer(chu, ref_audio=ref_audio) if giong_cua[i] == 'clone' and ref_audio else tts.infer(chu, voice=giong_cua[i])
-                        tts.save(wav2, p2)
-                        if co_tieng(p2): f.append(p2)
-                        else: break
-                    except Exception: break
-        if m: log(f'  nghe lại {i + 1}: {tot:.2f} | {nghe}')
-        final_p = best
-        try:
-            sys.path.insert(0, os.path.join(GOC, 'engine'))
-            import giong_tu_nhien as GTN
-            eff_speed = max(0.85, min(1.35, float(speed or 1.0) * 1.12))
-            master_p = best + '.fast.wav'
-            GTN.master_voice_wav(best, master_p, speed=eff_speed, ff=FF, sr=SR)
-            final_p = master_p
-        except Exception:
-            pass
-        kt.append({'cau': loi[i]['loi'], 'nghe': nghe, 'diem': 0 if loi[i]['loi'] in cam else round(tot, 2) if tot >= 0 else 1, 'mat_tieng': loi[i]['loi'] in cam, 'chua_kiem': tot < 0 and loi[i]['loi'] not in cam}); ra.append(doc_wav(final_p))
+            wm = WhisperModel(os.environ.get('WHISPER', 'small'), device='cpu', compute_type='int8')
+            for i, it in enumerate(items):
+                if not meta_res[i]['ok']:
+                    continue
+                a = resample_poly(ra[i], 160, 441).astype(np.float32)
+                segs, _ = wm.transcribe(np.concatenate([np.zeros(4800, np.float32), a, np.zeros(4800, np.float32)]), language='vi', beam_size=3)
+                nghe = ' '.join(q.text for q in segs).strip()
+                d = difflib.SequenceMatcher(None, so_chu(tron(texts_clean[i])), so_chu(tron(nghe))).ratio()
+                kt[i]['nghe'] = nghe
+                kt[i]['diem'] = round(d, 2)
+                log(f'  nghe lại {i + 1}: {d:.2f} | {nghe}')
+        except Exception as e:
+            log('Không có Whisper, bỏ qua kiểm tra:', e)
     return ra, kt
 
 def co_tieng(p):
@@ -232,9 +237,13 @@ def doc_wav(p):
         k = gcd(r, SR); x = resample_poly(x, SR // k, r // k)
     if len(x) < 2000 or np.abs(x).max() < 1e-4: return np.zeros(max(len(x), SR), np.float32)
     e = np.convolve(np.abs(x), np.ones(441) / 441, 'same'); w = np.nonzero(e > max(.003, .02 * e.max()))[0]
-    x = x[max(0, w[0] - 650): w[-1] + 1050].copy(); n = min(300, len(x) // 4); x[:n] *= np.linspace(0, 1, n); n = min(900, len(x) // 3); x[-n:] *= np.linspace(1, 0, n)
-    b, a = butter(2, 75 / (SR / 2), 'high'); x = lfilter(b, a, x); act = np.abs(x) > .03 * np.abs(x).max(); x = x / (np.sqrt((x[act] ** 2).mean()) + 1e-9) * .17
-    return (np.tanh(x * 1.05) / 1.05).astype(np.float32)
+    if len(w) == 0: return np.zeros(max(len(x), SR), np.float32)
+    x = x[max(0, w[0] - 1500): w[-1] + 2200].copy(); n = min(500, len(x) // 4); x[:n] *= np.linspace(0, 1, n); n = min(700, len(x) // 3); x[-n:] *= np.linspace(1, 0, n)
+    act = np.abs(x) > .03 * np.abs(x).max()
+    if np.any(act): x = x / (np.sqrt((x[act] ** 2).mean()) + 1e-9) * .17
+    pk = float(np.abs(x).max())
+    if pk > .90: x = x * (.90 / pk)
+    return x.astype(np.float32)
 
 # ---------------- tiếng động ----------------
 rg = np.random.default_rng(7)
@@ -366,7 +375,7 @@ def dung(job, out):
         kb = pg.evaluate('s=>{window.kb=KC.parse(s);return {ten:kb.ten,nhac:kb.nhac,bao:kb.bao,loi:KC.loiCua(kb)}}', job['script'])
         if not kb['loi']: raise RuntimeError('Kịch bản chưa có câu nào để đọc. Hãy xem lại kịch bản mẫu.')
         log(f"Phim: {kb['ten']} – {len(kb['loi'])} câu | Hiện kênh: {show_brand}")
-        giong, kt = doc_giong(kb['loi'], work, engine=job.get('voice_engine', 'edge'), speed=float(job.get('toc_do') or 1.0), voice=job.get('voice', ''))
+        giong, kt = doc_giong(kb['loi'], work, engine=job.get('voice_engine', 'vieneu'), speed=float(job.get('toc_do') or 1.0), voice=job.get('voice', ''))
         log(f'Giọng xong sau {time.time() - t0:.0f}s')
         dai = [round(len(x) / SR, 3) for x in giong]
         nhip = [nhip_cau(x) for x in giong]

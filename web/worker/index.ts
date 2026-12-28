@@ -704,7 +704,7 @@ export default {
           script,
           nhac: String(d.nhac || 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
-          voice_engine: d.voice_engine === 'vieneu' ? 'vieneu' : 'edge',
+          voice_engine: d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : 'vieneu',
           voice: String(d.voice || '').slice(0, 80),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           show_brand: d.show_brand !== false,
@@ -772,7 +772,7 @@ export default {
           khung: ['doc', 'ngang', 'ca'].includes(d.khung) ? d.khung : 'doc',
           nhac: String(d.nhac || 'kich_tinh').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
-          voice_engine: d.voice_engine === 'vieneu' ? 'vieneu' : 'edge',
+          voice_engine: d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : 'vieneu',
           voice: String(d.voice || '').slice(0, 80),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           show_brand: d.show_brand !== false,
@@ -1130,7 +1130,7 @@ Cuối kịch bản phải có dòng KẾT: Dòng 1 | Dòng 2 | Câu hỏi tươ
         const systemPrompt = `Bạn là Đạo diễn AI chuyên sản xuất video ngắn triệu view bằng tiếng Việt tự nhiên (tránh văn mẫu máy móc, viết câu ngắn có nhịp thở như người thật nói).
 Nhiệm vụ: tự quyết định góc khai thác mới lạ, kịch bản, chuỗi bối cảnh KHỚP 100% NỘI DUNG & KHÔNG lặp lại, nhạc nền và giọng đọc phù hợp nhất.
 Nhạc nền có sẵn (14 bài): nhe_nhang, tuoi_sang, tram_lang, kich_tinh, cong_nghe, hao_hung, lofi_chill, tin_tuc, co_trang, kinh_di_bi_an, lang_man, the_thao, sang_trong, hai_huoc.
-Giọng đọc có sẵn: edge:vi-VN-HoaiMyNeural (Nữ tự nhiên), edge:vi-VN-NamMinhNeural (Nam tự nhiên).
+Giọng đọc có sẵn: vieneu:auto (tự phân vai Nam/Nữ giọng người thật — khuyên dùng), vieneu:Hải Đăng (Nam tự nhiên), vieneu:Xuân Vĩnh (Nam kể chuyện), vieneu:Ngọc Huyền (Nữ truyền cảm), vieneu:Trúc Ly (Nữ tự nhiên).
 ${avoidTitles.length ? `TUYỆT ĐỐI KHÔNG TRÙNG các chủ đề gần đây: ${avoidTitles.join(' | ')}` : ''}
 ${avoidScenes.length ? `HẠN CHẾ dùng lại các bối cảnh vừa dùng: ${avoidScenes.join(', ')}` : ''}
 ${formatGuide}
@@ -1140,7 +1140,7 @@ BẮT BUỘC trả về duy nhất 1 object JSON hợp lệ (không giải thíc
   "title": "Tiêu đề hấp dẫn",
   "hookReason": "Giải thích ngắn vì sao hook 3 giây đầu cuốn hút",
   "recommendedMusic": "cong_nghe",
-  "recommendedVoice": "edge:vi-VN-HoaiMyNeural",
+  "recommendedVoice": "vieneu:auto",
   "scenesUsed": ["scene_1", "scene_2"],
   "script": "Toàn bộ kịch bản đúng định dạng (hoặc rỗng nếu engine=anime)",
   "shots": []

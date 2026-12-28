@@ -13,11 +13,9 @@ CAU = ('Xin chào, đây là giọng đọc mẫu của AI Video Studio Pro. '
 
 def main(out):
     os.makedirs(out, exist_ok=True)
-    from vieneu import Vieneu
-    try:
-        tts = Vieneu(precision='fp32')
-    except TypeError:
-        tts = Vieneu()
+    import giong_tu_nhien as GTN
+    tts = GTN._load_vieneu_engine(threads=max(2, min(4, os.cpu_count() or 2)))
+    src_sr = int(getattr(tts, 'sample_rate', 48000) or 48000)
     items = []
     for it in tts.list_preset_voices():
         label = str(it[0] if isinstance(it, (list, tuple)) else it)
@@ -30,15 +28,16 @@ def main(out):
         ref = os.path.join(out, 'ref_' + os.path.splitext(f)[0] + '.wav')
         subprocess.run([FF, '-v', 'error', '-y', '-i', os.path.join(gdir, f), '-ac', '1', '-ar', '24000', '-t', '15', ref], check=True)
         items.append(('clone:' + f, {'ref_audio': ref}))
-    text = clean_say(CAU)
+    text = GTN._clean_text_for_vieneu(clean_say(CAU))
     meta = []
     for i, (label, kw) in enumerate(items):
         wav = os.path.join(out, f'g_{i:02d}.wav')
         m4a = os.path.join(out, f'g_{i:02d}.m4a')
         try:
-            audio = tts.infer(text, **kw)
-            tts.save(audio, wav)
-            subprocess.run([FF, '-v', 'error', '-y', '-i', wav, '-ac', '1', '-c:a', 'aac', '-b:a', '96k', m4a], check=True)
+            audio = GTN._vieneu_infer_safe(tts, text, voice=kw.get('voice'), ref_audio=kw.get('ref_audio'))
+            arr = GTN.compress_long_internal_pauses(audio, src_sr, max_pause_s=0.30, target_pause_s=0.14)
+            GTN._write_pcm16_wav(wav, arr, src_sr)
+            subprocess.run([FF, '-v', 'error', '-y', '-i', wav, '-af', GTN.FFMPEG_FILTER_STUDIO, '-ac', '1', '-ar', '44100', '-c:a', 'aac', '-b:a', '96k', m4a], check=True)
             os.remove(wav)
             meta.append({'label': label, 'file': os.path.basename(m4a)})
             print('OK', label, flush=True)

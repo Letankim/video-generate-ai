@@ -73,16 +73,17 @@ def pick_auto(tts, gender):
 def main():
     with open(sys.argv[1], encoding='utf-8') as fh:
         job = json.load(fh)
+    HERE = os.path.dirname(os.path.abspath(__file__))
+    if HERE not in sys.path:
+        sys.path.insert(0, HERE)
+    import giong_tu_nhien as GTN
     try:
         from vieneu import Vieneu
     except Exception as e:
         sys.stderr.write('ERR_IMPORT %r\n' % e)
         sys.exit(3)
     say('STAGE load')
-    try:
-        tts = Vieneu(precision='fp32')   # CPU đời cũ: int8 có thể làm méo giọng
-    except TypeError:
-        tts = Vieneu()
+    tts = GTN._load_vieneu_engine(threads=max(2, min(4, os.cpu_count() or 2)))
     if job.get('list'):
         for item in tts.list_preset_voices():
             label = item[0] if isinstance(item, (list, tuple)) else item
@@ -99,16 +100,29 @@ def main():
     if v.startswith('auto:'):
         job['voice'] = pick_auto(tts, v[5:]) or None
         say('PICKED\t%s' % (job['voice'] or ''))
-    kw = {}
-    if job.get('ref_audio'):
-        kw['ref_audio'] = job['ref_audio']
-    elif job.get('voice'):
-        kw['voice'] = resolve_voice(tts, job['voice'])
+    ref_audio = job.get('ref_audio') or None
+    resolved_voice = None if ref_audio else (resolve_voice(tts, job['voice']) if job.get('voice') else None)
+    speed = float(job.get('speed') or 1.0)
+    # Giải phóng instance đọc metadata trước khi chạy batch đa tiến trình nếu nhiều câu
     n = len(job['texts'])
-    for i, (text, out) in enumerate(zip(job['texts'], job['outs'])):
-        say('STAGE say %d %d' % (i + 1, n))
-        audio = tts.infer(text, **kw)
-        tts.save(audio, out)
+    items = [
+        {
+            'text': text,
+            'out_wav': out,
+            'voice': resolved_voice,
+            'ref_audio': ref_audio,
+            'emotion': '',
+            'speed': speed,
+        }
+        for text, out in zip(job['texts'], job['outs'])
+    ]
+    say('STAGE say 1 %d' % n)
+    GTN.doc_vieneu_batch(
+        items,
+        sr=44100,
+        progress_cb=lambda k, tot, _it: say('STAGE say %d %d' % (k, tot)),
+    )
+    say('MASTERED')
     say('DONE')
 
 
