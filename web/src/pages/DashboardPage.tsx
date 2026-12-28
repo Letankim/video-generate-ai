@@ -61,6 +61,13 @@ const ENGINES = [
   },
 ];
 
+const ENGINE_TAGS: Record<VideoItem['engine'], { label: string; color: string }> = {
+  vetay: { label: 'Vẽ Tay', color: 'blue' },
+  ke_chuyen: { label: 'Kể Chuyện 2D', color: 'green' },
+  kich_tinh: { label: 'Kịch Tính', color: 'magenta' },
+  anime: { label: 'Anime 3D', color: 'purple' },
+};
+
 export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, onOpenQueue, onNavigate }) => {
   const byEngine = (k: VideoItem['engine']) => videos.filter((v) => v.engine === k).length;
   const runningRuns = runs.filter((r) => r.status !== 'completed');
@@ -71,21 +78,29 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
         <Row gutter={[24, 16]} align="middle">
           <Col xs={24} md={16}>
             <Space direction="vertical" size={10}>
-              <Tag color="blue" style={{ borderRadius: 20, paddingInline: 12 }}>
-                <Badge status="processing" color="#38bdf8" /> Cloud Studio · Sản xuất Video Tự Động
+              <Tag
+                style={{
+                  borderRadius: 20,
+                  paddingInline: 12,
+                  background: 'rgba(255,255,255,0.16)',
+                  color: '#ffffff',
+                  border: '1px solid rgba(255,255,255,0.28)',
+                }}
+              >
+                <Badge status="processing" color="#7dd3fc" /> Cloud Studio · Sản xuất Video Tự Động
               </Tag>
               <Typography.Title level={2} style={{ color: '#fff', margin: 0 }}>
                 Chào mừng đến với {me?.studioName || 'AI Video Studio Pro'}
               </Typography.Title>
-              <Typography.Paragraph style={{ color: 'rgba(226,232,240,0.86)', margin: 0, maxWidth: 640 }}>
-                54+ mẫu kịch bản thương mại không trùng chủ đề, 144+ bối cảnh 2D/3D, 62 nhân vật,
+              <Typography.Paragraph style={{ color: 'rgba(241,245,249,0.9)', margin: 0, maxWidth: 640 }}>
+                54+ mẫu kịch bản thương mại không trùng chủ đề, 150+ bối cảnh 2D/3D, 62 nhân vật,
                 14 bản nhạc nền tự tổng hợp, 6 giao diện Studio và giọng đọc Neural tự nhiên.
               </Typography.Paragraph>
               <Space wrap style={{ marginTop: 6 }}>
                 <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => onNavigate('ke_chuyen')}>
                   Mở Kể Chuyện 2D
                 </Button>
-                <Button size="large" ghost icon={<RocketOutlined />} onClick={() => onNavigate('anime')}>
+                <Button size="large" className="hero-glass-btn" icon={<RocketOutlined />} onClick={() => onNavigate('anime')}>
                   Timeline Anime 3D
                 </Button>
               </Space>
@@ -94,43 +109,42 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
           <Col xs={24} md={8}>
             <Row gutter={[12, 12]}>
               <Col span={12}>
-                <Card size="small" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
+                <Card size="small" className="hero-stat-card">
                   <Statistic
-                    title={<span style={{ color: '#cbd5e1' }}>Mẫu kịch bản</span>}
+                    title={<span style={{ color: '#e2e8f0' }}>Mẫu kịch bản</span>}
                     value={54}
                     suffix="+"
-                    valueStyle={{ color: '#fff', fontWeight: 700 }}
+                    valueStyle={{ color: '#ffffff', fontWeight: 700 }}
                   />
                 </Card>
               </Col>
               <Col span={12}>
-                <Card size="small" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
+                <Card size="small" className="hero-stat-card">
                   <Statistic
-                    title={<span style={{ color: '#cbd5e1' }}>Cảnh 3D / 2D</span>}
-                    value={144}
+                    title={<span style={{ color: '#e2e8f0' }}>Cảnh 3D / 2D</span>}
+                    value={150}
                     suffix="+"
-                    valueStyle={{ color: '#38bdf8', fontWeight: 700 }}
+                    valueStyle={{ color: '#7dd3fc', fontWeight: 700 }}
                   />
                 </Card>
               </Col>
               <Col span={12}>
-                <Card size="small" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
+                <Card size="small" className="hero-stat-card">
                   <Statistic
-                    title={<span style={{ color: '#cbd5e1' }}>Nhân vật</span>}
-                    value={60}
-                    suffix="+"
+                    title={<span style={{ color: '#e2e8f0' }}>Nhân vật</span>}
+                    value={62}
                     prefix={<CustomerServiceOutlined />}
-                    valueStyle={{ color: '#4ade80', fontWeight: 700 }}
+                    valueStyle={{ color: '#86efac', fontWeight: 700 }}
                   />
                 </Card>
               </Col>
               <Col span={12}>
-                <Card size="small" style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}>
+                <Card size="small" className="hero-stat-card">
                   <Statistic
-                    title={<span style={{ color: '#cbd5e1' }}>Giao diện</span>}
+                    title={<span style={{ color: '#e2e8f0' }}>Giao diện</span>}
                     value={6}
                     prefix={<CloudServerOutlined />}
-                    valueStyle={{ color: '#c084fc', fontWeight: 700 }}
+                    valueStyle={{ color: '#fde68a', fontWeight: 700 }}
                   />
                 </Card>
               </Col>
@@ -160,6 +174,7 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
           <Col xs={24} md={12} xl={6} key={eng.key}>
             <Card
               className="engine-card"
+              style={{ height: '100%' }}
               onClick={() => onNavigate(eng.key)}
               styles={{ body: { display: 'flex', flexDirection: 'column', gap: 12, height: '100%' } }}
             >
@@ -221,7 +236,7 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                   <Card size="small" key={`${v.engine}-${v.id}`}>
                     <Space style={{ width: '100%', justifyContent: 'space-between' }} wrap>
                       <Space>
-                        <Tag>{v.engine}</Tag>
+                        <Tag color={ENGINE_TAGS[v.engine]?.color}>{ENGINE_TAGS[v.engine]?.label || v.engine}</Tag>
                         <Typography.Text strong>{v.title}</Typography.Text>
                         <Typography.Text type="secondary">{v.seconds}s</Typography.Text>
                       </Space>

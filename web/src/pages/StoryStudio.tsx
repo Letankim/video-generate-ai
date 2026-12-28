@@ -228,39 +228,38 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={13}>
           <Card
-            title="Soạn kịch bản Kể Chuyện 2D (14 mẫu · 4–5 cảnh/video)"
-            extra={
-              <Space wrap>
-                <Select
-                  placeholder="Chọn 1 trong 14 mẫu"
-                  style={{ width: 220 }}
-                  showSearch
-                  optionFilterProp="label"
-                  onChange={(id) => {
-                    const t = STORY_TEMPLATES.find((x) => x.id === id);
-                    if (t) {
-                      setScript(t.script);
-                      if (t.music) setMusic(t.music);
-                      message.success(`Đã nạp mẫu: ${t.name}`);
-                    }
-                  }}
-                  options={STORY_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
-                />
-                <Button icon={<CopyOutlined />} onClick={handleCopyPrompt}>
-                  Chép Prompt AI
-                </Button>
-                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                  Đạo diễn AI
-                </Button>
-                <Button icon={<ThunderboltOutlined />} onClick={() => setGenOpen(true)}>
-                  Sinh đa cảnh
-                </Button>
-                <Button icon={<AppstoreAddOutlined />} onClick={() => setDrawerOpen(true)}>
-                  Kho bối cảnh
-                </Button>
-              </Space>
-            }
+            title="Soạn kịch bản Kể Chuyện 2D"
+            extra={<Tag color="green">14 mẫu · 4–5 cảnh/video</Tag>}
           >
+            <div className="studio-toolbar">
+              <Select
+                placeholder="Chọn 1 trong 14 mẫu"
+                style={{ width: 230 }}
+                showSearch
+                optionFilterProp="label"
+                onChange={(id) => {
+                  const t = STORY_TEMPLATES.find((x) => x.id === id);
+                  if (t) {
+                    setScript(t.script);
+                    if (t.music) setMusic(t.music);
+                    message.success(`Đã nạp mẫu: ${t.name}`);
+                  }
+                }}
+                options={STORY_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
+              />
+              <Button icon={<CopyOutlined />} onClick={handleCopyPrompt}>
+                Chép Prompt AI
+              </Button>
+              <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
+                Đạo diễn AI
+              </Button>
+              <Button icon={<ThunderboltOutlined />} onClick={() => setGenOpen(true)}>
+                Sinh đa cảnh
+              </Button>
+              <Button icon={<AppstoreAddOutlined />} onClick={() => setDrawerOpen(true)}>
+                Kho bối cảnh
+              </Button>
+            </div>
             <Space wrap style={{ marginBottom: 10 }}>
               {STORY_BLOCKS.map((b) => (
                 <Button size="small" key={b.label} onClick={() => insertText(b.snippet)}>
@@ -468,7 +467,7 @@ export const StoryStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
       </Modal>
 
       <Drawer
-        title="Kho bối cảnh Kể Chuyện 2D (gồm 12 cảnh thương mại mới)"
+        title="Kho bối cảnh Kể Chuyện 2D (40+ cảnh, gồm 22 cảnh hiện đại mới)"
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         width={480}

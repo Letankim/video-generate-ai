@@ -84,39 +84,38 @@ export const DramaStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={15}>
           <Card
-            title="Biên kịch Phim Kịch Tính (12 chủ đề riêng biệt)"
-            extra={
-              <Space wrap>
-                <Select
-                  placeholder="Chọn 1 trong 12 kịch bản"
-                  style={{ width: 240 }}
-                  showSearch
-                  optionFilterProp="label"
-                  onChange={(id) => {
-                    const t = DRAMA_TEMPLATES.find((x) => x.id === id);
-                    if (t) {
-                      setScript(t.script);
-                      if (t.music) setMusic(t.music);
-                      message.success(`Đã nạp kịch bản: ${t.name}`);
-                    }
-                  }}
-                  options={DRAMA_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
-                />
-                <Button icon={<CopyOutlined />} onClick={handleCopyPrompt}>
-                  Chép Prompt AI ngoài
-                </Button>
-                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                  Đạo diễn AI
-                </Button>
-                <Button icon={<TeamOutlined />} onClick={() => setCharDrawer(true)}>
-                  62 Nhân vật
-                </Button>
-                <Button icon={<PictureOutlined />} onClick={() => setSceneDrawer(true)}>
-                  {DRAMA_SCENES.length} Bối cảnh
-                </Button>
-              </Space>
-            }
+            title="Biên kịch Phim Kịch Tính"
+            extra={<Tag color="magenta">12 chủ đề · 62 nhân vật</Tag>}
           >
+            <div className="studio-toolbar">
+              <Select
+                placeholder="Chọn 1 trong 12 kịch bản"
+                style={{ width: 240 }}
+                showSearch
+                optionFilterProp="label"
+                onChange={(id) => {
+                  const t = DRAMA_TEMPLATES.find((x) => x.id === id);
+                  if (t) {
+                    setScript(t.script);
+                    if (t.music) setMusic(t.music);
+                    message.success(`Đã nạp kịch bản: ${t.name}`);
+                  }
+                }}
+                options={DRAMA_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
+              />
+              <Button icon={<CopyOutlined />} onClick={handleCopyPrompt}>
+                Chép Prompt AI ngoài
+              </Button>
+              <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
+                Đạo diễn AI
+              </Button>
+              <Button icon={<TeamOutlined />} onClick={() => setCharDrawer(true)}>
+                62 Nhân vật
+              </Button>
+              <Button icon={<PictureOutlined />} onClick={() => setSceneDrawer(true)}>
+                {DRAMA_SCENES.length} Bối cảnh
+              </Button>
+            </div>
             <Input.TextArea
               className="script-editor"
               value={script}
@@ -140,16 +139,19 @@ export const DramaStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobSt
                 </Space>
               }
               extra={
-                <Space size={4} wrap>
+                <Tag color={report.ok ? 'success' : 'error'} style={{ margin: 0 }}>
+                  {report.ok ? 'Đạt chuẩn' : 'Cần sửa'}
+                </Tag>
+              }
+            >
+              <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                <Space size={[6, 6]} wrap>
                   {report.summary.map((s) => (
                     <Tag key={s} color={report.ok ? 'success' : 'error'} style={{ margin: 0, fontSize: 11 }}>
                       {s}
                     </Tag>
                   ))}
                 </Space>
-              }
-            >
-              <Space direction="vertical" size={8} style={{ width: '100%' }}>
                 {report.errors.map((e, i) => (
                   <Alert key={i} type="error" showIcon message={e} style={{ padding: '6px 10px', fontSize: 12 }} />
                 ))}

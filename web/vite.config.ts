@@ -16,7 +16,7 @@ export default defineConfig({
       '/kt': 'http://localhost:8787',
       '/anime': 'http://localhost:8787',
       '/img': 'http://localhost:8787',
-      '/a': 'http://localhost:8787',
+      '/a/': 'http://localhost:8787',
     },
   },
 });

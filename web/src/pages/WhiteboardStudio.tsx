@@ -7,7 +7,6 @@ import {
   Divider,
   Form,
   Input,
-  Modal,
   Row,
   Select,
   Slider,
@@ -108,8 +107,6 @@ export const WhiteboardStudio: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
-  const [aiTopic, setAiTopic] = useState('');
-  const [aiLoading, setAiLoading] = useState(false);
   const [urlInput, setUrlInput] = useState('');
   const [urlLoading, setUrlLoading] = useState(false);
 
@@ -166,32 +163,6 @@ export const WhiteboardStudio: React.FC<Props> = ({
     }
   };
 
-  const handleClaudeWrite = async () => {
-    if (!aiTopic.trim()) return;
-    setAiLoading(true);
-    try {
-      const system =
-        'Bạn là biên kịch video vẽ tay ngắn dọc 9:16 tiếng Việt. Trả về kịch bản gồm TIÊU ĐỀ:, NGUỒN:, rồi các Ô cách nhau 1 dòng trống. Dòng đầu mỗi Ô dạng: "Chữ to | chữ nhỏ", các dòng sau là lời đọc tự nhiên. Ô cuối thêm @logo.';
-      const res = await apiFetch<{ script: string }>('/api/viet', {
-        method: 'POST',
-        body: JSON.stringify({ system, user: `Viết kịch bản ~45-60 giây về chủ đề: ${aiTopic}` }),
-      });
-      setScript(res.script);
-      setAiModal(false);
-      message.success('Claude đã viết xong kịch bản!');
-    } catch (e: any) {
-      message.error(e.message);
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
-  const handleCopyPrompt = () => {
-    const p = `Viết kịch bản video vẽ tay dọc 9:16 (~60 giây) bằng tiếng Việt về chủ đề: "${aiTopic || '[Nhập chủ đề của bạn]'}".\nĐịnh dạng:\nTIÊU ĐỀ: ...\nNGUỒN: ...\n\nChữ to tối đa 18 ký tự | chữ nhỏ\nLời đọc tự nhiên, dễ hiểu.\n\n(Mỗi ô cách nhau 1 dòng trống, ô cuối thêm @logo)`;
-    navigator.clipboard.writeText(p);
-    message.success('Đã chép câu lệnh mẫu cho ChatGPT / Gemini!');
-  };
-
   const handleExtractUrl = async () => {
     if (!urlInput.trim()) return;
     setUrlLoading(true);
@@ -201,9 +172,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
         body: JSON.stringify({ url: urlInput.trim() }),
       });
       if (res.text) {
-        setAiTopic(res.text.slice(0, 1000));
         setAiModal(true);
-        message.success('Đã lấy lời video thành công!');
+        message.success('Đã lấy lời video thành công! Bấm "AI tự lên toàn bộ kịch bản" để chuyển hóa.');
       } else {
         message.info('Đang xử lý video dài, vui lòng thử lại sau vài giây.');
       }
@@ -232,41 +202,40 @@ export const WhiteboardStudio: React.FC<Props> = ({
             title={
               <Space>
                 <EditOutlined />
-                <span>Soạn kịch bản Video Vẽ Tay (14 chủ đề không trùng)</span>
+                <span>Soạn kịch bản Video Vẽ Tay</span>
               </Space>
             }
-            extra={
-              <Space wrap>
-                <Select
-                  placeholder="Chọn 1 trong 14 mẫu"
-                  style={{ width: 230 }}
-                  showSearch
-                  optionFilterProp="label"
-                  onChange={(id) => {
-                    const t = WHITEBOARD_TEMPLATES.find((x) => x.id === id);
-                    if (t) {
-                      setScript(t.script);
-                      if (t.music) setMusic(t.music);
-                      message.success(`Đã nạp mẫu: ${t.name}`);
-                    }
-                  }}
-                  options={WHITEBOARD_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
-                />
-                <Button
-                  icon={<CopyOutlined />}
-                  onClick={() => {
-                    navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'vetay', musicList }));
-                    message.success('Đã chép Prompt HD Vẽ Tay kèm 14 mã nhạc nền!');
-                  }}
-                >
-                  Chép Prompt AI
-                </Button>
-                <Button icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                  AI viết kịch bản
-                </Button>
-              </Space>
-            }
+            extra={<Tag color="blue">14 chủ đề không trùng</Tag>}
           >
+            <div className="studio-toolbar">
+              <Select
+                placeholder="Chọn 1 trong 14 mẫu"
+                style={{ width: 240 }}
+                showSearch
+                optionFilterProp="label"
+                onChange={(id) => {
+                  const t = WHITEBOARD_TEMPLATES.find((x) => x.id === id);
+                  if (t) {
+                    setScript(t.script);
+                    if (t.music) setMusic(t.music);
+                    message.success(`Đã nạp mẫu: ${t.name}`);
+                  }
+                }}
+                options={WHITEBOARD_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
+              />
+              <Button
+                icon={<CopyOutlined />}
+                onClick={() => {
+                  navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'vetay', musicList }));
+                  message.success('Đã chép Prompt HD Vẽ Tay kèm 14 mã nhạc nền!');
+                }}
+              >
+                Chép Prompt AI
+              </Button>
+              <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
+                Đạo diễn AI
+              </Button>
+            </div>
             <Input.TextArea
               className="script-editor"
               value={script}
@@ -307,7 +276,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
               <Form layout="vertical" size="middle">
                 <Row gutter={12}>
                   <Col span={12}>
-                    <Form.Item label="Giọng đọc VieNeu-TTS">
+                    <Form.Item label="Giọng đọc (Neural & VieNeu)">
                       <Select value={voice} onChange={setVoice} options={voiceOptions} showSearch />
                     </Form.Item>
                   </Col>

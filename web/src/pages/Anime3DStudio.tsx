@@ -162,24 +162,24 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
       )}
 
       <Card
-        title="14 Preset phim Anime 3D đa cảnh (chọn 1 chạm hoặc nhờ Đạo diễn AI)"
+        title="14 Preset phim Anime 3D đa cảnh"
         extra={
-          <Space wrap>
-            <Button icon={<CopyOutlined />} onClick={handleCopyPrompt}>
-              Chép Prompt AI ngoài
-            </Button>
-            <Button icon={<ImportOutlined />} onClick={() => setImportModal(true)}>
-              Dán JSON AI
-            </Button>
-            <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-              Đạo diễn AI chọn cảnh 3D
-            </Button>
-            <Tag color={animeReport.ok ? 'purple' : 'red'} icon={animeReport.ok ? <CheckCircleOutlined /> : <WarningOutlined />}>
-              {shots.length} cảnh · {totalSec.toFixed(1)}s
-            </Tag>
-          </Space>
+          <Tag color={animeReport.ok ? 'purple' : 'red'} icon={animeReport.ok ? <CheckCircleOutlined /> : <WarningOutlined />}>
+            {shots.length} cảnh · {totalSec.toFixed(1)}s
+          </Tag>
         }
       >
+        <div className="studio-toolbar">
+          <Button icon={<CopyOutlined />} onClick={handleCopyPrompt}>
+            Chép Prompt AI ngoài
+          </Button>
+          <Button icon={<ImportOutlined />} onClick={() => setImportModal(true)}>
+            Dán JSON AI
+          </Button>
+          <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
+            Đạo diễn AI chọn cảnh 3D
+          </Button>
+        </div>
         <Select
           style={{ width: '100%' }}
           size="large"
@@ -248,18 +248,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
                       <Space>
                         <Tag color="purple">Cảnh {idx + 1}</Tag>
                         <Typography.Text strong>{scMeta.ten}</Typography.Text>
-                        <AIDirectorModal
-        open={aiModal}
-        onClose={() => setAiModal(false)}
-        engine="anime"
-        me={me}
-        onApply={(res) => {
-          if (res.title) setTitle(res.title);
-          if (Array.isArray(res.shots) && res.shots.length) setShots(res.shots);
-          if (res.recommendedMusic) setMusic(res.recommendedMusic);
-        }}
-      />
-    </Space>
+                      </Space>
                     }
                     extra={
                       <Button
@@ -273,7 +262,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
                     }
                   >
                     <Row gutter={[8, 8]}>
-                      <Col xs={24} sm={12}>
+                      <Col xs={24} sm={13}>
                         <Select
                           size="small"
                           style={{ width: '100%' }}
@@ -287,16 +276,20 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
                           options={ANIME_3D_SCENES.map((s) => ({ value: s.id, label: `${s.isNew ? '★ ' : ''}${s.ten}` }))}
                         />
                       </Col>
-                      <Col xs={8} sm={4}>
+                      <Col xs={12} sm={6}>
                         <Select
                           size="small"
                           style={{ width: '100%' }}
                           value={sh.buoi}
                           onChange={(v) => updateShot(idx, { buoi: v })}
-                          options={scMeta.buoi.map((b) => ({ value: b, label: b }))}
+                          options={scMeta.buoi.map((b) => ({
+                            value: b,
+                            label:
+                              b === 'sang' ? 'Sáng' : b === 'chieu' ? 'Chiều' : b === 'dem' ? 'Đêm' : b === 'nhaSang' ? 'Trong nhà (sáng)' : 'Trong nhà',
+                          }))}
                         />
                       </Col>
-                      <Col xs={8} sm={4}>
+                      <Col xs={12} sm={5}>
                         <Select
                           size="small"
                           style={{ width: '100%' }}
@@ -311,19 +304,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
                           ]}
                         />
                       </Col>
-                      <Col xs={8} sm={4}>
-                        <InputNumber
-                          size="small"
-                          min={2}
-                          max={20}
-                          step={0.5}
-                          value={sh.seconds}
-                          addonAfter="s"
-                          style={{ width: '100%' }}
-                          onChange={(v) => updateShot(idx, { seconds: Number(v) || 4 })}
-                        />
-                      </Col>
-                      <Col xs={24} sm={10}>
+                      <Col xs={24} sm={8}>
                         <Input
                           size="small"
                           placeholder="Tiêu đề phụ đề chính"
@@ -331,7 +312,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
                           onChange={(e) => updateShot(idx, { title: e.target.value })}
                         />
                       </Col>
-                      <Col xs={16} sm={9}>
+                      <Col xs={24} sm={7}>
                         <Input
                           size="small"
                           placeholder="Dòng mô tả nhỏ"
@@ -339,7 +320,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
                           onChange={(e) => updateShot(idx, { sub: e.target.value })}
                         />
                       </Col>
-                      <Col xs={8} sm={5}>
+                      <Col xs={12} sm={5}>
                         <Select
                           size="small"
                           style={{ width: '100%' }}
@@ -351,6 +332,18 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
                             { value: 'me', label: 'Mẹ' },
                             { value: 'none', label: 'Trống' },
                           ]}
+                        />
+                      </Col>
+                      <Col xs={12} sm={4}>
+                        <InputNumber
+                          size="small"
+                          min={2}
+                          max={20}
+                          step={0.5}
+                          value={sh.seconds}
+                          addonAfter="s"
+                          style={{ width: '100%' }}
+                          onChange={(v) => updateShot(idx, { seconds: Number(v) || 4 })}
                         />
                       </Col>
                     </Row>
@@ -387,22 +380,23 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
             </Card>
 
             <Card
-              title="Kho 39 bối cảnh 3D (bấm để thêm vào Timeline)"
-              extra={
-                <Segmented
-                  size="small"
-                  value={category}
-                  onChange={(v) => setCategory(v as any)}
-                  options={[
-                    { value: 'all', label: 'Tất cả' },
-                    { value: 'hien_dai', label: 'Hiện đại' },
-                    { value: 'duhoc', label: 'Đời sống' },
-                    { value: 'cotich', label: 'Cổ tích' },
-                  ]}
-                />
-              }
-              styles={{ body: { maxHeight: 380, overflowY: 'auto' } }}
+              title="Kho 39 bối cảnh 3D"
+              extra={<Tag color="purple">Bấm để thêm</Tag>}
+              styles={{ body: { maxHeight: 420, overflowY: 'auto' } }}
             >
+              <Segmented
+                block
+                size="small"
+                value={category}
+                onChange={(v) => setCategory(v as any)}
+                style={{ marginBottom: 12 }}
+                options={[
+                  { value: 'all', label: 'Tất cả' },
+                  { value: 'hien_dai', label: 'Hiện đại' },
+                  { value: 'duhoc', label: 'Đời sống' },
+                  { value: 'cotich', label: 'Cổ tích' },
+                ]}
+              />
               <Row gutter={[8, 8]}>
                 {filteredScenes.map((s) => (
                   <Col span={12} key={s.id}>
@@ -421,7 +415,17 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
                             paddingInline: 8,
                           }}
                         >
-                          <Tag bordered={false} style={{ margin: 0, fontSize: 10 }}>{s.kenh}</Tag>
+                          <Tag
+                            bordered={false}
+                            style={{
+                              margin: 0,
+                              fontSize: 10,
+                              background: 'rgba(15,23,42,0.72)',
+                              color: '#ffffff',
+                            }}
+                          >
+                            {s.kenh === 'hien_dai' ? 'Hiện đại' : s.kenh === 'duhoc' ? 'Đời sống' : 'Cổ tích'}
+                          </Tag>
                           {s.isNew && <Tag color="green" style={{ margin: 0, fontSize: 10 }}>MỚI</Tag>}
                         </div>
                       }

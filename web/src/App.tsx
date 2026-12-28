@@ -80,8 +80,14 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--hero-gradient', activeTheme.heroGradient);
-    document.documentElement.style.setProperty('--badge-gradient', activeTheme.badgeGradient);
+    const root = document.documentElement.style;
+    root.setProperty('--hero-gradient', activeTheme.heroGradient);
+    root.setProperty('--badge-gradient', activeTheme.badgeGradient);
+    root.setProperty('--studio-code-bg', activeTheme.codeBg);
+    root.setProperty('--studio-code-text', activeTheme.codeText);
+    root.setProperty('--studio-text', activeTheme.colorText);
+    root.setProperty('--studio-border', activeTheme.colorBorder);
+    root.setProperty('--studio-bg-layout', activeTheme.colorBgLayout);
   }, [activeTheme]);
   const [activeKey, setActiveKey] = useState('dashboard');
   const [me, setMe] = useState<MeResponse | null>(null);
@@ -232,9 +238,41 @@ export const App: React.FC = () => {
         token: {
           colorPrimary: activeTheme.colorPrimary,
           colorBgBase: activeTheme.colorBgBase,
+          colorBgLayout: activeTheme.colorBgLayout,
           colorBgContainer: activeTheme.colorBgContainer,
+          colorBgElevated: activeTheme.colorBgElevated,
+          colorText: activeTheme.colorText,
+          colorTextSecondary: activeTheme.colorTextSecondary,
+          colorBorder: activeTheme.colorBorder,
+          colorBorderSecondary: activeTheme.colorBorder,
           borderRadius: 10,
           fontFamily: "'Be Vietnam Pro', system-ui, -apple-system, sans-serif",
+        },
+        components: {
+          Layout: {
+            siderBg: activeTheme.siderBg,
+            headerBg: activeTheme.headerBg,
+            bodyBg: activeTheme.colorBgLayout,
+            triggerBg: activeTheme.headerBg,
+            triggerColor: activeTheme.colorText,
+          },
+          Menu: {
+            darkItemBg: 'transparent',
+            darkSubMenuItemBg: 'transparent',
+            itemBg: 'transparent',
+            darkItemSelectedBg: activeTheme.menuItemSelectedBg,
+            itemSelectedBg: activeTheme.menuItemSelectedBg,
+            darkItemColor: activeTheme.colorTextSecondary,
+            darkItemSelectedColor: activeTheme.menuItemSelectedColor,
+            itemColor: activeTheme.colorTextSecondary,
+            itemSelectedColor: activeTheme.menuItemSelectedColor,
+          },
+          Button: {
+            primaryColor: activeTheme.primaryTextColor,
+          },
+          Card: {
+            headerBg: 'transparent',
+          },
         },
       }}
     >
@@ -258,13 +296,13 @@ export const App: React.FC = () => {
               borderRight: dark ? '1px solid rgba(148,163,184,0.12)' : '1px solid #e5e7eb',
             }}
           >
-            <div className="studio-logo">
+            <div className="studio-logo" style={{ color: activeTheme.colorText }}>
               <img
                 src="/icon-180.png"
                 alt="AI Video Studio Pro"
                 style={{ width: 34, height: 34, minWidth: 34, borderRadius: 10, boxShadow: '0 6px 18px rgba(37,99,235,0.32)' }}
               />
-              {!collapsed && <span>Studio Pro</span>}
+              {!collapsed && <span style={{ color: activeTheme.colorText }}>Studio Pro</span>}
             </div>
             <Menu
               mode="inline"
@@ -288,12 +326,17 @@ export const App: React.FC = () => {
           <Layout>
             <Header
               style={{
-                padding: '0 24px',
+                height: 'auto',
+                minHeight: 64,
+                lineHeight: 1.4,
+                padding: '10px 24px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 12,
                 background: activeTheme.headerBg,
-                borderBottom: dark ? '1px solid rgba(148,163,184,0.12)' : '1px solid #e5e7eb',
+                borderBottom: `1px solid ${activeTheme.colorBorder}`,
               }}
             >
               <Space>

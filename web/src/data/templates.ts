@@ -337,7 +337,13 @@ Hai: nhà mẫu luôn lung linh, nhưng sổ hồng và tiến độ mới là t
 3. Bỏ qua chi phí ẩn | phí quản lý, nội thất
 Ba: đừng quên cộng thêm 15 phần trăm ngân sách cho sửa chữa, gửi xe và phí dịch vụ.
 
-Kiểm tra kỹ 3 bước | An cư lâu dài
+4. Mua theo tin đồn | thiếu hạ tầng thực
+Bốn: hãy ưu tiên nơi có dân cư thật, đường sá và tiện ích đang vận hành ổn định.
+
+5. Quên điều khoản phạt | chậm bàn giao
+Năm: luôn ghi rõ mức bồi thường nếu chủ đầu tư bàn giao trễ hạn so với hợp đồng.
+
+Kiểm tra kỹ 5 bước | An cư lâu dài
 Hãy đi xem dự án cả sáng lẫn tối để đánh giá ngập nước, kẹt xe và hàng xóm xung quanh.
 
 Bạn định mua nhà trong năm nay? | Lưu ngay @logo
@@ -422,7 +428,10 @@ Hai: ghi nhận nỗ lực trước tập thể, nhưng khi cần chỉnh sửa 
 Ba: đặt câu hỏi để nhân viên tự nhận ra nguyên nhân gốc rễ của vấn đề.
 
 4. Bảo vệ đội ngũ | chịu trách nhiệm chung
-Khi dự án gặp sự cố, người lãnh đạo đứng ra nhận trách nhiệm trước rồi mới họp rút kinh nghiệm.
+Bốn: khi dự án gặp sự cố, người lãnh đạo đứng ra nhận trách nhiệm trước rồi mới họp rút kinh nghiệm.
+
+5. Đo lường minh bạch | phản hồi đều đặn
+Năm: thiết lập lịch trao đổi ngắn mỗi tuần để gỡ vướng kịp thời và ghi nhận tiến bộ rõ ràng.
 
 Theo bạn phẩm chất nào quan trọng nhất? @logo
 Chia sẻ góc nhìn của bạn ở phần bình luận nhé.`,
@@ -698,7 +707,7 @@ KẾT: Sức khỏe là số 1, | tiền là những số 0, | tối nay đừng
     music: 'lang_man',
     description: 'Phòng khách → Sân bay → Phố đêm Đài Loan → Sân trường hoa anh đào',
     script: `TÊN: Câu nói của mẹ trước giờ bay
-NHẠC: nhe_nhang
+NHẠC: lang_man
 
 CẢNH: phòng khách | Nam, Mẹ
 Mẹ (ấm áp): Mẹ gói thêm hai hộp muối vừng, sang đấy chịu khó nấu ăn con nhé.
@@ -800,7 +809,7 @@ SO SÁNH: Làm theo cảm tính | Làm chuẩn pháp lý
 + Thỏa thuận bằng tin nhắn | Hợp đồng & đăng ký rõ ràng
 KỂ: Sau sáu tháng theo đuổi cùng đầy đủ chứng cứ gốc, tòa tuyên bảo vệ tác giả trẻ.
 
-CẢNH: sân khấu | Khoa
+CẢNH: sân khấu diễn thuyết | Khoa
 KỂ: Một bản quyền được bảo vệ sớm giúp bạn giữ trọn giá trị cả sự nghiệp sáng tạo.
 
 KẾT: Sáng tạo cần đam mê, | giữ thành quả cần pháp lý.`,
@@ -881,12 +890,12 @@ NHẠC: cong_nghe
 VAI: Khôi = CEO Công nghệ; Linh = MC Bản tin; Hùng = Chuyên gia tài chính
 
 CẢNH: phòng họp công ty
-CÓ: Khôi (lạnh), Hùng (lo)
+CÓ: Khôi (lạnh); Hùng (lo)
 Hùng (lo): Sếp ơi, đối thủ vừa tung bản nhái giống hệt, cổ phiếu đang rung lắc!
 Khôi (vênh): Họ chỉ chép được lớp vỏ. Toàn bộ lõi thuật toán mới nằm trong buổi ra mắt tối nay.
 
 CẢNH: sân khấu diễn thuyết
-CÓ: Linh (cười), Khôi (lạnh)
+CÓ: Linh (cười); Khôi (lạnh)
 Linh (cười): Chào mừng quý vị đến với sự kiện công nghệ lớn nhất năm!
 Khôi (cười, chỉ tay): Từ hôm nay, bất kỳ ai cũng tạo được video chuẩn studio chỉ bằng vài dòng chữ!
 KỂ: Cả hội trường vỡ òa. Đối thủ hoàn toàn đứng hình.
@@ -905,7 +914,7 @@ NHẠC: tin_tuc
 VAI: Minh = Chuyên gia tài chính; Bảo = Thiếu gia ăn chơi; Tuấn = Trợ lý
 
 CẢNH: sàn giao dịch
-CÓ: Minh (lạnh), Bảo (cười), Tuấn (lo)
+CÓ: Minh (lạnh); Bảo (cười); Tuấn (lo)
 Bảo (vênh): Đỏ rực hết rồi kìa! Cắt lỗ đi không mất sạch bây giờ!
 Tuấn (lo): Đám đông đang bán tháo dữ dội lắm anh Minh ơi!
 Minh (lạnh): Thị trường hoảng loạn chính là lúc giá trị thật bị bán rẻ nhất. Mua vào!
@@ -927,7 +936,7 @@ NHẠC: kich_tinh
 VAI: Hạ = Nữ chính nghèo; Mai = Nữ phụ trà xanh; Phong = Tổng tài
 
 CẢNH: sảnh tiệc sang trọng
-CÓ: Mai (vênh), Hạ (lo)
+CÓ: Mai (vênh); Hạ (lo)
 Mai (cười, chỉ tay): Ở đây toàn doanh nhân lớn, cô nhân viên cũ tới đây làm gì?
 Hạ (lạnh): Tôi đến ký hợp đồng tài trợ năm trăm tỷ cho buổi tiệc này.
 VÀO: Phong
@@ -949,7 +958,7 @@ NHẠC: co_trang
 VAI: Vua = Hoàng đế; Lan = Tiểu thư xuyên không; Phi = Quý phi độc ác
 
 CẢNH: đại điện hoàng cung
-CÓ: Vua (lạnh), Phi (giận), Lan (cười)
+CÓ: Vua (lạnh); Phi (giận); Lan (cười)
 Phi (giận, chỉ tay): Hoàng thượng! Nàng ta dám đề xuất mở buôn bán ban đêm, thật phá lệ!
 Lan (cúi chào): Tâu Hoàng thượng, thần thiếp xin ba ngày để ngân khố tăng gấp đôi!
 KỂ: Ba đêm sau, đèn lồng thắp sáng kín phố cổ, thương nhân khắp nơi kéo về tấp nập.
@@ -970,7 +979,7 @@ NHẠC: tram_lang
 VAI: Lâm = Thần y xuống núi; Bác = Bác sĩ; Chủ = Lão gia chủ tịch
 
 CẢNH: phòng bệnh VIP
-CÓ: Bác (lo), Chủ (nằm), Lâm (lạnh)
+CÓ: Bác (lo); Chủ (nằm); Lâm (lạnh)
 Bác (lo): Thiết bị hiện đại nhất cũng không tìm ra nguyên nhân, chúng tôi bó tay rồi!
 Lâm (lạnh): Tránh ra cho tôi. Chỉ cần đúng một châm cứu giải huyệt.
 Bác (giận): Cậu dựa vào đâu mà dám thử?
@@ -991,12 +1000,12 @@ NHẠC: kinh_di_bi_an
 VAI: Đức = Luật sư; Sếp = CEO Công nghệ; Đối = Đại ca xã hội
 
 CẢNH: phòng họp công ty
-CÓ: Đối (vênh), Sếp (lo), Đức (lạnh)
+CÓ: Đối (vênh); Sếp (lo); Đức (lạnh)
 Đối (cười): Ký rồi thì phải đền mười tỷ theo điều khoản sáu đi!
 Đức (chỉ tay): Xin mời ông đến pháp đình xem phụ lục ba, dòng cuối cùng.
 
 CẢNH: tòa án
-CÓ: Đối (lo), Sếp (nghiêm), Đức (lanh)
+CÓ: Đối (lo); Sếp (nghiêm); Đức (lạnh)
 Đức (lạnh): Chính ông mới là bên vi phạm hợp đồng trước khi đòi bồi thường!
 Đối (sốc): Không thể nào! Ai soi được dòng nhỏ xíu đó?
 Sếp (cười): Không bao giờ tiết kiệm tiền thuê luật sư giỏi!
@@ -1015,12 +1024,12 @@ NHẠC: hai_huoc
 VAI: Tùng = Đầu bếp trưởng; Vy = Streamer / Reviewer
 
 CẢNH: quán ăn
-CÓ: Vy (vênh), Tùng (cười)
+CÓ: Vy (vênh); Tùng (cười)
 Vy (cười): Quán nhỏ thế này mà dám tự tin gọi là nước dùng chuẩn vị á? Để mình review thật cho khán giả nhé!
 Tùng (cười): Cháu cứ ăn thử một thìa nước dùng trước đã.
 
 CẢNH: bếp nhà hàng
-CÓ: Vy (sốc), Tùng (cười)
+CÓ: Vy (sốc); Tùng (cười)
 KỂ: Vy nếm một thìa, đôi mắt bỗng mở to không nói nên lời.
 Vy (sốc): Mọi người ơi... đây là bát mì ngon nhất mình từng ăn trong năm nay!
 Tùng (cười): Ninh xương mười sáu tiếng, chẳng cần chiêu trò gì đâu cháu.
@@ -1061,7 +1070,7 @@ KẾT: Thay đổi buổi sáng | Thay đổi cả năm`,
     description: 'Kỹ sư AI và Kiến trúc sư gọi vốn tại phòng họp công ty',
     script: `TÊN: Chốt deal gọi vốn 20 tỷ trong 3 phút
 NHẠC: cong_nghe
-VAI: Quân = Nhà đầu tư; Lâm = Kỹ sư AI; Thảo = Kiến trúc sư
+VAI: Quân = Nhà đầu tư; Lâm = Kỹ sư AI (tai nghe, kính tròn); Thảo = Kiến trúc sư
 
 CẢNH: phòng họp công ty
 CÓ: Quân (lạnh); Lâm (lo); Thảo (nói)
@@ -1082,7 +1091,7 @@ KẾT: Dữ liệu thuyết phục | Không cần hứa hẹn`,
     description: 'Đối chất kịch tính ngay tại cửa hàng thời trang',
     script: `TÊN: Sự thật đằng sau lô hàng gắn mác cao cấp
 NHẠC: kinh_di_bi_an
-VAI: Kiên = Phóng viên điều tra; Trang = Chủ shop thời trang; Hưng = Luật sư
+VAI: Kiên = Phóng viên điều tra (thẻ, mic); Trang = Chủ shop thời trang; Hưng = Luật sư
 
 CẢNH: cửa hàng thời trang
 CÓ: Kiên (lạnh); Trang (vênh); Hưng (nói)
@@ -1296,9 +1305,9 @@ export const ANIME_3D_PRESETS: Anime3DPreset[] = [
     music: 'lofi_chill',
     description: 'Rừng thông Đà Lạt → Nhà hàng Nhật → Quán cà phê chill',
     shots: [
-      { scene: 'rung_thong_da_lat', buoi: 'sang', camera: 'pan', character: 'nu', seconds: 4, title: 'Bình Minh Rừng Thông', sub: 'Chút se lạnh giữa đại ngàn' },
-      { scene: 'nha_hang_nhat', buoi: 'nha', camera: 'zoom_in', character: 'nu', seconds: 4, title: 'Hương Vị Nhật Ấm Cúng', sub: 'Thư giãn sau ngày dài khám phá' },
-      { scene: 'quan_cafe_chill', buoi: 'chieu', camera: 'orbit', character: 'nu', seconds: 4, title: 'Góc Nhỏ Bình Yên', sub: 'Nạp đầy năng lượng cho tuần mới' },
+      { scene: 'rung_thong_da_lat', buoi: 'sang', camera: 'pan', character: 'me', seconds: 4, title: 'Bình Minh Rừng Thông', sub: 'Chút se lạnh giữa đại ngàn' },
+      { scene: 'nha_hang_nhat', buoi: 'nha', camera: 'zoom_in', character: 'nam', seconds: 4, title: 'Hương Vị Nhật Ấm Cúng', sub: 'Thư giãn sau ngày dài khám phá' },
+      { scene: 'quan_cafe_chill', buoi: 'chieu', camera: 'orbit', character: 'me', seconds: 4, title: 'Góc Nhỏ Bình Yên', sub: 'Nạp đầy năng lượng cho tuần mới' },
     ],
   },
   {
@@ -1337,31 +1346,31 @@ const NICHE_SCENES: Record<string, { label: string; music: string; scenes: strin
     label: 'Công nghệ & AI',
     music: 'cong_nghe',
     scenes: ['văn phòng hiện đại', 'phòng lab ai', 'studio quay phim', 'phòng họp', 'sân khấu diễn thuyết', 'thành phố tương lai', 'trường quay thời sự', 'quán cà phê hiện đại'],
-    roles: ['Minh', 'Lan'],
+    roles: ['CEO Minh', 'Kỹ sư Lan'],
   },
   tai_chinh: {
     label: 'Tài chính & Đầu tư',
     music: 'tram_lang',
     scenes: ['sàn giao dịch', 'quán cà phê hiện đại', 'phòng họp', 'căn hộ penthouse', 'showroom ô tô', 'tòa án', 'văn phòng hiện đại'],
-    roles: ['Hùng', 'An'],
+    roles: ['Chuyên gia Hùng', 'Nhà đầu tư An'],
   },
   marketing: {
     label: 'Marketing & Bán hàng',
     music: 'hao_hung',
     scenes: ['phòng livestream', 'studio quay phim', 'cửa hàng thời trang', 'showroom ô tô', 'sân khấu diễn thuyết', 'trường quay thời sự', 'văn phòng hiện đại'],
-    roles: ['Mai', 'Tuấn'],
+    roles: ['Streamer Mai', 'MC Tuấn'],
   },
   suc_khoe: {
     label: 'Sức khỏe & Kỷ luật',
     music: 'tuoi_sang',
     scenes: ['phòng gym', 'sân vận động', 'phòng khám nha khoa', 'rừng thông đà lạt', 'bãi biển hoàng hôn', 'công viên', 'nhà hàng sang'],
-    roles: ['Nam', 'Vy'],
+    roles: ['HLV Nam', 'Bác sĩ Vy'],
   },
   doi_song: {
     label: 'Đời sống & Tư duy',
     music: 'nhe_nhang',
     scenes: ['nhà sách hiện đại', 'phòng thu âm', 'rừng thông đà lạt', 'căn hộ penthouse', 'bãi biển hoàng hôn', 'quán trà đá', 'phố việt nam'],
-    roles: ['Khoa', 'Bình'],
+    roles: ['Nghệ sĩ Khoa', 'Luật sư Bình'],
   },
 };
 

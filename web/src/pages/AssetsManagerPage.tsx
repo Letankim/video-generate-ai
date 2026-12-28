@@ -256,20 +256,20 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
             label: `Từ điển phát âm (${Object.keys(dict).length})`,
             children: (
               <Space direction="vertical" size={14} style={{ width: '100%' }}>
-                <Form layout="inline">
-                  <Form.Item>
+                <Row gutter={[8, 8]} align="middle">
+                  <Col xs={24} sm={7}>
                     <Input placeholder="Từ gốc (vd: OpenAI, TOPIK)" value={word} onChange={(e) => setWord(e.target.value)} />
-                  </Form.Item>
-                  <Form.Item>
+                  </Col>
+                  <Col xs={24} sm={8}>
                     <Input placeholder="Cách đọc tiếng Việt (vd: ô pần ây ai)" value={reading} onChange={(e) => setReading(e.target.value)} />
-                  </Form.Item>
-                  <Form.Item>
-                    <Button type="primary" icon={<PlusOutlined />} onClick={addWord}>Thêm</Button>
-                  </Form.Item>
-                  <Form.Item>
+                  </Col>
+                  <Col xs={12} sm={3}>
+                    <Button type="primary" icon={<PlusOutlined />} block onClick={addWord}>Thêm</Button>
+                  </Col>
+                  <Col xs={12} sm={6}>
                     <Input.Search placeholder="Tìm từ..." allowClear onChange={(e) => setDictSearch(e.target.value)} />
-                  </Form.Item>
-                </Form>
+                  </Col>
+                </Row>
                 <Table
                   size="small"
                   dataSource={dictRows}

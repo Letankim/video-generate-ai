@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Card, Col, Form, Input, Row, Space, Tag, Typography, message } from 'antd';
+import { Button, Card, Col, Form, Input, Row, Select, Space, Tag, Typography, message } from 'antd';
 import { BgColorsOutlined, CheckCircleFilled, SaveOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { getAISettings, getBrandSettings, saveAISettings, saveBrandSettings } from '../lib/api';
 import { STUDIO_THEMES, StudioThemeId } from '../lib/themePresets';
@@ -57,16 +57,16 @@ export const SettingsPage: React.FC<Props> = ({ themeId, onChangeTheme }) => {
         >
           <Form layout="vertical">
             <Form.Item label="Nhà cung cấp AI">
-              <select
+              <Select
                 value={aiCfg.provider}
-                onChange={(e) => setAiCfg({ ...aiCfg, provider: e.target.value as any })}
-                style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #475569', background: 'transparent', color: 'inherit' }}
-              >
-                <option value="auto">Tự động (mặc định hệ thống)</option>
-                <option value="gemini">Google Gemini</option>
-                <option value="openai">OpenAI / DeepSeek / OpenRouter</option>
-                <option value="claude">Anthropic Claude</option>
-              </select>
+                onChange={(v) => setAiCfg({ ...aiCfg, provider: v as any })}
+                options={[
+                  { value: 'auto', label: 'Tự động (mặc định hệ thống)' },
+                  { value: 'gemini', label: 'Google Gemini' },
+                  { value: 'openai', label: 'OpenAI / DeepSeek / OpenRouter' },
+                  { value: 'claude', label: 'Anthropic Claude' },
+                ]}
+              />
             </Form.Item>
             <Form.Item label="Khóa kết nối AI (lưu riêng tư ngay trên trình duyệt của bạn)">
               <Input.Password
@@ -127,6 +127,7 @@ export const SettingsPage: React.FC<Props> = ({ themeId, onChangeTheme }) => {
                       message.success(`Đã chuyển sang giao diện ${t.name}`);
                     }}
                     style={{
+                      height: '100%',
                       borderWidth: selected ? 2 : 1,
                       borderColor: selected ? t.colorPrimary : undefined,
                     }}
