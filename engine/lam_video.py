@@ -19,6 +19,7 @@ sys.path.insert(0, HERE)
 import stroke
 import kichban as KB
 import vp_painter as VP
+import studio_sfx as SFX
 
 A = os.path.join(HERE, 'assets') + '/'
 W, H, FPS = 1080, 1920, 24
@@ -677,9 +678,9 @@ def sub_chunks(text, maxw=7):
 _subcache = {}
 
 
-def subtitle_img(words, wi):
+def subtitle_img(words, wi, style='cinema_pill'):
     global SUBF
-    key = (' '.join(words), wi)
+    key = (' '.join(words), wi, style)
     if key in _subcache:
         return _subcache[key]
     if SUBF is None:
@@ -689,18 +690,34 @@ def subtitle_img(words, wi):
     sp = d.textlength(' ', font=f)
     ws = [d.textlength(w, font=f) for w in words]
     tw = sum(ws) + sp * (len(words) - 1)
-    scale = min(1.0, 880 / (tw + 80))
-    im = Image.new('RGBA', (int(tw) + 80, 104), (0, 0, 0, 0)); dd = ImageDraw.Draw(im)
-    pbg = ACTIVE_THEME['pill_bg']
-    pbd = ACTIVE_THEME['pill_border']
-    dd.rounded_rectangle((0, 0, im.width - 1, 103), radius=26, fill=pbg, outline=pbd, width=3)
-    x = 40
+    scale = min(1.0, 880 / (tw + 84))
+    im = Image.new('RGBA', (int(tw) + 84, 112), (0, 0, 0, 0)); dd = ImageDraw.Draw(im)
+    if style == 'cinema_pill':
+        dd.rounded_rectangle((3, 7, im.width - 1, 110), radius=28, fill=(0, 0, 0, 75))
+        dd.rounded_rectangle((0, 2, im.width - 4, 105), radius=28, fill=(12, 16, 28, 224), outline=(255, 255, 255, 58), width=2)
+    elif style == 'highlighter':
+        pbg = ACTIVE_THEME['pill_bg']
+        pbd = ACTIVE_THEME['pill_border']
+        dd.rounded_rectangle((0, 4, im.width - 1, 107), radius=26, fill=pbg, outline=pbd, width=3)
+    x = 42
     for i, (w, ww) in enumerate(zip(words, ws)):
         if i == wi:
-            dd.rounded_rectangle((x - 10, 16, x + ww + 10, 88), radius=12, fill=OR)
-            dd.text((x, 22), w, font=f, fill=(15, 23, 42) if ACTIVE_THEME['dark'] else 'white')
+            if style == 'highlighter':
+                poly = [(x - 10, 24), (x + ww + 12, 20), (x + ww + 6, 90), (x - 14, 92)]
+                dd.polygon(poly, fill=(250, 204, 21, 238))
+                dd.text((x, 25), w, font=f, fill=(15, 23, 42))
+            elif style == 'cinema_pill':
+                dd.rounded_rectangle((x - 10, 18, x + ww + 10, 89), radius=14, fill=(250, 204, 21, 245))
+                dd.text((x, 24), w, font=f, fill=(15, 23, 42))
+            else:
+                dd.text((x, 25), w, font=f, fill=(250, 204, 21), stroke_width=6, stroke_fill=(15, 23, 42))
         else:
-            dd.text((x, 22), w, font=f, fill=INK)
+            if style == 'cinema_pill':
+                dd.text((x, 24), w, font=f, fill=(248, 250, 252))
+            elif style == 'highlighter':
+                dd.text((x, 25), w, font=f, fill=INK)
+            else:
+                dd.text((x, 25), w, font=f, fill=(255, 255, 255), stroke_width=5, stroke_fill=(15, 23, 42))
         x += ww + sp
     if scale < 1:
         im = im.resize((int(im.width * scale), int(im.height * scale)), Image.LANCZOS)
@@ -731,27 +748,13 @@ def _icon(kind, size=96, color=RED):
 
 
 def pop_sound(sr, k):
-    """Tiếng "tách" ngắn khi biểu tượng bật ra (cao dần theo thứ tự)."""
-    n = int(0.09 * sr); t = np.arange(n) / sr
-    f = 1500 + 180 * k
-    tone = np.sin(2 * np.pi * (f * t - 2500 * t * t)) * np.exp(-t * 55)
-    click = np.random.default_rng(k).standard_normal(n) * np.exp(-t * 400) * 0.35
-    return ((tone + click) * 0.5).astype(np.float32)
+    """Âm bật biểu tượng sạch kiểu studio (VideoPaint ui_glass_tick / kpi_chime_soft)."""
+    return (SFX.synth('ui_glass_tick' if k < 3 else 'kpi_chime_soft', sr) * 0.45).astype(np.float32)
 
 
 def whoosh(sr, dur=0.55):
-    """Tiếng vút nhẹ (nhiễu lọc, to dần rồi nhỏ dần)."""
-    n = int(dur * sr); t = np.arange(n) / n
-    rng = np.random.default_rng(7)
-    x = rng.standard_normal(n).astype(np.float32)
-    k = 1 + (np.sin(np.pi * t) * 60).astype(int)                   # lọc thông thấp thay đổi theo thời gian
-    cs = np.cumsum(np.concatenate([[0], x]))
-    idx = np.arange(n)
-    lo = np.maximum(0, idx - k)
-    y = (cs[idx + 1] - cs[lo]) / (idx + 1 - lo)
-    env = np.sin(np.pi * t) ** 2
-    y = y * env
-    return (y / (np.abs(y).max() + 1e-6) * 0.16).astype(np.float32)
+    """Tiếng chuyển cảnh ấm kiểu điện ảnh (VideoPaint cinema_whoosh)."""
+    return (SFX.synth('cinema_whoosh', sr) * 0.42).astype(np.float32)
 
 
 # =========================================================== nhạc nền
@@ -1138,8 +1141,8 @@ def make_cover(b, title, outpath, brand_label='AI VIDEO STUDIO PRO', show_brand=
             im.alpha_composite(pic, ((W - pic.width) // 2, y + 10))
     if show_brand:
         # đáy tối dần (chỗ TikTok in số lượt xem) + logo
-        g = np.zeros((H, W, 4), np.uint8); g[:, :, :3] = (24, 34, 70)
-        al = np.zeros(H, np.float32); al[1440:1700] = np.linspace(0, 0.78, 260); al[1700:] = 0.78
+        g = np.zeros((H, W, 4), np.uint8); g[:, :, :3] = (24, 34, 64)
+        al = np.zeros(H, np.float32); al[1460:1860] = np.linspace(0, 0.56, 400); al[1860:] = 0.56
         g[:, :, 3] = (al[:, None] * 255).astype(np.uint8)
         im.alpha_composite(Image.fromarray(g))
         logo = Image.open(A + 'logo.png').convert('RGBA'); logo.thumbnail((300, 110))
@@ -1235,6 +1238,10 @@ def make(job, outdir):
     work = os.path.join(outdir, 'tmp'); os.makedirs(work, exist_ok=True)
     apply_theme(job.get('paper_style', 'paper'))
     PAINTER_MODE[0] = 'classic' if job.get('painter_mode') == 'classic' else 'vp3stage'
+    look = str(job.get('look') or 'studio_paint')
+    transition = str(job.get('transition') or 'auto')
+    sub_style = str(job.get('sub_style') or 'cinema_pill')
+    studio_fx = job.get('studio_fx', True) is not False
     show_brand = job.get('show_brand', True) is not False
     configure_viewport(show_brand)
     d = KB.parse(job.get('script', ''))
@@ -1242,7 +1249,7 @@ def make(job, outdir):
     if not blocks:
         raise RuntimeError('Kịch bản trống.')
     brand_name = (job.get('brand') or 'AI Video Studio Pro').strip() if show_brand else ''
-    log(f'Theme giấy: {ACTIVE_THEME["style"]} | Chế độ vẽ: {PAINTER_MODE[0]} | Hiện kênh: {show_brand}')
+    log(f'Theme giấy: {ACTIVE_THEME["style"]} | Chế độ vẽ: {PAINTER_MODE[0]} | Look: {look} | Trans: {transition} | Sub: {sub_style} | Hiện kênh: {show_brand}')
     has_cta = any(b['cta'] for b in blocks)
     if show_brand and not has_cta:
         blocks.append({'big': f'Inbox {brand_name}', 'small': '', 'num': None, 'img': 'logo', 'cta': True,
@@ -1303,6 +1310,8 @@ def make(job, outdir):
     t = LEAD
     timeline = []                                                  # (block index, start, end)
     sfx = []
+    flip_sfx = []
+    marker_sfx = []
     bi = 0
     audio = [np.zeros(int(LEAD * sr), np.float32)]
     for ci, ch in enumerate(chapters):
@@ -1312,6 +1321,8 @@ def make(job, outdir):
             if b['cta']:
                 sfx.append(t)
                 pad = np.zeros(int(OVERVIEW * sr), np.float32); audio.append(pad); t += OVERVIEW
+            elif PAINTER_MODE[0] == 'vp3stage' and b['big']:
+                marker_sfx.append(t + 0.05)
             clip = clips[bi]
             times.append((t, t + len(clip) / sr))
             timeline.append((bi, t, t + len(clip) / sr))
@@ -1320,7 +1331,7 @@ def make(job, outdir):
             bi += 1
         if not ch.last:
             sfx.append(t)                                          # lùi máy ra
-            sfx.append(t + OVERVIEW + 0.45 - 0.55)                 # trượt sang bảng mới
+            flip_sfx.append(t + OVERVIEW + 0.45 - 0.55)            # tiếng lật giấy sang bảng mới
             audio.append(np.zeros(int((OVERVIEW + 0.45) * sr), np.float32)); t += OVERVIEW + 0.45
         ch.times = times
         ch.t_end = t
@@ -1335,8 +1346,14 @@ def make(job, outdir):
             tail[a0:a0 + len(snd)] += snd[:len(tail) - a0]
     audio.append(tail)
     mix = np.concatenate(audio)
-    for st in sfx:                                                 # tiếng vút nhẹ lấp khoảng lặng khi lùi máy / sang bảng
-        a0 = int(st * sr); w_ = whoosh(sr)[:max(0, len(mix) - a0)]
+    for st in sfx:                                                 # tiếng vút nhẹ lấp khoảng lặng khi lùi máy
+        a0 = max(0, int(st * sr)); w_ = whoosh(sr)[:max(0, len(mix) - a0)]
+        mix[a0:a0 + len(w_)] += w_
+    for st in flip_sfx:                                            # tiếng lật giấy crisp sang chương mới
+        a0 = max(0, int(st * sr)); w_ = (SFX.synth('paper_crisp_flip', sr) * 0.40)[:max(0, len(mix) - a0)]
+        mix[a0:a0 + len(w_)] += w_
+    for st in marker_sfx:                                          # tiếng quét bút dạ quang VideoPaint
+        a0 = max(0, int(st * sr)); w_ = (SFX.synth('marker_swipe', sr) * 0.26)[:max(0, len(mix) - a0)]
         mix[a0:a0 + len(w_)] += w_
     VOICE_ONLY[0] = mix.copy()
     nhac = job.get('nhac', 'nhe_nhang')
@@ -1396,12 +1413,24 @@ def make(job, outdir):
         ci = max(i for i, ch in enumerate(chapters) if ch.t_begin <= tm + 1e-6)
         ch = chapters[ci]
         fr, hand = ch.frame(tm)
-        if ci + 1 < len(chapters) and tm > ch.t_end - 0.55:        # sang bảng mới: trượt ngang
+        if ci + 1 < len(chapters) and tm > ch.t_end - 0.55:        # chuyển bảng chuẩn VideoPaint
             u = ease((tm - (ch.t_end - 0.55)) / 0.55)
             nx_, _ = chapters[ci + 1].frame(chapters[ci + 1].t_begin)
-            off = int(W * u)
-            fr = np.concatenate([fr[:, off:], nx_[:, :off]], axis=1) if off > 0 else fr
+            tkind = 'paper_flip' if transition in ('auto', 'paper_flip', 'shutter_wipe', 'iris_focus') else transition
+            if tkind == 'cinema_fade':
+                fr = cv2.addWeighted(fr, 1.0 - u, nx_, u, 0.0)
+            else:
+                off = int(W * u)
+                if 0 < off < W:
+                    fr = np.concatenate([fr[:, off:], nx_[:, :off]], axis=1)
+                    if tkind == 'paper_flip':
+                        seam = W - off
+                        sw0, sw1 = max(0, seam - 34), min(W, seam + 10)
+                        grad_s = np.linspace(0.0, 0.34, max(1, sw1 - sw0), dtype=np.float32)[None, :, None]
+                        fr[:, sw0:sw1] = (fr[:, sw0:sw1].astype(np.float32) * (1.0 - grad_s)).astype(np.uint8)
             hand = None
+        if hand and studio_fx:
+            VP.draw_contact_spark(fr, hand[1], hand[2], tm, color=OR if hand[0] == 'color' else (235, 195, 120))
         if hand:
             im, sh, tip = HAND if hand[0] != 'color' else HAND_C
             hx, hy = hand[1] - tip[0] + hand[3] * 16, hand[2] - tip[1] - hand[3] * 30
@@ -1409,14 +1438,16 @@ def make(job, outdir):
         if TB is not None:
             over(fr, TB, 0, 0)
         over(fr, BB, 0, 1360)
+        fr = VP.apply_cinema_grade(fr, look)
         s = sub_at(tm)
         if s:
-            sb = subtitle_img(*s)
+            sb = subtitle_img(*s, style=sub_style)
             over(fr, sb, 520 - sb.shape[1] // 2, SUB_Y)
         if want_cta and tm > t_icons:                              # 4 biểu tượng bật lần lượt + tiếng tách
             draw_icons(fr, tm - t_icons)
-        cv2.rectangle(fr, (80, 1600), (960, 1612), (230, 225, 215), -1)
-        cv2.rectangle(fr, (80, 1600), (80 + max(12, int(880 * min(1, tm / total))), 1612), OR, -1)
+        # Thanh tiến trình bo tròn hiện đại
+        cv2.line(fr, (86, 1606), (954, 1606), (226, 220, 210), 12, cv2.LINE_AA)
+        cv2.line(fr, (86, 1606), (86 + max(12, int(868 * min(1, tm / total))), 1606), OR, 12, cv2.LINE_AA)
         if only:
             Image.fromarray(fr).resize((540, 960)).save(os.path.join(outdir, f'thu_{fi:05d}.jpg'), quality=85)
             continue

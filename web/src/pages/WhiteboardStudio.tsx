@@ -29,6 +29,8 @@ import { apiFetch, getBrandSettings, MeResponse, MusicTrack } from '../lib/api';
 import { MUSIC_OPTIONS_FALLBACK, WHITEBOARD_TEMPLATES } from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
+import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
+import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateWhiteboardScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
@@ -102,6 +104,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
   const [colorMode, setColorMode] = useState<'it' | 'het'>('het');
   const [paperStyle, setPaperStyle] = useState<'paper' | 'whiteboard' | 'kraft' | 'notebook' | 'chalkboard'>('paper');
   const [painterMode, setPainterMode] = useState<'vp3stage' | 'classic'>('vp3stage');
+  const [studioStyle, setStudioStyle] = useState<StudioStyleState>(DEFAULT_STUDIO_STYLE);
   const [brand, setBrand] = useState(brandDefaults.brandName);
   const [phone, setPhone] = useState(brandDefaults.hotline);
   const [showBrand, setShowBrand] = useState(true);
@@ -150,6 +153,10 @@ export const WhiteboardStudio: React.FC<Props> = ({
           mau: colorMode,
           paper_style: paperStyle,
           painter_mode: painterMode,
+          look: studioStyle.look,
+          transition: studioStyle.transition,
+          sub_style: studioStyle.subStyle,
+          studio_fx: studioStyle.studioFx,
         }),
       });
       onJobStarted(res.id);
@@ -390,6 +397,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
                     </Form.Item>
                   </Col>
                 </Row>
+                <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
                 <Button
                   type="primary"
                   size="large"

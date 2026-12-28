@@ -8,6 +8,8 @@ from scipy.io import wavfile
 from scipy.signal import butter, lfilter, resample_poly
 
 HERE = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.dirname(HERE); SR = 44100; FPS = 24
+sys.path.insert(0, os.path.join(GOC, 'engine'))
+import studio_sfx as SFX
 import shutil
 def _find_ff():
     e = os.environ.get('FFMPEG')
@@ -258,16 +260,35 @@ def ghep(*q):
     return y
 def tieng(ten):
     t = t_(.35)
+    def _pad_add(a, b, va=1.0, vb=1.0):
+        n = max(len(a), len(b)); y = np.zeros(n, dtype=np.float32)
+        y[:len(a)] += a.astype(np.float32) * va; y[:len(b)] += b.astype(np.float32) * vb
+        return y
     return {
-        'vut': lambda: hinh(on(.5, 400, 4500), 2) * .35, 'vut_nhe': lambda: hinh(on(.35, 600, 3500), 2) * .16, 'bup': lambda: np.sin(2 * np.pi * (420 * t_(.12) + 2600 * t_(.12) ** 2)) * np.exp(-32 * t_(.12)) * .22,
+        'vut': lambda: SFX.synth('cinema_whoosh', SR) * .52,
+        'vut_nhe': lambda: SFX.synth('whip_snap', SR) * .40,
+        'bup': lambda: SFX.synth('ui_glass_tick', SR) * .48,
+        'shutter': lambda: SFX.synth('shutter_click_whoosh', SR) * .46,
+        'paper_flip': lambda: SFX.synth('paper_crisp_flip', SR) * .48,
+        'film_burn': lambda: SFX.synth('film_burn_warm', SR) * .46,
+        'stamp': lambda: SFX.synth('press_stamp', SR) * .62,
+        'card_settle': lambda: SFX.synth('card_settle', SR) * .44,
+        'marker': lambda: SFX.synth('marker_swipe', SR) * .44,
         'vo': lambda: ghep((0, hinh(on(.09, 1500, 9000), .4), .5), (0, np.sin(2 * np.pi * 120 * t) * np.exp(-26 * t), .4), *[(.02 + .045 * k, np.sin(2 * np.pi * (2300 + (k * 937) % 2900) * t_(.3)) * np.exp(-(17 + k) * t_(.3)), .13 - .009 * k) for k in range(9)]),
         'chuongxe': lambda: ghep(*[(k, sum(np.sin(2 * np.pi * f * t_(.7)) * a for f, a in ((2093, .6), (4210, .22))) * np.exp(-6 * t_(.7)), .16) for k in (0, .13, .4, .53)]),
         'buoc': lambda: hinh(on(.07, 120, 800)) * .3, 'chuong': lambda: ghep(*[(k * .42, hinh(np.sign(np.sin(2 * np.pi * 148 * t_(.3))) * .5 + np.sin(2 * np.pi * 296 * t_(.3)) * .4, .4), .13) for k in range(2)]),
-        'may_in': lambda: hinh(on(.34, 500, 5000) * (.35 + .65 * (np.sin(2 * np.pi * 38 * t_(.34)) > 0)), .35) * .16, 'but': lambda: hinh(on(.38, 1400, 5200) * (.6 + .4 * np.sin(2 * np.pi * 9 * t_(.38))), .6) * .15,
-        'tien': lambda: ghep(*[(k * .13, hinh(on(.1, 2500, 9000)), .16) for k in range(4)]), 'giay': lambda: ghep((0, hinh(on(.22, 1800, 8000)), .16), (.2, hinh(on(.16, 1800, 8000)), .1)),
+        'may_in': lambda: hinh(on(.34, 500, 5000) * (.35 + .65 * (np.sin(2 * np.pi * 38 * t_(.34)) > 0)), .35) * .16,
+        'but': lambda: SFX.synth('marker_swipe', SR) * .44,
+        'tien': lambda: ghep(*[(k * .13, hinh(on(.1, 2500, 9000)), .16) for k in range(4)]),
+        'giay': lambda: SFX.synth('paper_crisp_flip', SR) * .48,
         'tu': lambda: ghep((0, hinh(np.sin(2 * np.pi * (210 * t_(.6) + 60 * np.sin(5 * t_(.6)))) * .3 + on(.6, 200, 900) * .6), .18), (.55, np.sin(2 * np.pi * 95 * t) * np.exp(-16 * t), .4)),
-        'tram': lambda: ghep((0, np.sin(2 * np.pi * (58 * t_(1.6) + 14 * np.exp(-9 * t_(1.6)))) * np.exp(-2.6 * t_(1.6)), .5), (0, hinh(on(1.2, 80, 400), 2), .12)), 'tach': lambda: not_(160, .25, 18) * .5, 'ting': lambda: ghep((0, not_(1046, .9), .24), (.09, not_(1318, .9), .24)),
-        'dau': lambda: ghep((0, np.sin(2 * np.pi * (70 * t + 25 * np.exp(-20 * t))) * np.exp(-11 * t), .75), (0, hinh(on(.08, 300, 3000)), .3)), 'boong': lambda: np.sin(2 * np.pi * (300 * t + 500 * t * t)) * np.exp(-9 * t) * .4, 'chot': lambda: ghep((0, hinh(on(.08, 300, 3000)), .25), (0, not_(233, .3, 9), .4), (.17, not_(175, 1.1, 3.2), .5)), 'nuoc': lambda: hinh(on(2.6, 900, 6000), .5) * .13, 'may': lambda: ghep(*[(k * .5, not_(95, .2, 20) + on(.2, 300, 2000) * np.exp(-30 * t_(.2)) * .5, .2) for k in range(5)]), 'vali': lambda: hinh(on(1.1, 150, 1200), .6) * .14,
+        'tram': lambda: SFX.synth('curtain_swell', SR) * .60,
+        'tach': lambda: SFX.synth('card_settle', SR) * .48,
+        'ting': lambda: SFX.synth('kpi_chime_soft', SR) * .45,
+        'dau': lambda: SFX.synth('deep_doc_boom', SR) * .66,
+        'boong': lambda: np.sin(2 * np.pi * (300 * t + 500 * t * t)) * np.exp(-9 * t) * .4,
+        'chot': lambda: _pad_add(SFX.synth('deep_doc_boom', SR), SFX.synth('kpi_chime_soft', SR), .58, .34),
+        'nuoc': lambda: hinh(on(2.6, 900, 6000), .5) * .13, 'may': lambda: ghep(*[(k * .5, not_(95, .2, 20) + on(.2, 300, 2000) * np.exp(-30 * t_(.2)) * .5, .2) for k in range(5)]), 'vali': lambda: hinh(on(1.1, 150, 1200), .6) * .14,
         'bua_toa': lambda: ghep(*[(k * .24, hinh(on(.06, 220, 1800), .4) * .55, .9) for k in (0, 1)], *[(k * .24, np.sin(2 * np.pi * (145 - 60 * t_(.12)) * t_(.12)) * np.exp(-24 * t_(.12)) * .6, .9) for k in (0, 1)]),
         'vo_tay': lambda: ghep(*[(k * .035, hinh(on(.08, 700, 4800), 1.5), .09 * np.sin(np.pi * k / 48)) for k in range(48)]),
         'tin_tuc': lambda: ghep((0, not_(880, .35, 6), .22), (.14, not_(1175, .35, 6), .22), (.28, not_(1568, .7, 4), .24)),
@@ -339,9 +360,9 @@ def phan(work, ten_f, ng, a, b):
             pg.evaluate('d=>KC.themNen(d)', json.load(open(os.path.join(HERE, 'nen', '_them.json'), encoding='utf-8')))
         except FileNotFoundError:
             pass
-        pg.evaluate('o=>KC.dat(o)', {k: d[k] for k in ('kenh', 'ghichu', 'che') if d.get(k) is not None})
+        pg.evaluate('o=>KC.dat(o)', {k: d[k] for k in ('kenh', 'ghichu', 'che', 'look', 'transition', 'sub_style', 'studio_fx') if d.get(k) is not None})
         pg.evaluate(
-            "async ([s,dai,nh,e,n])=>{window.kb=KC.parse(s);window.tl=KC.build(window.kb,dai,nh);window.ENV=e;const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920;window.G=c.getContext('2d',{alpha:false});const sc=document.createElement('canvas');sc.width=n?1280:720;sc.height=n?720:1280;const sg=sc.getContext('2d',{alpha:false});await KC.load([window.tl]);window.KH=(t,g)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,g);sg.drawImage(c,0,0,sc.width,sc.height);return sc.toDataURL('image/jpeg',.80)}}",
+            "async ([s,dai,nh,e,n])=>{window.kb=KC.parse(s);window.tl=KC.build(window.kb,dai,nh);window.ENV=e;const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920;window.G=c.getContext('2d',{alpha:false});const sc=document.createElement('canvas');sc.width=n?1280:720;sc.height=n?720:1280;const sg=sc.getContext('2d',{alpha:false});await KC.load([window.tl]);window.KH=(t,g)=>{KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,g);sg.drawImage(c,0,0,sc.width,sc.height);return sc.toDataURL('image/jpeg',.86)}}",
             [d['script'], d['dai'], d['nhip'], d['env'], ng],
         )
         tw, th = (1920, 1080) if ng else (1080, 1920)
@@ -371,7 +392,13 @@ def dung(job, out):
         b, pg, loi_js = mo_trang(p)
         try: pg.evaluate('d=>KC.themNen(d)', json.load(open(os.path.join(HERE, 'nen', '_them.json'), encoding='utf-8')))   # nơi anh tự thêm trên trang web
         except FileNotFoundError: pass
-        pg.evaluate('o=>KC.dat(o)', {'kenh': kenh_val or '', 'ghichu': ghichu_val or '', **({'che': job['che']} if job.get('che') is not None else {})})
+        studio_opts = {
+            'look': str(job.get('look') or 'studio_paint'),
+            'transition': str(job.get('transition') or 'auto'),
+            'sub_style': str(job.get('sub_style') or 'cinema_pill'),
+            'studio_fx': job.get('studio_fx', True) is not False,
+        }
+        pg.evaluate('o=>KC.dat(o)', {'kenh': kenh_val or '', 'ghichu': ghichu_val or '', **({'che': job['che']} if job.get('che') is not None else {}), **studio_opts})
         kb = pg.evaluate('s=>{window.kb=KC.parse(s);return {ten:kb.ten,nhac:kb.nhac,bao:kb.bao,loi:KC.loiCua(kb)}}', job['script'])
         if not kb['loi']: raise RuntimeError('Kịch bản chưa có câu nào để đọc. Hãy xem lại kịch bản mẫu.')
         log(f"Phim: {kb['ten']} – {len(kb['loi'])} câu | Hiện kênh: {show_brand}")
@@ -386,7 +413,7 @@ def dung(job, out):
         elif khung == 'doc' or not co_ngang: ban = [('video.mp4', 0)]                  # TikTok: chỉ dựng khung dọc
         else: ban = [('video.mp4', 0), ('video_ngang.mp4', 1)]                         # cả hai: chung giọng, chung nhịp
         khung = 'ngang' if ban == [('video.mp4', 1)] else 'doc' if len(ban) == 1 else 'ca_hai'
-        pg.evaluate("async e=>{window.ENV=e;window.G=document.getElementById('c').getContext('2d',{alpha:false});const sc=document.createElement('canvas');window._SC=sc;window._SG=sc.getContext('2d',{alpha:false});await KC.load([tl]);window.KH=(t,n)=>{const c=document.getElementById('c');KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,n);sc.width=n?1280:720;sc.height=n?720:1280;_SG.drawImage(c,0,0,sc.width,sc.height);return sc.toDataURL('image/jpeg',.80)}}", env)
+        pg.evaluate("async e=>{window.ENV=e;window.G=document.getElementById('c').getContext('2d',{alpha:false});const sc=document.createElement('canvas');window._SC=sc;window._SG=sc.getContext('2d',{alpha:false});await KC.load([tl]);window.KH=(t,n)=>{const c=document.getElementById('c');KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,n);sc.width=n?1280:720;sc.height=n?720:1280;_SG.drawImage(c,0,0,sc.width,sc.height);return sc.toDataURL('image/jpeg',.86)}}", env)
         bia = pg.evaluate("o=>{const c=document.getElementById('c');c.width=o.ngang?1920:1080;c.height=o.ngang?1080:1920;KC.bia(c.getContext('2d'),tl,o);return c.toDataURL('image/jpeg',.92)}", {**(job.get('bia') or {}), 'ngang': 1 if khung == 'ngang' else 0}); open(os.path.join(out, 'bia.jpg'), 'wb').write(base64.b64decode(bia.split(',')[1]))
         if n <= 120:
             for ten_f, ng in ban:
@@ -402,7 +429,7 @@ def dung(job, out):
     if n > 120:
         json.dump(
             {'script': job['script'], 'kenh': kenh_val or '', 'ghichu': ghichu_val or '', 'che': job.get('che'),
-             'dai': dai, 'nhip': nhip, 'env': env},
+             'dai': dai, 'nhip': nhip, 'env': env, **studio_opts},
             open(os.path.join(work, 'du_lieu.json'), 'w', encoding='utf-8'), ensure_ascii=False,
         )
         may = max(2, os.cpu_count() or 2)

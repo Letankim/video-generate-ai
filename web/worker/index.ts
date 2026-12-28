@@ -614,6 +614,10 @@ export default {
           mau: d.mau === 'it' ? 'it' : 'het',
           paper_style: ['paper', 'whiteboard', 'kraft', 'notebook', 'chalkboard'].includes(d.paper_style) ? d.paper_style : 'paper',
           painter_mode: d.painter_mode === 'classic' ? 'classic' : 'vp3stage',
+          look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
+          transition: ['auto', 'paper_flip', 'whip_pan', 'cinema_fade', 'shutter_wipe', 'iris_focus'].includes(d.transition) ? d.transition : 'auto',
+          sub_style: ['cinema_pill', 'highlighter', 'clean_stroke'].includes(d.sub_style) ? d.sub_style : 'cinema_pill',
+          studio_fx: d.studio_fx !== false,
           show_brand: d.show_brand !== false,
         });
         const r = await gh(env, `/actions/workflows/${WF_WHITEBOARD}/dispatches`, {
@@ -707,6 +711,10 @@ export default {
           voice_engine: d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : 'vieneu',
           voice: String(d.voice || '').slice(0, 80),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
+          look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
+          transition: ['auto', 'paper_flip', 'whip_pan', 'cinema_fade', 'shutter_wipe', 'iris_focus'].includes(d.transition) ? d.transition : 'auto',
+          sub_style: ['cinema_pill', 'highlighter', 'clean_stroke'].includes(d.sub_style) ? d.sub_style : 'cinema_pill',
+          studio_fx: d.studio_fx !== false,
           show_brand: d.show_brand !== false,
           kenh: d.show_brand === false ? '' : String(d.kenh ?? env.STUDIO_NAME ?? 'AI Video Studio').slice(0, 60),
           ghichu: d.show_brand === false ? '' : String(d.ghichu ?? '').slice(0, 80),
@@ -775,6 +783,10 @@ export default {
           voice_engine: d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : 'vieneu',
           voice: String(d.voice || '').slice(0, 80),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
+          look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
+          transition: ['auto', 'paper_flip', 'whip_pan', 'cinema_fade', 'shutter_wipe', 'iris_focus'].includes(d.transition) ? d.transition : 'auto',
+          sub_style: ['cinema_pill', 'highlighter', 'clean_stroke'].includes(d.sub_style) ? d.sub_style : 'cinema_pill',
+          studio_fx: d.studio_fx !== false,
           show_brand: d.show_brand !== false,
         });
         const r = await gh(env, `/actions/workflows/${WF_DRAMA}/dispatches`, {

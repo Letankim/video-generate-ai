@@ -289,3 +289,60 @@ def detect_cover_tag(title: str, text: str, brand: str = 'AI VIDEO STUDIO PRO') 
             return label
     clean_brand = (brand or 'AI VIDEO STUDIO PRO').strip().upper()[:26]
     return clean_brand or 'AI VIDEO STUDIO PRO'
+
+
+# =========================================================== hậu kỳ màu phim (từ realism.py)
+_VIG_CACHE: dict[tuple[int, int, str], np.ndarray] = {}
+
+
+def _get_grade_lut(h: int, w: int, look: str) -> tuple[np.ndarray, np.ndarray | None]:
+    """Tạo và cache mặt nạ vignette + hệ số màu để mỗi khung hình xử lý < 1.5 ms."""
+    key = (h, w, look)
+    if key in _VIG_CACHE:
+        return _VIG_CACHE[key]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.hypot((xx - w * 0.5) / (w * 0.5), (yy - h * 0.5) / (h * 0.5)) / 1.414
+    d2 = np.clip(d, 0.0, 1.0) ** 2.1
+    if look == 'warm_cinema':
+        vig = (1.0 - 0.15 * d2)[..., None] * np.array([1.025, 1.00, 0.965], dtype=np.float32)[None, None, :]
+    elif look == 'noir_thriller':
+        vig = (1.0 - 0.28 * d2)[..., None] * np.array([0.94, 0.97, 1.03], dtype=np.float32)[None, None, :]
+    else:  # studio_paint
+        vig = (1.0 - 0.06 * d2)[..., None] * np.array([1.008, 1.00, 0.99], dtype=np.float32)[None, None, :]
+    _VIG_CACHE[key] = vig.astype(np.float32)
+    return _VIG_CACHE[key]
+
+
+def apply_cinema_grade(fr: np.ndarray, look: str = 'studio_paint') -> np.ndarray:
+    """Áp dụng lớp màu điện ảnh & vignette nhẹ chuẩn VideoPaint realism.py (vectorized + cached)."""
+    lk = str(look or 'studio_paint').lower().strip()
+    if lk == 'clean_broadcast':
+        return fr
+    h, w = fr.shape[:2]
+    vig = _get_grade_lut(h, w, lk)
+    out = fr.astype(np.float32) * vig
+    if lk == 'noir_thriller':
+        out = 128.0 + (out - 128.0) * 1.08
+    elif lk == 'warm_cinema':
+        out += np.array([4.0, 1.5, -3.5], dtype=np.float32)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def draw_contact_spark(fr: np.ndarray, x: float, y: float, t: float, color: tuple[int, int, int] = (235, 160, 40)) -> None:
+    """Hiệu ứng tia sáng/bụi phấn tinh tế ngay đầu bút khi đang vẽ tay (chuẩn VideoPaint)."""
+    h, w = fr.shape[:2]
+    ix, iy = int(round(x)), int(round(y))
+    if ix < 8 or iy < 8 or ix >= w - 8 or iy >= h - 8:
+        return
+    r = 12
+    x0, y0 = max(0, ix - r), max(0, iy - r)
+    x1, y1 = min(w, ix + r + 1), min(h, iy + r + 1)
+    yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    pulse = 0.55 + 0.45 * math.sin(t * 28.0)
+    dist = np.hypot(xx - ix, yy - iy)
+    glow = np.clip(1.0 - dist / 10.5, 0.0, 1.0) ** 2.2 * (0.42 * pulse)
+    roi = fr[y0:y1, x0:x1].astype(np.float32)
+    col = np.array(color, dtype=np.float32)
+    roi = roi * (1.0 - glow[..., None]) + col * glow[..., None]
+    fr[y0:y1, x0:x1] = np.clip(roi, 0, 255).astype(np.uint8)
+

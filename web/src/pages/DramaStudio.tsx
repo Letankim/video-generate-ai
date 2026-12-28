@@ -8,6 +8,8 @@ import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
+import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
+import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 
 interface Props {
   me: MeResponse | null;
@@ -36,6 +38,7 @@ export const DramaStudio: React.FC<Props> = ({
   const [voice, setVoice] = useState('vieneu:auto');
   const [speed, setSpeed] = useState(1.0);
   const [showBrand, setShowBrand] = useState(true);
+  const [studioStyle, setStudioStyle] = useState<StudioStyleState>(DEFAULT_STUDIO_STYLE);
   const [aiModal, setAiModal] = useState(false);
   const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca'>('doc');
   const [charDrawer, setCharDrawer] = useState(false);
@@ -96,6 +99,10 @@ export const DramaStudio: React.FC<Props> = ({
           voice,
           toc_do: speed,
           show_brand: showBrand,
+          look: studioStyle.look,
+          transition: studioStyle.transition,
+          sub_style: studioStyle.subStyle,
+          studio_fx: studioStyle.studioFx,
         }),
       });
       onJobStarted(res.id);
@@ -266,6 +273,7 @@ export const DramaStudio: React.FC<Props> = ({
                 <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
                   <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
                 </Form.Item>
+                <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
                 <Button type="primary" size="large" block icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
                   Kết xuất Phim Kịch Tính MP4
                 </Button>

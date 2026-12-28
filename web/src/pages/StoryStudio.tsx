@@ -40,6 +40,8 @@ import {
 } from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
+import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
+import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateStoryScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
@@ -95,6 +97,7 @@ export const StoryStudio: React.FC<Props> = ({
   const [speed, setSpeed] = useState(1.0);
   const [aiModal, setAiModal] = useState(false);
   const [showBrand, setShowBrand] = useState(true);
+  const [studioStyle, setStudioStyle] = useState<StudioStyleState>(DEFAULT_STUDIO_STYLE);
   const [channel, setChannel] = useState(brand.channelName);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sceneFilter, setSceneFilter] = useState('');
@@ -130,7 +133,16 @@ export const StoryStudio: React.FC<Props> = ({
     if (!window.KC || !canvasRef.current) return;
     try {
       setPreviewErr(null);
-      window.KC.dat({ kenh: showBrand ? channel : '', ghichu: showBrand ? brand.disclaimer : '', che: mode, nhan: 'huy' });
+      window.KC.dat({
+        kenh: showBrand ? channel : '',
+        ghichu: showBrand ? brand.disclaimer : '',
+        che: mode,
+        nhan: 'huy',
+        look: studioStyle.look,
+        transition: studioStyle.transition,
+        sub_style: studioStyle.subStyle,
+        studio_fx: studioStyle.studioFx,
+      });
       const kb = window.KC.parse(script);
       const tl = window.KC.build(kb);
       await window.KC.load([tl], '/kc/nen/');
@@ -191,6 +203,10 @@ export const StoryStudio: React.FC<Props> = ({
           ghichu: showBrand ? brand.disclaimer : '',
           che: mode,
           khung: aspect,
+          look: studioStyle.look,
+          transition: studioStyle.transition,
+          sub_style: studioStyle.subStyle,
+          studio_fx: studioStyle.studioFx,
         }),
       });
       onJobStarted(res.id);
@@ -433,6 +449,7 @@ export const StoryStudio: React.FC<Props> = ({
                 <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
                   <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
                 </Form.Item>
+                <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
                 <Button type="primary" size="large" block icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
                   Kết xuất Video 2D MP4
                 </Button>
