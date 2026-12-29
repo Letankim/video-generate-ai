@@ -33,7 +33,7 @@ export interface AIDirectorResult {
 interface Props {
   open: boolean;
   onClose: () => void;
-  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime';
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin';
   me: MeResponse | null;
   musicList?: MusicTrack[];
   onApply: (result: AIDirectorResult) => void;

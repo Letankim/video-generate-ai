@@ -34,12 +34,25 @@ def sach(t, rx, mp, keep_vina_tags=False):
     if rx: t = rx.sub(lambda m: mp.get(m.group(1).lower(), m.group(1)), t)
     t = re.sub(r'(\d)\.(\d{3})(?!\d)', r'\1\2', t); t = re.sub(r'(\d)\.(\d{3})(?!\d)', r'\1\2', t)
     t = re.sub(r'(\d)\s*%', r'\1 phần trăm', t); t = re.sub(r'(\d)\s*[–-]\s*(\d)', r'\1 đến \2', t)
+    para_rx = re.compile(
+        r'\[\s*(?:cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|'
+        r'cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|'
+        r'thở\s+dài|tho\s+dai|sigh|haizz|breath|inhale|exhale|'
+        r'hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|khụ|khu|'
+        r'há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]',
+        re.I,
+    )
     if keep_vina_tags:
         saved = []
         tag_rx = re.compile(
             r'\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
             r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
-            r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?)\s*\]',
+            r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?|'
+            r'cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|'
+            r'cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|'
+            r'thở\s+dài|tho\s+dai|sigh|breath|inhale|exhale|'
+            r'hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|'
+            r'há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]',
             re.I,
         )
         t = tag_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
@@ -49,9 +62,15 @@ def sach(t, rx, mp, keep_vina_tags=False):
         for i_s, tg in enumerate(saved):
             t = t.replace(f'\x01{i_s}\x02', tg)
         return t
+    # Bảo toàn các thẻ phi ngôn ngữ cho VieNeu-TTS v3-Turbo ([cười], [thở dài], [hắng giọng]...)
+    saved_p = []
+    t = para_rx.sub(lambda m: (saved_p.append(m.group(0)), f'\x01{len(saved_p) - 1}\x02')[1], t)
     t = t.replace('…', ', ').replace('...', ', ').replace('–', ', ').replace('—', ', ').replace('&', ' và ')
     t = re.sub(r'["“”\[\]{}<>#|_~^@*()]', ' ', t); t = re.sub(r'\s*,\s*([.!?])', r'\1', t)
-    return re.sub(r'\s+', ' ', re.sub(r'(\s*,\s*){2,}', ', ', t)).strip(' ,')
+    t = re.sub(r'\s+', ' ', re.sub(r'(\s*,\s*){2,}', ', ', t)).strip(' ,')
+    for i_s, tg in enumerate(saved_p):
+        t = t.replace(f'\x01{i_s}\x02', tg)
+    return t
 def tron(s):
     s = unicodedata.normalize('NFC', s.lower()); s = re.sub(r'[^\w\s]', ' ', s); return ' '.join(s.split())
 

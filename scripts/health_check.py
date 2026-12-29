@@ -23,6 +23,8 @@ PY_FILES = [
     'engine/lam_video.py',
     'engine/giong_tu_nhien.py',
     'engine/kichban.py',
+    'engine/media_fetcher.py',
+    'engine/news_broadcast.py',
     'ke_chuyen/dung_phim.py',
     'tong_tai/lam_phim.py',
 ]
@@ -503,6 +505,43 @@ def check_vina_integration() -> None:
     )
 
 
+def check_paralinguistics() -> None:
+    sys.path.insert(0, os.path.join(ROOT, 'engine'))
+    import giong_tu_nhien as GTN
+    # Vina-TTS maps paralinguistic cues to natural Vietnamese interjections without slowing down
+    v_laugh = GTN._clean_text_for_vina('[cười] Quá đỉnh luôn!')
+    v_sigh = GTN._clean_text_for_vina('[thở dài] Mệt quá đi.')
+    v_cough = GTN._clean_text_for_vina('[hắng giọng] Thưa quý vị.')
+    assert 'ha ha' in v_laugh.lower() and '[cười]' not in v_laugh, f'Vina laugh bad: {v_laugh}'
+    assert 'haizz' in v_sigh.lower() and '[thở dài]' not in v_sigh, f'Vina sigh bad: {v_sigh}'
+    assert 'khụ' in v_cough.lower() and '[hắng giọng]' not in v_cough, f'Vina cough bad: {v_cough}'
+    # VieNeu-TTS preserves native tokens
+    n_laugh = GTN._clean_text_for_vieneu('[haha] Quá đỉnh!')
+    n_sigh = GTN._clean_text_for_vieneu('[haizz] Khó thật.')
+    n_cough = GTN._clean_text_for_vieneu('[khụ] Bắt đầu nhé.')
+    assert '[cười]' in n_laugh, f'VieNeu laugh bad: {n_laugh}'
+    assert '[thở dài]' in n_sigh, f'VieNeu sigh bad: {n_sigh}'
+    assert '[hắng giọng]' in n_cough, f'VieNeu cough bad: {n_cough}'
+    # Subtitles strip all tags
+    sub = GTN.strip_vina_tags('[vui] [cười] Tuyệt vời! [thở dài] [nghỉ 0.5s] Xong.')
+    assert '[' not in sub and ']' not in sub and 'Tuyệt vời!' in sub, f'Strip failed: {sub}'
+    print('[OK]   Paralinguistics (Vina interjections + VieNeu native tokens + subtitle stripping)')
+
+
+def check_workflows() -> None:
+    wf_dir = os.path.join(ROOT, '.github', 'workflows')
+    files = sorted(f for f in os.listdir(wf_dir) if f.endswith(('.yml', '.yaml')))
+    assert 'ban-tin.yml' in files, 'Missing .github/workflows/ban-tin.yml'
+    try:
+        import yaml
+        for fn in files:
+            with open(os.path.join(wf_dir, fn), encoding='utf-8') as fh:
+                yaml.safe_load(fh)
+        print(f'[OK]   Workflows YAML syntax ({len(files)} files incl. ban-tin.yml)')
+    except ImportError:
+        print(f'[OK]   Workflows presence ({len(files)} files incl. ban-tin.yml)')
+
+
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
     run([sys.executable, '-m', 'py_compile', *PY_FILES], f'Python compile ({len(PY_FILES)} files)')
@@ -514,6 +553,8 @@ def main() -> None:
     check_script_resolution()
     check_voice_prosody()
     check_vina_integration()
+    check_paralinguistics()
+    check_workflows()
     print('\nALL HEALTH CHECKS PASSED.')
 
 

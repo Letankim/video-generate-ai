@@ -26,6 +26,7 @@ const LABELS: Record<VideoItem['engine'], { name: string; color: string }> = {
   vetay: { name: 'Vẽ Tay', color: 'blue' },
   ke_chuyen: { name: 'Kể Chuyện 2D', color: 'green' },
   kich_tinh: { name: 'Kịch Tính', color: 'magenta' },
+  ban_tin: { name: 'Bản Tin', color: 'red' },
   anime: { name: 'Anime 3D', color: 'purple' },
 };
 
@@ -65,6 +66,7 @@ export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
               { value: 'vetay', label: 'Vẽ Tay' },
               { value: 'ke_chuyen', label: 'Kể Chuyện 2D' },
               { value: 'kich_tinh', label: 'Kịch Tính' },
+              { value: 'ban_tin', label: 'Bản Tin' },
               { value: 'anime', label: 'Anime 3D' },
             ]}
           />

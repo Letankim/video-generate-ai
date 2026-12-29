@@ -219,6 +219,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
           Bấm &quot;Chép Prompt AI ngoài&quot; → gửi sang AI → dán nguyên khối JSON trả về vào ô dưới. Hệ thống tự kiểm tra 39 mã cảnh 3D và ánh sáng hợp lệ.
         </Typography.Paragraph>
         <Input.TextArea
+          spellCheck={false}
           rows={10}
           value={importText}
           onChange={(e) => setImportText(e.target.value)}
@@ -373,7 +374,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
                     </Form.Item>
                   </Col>
                 </Row>
-                <Button type="primary" size="large" block icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
+                <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
                   Kết xuất Anime 3D ({shots.length} cảnh · {totalSec.toFixed(1)}s)
                 </Button>
               </Form>

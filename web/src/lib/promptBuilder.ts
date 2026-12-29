@@ -14,7 +14,7 @@ import { ILLUSTRATED_SCENES } from '../data/illustratedScenes';
 import { MusicTrack } from './api';
 
 export interface PromptBuilderOptions {
-  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime';
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin';
   topic?: string;
   niche?: string;
   tone?: string;
@@ -46,7 +46,7 @@ export function buildExternalAIPrompt(opts: PromptBuilderOptions): string {
 
   const header = `Bạn là Đạo diễn biên kịch chuyên sản xuất video ngắn tiếng Việt chuẩn thương mại cho hệ thống AI Video Studio Pro.
 YÊU CẦU ĐẦU VÀO:
-- Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (WebGL2 Timeline đa cảnh)' : 'HD Vẽ Tay (Whiteboard)'}
+- Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (WebGL2 Timeline đa cảnh)' : engine === 'ban_tin' ? 'Bản Tin Truyền Hình & Tài Liệu Báo Chí (Ảnh/Video Thực Tế)' : 'HD Vẽ Tay (Whiteboard)'}
 - Chủ đề: ${topic?.trim() || '(Hãy tự nghĩ 1 ý tưởng mới lạ, dễ viral, không sáo rỗng)'}
 - Lĩnh vực: ${niche}
 - Phong cách: ${tone}
@@ -171,6 +171,21 @@ ${sceneLines}
     }
   ]
 }`;
+  }
+
+  if (engine === 'ban_tin') {
+    return `${header}
+=== ĐỊNH DẠNG ĐẦU RA BẮT BUỘC — BẢN TIN HIỆN ĐẠI / TÀI LIỆU BÁO CHÍ ===
+- Dùng 4–5 cảnh khác nhau, mỗi cảnh ghi rõ \`keyword:\` (2–4 từ tiếng Anh cụ thể) để AI tự động tìm ảnh tư liệu báo chí thật không trùng lặp.
+- Có thể dùng thẻ cảm xúc giọng đọc: [vui], [buồn], [giận], [ngạc nhiên], [dịu dàng], [cười], [thở dài], [hắng giọng].
+
+TIÊU ĐỀ: <Tiêu đề tin ngắn gọn, sắc nét>
+NGUỒN: <BẢN TIN CÔNG NGHỆ 24H / HỒ SƠ BÁO CHÍ>
+DATELINE: <TP.HCM · 2026>
+TICKER: <Tin chạy 1> | <Tin chạy 2> | <Tin chạy 3>
+
+CẢNH: <NHÃN IN HOA> | <Tít phụ nổi bật trên bảng tin> | keyword: <english photo keyword>
+<Lời dẫn biên tập viên tự nhiên, nhịp chắc, 1–2 câu súc tích>.`;
   }
 
   // vetay

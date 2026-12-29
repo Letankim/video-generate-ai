@@ -21,6 +21,7 @@ import {
   DatabaseOutlined,
   EditOutlined,
   FolderOpenOutlined,
+  GlobalOutlined,
   LoadingOutlined,
   LogoutOutlined,
   RocketOutlined,
@@ -42,6 +43,7 @@ const WhiteboardStudio = lazy(() => import('./pages/WhiteboardStudio').then((m) 
 const StoryStudio = lazy(() => import('./pages/StoryStudio').then((m) => ({ default: m.StoryStudio })));
 const DramaStudio = lazy(() => import('./pages/DramaStudio').then((m) => ({ default: m.DramaStudio })));
 const Anime3DStudio = lazy(() => import('./pages/Anime3DStudio').then((m) => ({ default: m.Anime3DStudio })));
+const NewsBroadcastStudio = lazy(() => import('./pages/NewsBroadcastStudio').then((m) => ({ default: m.NewsBroadcastStudio })));
 const MediaLibraryPage = lazy(() => import('./pages/MediaLibraryPage').then((m) => ({ default: m.MediaLibraryPage })));
 const AssetsManagerPage = lazy(() => import('./pages/AssetsManagerPage').then((m) => ({ default: m.AssetsManagerPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
@@ -63,6 +65,7 @@ const TITLES: Record<string, string> = {
   vetay: 'HD Vẽ Tay Studio',
   ke_chuyen: 'Kể Chuyện 2D Studio',
   kich_tinh: 'Phim Kịch Tính Studio',
+  ban_tin: 'Bản Tin & Tài Liệu Studio',
   anime: 'Anime 3D WebGL2 Studio',
   library: 'Thư viện Video',
   assets: 'Kho Tài nguyên & Giọng đọc',
@@ -130,6 +133,7 @@ export const App: React.FC = () => {
       apiFetch<{ items: VideoItem[] }>(`/api/ds${q}`),
       apiFetch<{ items: VideoItem[] }>(`/api/kc/ds${q}`),
       apiFetch<{ items: VideoItem[] }>(`/api/kt/ds${q}`),
+      apiFetch<{ items: VideoItem[] }>(`/api/bt/ds${q}`),
       apiFetch<{ items: VideoItem[] }>(`/api/anime/ds${q}`),
     ]);
     const merged: VideoItem[] = [];
@@ -316,6 +320,7 @@ export const App: React.FC = () => {
                 { key: 'vetay', icon: <EditOutlined />, label: 'HD Vẽ Tay' },
                 { key: 'ke_chuyen', icon: <BgColorsOutlined />, label: 'Kể Chuyện 2D' },
                 { key: 'kich_tinh', icon: <VideoCameraOutlined />, label: 'Phim Kịch Tính' },
+                { key: 'ban_tin', icon: <GlobalOutlined />, label: 'Bản Tin & Tài Liệu' },
                 { key: 'anime', icon: <RocketOutlined />, label: 'Anime 3D (WebGL2)' },
                 { type: 'divider' },
                 { key: 'library', icon: <FolderOpenOutlined />, label: 'Thư viện Video' },
@@ -326,6 +331,7 @@ export const App: React.FC = () => {
           </Sider>
           <Layout>
             <Header
+              className="studio-header"
               style={{
                 height: 'auto',
                 minHeight: 64,
@@ -449,6 +455,21 @@ export const App: React.FC = () => {
                     loadRuns();
                   }}
                   onJobReset={() => saveActiveJob('kich_tinh', null)}
+                  onVideoCreated={() => loadVideos()}
+                />
+              )}
+              {activeKey === 'ban_tin' && (
+                <NewsBroadcastStudio
+                  me={me}
+                  musicList={musicList}
+                  voices={voices}
+                  clones={clones}
+                  activeJob={activeJobs.ban_tin || null}
+                  onJobStarted={(id) => {
+                    saveActiveJob('ban_tin', id);
+                    loadRuns();
+                  }}
+                  onJobReset={() => saveActiveJob('ban_tin', null)}
                   onVideoCreated={() => loadVideos()}
                 />
               )}

@@ -27,6 +27,71 @@ ACTIVE_THEME = dict(VP.get_theme('paper'))
 PAPER = ACTIVE_THEME['bg']
 INK = ACTIVE_THEME['ink']; RED = ACTIVE_THEME['red']; OR = ACTIVE_THEME['accent']; BLUE = ACTIVE_THEME['blue']
 PAINTER_MODE = ['vp3stage']
+TEMPLATE_ID = ['classic_whiteboard']
+_SKETCH_HUD_CACHE = {}
+
+
+def _sketch_pill_item(text, fs=56, bg=(250, 243, 200, 255), border=(30, 27, 24, 255), ink=(30, 27, 24, 255), max_w=920):
+    """Tạo nhãn dán vàng kem bo tròn chuẩn Sketch Cards Explainer (VideoPaint Studio)."""
+    txt_lay = hand_text(text, fs, ink, max_w - 64)
+    th, tw = txt_lay.shape[:2]
+    pad_x, pad_y = 32, 16
+    w, h = tw + pad_x * 2 + 8, th + pad_y * 2 + 8
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    # Đổ bóng giấy nhẹ
+    d.rounded_rectangle((6, 8, w - 2, h - 1), radius=22, fill=(30, 27, 24, 38))
+    d.rounded_rectangle((2, 2, w - 6, h - 7), radius=22, fill=bg, outline=border, width=4)
+    im.alpha_composite(Image.fromarray(txt_lay), (pad_x + 2, pad_y))
+    return np.asarray(im).copy()
+
+
+def _sketch_top_hud(step_idx, total_steps, heading_text, prog=1.0):
+    """Vẽ Top HUD của creative/sketch-cards-explainer: pill badge đỏ góc trái + chấm tiến độ cam góc phải + tiêu đề viết tay gạch chân cong."""
+    key = (step_idx, total_steps, heading_text)
+    if key in _SKETCH_HUD_CACHE:
+        return _SKETCH_HUD_CACHE[key]
+    hud_h = 280
+    im = Image.new('RGBA', (W, hud_h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    # Nền kem mờ ở vùng trên để chữ luôn tách rõ khi bảng cuộn
+    for yy in range(hud_h):
+        al = 248 if yy < 215 else int(248 * (1.0 - (yy - 215) / float(hud_h - 215)))
+        d.line([(0, yy), (W, yy)], fill=(244, 240, 226, max(0, al)))
+    # Pill badge trái: BƯỚC 1 / N
+    badge_txt = f'BƯỚC {step_idx + 1} / {max(1, total_steps)}'
+    fb = F(28, 'Bold')
+    btw = d.textlength(badge_txt, font=fb)
+    px0, py0 = 56, 54
+    d.rounded_rectangle((px0, py0, px0 + btw + 46, py0 + 54), radius=27, fill=(250, 243, 200, 190), outline=(201, 74, 56, 255), width=3)
+    d.text((px0 + 23, py0 + 11), badge_txt, font=fb, fill=(201, 74, 56, 255))
+    # Chấm tròn tiến độ góc phải (cam đậm cho bước đã/đang tới)
+    n_dots = min(max(1, total_steps), 8)
+    dot_gap = 34
+    start_x = W - 56 - (n_dots - 1) * dot_gap
+    dot_y = py0 + 27
+    for di in range(n_dots):
+        cur_active = di <= min(step_idx, n_dots - 1)
+        fill_c = (232, 122, 46, 255) if di == min(step_idx, n_dots - 1) else ((201, 74, 56, 255) if cur_active else (244, 240, 226, 255))
+        d.ellipse((start_x + di * dot_gap - 11, dot_y - 11, start_x + di * dot_gap + 11, dot_y + 11),
+                  fill=fill_c, outline=(30, 27, 24, 255), width=3)
+    # Tiêu đề viết tay căn trái
+    if heading_text:
+        ht = hand_text(heading_text[:34], 88, (30, 27, 24), W - 120)
+        im.alpha_composite(Image.fromarray(ht), (56, 122))
+        uw = min(W - 112, ht.shape[1] + 24)
+    else:
+        uw = 460
+    # Gạch chân cong vẽ tay màu cam #E87A2E
+    uy = 224
+    pts = []
+    for k_p in range(28):
+        u_p = k_p / 27.0
+        pts.append((54 + uw * u_p, uy + math.sin(u_p * math.pi) * 6 + math.sin(u_p * 11.0) * 1.8))
+    d.line(pts, fill=(232, 122, 46, 255), width=7, joint='curve')
+    arr = np.asarray(im).copy()
+    _SKETCH_HUD_CACHE[key] = arr
+    return arr
 
 
 def apply_theme(style='paper'):
@@ -338,9 +403,11 @@ def hand_text(text, size, color, maxw=960):
     wmax = int(max(f.getlength(l) for l in lines))
     im = Image.new('RGBA', (wmax + 20, lh * len(lines) + int(size * 0.35)), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
+    col = tuple(color[:3])
+    rgba = col + (255,)
     for i, l in enumerate(lines):
         lw = f.getlength(l)
-        d.text(((wmax - lw) / 2 + 10, i * lh + 4), l, font=f, fill=color + (255,), stroke_width=1, stroke_fill=color + (255,))
+        d.text(((wmax - lw) / 2 + 10, i * lh + 4), l, font=f, fill=rgba, stroke_width=1, stroke_fill=rgba)
     return np.asarray(im).copy()
 
 
@@ -644,23 +711,38 @@ def build_cell(b, k, ox, oy, used_color):
     """Trả về (items, focus_box_items, focus_trigger_items)."""
     if b.get('kind'):
         return build_special(b, k, ox, oy)
+    is_sketch = TEMPLATE_ID[0] == 'creative/sketch-cards-explainer'
     if b['cta']:
         its, (iw, ih) = logo_items()
     elif b['image'].startswith('truong/'):
         its, (iw, ih) = photo_items(b['image'], k)
     else:
-        its, (iw, ih) = kho_items(b['image'], 600, color=used_color)
-    ix, iy = ox + (CW - iw) // 2, oy + 40 + (560 - ih) // 2
+        its, (iw, ih) = kho_items(b['image'], 560 if is_sketch else 600, color=used_color)
+    ix, iy = ox + (CW - iw) // 2, oy + (24 if is_sketch else 40) + ((530 if is_sketch else 560) - ih) // 2
     for it in its:
         it.x, it.y = ix, iy
     tl = []
-    if b['num']:
+    if b['num'] and not is_sketch:
         c = rough_circle(130, 130, OR, 9, k)
         tl.append(mk(c, ox + 70, oy + 50, weight=0.35))
         ni = text_item(b['num'], 100, OR); ni.weight = 0.25
         ni.x, ni.y = ox + 135 - ni.layer.shape[1] // 2, oy + 115 - ni.layer.shape[0] // 2 - 6
         tl.append(ni)
-    ty = oy + 620
+    ty = oy + (592 if is_sketch else 620)
+    if is_sketch:
+        # Nhãn dán vàng kem bo tròn chuẩn Sketch Cards Explainer
+        lbl_lay = _sketch_pill_item(b['big'], fs=68 if len(b['big']) <= 20 else 56, max_w=920)
+        lh, lw = lbl_lay.shape[:2]
+        big = mk(lbl_lay, ox + (CW - lw) // 2, ty, 'text', weight=0.36)
+        tl.append(big)
+        ty += lh + 18
+        small = None
+        if b['small']:
+            sm_lay = _sketch_pill_item(b['small'], fs=52 if len(b['small']) <= 28 else 44, bg=(255, 255, 255, 235), max_w=880)
+            small = mk(sm_lay, ox + (CW - sm_lay.shape[1]) // 2, ty, 'text', weight=0.28)
+            tl.append(small)
+        items = its[:1] + tl + its[1:]
+        return items, [big], [big]
     bigsz = 150 if len(b['big']) <= 10 else (124 if len(b['big']) <= 16 else 100)
     big = text_item(b['big'], bigsz, RED, 960)
     big.x, big.y = ox + (CW - big.layer.shape[1]) // 2, ty
@@ -720,7 +802,12 @@ def sub_chunks(text, maxw=7):
     text = re.sub(
         r'\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
         r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
-        r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?)\s*\]',
+        r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?|'
+        r'cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|'
+        r'cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|'
+        r'thở\s+dài|tho\s+dai|sigh|breath|inhale|exhale|'
+        r'hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|'
+        r'há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]',
         ' ',
         str(text or ''),
         flags=re.I,
@@ -747,6 +834,26 @@ def subtitle_img(words, wi, style='cinema_pill'):
     key = (' '.join(words), wi, style)
     if key in _subcache:
         return _subcache[key]
+    if style == 'clean_hand':
+        f = ImageFont.truetype(HANDF, 62)
+        d = ImageDraw.Draw(Image.new('L', (1, 1)))
+        sp = d.textlength(' ', font=f)
+        ws = [d.textlength(w, font=f) for w in words]
+        tw = sum(ws) + sp * (len(words) - 1)
+        scale = min(1.0, 920 / (tw + 48))
+        im = Image.new('RGBA', (int(tw) + 48, 108), (0, 0, 0, 0))
+        dd = ImageDraw.Draw(im)
+        x = 24
+        for i, (w, ww) in enumerate(zip(words, ws)):
+            dd.text((x, 10), w, font=f, fill=(30, 27, 24, 255))
+            if i == wi:
+                dd.line([(x - 2, 86), (x + ww + 2, 84)], fill=(232, 122, 46, 255), width=8)
+            x += ww + sp
+        if scale < 1:
+            im = im.resize((int(im.width * scale), int(im.height * scale)), Image.LANCZOS)
+        a = np.asarray(im).copy()
+        _subcache[key] = a
+        return a
     if SUBF is None:
         SUBF = F(52, 'Bold')
     f = SUBF
@@ -1300,14 +1407,21 @@ def qa_check(job, blocks, chapters, timeline, out_mp4, total, sr, tail):
 def make(job, outdir):
     os.makedirs(outdir, exist_ok=True)
     work = os.path.join(outdir, 'tmp'); os.makedirs(work, exist_ok=True)
-    apply_theme(job.get('paper_style', 'paper'))
+    TEMPLATE_ID[0] = str(job.get('template_id') or 'classic_whiteboard')
+    is_sketch_cards = TEMPLATE_ID[0] == 'creative/sketch-cards-explainer'
+    _SKETCH_HUD_CACHE.clear()
+    apply_theme('sketch_cream' if is_sketch_cards else job.get('paper_style', 'paper'))
     PAINTER_MODE[0] = 'classic' if job.get('painter_mode') == 'classic' else 'vp3stage'
     look = str(job.get('look') or 'studio_paint')
     transition = str(job.get('transition') or 'auto')
-    sub_style = str(job.get('sub_style') or 'cinema_pill')
+    sub_style = 'clean_hand' if is_sketch_cards else str(job.get('sub_style') or 'cinema_pill')
     studio_fx = job.get('studio_fx', True) is not False
-    show_brand = job.get('show_brand', True) is not False
+    show_brand = (False if is_sketch_cards else job.get('show_brand', True) is not False)
     configure_viewport(show_brand)
+    if is_sketch_cards:
+        global SAFE_TOP, SCY
+        SAFE_TOP = 268
+        SCY = (SAFE_TOP + SAFE_BOT) // 2
     d = KB.parse(job.get('script', ''))
     blocks = [b for b in d['blocks'] if b['say'] or b['big']]
     if not blocks:
@@ -1500,19 +1614,27 @@ def make(job, outdir):
             im, sh, tip = HAND if hand[0] != 'color' else HAND_C
             hx, hy = hand[1] - tip[0] + hand[3] * 16, hand[2] - tip[1] - hand[3] * 30
             over(fr, sh, int(hx + 22), int(hy + 30)); over(fr, im, int(hx), int(hy))
-        if TB is not None:
+        if TB is not None and not is_sketch_cards:
             over(fr, TB, 0, 0)
-        over(fr, BB, 0, 1360)
-        fr = VP.apply_cinema_grade(fr, look)
+        if is_sketch_cards:
+            # Tìm ô hiện tại để hiển thị BƯỚC X / N + chấm tiến độ + tiêu đề gạch chân cong
+            cur_bi = max((bi_ for bi_, s0_, _ in timeline if s0_ <= tm + 0.05), default=0)
+            hud_arr = _sketch_top_hud(cur_bi, len(blocks), d.get('title') or blocks[cur_bi]['big'])
+            over(fr, hud_arr, 0, 0)
+        else:
+            over(fr, BB, 0, 1360)
+        if not is_sketch_cards:
+            fr = VP.apply_cinema_grade(fr, look)
         s = sub_at(tm)
         if s:
             sb = subtitle_img(*s, style=sub_style)
-            over(fr, sb, 520 - sb.shape[1] // 2, SUB_Y)
-        if want_cta and tm > t_icons:                              # 4 biểu tượng bật lần lượt + tiếng tách
+            over(fr, sb, (W - sb.shape[1]) // 2 if is_sketch_cards else (520 - sb.shape[1] // 2), 1560 if is_sketch_cards else SUB_Y)
+        if want_cta and tm > t_icons and not is_sketch_cards:                              # 4 biểu tượng bật lần lượt + tiếng tách
             draw_icons(fr, tm - t_icons)
         # Thanh tiến trình bo tròn hiện đại
-        cv2.line(fr, (86, 1606), (954, 1606), (226, 220, 210), 12, cv2.LINE_AA)
-        cv2.line(fr, (86, 1606), (86 + max(12, int(868 * min(1, tm / total))), 1606), OR, 12, cv2.LINE_AA)
+        if not is_sketch_cards:
+            cv2.line(fr, (86, 1606), (954, 1606), (226, 220, 210), 12, cv2.LINE_AA)
+            cv2.line(fr, (86, 1606), (86 + max(12, int(868 * min(1, tm / total))), 1606), OR, 12, cv2.LINE_AA)
         if only:
             Image.fromarray(fr).resize((540, 960)).save(os.path.join(outdir, f'thu_{fi:05d}.jpg'), quality=85)
             continue

@@ -960,10 +960,13 @@ _VIENEU_EMOTION_SAMPLING = {
 
 def _clean_text_for_vieneu(text: str) -> str:
     """Chuẩn hóa đơn vị/tiền tệ/dấu câu cho VieNeu v3-Turbo mà GIỮ NGUYÊN từ tiếng Anh
-    (AI, CEO, USB, VIP, studio, camera...) để bộ phát âm song ngữ IPA đọc chuẩn tự nhiên."""
+    (AI, CEO, USB, VIP, studio, camera...) và các thẻ phi ngôn ngữ [cười], [thở dài], [hắng giọng]
+    để bộ phát âm song ngữ IPA kích hoạt cảm xúc thật `<|emotion_1..3|>`."""
     s = str(text or '').strip()
     if not s:
         return ''
+    # Ánh xạ alias phi ngôn ngữ -> 3 thẻ gốc của VieNeu v3-Turbo
+    s = _PARALINGUISTIC_RX.sub(lambda m: f" {PARALINGUISTIC_VIENEU.get(_norm_para_key(m.group(1)), '')} ", s)
     s = re.sub(r'\$(\d+(?:[.,]\d+)?)\s*T\b', r'\1 nghìn tỷ đô la', s)
     s = re.sub(r'\$(\d+(?:[.,]\d+)?)\s*B\b', r'\1 tỷ đô la', s)
     s = re.sub(r'\$(\d+(?:[.,]\d+)?)\s*M\b', r'\1 triệu đô la', s)
@@ -993,6 +996,7 @@ def _clean_text_for_vieneu(text: str) -> str:
     s = re.sub(r'(\d+)\.(\d+)(?=\s*(?:%|phần trăm|nghìn tỷ|tỷ|triệu|nghìn|lần|héc ta|ki lô mét|mét))', r'\1,\2', s, flags=re.I)
     s = re.sub(r'\s*(?:\.{3,}|…)\s*(?=\S)', ', ', s)
     s = re.sub(r'\s*[—–]\s*', ', ', s)
+    s = re.sub(r'\s*(\[(?:cười|thở dài|hắng giọng)\])\s*', r' \1 ', s, flags=re.I)
     s = re.sub(r'\s*,\s*([.!?])', r'\1', s)
     s = re.sub(r'(\s*,\s*){2,}', ', ', s)
     s = re.sub(r'\s{2,}', ' ', s).strip(' ,')
@@ -1392,14 +1396,14 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
 
         raw_results.sort(key=lambda r: r[0])
 
-        # Tính anchor_sps từ trung vị các câu hợp lệ, kẹp [4.65, 5.35] (mặc định 4.95)
+        # Tính anchor_sps từ trung vị các câu hợp lệ, kẹp [4.85, 5.55] (mặc định 5.15 nhanh gọn tự nhiên)
         valid_sps = sorted(r[3] for r in raw_results if r[4] and r[2] >= 4.5 and math.isfinite(r[3]) and 2.2 <= r[3] <= 8.5)
         if valid_sps:
             mid = len(valid_sps) // 2
             med = valid_sps[mid] if len(valid_sps) % 2 == 1 else 0.5 * (valid_sps[mid - 1] + valid_sps[mid])
-            anchor_sps = max(4.65, min(5.35, med))
+            anchor_sps = max(4.85, min(5.55, med))
         else:
-            anchor_sps = 4.95
+            anchor_sps = 5.15
 
         def _master_one(r):
             pos, raw_wav, syl, sps, ok = r
@@ -1453,10 +1457,55 @@ VINA_EMOTION_ACTING = {
     'neutral':    (None,         1.08, 0.76, 0.0, 'studio',  0.26, 0.11, 0.0,  0.0),
 }
 
+PARALINGUISTIC_VIENEU = {
+    'cười': '[cười]', 'cuoi': '[cười]', 'haha': '[cười]', 'laugh': '[cười]',
+    'laughter': '[cười]', 'chuckle': '[cười]', 'cười nhẹ': '[cười]', 'cuoi nhe': '[cười]',
+    'cười lớn': '[cười]', 'cuoi lon': '[cười]', 'hihi': '[cười]', 'cười đểu': '[cười]',
+    'cuoi deu': '[cười]', 'khẩy': '[cười]', 'khay': '[cười]',
+    'thở dài': '[thở dài]', 'tho dai': '[thở dài]', 'sigh': '[thở dài]', 'haizz': '[thở dài]',
+    'breath': '[thở dài]', 'inhale': '[thở dài]', 'exhale': '[thở dài]',
+    'hắng giọng': '[hắng giọng]', 'hang giong': '[hắng giọng]',
+    'ahem': '[hắng giọng]', 'khụ': '[hắng giọng]', 'khu': '[hắng giọng]',
+    'clear throat': '[hắng giọng]', 'clear_throat': '[hắng giọng]',
+}
+
+PARALINGUISTIC_VINA = {
+    'cười': '[vui] Ha ha, ', 'cuoi': '[vui] Ha ha, ', 'haha': '[vui] Ha ha, ',
+    'laugh': '[vui] Ha ha, ', 'laughter': '[vui] Ha ha, ', 'cười lớn': '[vui] Ha ha, ',
+    'cuoi lon': '[vui] Ha ha, ',
+    'cười nhẹ': '[vui] Hì, ', 'cuoi nhe': '[vui] Hì, ', 'chuckle': '[vui] Hì, ', 'hihi': '[vui] Hì, ',
+    'cười đểu': '[vui] Hừm, ', 'cuoi deu': '[vui] Hừm, ', 'khẩy': '[vui] Hừm, ', 'khay': '[vui] Hừm, ',
+    'thở dài': '[buồn] Haizz, ', 'tho dai': '[buồn] Haizz, ', 'sigh': '[buồn] Haizz, ', 'haizz': '[buồn] Haizz, ',
+    'breath': '[buồn] Haizz, ', 'inhale': '[buồn] Haizz, ', 'exhale': '[buồn] Haizz, ',
+    'hắng giọng': 'Khụ, ', 'hang giong': 'Khụ, ', 'ahem': 'Khụ, ', 'khụ': 'Khụ, ', 'khu': 'Khụ, ',
+    'clear throat': 'Khụ, ', 'clear_throat': 'Khụ, ',
+    'gasp': '[ngạc nhiên] Ồ! ', 'há hốc': '[ngạc nhiên] Ồ! ', 'ha hoc': '[ngạc nhiên] Ồ! ',
+    'ồ': '[ngạc nhiên] Ồ! ',
+}
+
+_PARALINGUISTIC_RX = re.compile(
+    r'\[\s*(cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|'
+    r'cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|'
+    r'thở\s+dài|tho\s+dai|sigh|haizz|breath|inhale|exhale|'
+    r'hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|khụ|khu|'
+    r'há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]',
+    re.I,
+)
+
+
+def _norm_para_key(raw: str) -> str:
+    return re.sub(r'\s+', ' ', str(raw or '').strip().lower().replace('_', ' '))
+
+
 VINA_INLINE_TAG_RE = re.compile(
     r'\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
     r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
-    r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?)\s*\]',
+    r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?|'
+    r'cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|'
+    r'cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|'
+    r'thở\s+dài|tho\s+dai|sigh|haizz|breath|inhale|exhale|'
+    r'hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|khụ|khu|'
+    r'há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]',
     re.I,
 )
 
@@ -1469,7 +1518,7 @@ _VINA_LEADING_MOOD_RE = re.compile(
 
 
 def strip_vina_tags(text: str) -> str:
-    """Xóa các thẻ cảm xúc & khoảng nghỉ nội tuyến của vina-tts để phụ đề hiển thị sạch."""
+    """Xóa các thẻ cảm xúc, phi ngôn ngữ & khoảng nghỉ nội tuyến để phụ đề hiển thị sạch."""
     s = VINA_INLINE_TAG_RE.sub(' ', str(text or ''))
     return re.sub(r'\s+', ' ', s).strip()
 
@@ -1477,11 +1526,29 @@ def strip_vina_tags(text: str) -> str:
 def _clean_text_for_vina(text: str) -> str:
     """Chuẩn hóa câu cho vina-tts: giữ nguyên số, đơn vị, tiếng Anh (vina-g2p xử lý),
     giữ nguyên thẻ [vui]/[buồn]/[giận]/[ngạc nhiên]/[dịu dàng]/[bình thường]/[nghỉ ...]/[ngắt ...],
-    và đổi dấu ... / … giữa câu thành ', [nghỉ 0.32s] ' để tạo nhịp ngập ngừng thật."""
+    chuyển thẻ phi ngôn ngữ ([cười]/[haha]/[thở dài]/[hắng giọng]/[ồ]...) sang cảm thán tiếng Việt tự nhiên,
+    và đổi dấu ... / … giữa câu thành ', ' liền mạch."""
     s = str(text or '').strip()
     if not s:
         return ''
     s = re.sub(r'\s*[—–]\s*', ', ', s)
+
+    def _replace_para(m):
+        k = _norm_para_key(m.group(1))
+        rep = PARALINGUISTIC_VINA.get(k, '')
+        if not rep:
+            return ''
+        tail_low = s[m.end():m.end() + 14].lstrip().lower()
+        # Tránh lặp nếu ngay sau đã gõ sẵn "ha ha" / "hì" / "haizz" / "khụ"
+        if ('ha ha' in rep.lower() and tail_low.startswith(('ha ha', 'haha'))) or (
+            'haizz' in rep.lower() and tail_low.startswith('haizz')
+        ) or ('hì' in rep.lower() and tail_low.startswith('hì')) or (
+            'khụ' in rep.lower() and tail_low.startswith('khụ')
+        ):
+            return rep.split(']')[0] + '] ' if ']' in rep else ''
+        return rep
+
+    s = _PARALINGUISTIC_RX.sub(_replace_para, s)
     # Bảo vệ các thẻ hợp lệ bằng token tạm
     saved_tags = []
     def _save_tag(m):

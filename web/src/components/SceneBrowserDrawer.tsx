@@ -150,7 +150,7 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
       }
       open={open}
       onClose={onClose}
-      width={560}
+      width={620}
     >
       <Space direction="vertical" size={10} style={{ width: '100%' }}>
         <Input.Search
@@ -188,13 +188,13 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
           ]}
         />
 
-        <div style={{ maxHeight: 112, overflowY: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+        <div className="scene-group-strip">
           {groups.map((grp) => (
             <Tag.CheckableTag
               key={grp}
               checked={group === grp}
               onChange={() => setGroup(grp)}
-              style={{ border: '1px solid rgba(148,163,184,.35)', borderRadius: 6, padding: '2px 8px', margin: 0 }}
+              style={{ border: '1px solid rgba(148,163,184,.35)', borderRadius: 999, padding: '3px 10px', margin: 0, whiteSpace: 'nowrap' }}
             >
               {grp}
             </Tag.CheckableTag>
@@ -267,8 +267,12 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
                             </Tag>
                           )}
                         </Space>
-                        <Typography.Text type="secondary" style={{ display: 'block', fontSize: 11.5 }}>
-                          {sc.group} · <code>{sc.keyword ? `CẢNH: ${sc.keyword}` : sc.id}</code>
+                        <Typography.Text
+                          type="secondary"
+                          style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, maxWidth: 340, overflow: 'hidden' }}
+                        >
+                          <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sc.group}</span>
+                          <code style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>{sc.keyword ? `CẢNH: ${sc.keyword}` : sc.id}</code>
                         </Typography.Text>
                       </div>
                     </Space>

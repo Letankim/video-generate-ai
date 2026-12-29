@@ -85,6 +85,20 @@ THEMES: dict[str, dict] = {
         'pill_border': (71, 85, 105),
         'dark': True,
     },
+    'sketch_cream': {
+        'label': 'Sketch Cards Kem Ấm (TikTok Viral)',
+        'style': 'paper',
+        'bg': (244, 240, 226),
+        'ink': (30, 27, 24),
+        'red': (201, 74, 56),
+        'accent': (232, 122, 46),
+        'blue': (59, 130, 246),
+        'grey': (143, 138, 127),
+        'hi': (250, 243, 200, 235),
+        'pill_bg': (250, 243, 200),
+        'pill_border': (30, 27, 24),
+        'dark': False,
+    },
 }
 
 

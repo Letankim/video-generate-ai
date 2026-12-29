@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Col, Drawer, Form, Input, Modal, Row, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
 import { CheckCircleOutlined, CopyOutlined, PictureOutlined, RocketOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
 import { apiFetch, MeResponse, MusicTrack } from '../lib/api';
@@ -17,6 +17,7 @@ import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
 import { SceneBrowserDrawer } from '../components/SceneBrowserDrawer';
+import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 
 interface Props {
@@ -57,9 +58,30 @@ export const DramaStudio: React.FC<Props> = ({
   const [sceneDrawer, setSceneDrawer] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
+  const taRef = useRef<any>(null);
+
+  const handleInsertTag = (tag: string) => {
+    const el: HTMLTextAreaElement | undefined = taRef.current?.resizableTextArea?.textArea;
+    if (!el) {
+      setScript((prev) => `${prev.trimEnd()} ${tag} `);
+      return;
+    }
+    const start = el.selectionStart ?? script.length;
+    const end = el.selectionEnd ?? script.length;
+    const next = `${script.slice(0, start)}${tag} ${script.slice(end)}`;
+    setScript(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + tag.length + 1;
+      el.setSelectionRange(pos, pos);
+    });
+  };
 
   const totalRoles = useMemo(() => DRAMA_CHARACTERS.reduce((s, g) => s + g.items.length, 0), []);
+  const hdSceneCount = useMemo(() => DRAMA_SCENES.filter((s) => s.illustrated).length, []);
   const report = useMemo(() => validateDramaScript(script, music), [script, music]);
+  const estWords = useMemo(() => script.trim().split(/\s+/).filter(Boolean).length, [script]);
+  const estSec = Math.max(10, Math.round(estWords / 4.2));
 
   const musicOptions = (musicList.length ? musicList : MUSIC_OPTIONS_FALLBACK).map((m) => ({
     value: m.key,
@@ -123,12 +145,12 @@ export const DramaStudio: React.FC<Props> = ({
         <Col xs={24} lg={15}>
           <Card
             title="Biên kịch Phim Kịch Tính"
-            extra={<Tag color="magenta">{DRAMA_TEMPLATES.length} chủ đề · {totalRoles} nhân vật</Tag>}
+            extra={<Tag color="magenta">{DRAMA_TEMPLATES.length} chủ đề · {totalRoles} nhân vật · {hdSceneCount} tranh HD</Tag>}
           >
             <div className="studio-toolbar">
               <Select
                 placeholder={`Chọn 1 trong ${DRAMA_TEMPLATES.length} kịch bản`}
-                style={{ width: 240 }}
+                style={{ minWidth: 230, flex: '1 1 230px' }}
                 showSearch
                 optionFilterProp="label"
                 onChange={(id) => {
@@ -141,28 +163,38 @@ export const DramaStudio: React.FC<Props> = ({
                 }}
                 options={DRAMA_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
               />
-              <Button icon={<CopyOutlined />} onClick={handleCopyPrompt}>
-                Chép Prompt AI ngoài
-              </Button>
               <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
                 Đạo diễn AI
               </Button>
               <Button icon={<ThunderboltOutlined />} onClick={() => setGenOpen(true)}>
-                Sinh kịch bản nhanh
-              </Button>
-              <Button icon={<TeamOutlined />} onClick={() => setCharDrawer(true)}>
-                {totalRoles} Nhân vật
-              </Button>
-              <Button icon={<PictureOutlined />} onClick={() => setSceneDrawer(true)}>
-                {DRAMA_SCENES.length} Bối cảnh
+                Sinh nhanh
               </Button>
             </div>
+            <Space wrap size={[8, 8]} style={{ marginBottom: 10 }}>
+              <Button size="small" icon={<CopyOutlined />} onClick={handleCopyPrompt}>
+                Chép Prompt AI ngoài
+              </Button>
+              <Button size="small" icon={<TeamOutlined />} onClick={() => setCharDrawer(true)}>
+                {totalRoles} Nhân vật
+              </Button>
+              <Button size="small" icon={<PictureOutlined />} onClick={() => setSceneDrawer(true)}>
+                {DRAMA_SCENES.length} Bối cảnh ({hdSceneCount} HD)
+              </Button>
+            </Space>
+            <VoiceTagToolbar onInsert={handleInsertTag} />
             <Input.TextArea
+              ref={taRef}
+              spellCheck={false}
               className="script-editor"
               value={script}
               onChange={(e) => setScript(e.target.value)}
               autoSize={{ minRows: 20, maxRows: 30 }}
             />
+            <div className="editor-metrics-bar">
+              <span><strong>{script.split(/\r?\n/).filter((l) => /^CẢNH\s*:/i.test(l.trim())).length}</strong> cảnh</span>
+              <span><strong>{estWords}</strong> từ</span>
+              <span>Ước lượng <strong>~{estSec}s</strong></span>
+            </div>
           </Card>
         </Col>
         <Col xs={24} lg={9}>
@@ -274,7 +306,7 @@ export const DramaStudio: React.FC<Props> = ({
                   <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
                 </Form.Item>
                 <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
-                <Button type="primary" size="large" block icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
+                <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
                   Kết xuất Phim Kịch Tính MP4
                 </Button>
               </Form>

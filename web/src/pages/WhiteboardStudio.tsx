@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -30,6 +30,7 @@ import { MUSIC_OPTIONS_FALLBACK, WHITEBOARD_TEMPLATES } from '../data/templates'
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
+import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateWhiteboardScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
@@ -102,7 +103,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
   const [music, setMusic] = useState(WHITEBOARD_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
   const [colorMode, setColorMode] = useState<'it' | 'het'>('het');
-  const [paperStyle, setPaperStyle] = useState<'paper' | 'whiteboard' | 'kraft' | 'notebook' | 'chalkboard'>('paper');
+  const [templateId, setTemplateId] = useState<'classic_whiteboard' | 'creative/sketch-cards-explainer'>('classic_whiteboard');
+  const [paperStyle, setPaperStyle] = useState<'paper' | 'whiteboard' | 'kraft' | 'notebook' | 'chalkboard' | 'sketch_cream'>('paper');
   const [painterMode, setPainterMode] = useState<'vp3stage' | 'classic'>('vp3stage');
   const [studioStyle, setStudioStyle] = useState<StudioStyleState>(DEFAULT_STUDIO_STYLE);
   const [brand, setBrand] = useState(brandDefaults.brandName);
@@ -114,6 +116,24 @@ export const WhiteboardStudio: React.FC<Props> = ({
   const [aiModal, setAiModal] = useState(false);
   const [urlInput, setUrlInput] = useState('');
   const [urlLoading, setUrlLoading] = useState(false);
+  const taRef = useRef<any>(null);
+
+  const handleInsertTag = (tag: string) => {
+    const el: HTMLTextAreaElement | undefined = taRef.current?.resizableTextArea?.textArea;
+    if (!el) {
+      setScript((prev) => `${prev.trimEnd()} ${tag} `);
+      return;
+    }
+    const start = el.selectionStart ?? script.length;
+    const end = el.selectionEnd ?? script.length;
+    const next = `${script.slice(0, start)}${tag} ${script.slice(end)}`;
+    setScript(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + tag.length + 1;
+      el.setSelectionRange(pos, pos);
+    });
+  };
 
   const parsed = useMemo(() => parseWhiteboardScript(script), [script]);
   const musicOptions = (musicList.length ? musicList : MUSIC_OPTIONS_FALLBACK).map((m) => ({
@@ -151,7 +171,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
           nhac: music,
           nhac_vol: musicVol,
           mau: colorMode,
-          paper_style: paperStyle,
+          template_id: templateId,
+          paper_style: templateId === 'creative/sketch-cards-explainer' ? 'sketch_cream' : paperStyle,
           painter_mode: painterMode,
           look: studioStyle.look,
           transition: studioStyle.transition,
@@ -204,6 +225,72 @@ export const WhiteboardStudio: React.FC<Props> = ({
       )}
 
       <Row gutter={[16, 16]}>
+        <Col xs={24} md={12}>
+          <div
+            role="button"
+            tabIndex={0}
+            className={`template-pick-card ${templateId === 'classic_whiteboard' ? 'active' : ''}`}
+            onClick={() => {
+              setTemplateId('classic_whiteboard');
+              if (paperStyle === 'sketch_cream') setPaperStyle('paper');
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && setTemplateId('classic_whiteboard')}
+          >
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <div style={{ width: 76, height: 52, borderRadius: 8, background: '#fdfbf4', border: '2px solid #1e293b', display: 'grid', placeItems: 'center', flexShrink: 0, color: '#0f172a', fontWeight: 800, fontSize: 11 }}>
+                VẼ TAY
+              </div>
+              <div>
+                <Space size={6} wrap>
+                  <Typography.Text strong>HD Vẽ Tay Cổ Điển</Typography.Text>
+                  <Tag color="blue" style={{ margin: 0, fontSize: 10 }}>Classic</Tag>
+                </Space>
+                <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
+                  5 chất liệu giấy (Mỹ thuật, Bảng trắng, Kraft, Sổ tay, Bảng đen) + màu nước 3 tầng.
+                </Typography.Text>
+              </div>
+            </div>
+          </div>
+        </Col>
+        <Col xs={24} md={12}>
+          <div
+            role="button"
+            tabIndex={0}
+            className={`template-pick-card ${templateId === 'creative/sketch-cards-explainer' ? 'active' : ''}`}
+            onClick={() => {
+              setTemplateId('creative/sketch-cards-explainer');
+              setPaperStyle('sketch_cream');
+              const sk = WHITEBOARD_TEMPLATES.find((x) => x.template_id === 'creative/sketch-cards-explainer');
+              if (sk && !WHITEBOARD_TEMPLATES.some((x) => x.script === script && x.template_id)) {
+                setScript(sk.script);
+                if (sk.music) setMusic(sk.music);
+              }
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && setTemplateId('creative/sketch-cards-explainer')}
+          >
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <div style={{ width: 76, height: 52, borderRadius: 8, background: '#F4F0E2', border: '2px solid #C94A38', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 5, flexShrink: 0 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 7, background: '#C94A38', color: '#fff', borderRadius: 99, padding: '1px 4px', fontWeight: 700 }}>BƯỚC 1</span>
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#E87A2E' }} />
+                </div>
+                <div style={{ height: 14, borderRadius: 3, background: '#FAF3C8', border: '1px solid #1E1B18' }} />
+              </div>
+              <div>
+                <Space size={6} wrap>
+                  <Typography.Text strong>Sketch Cards Explainer (TikTok Viral)</Typography.Text>
+                  <Tag color="volcano" style={{ margin: 0, fontSize: 10 }}>creative/sketch-cards-explainer</Tag>
+                </Space>
+                <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
+                  Giấy kem ấm, pill tiến độ đỏ + chấm cam, tiêu đề viết tay gạch chân cong, nhãn dán vàng kem.
+                </Typography.Text>
+              </div>
+            </div>
+          </div>
+        </Col>
+      </Row>
+
+      <Row gutter={[16, 16]}>
         <Col xs={24} lg={14}>
           <Card
             title={
@@ -212,12 +299,12 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 <span>Soạn kịch bản Video Vẽ Tay</span>
               </Space>
             }
-            extra={<Tag color="blue">14 chủ đề không trùng</Tag>}
+            extra={<Tag color="blue">{WHITEBOARD_TEMPLATES.length} chủ đề không trùng</Tag>}
           >
             <div className="studio-toolbar">
               <Select
-                placeholder="Chọn 1 trong 14 mẫu"
-                style={{ width: 240 }}
+                placeholder={`Chọn 1 trong ${WHITEBOARD_TEMPLATES.length} mẫu`}
+                style={{ minWidth: 240, flex: '1 1 240px' }}
                 showSearch
                 optionFilterProp="label"
                 onChange={(id) => {
@@ -225,6 +312,12 @@ export const WhiteboardStudio: React.FC<Props> = ({
                   if (t) {
                     setScript(t.script);
                     if (t.music) setMusic(t.music);
+                    if (t.template_id === 'creative/sketch-cards-explainer') {
+                      setTemplateId('creative/sketch-cards-explainer');
+                      setPaperStyle('sketch_cream');
+                    } else {
+                      setTemplateId('classic_whiteboard');
+                    }
                     message.success(`Đã nạp mẫu: ${t.name}`);
                   }
                 }}
@@ -243,13 +336,21 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 Đạo diễn AI
               </Button>
             </div>
+            <VoiceTagToolbar onInsert={handleInsertTag} />
             <Input.TextArea
+              ref={taRef}
+              spellCheck={false}
               className="script-editor"
               value={script}
               onChange={(e) => setScript(e.target.value)}
               autoSize={{ minRows: 18, maxRows: 28 }}
               placeholder="Nhập kịch bản theo mẫu..."
             />
+            <div className="editor-metrics-bar">
+              <span><strong>{parsed.cells.length}</strong> ô vẽ</span>
+              <span><strong>{script.trim().split(/\s+/).filter(Boolean).length}</strong> từ</span>
+              <span>Ước lượng <strong>~{parsed.estSec}s</strong></span>
+            </div>
             {(() => {
               const r = validateWhiteboardScript(script);
               return (
@@ -351,6 +452,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
                         onChange={setPaperStyle}
                         options={[
                           { value: 'paper', label: 'Giấy Kem Mỹ Thuật' },
+                          { value: 'sketch_cream', label: '★ Giấy Kem Ấm (Sketch Cards)' },
+                          { value: 'whiteboard', label: 'Bảng Trắng Marker' },
                           { value: 'whiteboard', label: 'Bảng Trắng Marker' },
                           { value: 'kraft', label: 'Giấy Kraft Cổ Điển' },
                           { value: 'notebook', label: 'Sổ Tay Kẻ Ô' },
@@ -401,6 +504,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 <Button
                   type="primary"
                   size="large"
+                  className="render-cta-btn"
                   icon={<RocketOutlined />}
                   block
                   loading={submitting}

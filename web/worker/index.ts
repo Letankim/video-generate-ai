@@ -24,6 +24,7 @@ const WF_WHITEBOARD = 'render.yml';
 const WF_STORY = 'ke-chuyen.yml';
 const WF_DRAMA = 'kich-tinh.yml';
 const WF_ANIME = 'anime.yml';
+const WF_NEWS = 'ban-tin.yml';
 const WF_VOICE = 'nghe-thu.yml';
 const KEEP_DAYS = 7;
 
@@ -395,6 +396,7 @@ export default {
       p.startsWith('/v/') ||
       p.startsWith('/kc/') ||
       p.startsWith('/kt/') ||
+      p.startsWith('/bt/') ||
       p.startsWith('/anime/') ||
       p.startsWith('/img/') ||
       p.startsWith('/a/');
@@ -518,6 +520,9 @@ export default {
             } else if (path.endsWith('anime.yml')) {
               engine = 'anime';
               jobId = title.replace(/^an\s+/i, '').trim();
+            } else if (path.endsWith('ban-tin.yml')) {
+              engine = 'ban_tin';
+              jobId = title.replace(/^bt\s+/i, '').trim();
             } else if (path.endsWith('nghe-thu.yml')) {
               engine = 'nghe_thu';
               jobId = 'giong-mau';
@@ -565,6 +570,8 @@ export default {
           prefix = 'kt'; wf = WF_DRAMA; jobId = title.replace(/^kt\s+/i, '').trim();
         } else if (path.endsWith('anime.yml')) {
           prefix = 'an'; wf = WF_ANIME; jobId = title.replace(/^an\s+/i, '').trim();
+        } else if (path.endsWith('ban-tin.yml')) {
+          prefix = 'bt'; wf = WF_NEWS; jobId = title.replace(/^bt\s+/i, '').trim();
         } else if (path.endsWith('nghe-thu.yml')) {
           const r = await gh(env, `/actions/workflows/${WF_VOICE}/dispatches`, {
             method: 'POST',
@@ -627,7 +634,8 @@ export default {
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           tu_nhien: d.tu_nhien !== false,
           mau: d.mau === 'it' ? 'it' : 'het',
-          paper_style: ['paper', 'whiteboard', 'kraft', 'notebook', 'chalkboard'].includes(d.paper_style) ? d.paper_style : 'paper',
+          paper_style: ['paper', 'whiteboard', 'kraft', 'notebook', 'chalkboard', 'sketch_cream'].includes(d.paper_style) ? d.paper_style : 'paper',
+          template_id: d.template_id === 'creative/sketch-cards-explainer' ? 'creative/sketch-cards-explainer' : 'classic_whiteboard',
           painter_mode: d.painter_mode === 'classic' ? 'classic' : 'vp3stage',
           look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
           transition: ['auto', 'paper_flip', 'whip_pan', 'cinema_fade', 'shutter_wipe', 'iris_focus'].includes(d.transition) ? d.transition : 'auto',
@@ -826,6 +834,43 @@ export default {
         );
       if (p === '/api/kt/xoa' && req.method === 'POST') {
         await deleteRelease(env, 'kt', ((await req.json()) as any).id);
+        return jsonRes({ ok: true });
+      }
+
+      // ---------- NEWS BROADCAST & EDITORIAL PRESS DOC ENGINE ----------
+      if (p === '/api/bt/tao' && req.method === 'POST') {
+        const d = (await req.json()) as any;
+        const script = String(d.script || '');
+        if (script.trim().length < 20) return errRes('Kịch bản bản tin quá ngắn (tối thiểu 20 ký tự).');
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const job = JSON.stringify({
+          id,
+          script,
+          template_id: d.template_id === 'news/editorial-press-doc' ? 'news/editorial-press-doc' : 'news/broadcast-modern',
+          color_theme: ['navy_crimson', 'obsidian_amber', 'emerald_slate', 'indigo_cyan', 'burgundy_gold', 'royal_violet'].includes(d.color_theme) ? d.color_theme : 'navy_crimson',
+          khung: d.khung === 'ngang' ? 'ngang' : 'doc',
+          nhac: String(d.nhac || 'tin_tuc').replace(/[^a-z0-9_]/g, '').slice(0, 50),
+          nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 45) || 0)),
+          voice: String(d.voice || 'vina:Hải Đăng').slice(0, 80),
+          toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
+          auto_media: d.auto_media !== false,
+          show_brand: d.show_brand !== false,
+        });
+        const r = await gh(env, `/actions/workflows/${WF_NEWS}/dispatches`, {
+          method: 'POST',
+          body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
+        });
+        if (!r.ok) return ghDispatchError(r, WF_NEWS);
+        return jsonRes({ ok: true, id });
+      }
+      m = p.match(/^\/api\/bt\/trangthai\/([a-z0-9]+)$/);
+      if (m) return jsonRes(await jobStatus(env, m[1], 'bt', WF_NEWS));
+      m = p.match(/^\/bt\/v\/([a-z0-9]+)(?:\/(tai|bia))?$/);
+      if (m) return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'bt');
+      if (p === '/api/bt/ds')
+        return jsonRes(await listReleases(env, url, 'bt-', (i) => ({ engine: 'ban_tin', template_id: i.template_id })));
+      if (p === '/api/bt/xoa' && req.method === 'POST') {
+        await deleteRelease(env, 'bt', ((await req.json()) as any).id);
         return jsonRes({ ok: true });
       }
 
@@ -1164,6 +1209,17 @@ KẾT: Dòng chốt 1 | Dòng chốt 2`
             ? `Trả về mảng JSON "shots" (4 đến 6 cảnh 3D khác nhau không lặp lại). Mỗi shot gồm:
 {"scene":"<id trong kho 39 cảnh 3D>","buoi":"sang|chieu|dem|nhaSang|nha","camera":"zoom_in|zoom_out|pan|orbit|static","character":"nam|nam_balo|me|none","seconds":4,"title":"Tiêu đề ngắn","sub":"Mô tả ngắn"}
 Kho 3D IDs: van_phong_ai, quan_cafe_chill, san_thuong_thanh_pho, bai_bien_nang, san_khau_anh_sang, phong_livestream_3d, thu_vien_co_dien, cong_vien_anh_dao, truong_quay_tin_tuc, can_ho_penthouse_3d, showroom_cong_nghe, rung_thong_da_lat, phong_gym_3d, nha_hang_nhat, dai_lo_tuong_lai, phong_hop_vip_3d, san_nha_que, nha_que_trong, van_phong, san_bay, may_bay, pho_dem, cua_hang, ga_tau, lop_hoc, cong_truong, xuong, lang_da, nha_tranh, trong_nha_tranh, rung_than, ao_sen, ben_song, cho_que, cung_vua, san_rong, hang_kho_bau, thuy_cung, nui_tien.`
+            : engine === 'ban_tin'
+            ? `Định dạng kịch bản BẢN TIN TRUYỀN HÌNH / TÀI LIỆU BÁO CHÍ:
+TIÊU ĐỀ: <Tiêu đề ngắn gọn, giật tít báo chí sắc nét>
+NGUỒN: <BẢN TIN CÔNG NGHỆ 24H / HỒ SƠ BÁO CHÍ>
+DATELINE: <TP.HCM · 2026>
+TICKER: <Tin chạy 1> | <Tin chạy 2> | <Tin chạy 3>
+
+CẢNH: <NHÃN NGẮN IN HOA> | <Dòng tít phụ ngắn gọn> | keyword: <2-4 từ tiếng Anh để AI tự tìm ảnh tư liệu thật>
+<Lời dẫn MC / phóng viên tự nhiên, nhịp nhanh, có thể gắn [ngạc nhiên], [nghiêm], [thở dài], [vui], [dịu dàng]>.
+
+(Tạo 4–5 cảnh khác nhau, mỗi cảnh 1 keyword ảnh tư liệu thật khác nhau).`
             : `Định dạng kịch bản KỂ CHUYỆN 2D (tối thiểu 4 cảnh khác nhau không lặp):
 TÊN: ...
 NHẠC: <chọn 1 mã nhạc hợp chủ đề trong 14 bài>

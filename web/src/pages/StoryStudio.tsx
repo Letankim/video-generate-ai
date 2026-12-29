@@ -43,6 +43,7 @@ import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
 import { SceneBrowserDrawer } from '../components/SceneBrowserDrawer';
+import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateStoryScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
@@ -104,6 +105,24 @@ export const StoryStudio: React.FC<Props> = ({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
+  const taRef = useRef<any>(null);
+
+  const handleInsertTag = (tag: string) => {
+    const el: HTMLTextAreaElement | undefined = taRef.current?.resizableTextArea?.textArea;
+    if (!el) {
+      setScript((prev) => `${prev.trimEnd()} ${tag} `);
+      return;
+    }
+    const start = el.selectionStart ?? script.length;
+    const end = el.selectionEnd ?? script.length;
+    const next = `${script.slice(0, start)}${tag} ${script.slice(end)}`;
+    setScript(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + tag.length + 1;
+      el.setSelectionRange(pos, pos);
+    });
+  };
 
   // Creative Multi-Scene Generator Modal
   const [genOpen, setGenOpen] = useState(false);
@@ -300,7 +319,10 @@ export const StoryStudio: React.FC<Props> = ({
                 </Button>
               ))}
             </Space>
+            <VoiceTagToolbar onInsert={handleInsertTag} />
             <Input.TextArea
+              ref={taRef}
+              spellCheck={false}
               className="script-editor"
               value={script}
               onChange={(e) => setScript(e.target.value)}
@@ -438,7 +460,7 @@ export const StoryStudio: React.FC<Props> = ({
                   <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
                 </Form.Item>
                 <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
-                <Button type="primary" size="large" block icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
+                <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
                   Kết xuất Video 2D MP4
                 </Button>
               </Form>

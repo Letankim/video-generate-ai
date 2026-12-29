@@ -6,6 +6,7 @@ import {
   CloudServerOutlined,
   CustomerServiceOutlined,
   EditOutlined,
+  GlobalOutlined,
   PlayCircleOutlined,
   RocketOutlined,
   SettingOutlined,
@@ -25,12 +26,21 @@ interface Props {
 const ENGINES = [
   {
     key: 'vetay',
-    title: 'HD Vẽ Tay (Whiteboard)',
-    tag: '14 mẫu · Vẽ tay',
+    title: 'HD Vẽ Tay & Sketch Cards',
+    tag: '17 mẫu · 2 template',
     color: '#2563eb',
     icon: <EditOutlined style={{ fontSize: 22 }} />,
-    desc: 'Bàn tay cầm bút vẽ từng nét, tự khoanh số, 14 chủ đề đa ngành không trùng lặp & nhạc nền auto-ducking.',
-    features: ['14 mẫu thương mại', 'Từ điển phát âm', 'Voice Cloning'],
+    desc: 'Bàn tay cầm bút vẽ nét chì & màu nước 3 tầng, kèm mẫu Sketch Cards Explainer giấy kem ấm chuẩn TikTok Viral.',
+    features: ['Sketch Cards', '5 chất liệu giấy', 'Giọng cảm xúc'],
+  },
+  {
+    key: 'ban_tin',
+    title: 'Bản Tin & Tài Liệu Báo Chí',
+    tag: '2 template · AI tìm ảnh',
+    color: '#dc2626',
+    icon: <GlobalOutlined style={{ fontSize: 22 }} />,
+    desc: 'Modern TV Breaking News (TRỰC TIẾP) & Hồ sơ tài liệu báo chí tương phản mạnh, AI tự tìm ảnh tư liệu thật từng cảnh.',
+    features: ['6 bảng màu TV', '8 bố cục báo chí', 'Ticker chạy dưới'],
   },
   {
     key: 'ke_chuyen',
@@ -44,7 +54,7 @@ const ENGINES = [
   {
     key: 'kich_tinh',
     title: 'Phim Kịch Tính & Hội Thoại',
-    tag: '60+ nhân vật · 12 mẫu',
+    tag: '71 nhân vật · 48 tranh HD',
     color: '#db2777',
     icon: <VideoCameraOutlined style={{ fontSize: 22 }} />,
     desc: '12 kịch bản thương chiến, tổng tài, truyền thống Việt, điều tra, tâm lý & hàng không với hơn 60 nhân vật.',
@@ -65,6 +75,7 @@ const ENGINE_TAGS: Record<VideoItem['engine'], { label: string; color: string }>
   vetay: { label: 'Vẽ Tay', color: 'blue' },
   ke_chuyen: { label: 'Kể Chuyện 2D', color: 'green' },
   kich_tinh: { label: 'Kịch Tính', color: 'magenta' },
+  ban_tin: { label: 'Bản Tin', color: 'red' },
   anime: { label: 'Anime 3D', color: 'purple' },
 };
 
@@ -93,8 +104,8 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 Chào mừng đến với {me?.studioName || 'AI Video Studio Pro'}
               </Typography.Title>
               <Typography.Paragraph style={{ color: 'rgba(241,245,249,0.9)', margin: 0, maxWidth: 640 }}>
-                55+ mẫu kịch bản thương mại đa thể loại (hiện đại & cung đình Đại Việt), 360+ bối cảnh 2D/3D (48 tranh vẽ tay HD), 70+ nhân vật,
-                14 bản nhạc nền tự tổng hợp, 6 giao diện Studio và giọng đọc Neural tự nhiên.
+                5 Engine sản xuất chuyên nghiệp, 63+ mẫu kịch bản thương mại (kèm Sketch Cards Explainer, TRỰC TIẾP TV & Tài liệu báo chí),
+                450+ bối cảnh 2D/3D (48 tranh vẽ tay HD), 71 nhân vật Việt Nam, 14 nhạc nền & giọng đọc Vina-TTS/VieNeu giàu biểu cảm.
               </Typography.Paragraph>
               <Space wrap style={{ marginTop: 6 }}>
                 <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => onNavigate('ke_chuyen')}>
@@ -112,7 +123,7 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 <Card size="small" className="hero-stat-card">
                   <Statistic
                     title={<span style={{ color: '#e2e8f0' }}>Mẫu kịch bản</span>}
-                    value={54}
+                    value={63}
                     suffix="+"
                     valueStyle={{ color: '#ffffff', fontWeight: 700 }}
                   />
@@ -121,8 +132,8 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
               <Col span={12}>
                 <Card size="small" className="hero-stat-card">
                   <Statistic
-                    title={<span style={{ color: '#e2e8f0' }}>Cảnh 3D / 2D</span>}
-                    value={150}
+                    title={<span style={{ color: '#e2e8f0' }}>Bối cảnh 2D/3D</span>}
+                    value={450}
                     suffix="+"
                     valueStyle={{ color: '#7dd3fc', fontWeight: 700 }}
                   />
@@ -132,7 +143,7 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 <Card size="small" className="hero-stat-card">
                   <Statistic
                     title={<span style={{ color: '#e2e8f0' }}>Nhân vật</span>}
-                    value={62}
+                    value={71}
                     prefix={<CustomerServiceOutlined />}
                     valueStyle={{ color: '#86efac', fontWeight: 700 }}
                   />
