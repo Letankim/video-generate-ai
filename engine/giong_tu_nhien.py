@@ -218,22 +218,22 @@ EMOTION_ALIASES = {
 # Tham số diễn xuất VieNeu-TTS v3-Turbo + FFmpeg Mastering cho từng cảm xúc:
 # (tempo_mul, semitones, eq_mode, max_pause_s, target_pause_s, tremolo_hz, gain_db)
 VIENEU_EMOTION_ACTING = {
-    'dramatic':   (1.07, +0.35, 'shout',   0.24, 0.10, 0.0, +1.8),
-    'surprised':  (1.09, +0.90, 'bright',  0.22, 0.10, 0.0, +1.2),
-    'sad':        (0.88, -0.65, 'soft',    0.50, 0.26, 5.2, -1.4),
-    'fear':       (1.05, +0.65, 'soft',    0.44, 0.22, 6.4, -0.8),
-    'menacing':   (0.89, -0.95, 'dark',    0.46, 0.24, 0.0, +0.5),
-    'smug':       (0.95, -0.35, 'bright',  0.36, 0.18, 0.0, +0.5),
-    'funny':      (1.06, +0.55, 'bright',  0.26, 0.12, 0.0, +0.7),
-    'excited':    (1.07, +0.50, 'bright',  0.24, 0.11, 0.0, +0.9),
-    'determined': (1.04, -0.15, 'shout',   0.26, 0.12, 0.0, +1.3),
-    'warm':       (0.93, +0.15, 'warm',    0.40, 0.20, 0.0, -0.6),
-    'shy':        (0.94, +0.45, 'warm',    0.42, 0.20, 0.0, -1.0),
-    'whisper':    (0.90, -0.40, 'whisper', 0.44, 0.22, 0.0, -2.2),
-    'curious':    (1.02, +0.50, 'bright',  0.30, 0.14, 0.0, +0.2),
-    'serious':    (0.96, -0.40, 'dark',    0.34, 0.16, 0.0, +0.4),
-    'calm':       (0.95, -0.15, 'warm',    0.36, 0.18, 0.0, -0.4),
-    'neutral':    (1.00,  0.00, 'studio',  0.30, 0.14, 0.0,  0.0),
+    'dramatic':   (1.08, +0.25, 'shout',   0.22, 0.09, 0.0, +1.8),
+    'surprised':  (1.09, +0.45, 'bright',  0.22, 0.09, 0.0, +1.2),
+    'sad':        (0.96, -0.35, 'soft',    0.38, 0.17, 0.0, -1.4),
+    'fear':       (1.06, +0.40, 'soft',    0.26, 0.11, 0.0, -0.6),
+    'menacing':   (0.96, -0.45, 'dark',    0.34, 0.15, 0.0, +0.5),
+    'smug':       (1.00, -0.20, 'bright',  0.28, 0.12, 0.0, +0.5),
+    'funny':      (1.07, +0.35, 'bright',  0.22, 0.09, 0.0, +0.7),
+    'excited':    (1.08, +0.35, 'bright',  0.22, 0.09, 0.0, +0.9),
+    'determined': (1.05, -0.10, 'shout',   0.24, 0.10, 0.0, +1.3),
+    'warm':       (0.98, +0.10, 'warm',    0.34, 0.15, 0.0, -0.6),
+    'shy':        (0.99, +0.30, 'warm',    0.34, 0.15, 0.0, -0.8),
+    'whisper':    (0.96, -0.25, 'whisper', 0.34, 0.15, 0.0, -2.0),
+    'curious':    (1.04, +0.35, 'bright',  0.26, 0.11, 0.0, +0.2),
+    'serious':    (1.00, -0.25, 'dark',    0.28, 0.12, 0.0, +0.4),
+    'calm':       (0.98, -0.10, 'warm',    0.34, 0.15, 0.0, -0.4),
+    'neutral':    (1.02,  0.00, 'studio',  0.26, 0.11, 0.0,  0.0),
 }
 
 _EQ_PRESETS = {
@@ -582,8 +582,14 @@ def master_voice_wav(
     parts = []
     eff_speed = float(speed or 1.0)
     if apply_pitch and abs(semitones) >= 0.05:
+        in_sr = int(sr)
+        try:
+            with wave.open(in_wav, 'rb') as wf_in:
+                in_sr = int(wf_in.getframerate() or sr)
+        except Exception:
+            in_sr = int(sr)
         ratio = 2.0 ** (semitones / 12.0)
-        parts.append(f'asetrate={int(round(sr * ratio))},aresample={sr}')
+        parts.append(f'asetrate={int(round(in_sr * ratio))},aresample={sr}')
         eff_speed = eff_speed / ratio
     at = _atempo_chain(eff_speed)
     if at:
@@ -1426,23 +1432,25 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
 
 # Ánh xạ đủ 16 sắc thái drama sang (vina_mood, vina_speed, vina_temp, dsp_semitones, eq_mode,
 # max_pause_s, target_pause_s, tremolo_hz, gain_db)
+# Đặt dsp_semitones = 0.0 & tremolo_hz = 0.0 để giữ 100% giọng người thật trong trẻo từ vina-tts,
+# tốc độ nền hội thoại tự nhiên (0.98–1.15), không bị chậm rề hay rung giả!
 VINA_EMOTION_ACTING = {
-    'dramatic':   ('giận',       1.06, 0.88, +0.15, 'shout',   0.24, 0.10, 0.0, +1.5),
-    'surprised':  ('ngạc nhiên', 1.07, 0.88, +0.35, 'bright',  0.22, 0.10, 0.0, +1.0),
-    'sad':        ('buồn',       0.90, 0.72, -0.25, 'soft',    0.52, 0.26, 4.8, -1.2),
-    'fear':       ('ngạc nhiên', 1.05, 0.86, +0.40, 'soft',    0.44, 0.22, 6.2, -0.8),
-    'menacing':   ('giận',       0.86, 0.72, -0.85, 'dark',    0.48, 0.24, 0.0, +0.5),
-    'smug':       ('vui',        0.93, 0.82, -0.30, 'bright',  0.36, 0.18, 0.0, +0.4),
-    'funny':      ('vui',        1.05, 0.88, +0.20, 'bright',  0.26, 0.12, 0.0, +0.6),
-    'excited':    ('vui',        1.07, 0.88, +0.25, 'bright',  0.24, 0.11, 0.0, +0.8),
-    'determined': ('giận',       1.02, 0.82, -0.10, 'shout',   0.26, 0.12, 0.0, +1.1),
-    'warm':       ('dịu dàng',   0.94, 0.76, +0.05, 'warm',    0.40, 0.20, 0.0, -0.5),
-    'shy':        ('dịu dàng',   0.95, 0.78, +0.35, 'warm',    0.42, 0.20, 0.0, -0.9),
-    'whisper':    ('dịu dàng',   0.90, 0.70, -0.30, 'whisper', 0.44, 0.22, 0.0, -2.0),
-    'curious':    ('ngạc nhiên', 1.01, 0.82, +0.25, 'bright',  0.30, 0.14, 0.0, +0.2),
-    'serious':    (None,         0.95, 0.74, -0.35, 'dark',    0.34, 0.16, 0.0, +0.3),
-    'calm':       ('dịu dàng',   0.93, 0.72, -0.15, 'warm',    0.38, 0.18, 0.0, -0.4),
-    'neutral':    (None,         1.00, 0.78,  0.00, 'studio',  0.30, 0.14, 0.0,  0.0),
+    'dramatic':   ('giận',       1.14, 0.85, 0.0, 'shout',   0.22, 0.09, 0.0, +1.5),
+    'surprised':  ('ngạc nhiên', 1.15, 0.85, 0.0, 'bright',  0.22, 0.09, 0.0, +1.0),
+    'sad':        ('buồn',       0.98, 0.72, 0.0, 'soft',    0.36, 0.16, 0.0, -1.2),
+    'fear':       ('ngạc nhiên', 1.12, 0.82, 0.0, 'soft',    0.24, 0.10, 0.0, -0.6),
+    'menacing':   ('giận',       0.98, 0.72, 0.0, 'dark',    0.34, 0.15, 0.0, +0.5),
+    'smug':       ('vui',        1.04, 0.80, 0.0, 'bright',  0.28, 0.12, 0.0, +0.4),
+    'funny':      ('vui',        1.12, 0.85, 0.0, 'bright',  0.22, 0.09, 0.0, +0.6),
+    'excited':    ('vui',        1.14, 0.85, 0.0, 'bright',  0.22, 0.09, 0.0, +0.8),
+    'determined': ('giận',       1.10, 0.80, 0.0, 'shout',   0.22, 0.09, 0.0, +1.1),
+    'warm':       ('dịu dàng',   1.02, 0.75, 0.0, 'warm',    0.34, 0.15, 0.0, -0.5),
+    'shy':        ('dịu dàng',   1.03, 0.76, 0.0, 'warm',    0.34, 0.15, 0.0, -0.8),
+    'whisper':    ('dịu dàng',   1.00, 0.70, 0.0, 'whisper', 0.34, 0.15, 0.0, -2.0),
+    'curious':    ('ngạc nhiên', 1.08, 0.80, 0.0, 'bright',  0.26, 0.11, 0.0, +0.2),
+    'serious':    (None,         1.04, 0.74, 0.0, 'dark',    0.28, 0.12, 0.0, +0.3),
+    'calm':       ('dịu dàng',   1.00, 0.72, 0.0, 'warm',    0.34, 0.15, 0.0, -0.4),
+    'neutral':    (None,         1.08, 0.76, 0.0, 'studio',  0.26, 0.11, 0.0,  0.0),
 }
 
 VINA_INLINE_TAG_RE = re.compile(
@@ -1480,8 +1488,8 @@ def _clean_text_for_vina(text: str) -> str:
         saved_tags.append(m.group(0))
         return f'\x01{len(saved_tags) - 1}\x02'
     s = VINA_INLINE_TAG_RE.sub(_save_tag, s)
-    # Đổi dấu ... / … giữa câu (phía sau còn nội dung) thành nhịp nghỉ thật
-    s = re.sub(r'\s*(?:\.{3,}|…)\s*(?=\S)', ', [nghỉ 0.32s] ', s)
+    # Đổi dấu ... / … giữa câu thành dấu phẩy liền mạch (tránh gãy prosody hoặc lặp chữ)
+    s = re.sub(r'\s*(?:\.{3,}|…)\s*(?=\S)', ', ', s)
     s = re.sub(r'(\s*,\s*){2,}', ', ', s)
     s = re.sub(r'\s{2,}', ' ', s).strip(' ,')
     for idx_t, tag in enumerate(saved_tags):
@@ -1686,29 +1694,49 @@ def doc_vina_batch(
             if vina_mood and not _VINA_LEADING_MOOD_RE.match(spoken):
                 payload['mood'] = vina_mood
 
-            wav_bytes, status = _http_json(
-                f'{srv_url}/v1/audio/speech',
-                method='POST',
-                payload=payload,
-                timeout=120.0,
-            )
-            if status != 200 or len(wav_bytes) < 100:
-                raise RuntimeError(f'vina-tts lỗi HTTP {status} ở câu {pos + 1}')
-
-            arr, src_sr = _decode_wav_bytes(wav_bytes)
-            if arr.size < int(src_sr * 0.08):
-                raise RuntimeError(f'vina-tts trả về audio quá ngắn ở câu {pos + 1}')
-            arr = compress_long_internal_pauses(arr, src_sr, max_pause_s=max_pause_s, target_pause_s=target_pause_s)
             syl = _estimate_spoken_syllables(strip_vina_tags(spoken))
-            act_s = _measure_active_speech_sec(arr, src_sr)
-            sps = syl / max(act_s, 0.05)
+            target_sps = max(4.5, min(6.0, 5.25 * vina_speed * user_speed))
+
+            def _call_vina(seed_val: int, temp_val: float):
+                pl = dict(payload)
+                pl['seed'] = seed_val
+                pl['temperature'] = round(max(0.55, min(0.95, temp_val)), 3)
+                wb, st_code = _http_json(
+                    f'{srv_url}/v1/audio/speech',
+                    method='POST',
+                    payload=pl,
+                    timeout=120.0,
+                )
+                if st_code != 200 or len(wb) < 100:
+                    raise RuntimeError(f'vina-tts lỗi HTTP {st_code} ở câu {pos + 1}')
+                a_raw, a_sr = _decode_wav_bytes(wb)
+                if a_raw.size < int(a_sr * 0.08):
+                    raise RuntimeError(f'vina-tts trả về audio quá ngắn ở câu {pos + 1}')
+                a_comp = compress_long_internal_pauses(a_raw, a_sr, max_pause_s=max_pause_s, target_pause_s=target_pause_s)
+                act_sec = _measure_active_speech_sec(a_comp, a_sr)
+                return a_comp, a_sr, syl / max(act_sec, 0.05)
+
+            arr, src_sr, sps = _call_vina(100 + pos, vina_temp)
+            # 1-shot retry nếu câu dài bị đọc chậm/nhanh ngoại lai
+            if syl >= 6.0 and (sps < 4.1 or sps > 7.2):
+                try:
+                    arr2, sr2, sps2 = _call_vina(1000 + pos, max(0.66, vina_temp - 0.08))
+                    if abs(sps2 - target_sps) < abs(sps - target_sps):
+                        arr, src_sr, sps = arr2, sr2, sps2
+                except Exception:
+                    pass
+
+            cadence_tempo = compute_human_cadence_tempo(
+                sps, anchor_sps=target_sps, syllables=syl,
+                user_speed=1.0, deadband=0.08, max_shift=0.18,
+            )
 
             fd, raw_wav = tempfile.mkstemp(prefix='vina_raw_', suffix='.wav')
             os.close(fd)
             tmp_files.append(raw_wav)
             _write_pcm16_wav(raw_wav, arr, src_sr)
             master_voice_wav(
-                raw_wav, out_wav, speed=1.0, gain_db=emo_gain,
+                raw_wav, out_wav, speed=cadence_tempo, gain_db=emo_gain,
                 ff=ff_bin, sr=sr, emotion=emo_key, engine_mode='vina',
             )
             return {
@@ -1716,7 +1744,7 @@ def doc_vina_batch(
                 'ok': True,
                 'syl': syl,
                 'raw_sps': round(sps, 2),
-                'tempo': eff_speed,
+                'tempo': round(eff_speed * cadence_tempo, 3),
                 'mood': payload.get('mood') or 'inline/normal',
             }
 

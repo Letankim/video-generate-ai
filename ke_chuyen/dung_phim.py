@@ -328,7 +328,7 @@ def doc_wav(p, target_rms=0.17):
     if len(x) < 2000 or np.abs(x).max() < 1e-4: return np.zeros(max(len(x), SR), np.float32)
     e = np.convolve(np.abs(x), np.ones(441) / 441, 'same'); w = np.nonzero(e > max(.003, .02 * e.max()))[0]
     if len(w) == 0: return np.zeros(max(len(x), SR), np.float32)
-    x = x[max(0, w[0] - 1500): w[-1] + 2200].copy(); n = min(500, len(x) // 4); x[:n] *= np.linspace(0, 1, n); n = min(700, len(x) // 3); x[-n:] *= np.linspace(1, 0, n)
+    x = x[max(0, w[0] - 700): w[-1] + 1100].copy(); n = min(350, len(x) // 4); x[:n] *= np.linspace(0, 1, n); n = min(450, len(x) // 3); x[-n:] *= np.linspace(1, 0, n)
     act = np.abs(x) > .03 * np.abs(x).max()
     if np.any(act): x = x / (np.sqrt((x[act] ** 2).mean()) + 1e-9) * float(target_rms)
     pk = float(np.abs(x).max())

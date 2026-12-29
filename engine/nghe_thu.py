@@ -96,7 +96,7 @@ VINA_MOOD_DEMOS = [
         'voice': 'Hải Đăng',
         'emotion': 'neutral',
         'mood': 'đa cảm xúc',
-        'text': '[vui] Mẹ ơi, con đỗ rồi! [nghỉ 0.4s] [ngạc nhiên] Con nói thật không đấy? [nghỉ 0.3s] [dịu dàng] Mẹ ngồi xuống nghe con kể nhé.',
+        'text': '[vui] Mẹ ơi, con đỗ thủ khoa rồi! [ngạc nhiên] Con nói thật không đấy? [dịu dàng] Mẹ ngồi xuống nghe con kể nhé.',
     },
 ]
 

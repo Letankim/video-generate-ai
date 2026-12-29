@@ -623,11 +623,11 @@ function dung(kb, dai) { // danh sách cú máy với giờ
         else if (p.cu.includes('đập bàn')) am(t + .26, 'dau', .95);
         else if (p.cu.includes('chỉ tay') || p.cu.includes('bước tới')) am(t, 'vut_nhe', 1.15);
         else if (p.cu.includes('vỗ tay')) am(t, 'vo_tay', .65);
-        const gap = ['gian', 'vua', 'cuoi', 'deu'].includes(p.e) ? 0.07 : ['soc', 'am_anh', 'so_hai'].includes(p.e) ? 0.26 : ['khoc', 'yeu', 'thuong'].includes(p.e) ? 0.22 : 0.12;
-        tl.noi.push({ i: o.i, t: t + .05 });
+        const gap = ['gian', 'vua', 'cuoi', 'deu', 'quyet_tam'].includes(p.e) ? 0.04 : ['soc', 'am_anh', 'so_hai'].includes(p.e) ? 0.14 : ['khoc', 'yeu', 'thuong', 'ngai'].includes(p.e) ? 0.12 : 0.07;
+        tl.noi.push({ i: o.i, t: t + .03 });
         them(d + gap, { k: 'noi', ai: o.ai, voi: ban(o.ai), i: o.i, kieu, dem, ci, camMove: kieu === 'nghieng' ? 'punch' : moves[(ci * 2 + dem) % moves.length] });
         truoc = o.ai; prevE = p.e;
-      } else if (o.k === 'ke') { tl.noi.push({ i: o.i, t: t + .06 }); them(d + .16, { k: 'ke', ai: o.ai, i: o.i, kieu: moi ? 'toan' : (dem % 2 ? 'trung' : 'toan'), dem: ++dem, ci }); }
+      } else if (o.k === 'ke') { tl.noi.push({ i: o.i, t: t + .03 }); them(d + .10, { k: 'ke', ai: o.ai, i: o.i, kieu: moi ? 'toan' : (dem % 2 ? 'trung' : 'toan'), dem: ++dem, ci }); }
       else if (o.k === 'mat') { if (o.e) p.e = o.e; p.cu = o.cu; p.tg = t; am(t, 'dau', 1.0); them(.72, { k: 'mat', ai: o.ai, kieu: p.e === 'soc' || p.e === 'gian' ? 'nghieng' : 'can', dem: ++dem, ci, camMove: 'punch' }); }
       else if (o.k === 'vao') { p.vao = t; [0, .22, .44, .66].forEach(z => am(t + z, 'buoc', 1.4)); them(.80, { k: 'vao', ai: o.ai, voi: ban(o.ai), kieu: 'doi', dem: ++dem, ci }); }
       else if (o.k === 'ra') { am(t, 'buoc'); p.ra = t; them(.75, { k: 'ra', ai: o.ai, voi: ban(o.ai), kieu: 'doi', dem: ++dem, ci }); }

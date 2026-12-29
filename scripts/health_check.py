@@ -335,6 +335,21 @@ def check_voice_prosody() -> None:
             rms = float(np.sqrt(np.mean(arr * arr)))
             results[emo] = (len(arr), rms, pk)
 
+        # Chặn tái phát lỗi asetrate dùng nhầm sr (44100) thay vì in_sr (48000)
+        in48 = os.path.join(td, 'in48.wav')
+        t48 = np.arange(int(1.5 * 48000), dtype=np.float32) / 48000
+        tone48 = (0.35 * np.sin(2 * np.pi * 220 * t48)).astype(np.float32)
+        with wave.open(in48, 'wb') as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(48000)
+            wf.writeframes((tone48 * 32767).astype(np.int16).tobytes())
+        out48 = os.path.join(td, 'out48.wav')
+        GTN.master_voice_wav(in48, out48, speed=1.0, gain_db=0.0, sr=44100, emotion='gian')
+        with wave.open(out48, 'rb') as wf:
+            dur48 = wf.getnframes() / float(wf.getframerate())
+        assert abs(dur48 - 1.5) / 1.5 <= 0.04, f'48kHz->44.1kHz duration drifted: {dur48:.3f}s (expected ~1.50s)'
+
     assert results['gian'][1] > results['neutral'][1] > results['khoc'][1] > results['whisper'][1], (
         f'RMS dynamic contrast failed: {results}'
     )
@@ -360,15 +375,17 @@ def check_vina_integration() -> None:
     import giong_tu_nhien as GTN
     import dung_phim as DP
 
-    # 1. Xác minh đủ 16 sắc thái và ánh xạ mood hợp lệ
+    # 1. Xác minh đủ 16 sắc thái, ánh xạ mood hợp lệ, không méo pitch/rung giả, tốc độ >= 0.98
     valid_moods = {None, 'vui', 'buồn', 'giận', 'ngạc nhiên', 'dịu dàng'}
     assert set(GTN.VINA_EMOTION_ACTING.keys()) == set(GTN.EMOTIONS.keys()), 'VINA_EMOTION_ACTING key mismatch'
     for ek, cfg in GTN.VINA_EMOTION_ACTING.items():
         assert len(cfg) == 9 and cfg[0] in valid_moods, f'Invalid vina acting entry {ek}: {cfg}'
+        assert cfg[1] >= 0.98, f'Vina speed too slow for {ek}: {cfg[1]}'
+        assert cfg[3] == 0.0 and cfg[7] == 0.0, f'Vina should avoid DSP pitch/tremolo distortion for {ek}: {cfg}'
 
-    # 2. Xác minh giữ thẻ cảm xúc / nghỉ và đổi "..." -> ", [nghỉ 0.32s] "
+    # 2. Xác minh giữ thẻ cảm xúc / nghỉ người dùng gõ và đổi "..." giữa câu -> ", " liền mạch
     cleaned = GTN._clean_text_for_vina('[vui] Mẹ ơi... con đỗ rồi! [nghỉ 0.5s] Thật đấy!')
-    assert '[vui]' in cleaned and '[nghỉ 0.5s]' in cleaned and '[nghỉ 0.32s]' in cleaned, f'Tag clean failed: {cleaned}'
+    assert '[vui]' in cleaned and '[nghỉ 0.5s]' in cleaned and '[nghỉ 0.32s]' not in cleaned and 'Mẹ ơi, con đỗ rồi!' in cleaned, f'Tag clean failed: {cleaned}'
     stripped = GTN.strip_vina_tags(cleaned)
     assert '[' not in stripped and ']' not in stripped and 'Mẹ ơi' in stripped, f'Tag strip failed: {stripped}'
 
@@ -465,13 +482,15 @@ def check_vina_integration() -> None:
             assert len(seen['words']) == 1 and seen['words'][0]['word'] == 'AI', f'Words sync failed: {seen["words"]}'
             for pl in seen['speech']:
                 assert pl.get('loudness') is None, f'Expected loudness=None for dynamic RMS, got {pl}'
-                assert '[nghỉ 0.32s]' in pl['input'], f'Expected ellipsis pause tag in {pl["input"]}'
+                assert '...' not in pl['input'] and '[nghỉ 0.32s]' not in pl['input'], f'Unexpected ellipsis handling in {pl["input"]}'
             moods_sent = {pl.get('mood') for pl in seen['speech']}
             assert {'giận', 'buồn', 'dịu dàng'}.issubset(moods_sent), f'Missing moods sent: {moods_sent}'
             rms = {}
             for it in items:
                 arr = DP.doc_wav(it['out_wav'], target_rms=GTN.emotion_target_rms(it['emotion']))
                 assert len(arr) > 0 and np.isfinite(arr).all() and float(np.max(np.abs(arr))) <= 0.98
+                dur_it = len(arr) / 44100.0
+                assert 0.95 <= dur_it <= 1.35, f'48kHz vina duration drifted for {it["emotion"]}: {dur_it:.3f}s'
                 rms[it['emotion']] = float(np.sqrt(np.mean(arr * arr)))
             assert rms['gian'] > rms['neutral'] > rms['khoc'] > rms['whisper'], f'Vina RMS contrast bad: {rms}'
     finally:
