@@ -37,6 +37,7 @@ import {
   STORY_BLOCKS,
   STORY_SCENES_CATALOG,
   STORY_TEMPLATES,
+  StoryArchetype,
 } from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
@@ -108,7 +109,7 @@ export const StoryStudio: React.FC<Props> = ({
   const [genOpen, setGenOpen] = useState(false);
   const [genTopic, setGenTopic] = useState('');
   const [genNiche, setGenNiche] = useState('cong_nghe');
-  const [genAngle, setGenAngle] = useState<'story' | 'compare' | 'warning' | 'howto'>('story');
+  const [genAngle, setGenAngle] = useState<StoryArchetype>('auto');
   const [genCount, setGenCount] = useState(4);
 
   // Live Canvas Preview
@@ -485,6 +486,11 @@ export const StoryStudio: React.FC<Props> = ({
                     { value: 'marketing', label: 'Marketing & Bán hàng' },
                     { value: 'suc_khoe', label: 'Sức khỏe & Kỷ luật' },
                     { value: 'doi_song', label: 'Đời sống & Tư duy' },
+                    { value: 'phap_ly', label: 'Pháp lý & Đời sống' },
+                    { value: 'giao_duc', label: 'Giáo dục & Sinh viên' },
+                    { value: 'am_thuc', label: 'Ẩm thực & F&B' },
+                    { value: 'gia_dinh', label: 'Gia đình & Ngày Tết' },
+                    { value: 'cung_dinh', label: 'Cung đình & Dân gian Việt' },
                   ]}
                 />
               </Form.Item>
@@ -495,16 +501,18 @@ export const StoryStudio: React.FC<Props> = ({
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item label="Góc kể sáng tạo">
-            <Segmented
-              block
+          <Form.Item label="Cấu trúc kể sáng tạo (không lặp mô-típ)">
+            <Select
               value={genAngle}
-              onChange={(v) => setGenAngle(v as any)}
+              onChange={(v) => setGenAngle(v as StoryArchetype)}
               options={[
-                { value: 'story', label: 'Kể chuyện' },
-                { value: 'compare', label: 'So sánh' },
-                { value: 'warning', label: 'Cảnh báo' },
-                { value: 'howto', label: 'Hướng dẫn' },
+                { value: 'auto', label: 'Ngẫu nhiên không lặp' },
+                { value: 'twist', label: 'Cú Twist đảo ngược' },
+                { value: 'diary', label: 'Nhật ký 24H' },
+                { value: 'compare', label: 'So sánh 2 con đường' },
+                { value: 'warning', label: 'Bóc trần sai lầm' },
+                { value: 'roadmap', label: 'Lộ trình thực chiến' },
+                { value: 'comedy', label: 'Hài đời thường' },
               ]}
             />
           </Form.Item>

@@ -369,7 +369,7 @@ export function validateDramaScript(script: string, musicKey: string): Validatio
       lineCount++;
     } else if ((m = l.match(/^([^:(]{1,30}?)\s*(?:\(([^)]*)\))?\s*:\s*(.+)$/))) {
       const key = bo(m[1]);
-      if (!['kiểu', 'khung', 'người kể', 'có', 'vào', 'ra', 'chữ', 'xoáy', 'bài đăng'].includes(key)) {
+      if (!['kiểu', 'khung', 'người kể', 'có', 'vào', 'ra', 'chữ', 'xoáy', 'bài đăng', 'hình', 'thời gian', 'cắt đôi'].includes(key)) {
         lineCount++;
         const words = m[3].trim().split(/\s+/).length;
         if (words > 32) {

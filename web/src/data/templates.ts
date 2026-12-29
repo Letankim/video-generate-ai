@@ -1399,132 +1399,317 @@ export const VIRAL_IDEA_CHIPS: { label: string; niche: string; topic: string }[]
   { label: 'Kỷ luật buổi sáng', niche: 'Sức khỏe & Kỷ luật', topic: 'Thay đổi đúng 60 phút đầu ngày khiến cả năm của bạn bứt phá ngoạn mục' },
 ];
 
-// ================= TRÌNH SINH KỊCH BẢN ĐA CẢNH SÁNG TẠO (KHÔNG TRÙNG CẢNH) =================
-const NICHE_SCENES: Record<string, { label: string; music: string; scenes: string[]; roles: string[] }> = {
+// ================= TRÌNH SINH KỊCH BẢN ĐA CẢNH & ĐA CẤU TRÚC (KHÔNG TRÙNG LẶP) =================
+const _pick = <T,>(arr: T[], seed?: number): T => arr[Math.abs(seed ?? Math.floor(Math.random() * 1e6)) % arr.length];
+const _shuffle = <T,>(arr: T[]): T[] => {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+};
+let _lastStoryArch = '';
+let _lastDramaCombo = '';
+
+const NICHE_SCENES: Record<string, { label: string; music: string; scenes: string[]; roles: string[][] }> = {
   cong_nghe: {
     label: 'Công nghệ & AI',
     music: 'cong_nghe',
-    scenes: ['văn phòng hiện đại', 'phòng lab ai', 'studio quay phim', 'phòng họp', 'sân khấu diễn thuyết', 'thành phố tương lai', 'trường quay thời sự', 'quán cà phê hiện đại'],
-    roles: ['CEO Minh', 'Kỹ sư Lan'],
+    scenes: ['văn phòng mở', 'phòng lab ai', 'studio quay phim', 'phòng họp kính', 'sân khấu diễn thuyết', 'thành phố tương lai', 'trường quay thời sự', 'pantry văn phòng', 'văn phòng tăng ca đêm'],
+    roles: [['CEO Minh', 'Kỹ sư Lan'], ['Founder Khôi', 'Designer Vy'], ['Tech Lead Nam', 'PM Trang']],
   },
   tai_chinh: {
     label: 'Tài chính & Đầu tư',
     music: 'tram_lang',
-    scenes: ['sàn giao dịch', 'quán cà phê hiện đại', 'phòng họp', 'căn hộ penthouse', 'showroom ô tô', 'tòa án', 'văn phòng hiện đại'],
-    roles: ['Chuyên gia Hùng', 'Nhà đầu tư An'],
+    scenes: ['sàn giao dịch', 'quán cà phê mưa', 'phòng họp hội đồng đêm', 'penthouse đêm', 'showroom ô tô', 'tòa án', 'ban công văn phòng'],
+    roles: [['Chuyên gia Hùng', 'Nhà đầu tư An'], ['Cố vấn Đức', 'Mai'], ['Tuấn', 'Chị Thảo']],
   },
   marketing: {
     label: 'Marketing & Bán hàng',
     music: 'hao_hung',
-    scenes: ['phòng livestream', 'studio quay phim', 'cửa hàng thời trang', 'showroom ô tô', 'sân khấu diễn thuyết', 'trường quay thời sự', 'văn phòng hiện đại'],
-    roles: ['Streamer Mai', 'MC Tuấn'],
+    scenes: ['phòng livestream', 'studio quay phim', 'cửa hàng thời trang', 'showroom ô tô', 'sân khấu diễn thuyết', 'trường quay thời sự', 'cà phê sân vườn'],
+    roles: [['Streamer Mai', 'MC Tuấn'], ['Khang', 'Reviewer Linh'], ['Chủ shop Hà', 'Kỹ sư Bảo']],
   },
   suc_khoe: {
     label: 'Sức khỏe & Kỷ luật',
     music: 'tuoi_sang',
-    scenes: ['phòng gym', 'sân vận động', 'phòng khám nha khoa', 'rừng thông đà lạt', 'bãi biển hoàng hôn', 'công viên', 'nhà hàng sang'],
-    roles: ['HLV Nam', 'Bác sĩ Vy'],
+    scenes: ['phòng gym', 'sân vận động', 'phòng khám bác sĩ', 'rừng thông đà lạt', 'bãi biển hoàng hôn', 'công viên', 'bếp hiện đại'],
+    roles: [['HLV Nam', 'Bác sĩ Vy'], ['Phong', 'Chị Ngọc'], ['Quân', 'Cô giáo Lan']],
   },
   doi_song: {
     label: 'Đời sống & Tư duy',
     music: 'nhe_nhang',
-    scenes: ['nhà sách hiện đại', 'phòng thu âm', 'rừng thông đà lạt', 'căn hộ penthouse', 'bãi biển hoàng hôn', 'quán trà đá', 'phố việt nam'],
-    roles: ['Nghệ sĩ Khoa', 'Luật sư Bình'],
+    scenes: ['thư viện đại học', 'chung cư hiện đại', 'rừng thông đà lạt', 'ban công chung cư đêm', 'bãi biển hoàng hôn', 'quán trà đá', 'cà phê sân vườn'],
+    roles: [['Khoa', 'Luật sư Bình'], ['Trang', 'Minh'], ['An', 'Chị Hà']],
+  },
+  phap_ly: {
+    label: 'Pháp lý & Đời sống',
+    music: 'kinh_di_bi_an',
+    scenes: ['tòa án', 'sảnh tòa án', 'văn phòng luật sư', 'phòng thẩm vấn', 'hành lang văn phòng', 'quán cà phê mưa'],
+    roles: [['Luật sư Đức', 'Hùng'], ['Phóng viên Kiên', 'Lan'], ['Thẩm phán Quân', 'Trang']],
+  },
+  giao_duc: {
+    label: 'Giáo dục & Sinh viên',
+    music: 'tuoi_sang',
+    scenes: ['lớp học hiện đại', 'thư viện đại học', 'sân trường việt nam', 'ký túc xá sinh viên', 'cà phê sân vườn', 'home office'],
+    roles: [['Thầy giáo Minh', 'Trang'], ['An', 'Bạn cùng phòng Huy'], ['Cô giáo Hà', 'Tuấn']],
+  },
+  am_thuc: {
+    label: 'Ẩm thực & F&B',
+    music: 'hai_huoc',
+    scenes: ['quán phở việt', 'nhà hàng sang', 'cà phê sân vườn', 'bếp hiện đại', 'chợ đêm việt nam', 'quán trà sữa'],
+    roles: [['Đầu bếp Tùng', 'Reviewer Vy'], ['Chủ quán Hùng', 'Mai'], ['An', 'Bà Hoa']],
+  },
+  gia_dinh: {
+    label: 'Gia đình & Ngày Tết',
+    music: 'lang_man',
+    scenes: ['sân nhà quê tết', 'chung cư hiện đại', 'bếp hiện đại', 'phòng ngủ hiện đại', 'hành lang chung cư', 'ban công chung cư đêm'],
+    roles: [['Mẹ', 'Nam'], ['Bố', 'Thảo'], ['Lan', 'Bà ngoại']],
+  },
+  cung_dinh: {
+    label: 'Cung đình & Dân gian Việt',
+    music: 'co_trang',
+    scenes: ['ngự hoa viên', 'đại điện hoàng cung', 'khuê phòng', 'sân hoàng cung', 'phố cổ xưa', 'đạo quán', 'hiệu thuốc nam', 'nhà lao'],
+    roles: [['Hoàng đế', 'Tiểu thư An'], ['Quý phi', 'Vương gia Phong'], ['Thần y Lâm', 'Hoàng hậu']],
   },
 };
+
+export type StoryArchetype = 'auto' | 'twist' | 'diary' | 'compare' | 'warning' | 'roadmap' | 'comedy';
 
 export function generateCreativeStoryScript(
   topic: string,
   nicheKey: string,
-  angle: 'story' | 'compare' | 'warning' | 'howto',
+  angle: StoryArchetype | 'story' | 'howto' = 'auto',
   sceneCount = 4
 ): string {
   const niche = NICHE_SCENES[nicheKey] || NICHE_SCENES.cong_nghe;
-  const cleanTopic = (topic || 'Bí mật tăng trưởng đột phá').trim();
-  const [r1, r2] = niche.roles;
-  // shuffle scenes without repetition
-  const pool = [...niche.scenes].sort(() => Math.random() - 0.5).slice(0, Math.max(3, Math.min(6, sceneCount)));
+  const cleanTopic = (topic || _pick(['Bí mật đổi đời sau 90 ngày', 'Cú lật kèo không ai ngờ', 'Chuyện thật ít người dám nói', 'Sai lầm đốt tiền phổ biến nhất'])).trim();
+  const [r1, r2] = _pick(niche.roles);
+  const archMap: Record<string, string> = { story: 'twist', howto: 'roadmap' };
+  const allArchs = ['twist', 'diary', 'compare', 'warning', 'roadmap', 'comedy'];
+  let arch = archMap[angle] || angle;
+  if (arch === 'auto') {
+    const avail = allArchs.filter((a) => a !== _lastStoryArch);
+    arch = _pick(avail);
+  }
+  _lastStoryArch = arch;
+
+  const pool = _shuffle(niche.scenes).slice(0, Math.max(3, Math.min(6, sceneCount)));
+  const blockPool = _shuffle([
+    `BẢNG: 3 con số biết nói\n+ Thời gian tiết kiệm = 3 giờ/ngày\n+ Tỉ lệ hiệu quả = Tăng 2.4 lần\n+ Chi phí tối ưu = Giảm 40%`,
+    `SO SÁNH: Làm theo cảm tính | Làm có hệ thống\n+ Loay hoay cả tuần | Chốt gọn 1 buổi\n+ Kết quả bấp bênh | Đo lường rõ ràng`,
+    `HÓA ĐƠN: Chi phí ẩn của "${cleanTopic}" | ghi chú: giật mình\n+ Thời gian lãng phí = -20 giờ/tháng\n+ Cơ hội bỏ lỡ = -15 triệu\n+ Chi phí học sai = -8 triệu\n+ Còn lại = Bài học đắt giá`,
+    `THẺ: 3 bẫy dễ sập nhất | Làm vội thiếu số liệu | Tin lời hứa suông | Bỏ cuộc giữa chừng`,
+    `ĐÁ RƠI:\n+ Áp lực ập tới\nKỂ: Mọi thứ tưởng chừng bế tắc.\n+ Sai lầm nối tiếp\nKỂ: Càng vội càng rối tung.\nHẤT ĐÁ\nKỂ: Cho tới khi dừng lại và nhìn thẳng gốc rễ.`,
+    `NGÃ RẼ: Giữ thói quen cũ | Thử hướng đi mới`,
+    `BẬC THANG: 3 bước thực chiến\n+ Bước 1: Kiểm chứng nhỏ trong 3 ngày\n+ Bước 2: Đo phản hồi thật\n+ Bước 3: Tối ưu và nhân rộng`,
+    `DANH SÁCH: Mẹo giữ lợi thế\n+ Ghi lại mọi bài học sau mỗi lần thử\n+ Cắt bỏ 20% việc thừa không tạo giá trị\n+ Lặp lại đều đặn suốt 30 ngày`,
+  ]);
+
+  const hooks: Record<string, string[]> = {
+    twist: [
+      `[${r1}: ngạc nhiên]\nKỂ: Ai cũng nghĩ "${cleanTopic}" quá khó, cho tới đêm đó mọi thứ đảo ngược hoàn toàn.\n${r2} (cười): Đừng tin bề nổi, sự thật nằm ngay ở chi tiết nhỏ nhất.`,
+      `${r1} (lo): Tao định bỏ cuộc vụ "${cleanTopic}" rồi đấy.\n${r2} (ấm áp): Khoan! Mở kết quả 7 ngày trước ra nhìn lại đi.`,
+    ],
+    diary: [
+      `[${r1}: met]\nKỂ: 6 giờ sáng bắt đầu với "${cleanTopic}", chẳng ai ngờ cuối ngày lại khác xa tưởng tượng.\n${r1} (cười): Hôm nay ghi lại toàn bộ để khỏi quên bài học này.`,
+    ],
+    compare: [
+      `${r1} (cười): Cùng một xuất phát điểm, sao người thắng lớn với "${cleanTopic}", kẻ lại lỗ nặng?\n${r2} (nghiêm): Câu trả lời gói gọn trong đúng hai cột dưới đây.`,
+    ],
+    warning: [
+      `[${r1}: lo]\n${r1} (giận): Dừng lại ngay nếu bạn vẫn làm "${cleanTopic}" theo cách cũ!\n${r2} (ngạc nhiên): Thật sao? Em vừa suýt mắc đúng lỗi số một đấy!`,
+    ],
+    roadmap: [
+      `${r1} (cười): Tóm gọn "${cleanTopic}" trong 60 giây để ai xem xong cũng áp dụng được ngay.\n${r2} (ấm áp): Đi từng bước ngắn thôi, khỏi lan man nhé.`,
+    ],
+    comedy: [
+      `${r1} (cười): Tự tin làm "${cleanTopic}" kiểu cao thủ... và cái kết cười ra nước mắt!\n${r2} (ngạc nhiên): Haha, ai bảo không đọc kỹ hướng dẫn trước khi dùng!`,
+    ],
+  };
 
   const lines: string[] = [
     `TÊN: ${cleanTopic}`,
     `NHẠC: ${niche.music}`,
     '',
     `CẢNH: ${pool[0]} | ${r1}, ${r2}`,
+    _pick(hooks[arch] || hooks.twist),
   ];
-
-  if (angle === 'warning') {
-    lines.push(
-      `[${r1}: lo]`,
-      `${r1} (lo): Rất nhiều người đang mắc sai lầm nghiêm trọng với "${cleanTopic}".`,
-      `${r2} (cười): Đúng vậy, cứ làm theo thói quen cũ là mất cả thời gian lẫn tiền bạc.`,
-    );
-  } else if (angle === 'compare') {
-    lines.push(
-      `${r1} (cười): Tại sao cùng làm "${cleanTopic}" mà người bứt phá, kẻ dậm chân tại chỗ?`,
-      `${r2} (ấm áp): Nhìn ngay bảng so sánh này là thấy sự khác biệt.`,
-    );
-  } else if (angle === 'howto') {
-    lines.push(
-      `${r1} (cười): Hôm nay mình tóm tắt nhanh "${cleanTopic}" cực dễ áp dụng ngay.`,
-      `${r2} (ngạc nhiên): Thật không? Đi từng bước một nhé!`,
-    );
-  } else {
-    lines.push(
-      `[${r1}: lo]`,
-      `KỂ: Trước đây, tôi từng loay hoay suốt nhiều tháng vì "${cleanTopic}".`,
-      `${r2} (ấm áp): Bình tĩnh nhìn lại dữ liệu thật, mọi thứ sẽ sáng tỏ.`,
-    );
-  }
 
   for (let i = 1; i < pool.length; i++) {
     lines.push('', `CẢNH: ${pool[i]} | ${i % 2 === 1 ? r1 : `${r1}, ${r2}`}`);
-    if (i === 1) {
-      if (angle === 'compare') {
-        lines.push(
-          `SO SÁNH: Cách cũ | Cách tối ưu`,
-          `+ Làm thủ công chậm | Tự động & chuẩn hóa`,
-          `+ Không đo lường | Theo dõi bằng số liệu`,
-          `KỂ: Đổi cách tiếp cận một chút, hiệu quả khác biệt hoàn toàn.`,
-        );
-      } else if (angle === 'warning') {
-        lines.push(
-          `THẺ: Sai lầm phổ biến | Tốn thời gian | Giảm hiệu suất | Mất cơ hội`,
-          `KỂ: Đa số thất bại vì bỏ qua bước kiểm chứng ngay từ đầu.`,
-        );
+    if (i < pool.length - 1) {
+      lines.push(blockPool[(i - 1) % blockPool.length]);
+      if (arch === 'diary') {
+        lines.push(`KỂ: Buổi ${i === 1 ? 'trưa' : i === 2 ? 'chiều' : 'tối'} cùng ngày, mọi mảnh ghép về "${cleanTopic}" dần rõ nét.`);
+      } else if (arch === 'comedy') {
+        lines.push(`${r1} (lo): Ơ khoan, sao lúc trên mạng hướng dẫn nhìn dễ thế mà?\n${r2} (cười): Vì người ta cắt hết cảnh làm hỏng đấy!`);
       } else {
-        lines.push(
-          `BẢNG: 3 điểm mấu chốt`,
-          `+ Xác định mục tiêu = Rõ ràng`,
-          `+ Triển khai thử = Trong 7 ngày`,
-          `+ Tối ưu liên tục = Tăng trưởng đều`,
-          `KỂ: Chỉ cần tập trung đúng ba cột mốc này là đủ khác biệt.`,
-        );
+        lines.push(`KỂ: ${i === 1 ? 'Chỉ cần đổi đúng một thói quen nhỏ, bức tranh khác hẳn.' : 'Đây chính là bước ngoặt giúp mọi thứ đi đúng quỹ đạo.'}`);
       }
-    } else if (i === 2) {
-      lines.push(
-        `NGÃ RẼ: Làm kiểu cũ | Nâng cấp tư duy`,
-        `KỂ: Khi đứng trước ngã rẽ, quyết định nhỏ hôm nay tạo nên kết quả ngày mai.`,
-      );
-    } else if (i === 3) {
-      lines.push(
-        `BẬC THANG: Lộ trình áp dụng`,
-        `+ Bước 1: Bắt đầu từ bản nhỏ`,
-        `+ Bước 2: Đo phản hồi thật`,
-        `+ Bước 3: Nhân rộng tự động`,
-        `KỂ: Đi đúng thứ tự, bạn sẽ tiết kiệm rất nhiều công sức.`,
-      );
     } else {
       lines.push(
-        `DANH SÁCH: Ghi nhớ nhanh`,
-        `+ Kiên trì đủ lâu để thấy kết quả`,
-        `+ Luôn cập nhật công cụ và số liệu mới`,
-        `KỂ: Mỗi bước tiến đều xứng đáng được ghi nhận.`,
+        arch === 'twist'
+          ? `${r2} (cười): Hóa ra thứ đáng sợ nhất không phải khó khăn, mà là hiểu sai từ đầu.\nKỂ: Một quyết định tỉnh táo giúp tiết kiệm cả năm loay hoay.`
+          : arch === 'comedy'
+          ? `${r1} (cười): Cuối cùng vẫn xong, nhưng lần sau xin chừa kiểu làm liều!\nKỂ: Bài học nhớ đời mà lại siêu dễ áp dụng.`
+          : `KỂ: Sau hành trình ngắn này, "${cleanTopic}" không còn là nỗi lo nữa.`
       );
     }
   }
 
-  lines.push('', `KẾT: Hiểu đúng bản chất, | hành động ngay hôm nay, | bạn nghĩ sao về "${cleanTopic}"?`);
+  const ctas = [
+    `KẾT: Hiểu đúng bản chất, | đổi nhỏ thắng lớn, | bạn từng gặp tình huống "${cleanTopic}" chưa?`,
+    `KẾT: Dám thử mới biết, | sửa bằng dữ liệu thật, | bình luận góc nhìn của bạn nhé!`,
+    `KẾT: Bớt làm theo cảm tính, | đi chắc từng bước một, | lưu lại để dùng khi cần nhé!`,
+  ];
+  lines.push('', _pick(ctas));
   return lines.join('\n');
+}
+
+export type DramaGenreKey = 'auto' | 'cung_dinh' | 'tong_tai' | 'dieu_tra' | 'startup' | 'phap_dinh' | 'y_khoa' | 'gia_dinh' | 'hai_doi_thuong';
+
+export function generateCreativeDramaScript(
+  genre: DramaGenreKey = 'auto',
+  topic = '',
+  twistStyle: 'auto' | 'undercover' | 'evidence' | 'betrayal' | 'comedy' | 'redemption' = 'auto'
+): string {
+  const specs: Record<string, {
+    music: string;
+    scenes: string[];
+    roles: [string, string, string, string];
+    names: string[][];
+    objs: [string, string][];
+    titles: string[];
+  }> = {
+    cung_dinh: {
+      music: 'co_trang',
+      scenes: ['ngự hoa viên', 'đại điện hoàng cung', 'khuê phòng', 'sân hoàng cung', 'nhà lao', 'hiệu thuốc nam'],
+      roles: ['Tiểu thư xuyên không (khăn)', 'Quý phi độc ác (vòng cổ)', 'Hoàng đế (áo choàng)', 'Vương gia lạnh lùng (ghim áo)'],
+      names: [['An', 'Liễu', 'Vua', 'Phong'], ['Ngọc', 'Mai', 'Hoàng', 'Khải'], ['Minh Châu', 'Chiêu Hoa', 'Vua', 'Duy']],
+      objs: [['chén trà', 'TRÀ CÓ ĐỘC'], ['lệnh bài', 'THÁNH CHỈ']],
+      titles: ['Bẫy Độc Trong Ngự Hoa Viên', 'Lệnh Bài Bí Ẩn Ở Đại Điện', 'Chén Trà Lật Mặt Quý Phi'],
+    },
+    tong_tai: {
+      music: 'kich_tinh',
+      scenes: ['sảnh lễ tân', 'phòng họp hội đồng đêm', 'sảnh tiệc sang trọng', 'penthouse đêm', 'hành lang văn phòng', 'ban công văn phòng'],
+      roles: ['Nữ chính nghèo', 'Nữ phụ trà xanh', 'Tổng tài (ghim áo)', 'Nhà đầu tư (kính)'],
+      names: [['Hạ', 'Trâm', 'Phong', 'Quân'], ['Linh', 'Nhi', 'Khôi', 'Đức'], ['Vy', 'Ngân', 'Long', 'Hùng']],
+      objs: [['thẻ đen', 'CHỦ TỊCH'], ['hồ sơ mật', '500 TỶ']],
+      titles: ['Vị Khách Bị Khinh Ở Sảnh Tiệc', 'Bản Hợp Đồng Đêm Khuya', 'Cú Lật Kèo Của Nữ Chủ Tịch'],
+    },
+    dieu_tra: {
+      music: 'kinh_di_bi_an',
+      scenes: ['quán cà phê mưa', 'hẻm nhỏ đêm', 'phòng thẩm vấn', 'hành lang bệnh viện đêm', 'văn phòng tăng ca đêm', 'hầm xe'],
+      roles: ['Phóng viên điều tra (thẻ, mic)', 'Sát thủ (kính đen)', 'Cảnh sát / Công an', 'Kỹ sư AI (tai nghe)'],
+      names: [['Trang', 'Bóng Đen', 'Sơn', 'Kiệt'], ['Kiên', 'Phong', 'Tuấn', 'Huy'], ['Hà', 'Hải', 'Minh', 'Đạt']],
+      objs: [['usb', 'BẰNG CHỨNG'], ['hồ sơ mật', 'TUYỆT MẬT']],
+      titles: ['Chiếc USB Dưới Màn Mưa Đêm', 'Cuộc Hẹn Bí Mật Trong Hẻm', 'Sự Thật Lúc 2 Giờ Sáng'],
+    },
+    startup: {
+      music: 'cong_nghe',
+      scenes: ['văn phòng mở', 'phòng họp kính', 'pantry văn phòng', 'sân khấu diễn thuyết', 'văn phòng tăng ca đêm', 'studio quay phim'],
+      roles: ['CEO Công nghệ (ghim áo)', 'Kỹ sư AI (tai nghe)', 'Nhà đầu tư (kính)', 'MC Bản tin (mic)'],
+      names: [['Minh', 'Kiệt', 'Quân', 'Linh'], ['Khôi', 'Nam', 'Bình', 'Vy'], ['Bảo', 'Tâm', 'Hùng', 'Mai']],
+      objs: [['biểu đồ', 'TĂNG 400%'], ['usb', 'LÕI AI MỚI']],
+      titles: ['5 Phút Trước Giờ Gọi Vốn', 'Bản Demo Bị Đánh Cắp', 'Màn Ra Mắt Chấn Động Keynote'],
+    },
+    phap_dinh: {
+      music: 'kinh_di_bi_an',
+      scenes: ['văn phòng luật sư', 'sảnh tòa án', 'tòa án', 'phòng họp kính', 'phòng thẩm vấn'],
+      roles: ['Luật sư (kính)', 'Thẩm phán', 'Đại ca xã hội (kính đen)', 'CEO Công nghệ'],
+      names: [['Đức', 'Chủ tọa', 'Lộc', 'Sơn'], ['Hà', 'Chủ tọa', 'Tùng', 'Minh'], ['Khang', 'Chủ tọa', 'Vũ', 'Lan']],
+      objs: [['búa tòa', 'CÔNG LÝ'], ['hồ sơ mật', 'PHỤ LỤC 3']],
+      titles: ['Dòng Chữ Nhỏ Cứu 20 Tỷ', 'Bằng Chứng Phút 89 Ở Tòa', 'Phiên Tòa Lật Ngược Tình Thế'],
+    },
+    y_khoa: {
+      music: 'tram_lang',
+      scenes: ['hành lang bệnh viện đêm', 'phòng cấp cứu', 'phòng khám bác sĩ', 'phòng bệnh vip', 'nhà thuốc spa'],
+      roles: ['Thầy thuốc Đông y', 'Bác sĩ (kính)', 'Y tá', 'Lão gia chủ tịch'],
+      names: [['Lâm', 'Sơn', 'Hà', 'Chủ tịch'], ['Minh', 'Tuấn', 'Lan', 'Ông Ba'], ['Đức', 'Hải', 'Ngọc', 'Bà Hoa']],
+      objs: [['thuốc', 'THUỐC GIẢI'], ['hồ sơ mật', 'HỒ SƠ GỐC']],
+      titles: ['10 Phút Sinh Tử Phòng Cấp Cứu', 'Đơn Thuốc Bị Tráo Đổi', 'Bí Mật Sau Cánh Cửa Phòng 404'],
+    },
+    gia_dinh: {
+      music: 'lang_man',
+      scenes: ['sân nhà quê tết', 'chung cư hiện đại', 'bếp hiện đại', 'ban công chung cư đêm', 'cà phê sân vườn'],
+      roles: ['Mẹ quê', 'Con trai / Sinh viên nam', 'Cô dâu', 'Bố quê'],
+      names: [['Mẹ', 'Nam', 'Thảo', 'Bố'], ['Bà Hoa', 'Hùng', 'Mai', 'Ông Tư'], ['Mẹ', 'Tuấn', 'Lan', 'Bố']],
+      objs: [['phong bì', 'TIỀN TÍCH CÓP'], ['tiền', 'TIẾT KIỆM']],
+      titles: ['Chiếc Phong Bì Đêm Giao Thừa', 'Bữa Cơm Cuối Năm Lặng Lẽ', 'Lời Xin Lỗi Muộn Màng'],
+    },
+    hai_doi_thuong: {
+      music: 'hai_huoc',
+      scenes: ['quán phở việt', 'cà phê sân vườn', 'lớp học hiện đại', 'ký túc xá sinh viên', 'bếp hiện đại', 'pantry văn phòng'],
+      roles: ['Streamer / Reviewer (tai nghe)', 'Chủ quán phở Việt', 'Sinh viên nam', 'Bạn cùng phòng'],
+      names: [['Vy', 'Chú Tùng', 'Hùng', 'Bảo'], ['Linh', 'Bác Ba', 'Nam', 'Tuấn'], ['Trang', 'Chủ quán', 'Khoa', 'Huy']],
+      objs: [['chén trà', 'TRÀ ĐẶC BIỆT'], ['tiền', 'HÓA ĐƠN 50K']],
+      titles: ['Cú Quay Xe Của Reviewer', 'Tô Phở 35K Gây Sốt', 'Hiểu Lầm Khó Đỡ Trong Pantry'],
+    },
+  };
+  const keys = Object.keys(specs);
+  const twists = ['undercover', 'evidence', 'betrayal', 'comedy', 'redemption'];
+  let gKey = genre === 'auto' ? _pick(keys) : genre;
+  let tw = twistStyle === 'auto' ? _pick(twists) : twistStyle;
+  let combo = `${gKey}|${tw}`;
+  if (combo === _lastDramaCombo) {
+    gKey = _pick(keys.filter((k) => k !== gKey));
+    tw = _pick(twists.filter((k) => k !== tw));
+    combo = `${gKey}|${tw}`;
+  }
+  _lastDramaCombo = combo;
+
+  const sp = specs[gKey] || specs.tong_tai;
+  const [nA, nB, nC, nD] = _pick(sp.names);
+  const scPick = _shuffle(sp.scenes).slice(0, 3);
+  const [objKey, objTxt] = _pick(sp.objs);
+  const title = (topic || '').trim() || _pick(sp.titles);
+  const isRoyal = gKey === 'cung_dinh';
+  const honorific = isRoyal ? 'Bệ hạ' : 'Sếp';
+  const openActA = isRoyal ? 'cầm quạt' : tw === 'comedy' ? 'vẫy tay' : 'bước tới';
+  const openActB = isRoyal ? 'chắp tay' : 'đập bàn';
+
+  const twistLine =
+    tw === 'undercover'
+      ? `${nC} (lạnh, bước tới): Khoan đã! Người các vị đang khinh chính là chủ thực sự của cả dự án này.`
+      : tw === 'evidence'
+      ? `${nD} (cười, đưa giấy): Toàn bộ bản gốc và ghi âm đã được gửi đi trước khi các người kịp xóa dấu vết.`
+      : tw === 'betrayal'
+      ? `${nB} (sốc, lùi lại): Khoan... chẳng lẽ ${nD} đã cấu kết với bên ngoài từ đầu sao?!`
+      : tw === 'comedy'
+      ? `${nC} (cười lớn, vỗ tay): Hết hồn chưa! Tụi này chỉ đang quay thử xem ai giữ được bình tĩnh thôi!`
+      : `${nB} (khóc, quỳ): Tôi sai rồi... chỉ vì nóng vội muốn thắng nên mới làm liều.`;
+
+  return `TÊN: ${title}
+NHẠC: ${sp.music}
+VAI: ${nA} = ${sp.roles[0]}; ${nB} = ${sp.roles[1]}; ${nC} = ${sp.roles[2]}; ${nD} = ${sp.roles[3]}
+
+CẢNH: ${scPick[0]}
+CÓ: ${nB} (vênh); ${nA} (lạnh); ${nC} (bình thường)
+${nB} (giận, ${openActA}): Đứng lại! Ai cho phép ngươi tự tiện xuất hiện ở đây?
+${nA} (bình thường, khoanh tay): Bình tĩnh đi. Người cần giải thích trước mặt ${honorific} không phải tôi đâu.
+${nB} (vênh, chỉ tay): Gan to thật, còn dám lớn tiếng cãi lại trước mặt mọi người à?
+${nC} (nghiêm, ${openActB}): Đủ rồi! Chuyện này không thể nói suông. Đưa bằng chứng lên đây xem nào!
+HÌNH: ${objKey} (${objTxt})
+THỜI GIAN: Hai giờ sau đó...
+
+CẢNH: ${scPick[1]}
+CÓ: ${nC} (nghiêm); ${nB} (lo); ${nA} (bình thường)
+VÀO: ${nD}
+${nD} (lạnh, đưa giấy): Tôi đã kiểm tra toàn bộ. Sự thật hoàn toàn ngược lại với lời ${nB} vừa nói!
+CẮT ĐÔI: ${nA} | ${nB}
+${twistLine}
+${nB} (sốc, ôm đầu): Không... không thể nào! Sao lại lộ nhanh đến thế này?!
+${nA} (cười, quay lưng): Đời này muốn đi đường dài thì đừng bao giờ dùng chiêu bẩn.
+
+CẢNH: ${scPick[2]}
+CÓ: ${nA} (cười); ${nC} (ấm áp); ${nD} (cười)
+${nC} (ấm áp, vỗ tay): Quyết đoán và bản lĩnh lắm! Từ hôm nay mọi thứ sang trang mới rồi.
+${nD} (cười, nâng ly): Chúc mừng cả nhóm! Đợt tới nhớ báo sớm để tôi chuẩn bị nhé.
+${nA} (cười, vẫy tay): Cứ yên tâm, sự thật luôn có cách tự lên tiếng đúng lúc!
+
+KẾT: ${tw === 'comedy' ? 'Bình tĩnh nghe cho hết chuyện | Đừng vội kết luận kẻo quê!' : 'Bản lĩnh và sự thật | Luôn chiến thắng chiêu trò'}`;
 }
 
 // ================= DANH MỤC BỐI CẢNH & NHÂN VẬT =================
@@ -1812,7 +1997,11 @@ DRAMA_SCENES_ALL.forEach((s) => {
 });
 
 export const DRAMA_EMOTIONS = ['bình thường', 'cười', 'lạnh', 'nghiêm', 'giận', 'sốc', 'lo', 'khóc', 'buồn', 'vênh', 'ngạc nhiên', 'ấm áp'];
-export const DRAMA_GESTURES = ['chỉ tay', 'khoanh tay', 'chống nạnh', 'ôm đầu', 'giơ tay', 'đưa tay', 'đút túi', 'che miệng', 'nhìn tay', 'cúi chào', 'quỳ', 'nằm', 'run', 'nói'];
+export const DRAMA_GESTURES = [
+  'chỉ tay', 'khoanh tay', 'chống nạnh', 'ôm đầu', 'giơ tay', 'đưa tay', 'đút túi', 'che miệng', 'nhìn tay', 'cúi chào', 'quỳ', 'nằm', 'run', 'nói',
+  'bước tới', 'lùi lại', 'vỗ tay', 'nhảy lên', 'quay lưng', 'cười lớn', 'thì thầm', 'đập bàn', 'gật đầu', 'lắc đầu', 'nhún vai', 'gãi đầu', 'lau nước mắt', 'vẫy tay', 'chắp tay', 'bái lạy',
+  'gọi điện', 'xem điện thoại', 'uống trà', 'nâng ly', 'đưa giấy', 'đọc giấy', 'đưa tiền', 'cầm thuốc', 'cầm usb', 'cầm mic', 'cầm quạt',
+];
 export const STORY_CHARACTER_PRESETS = [
   'CEO', 'MC / Phóng viên', 'Chuyên gia / Diễn giả', 'Bác sĩ / Nhà khoa học', 'Luật sư / Thẩm phán',
   'Streamer / Kỹ sư', 'HLV / Cầu thủ', 'Ca sĩ / Nhà thiết kế / Chủ shop', 'Mẹ', 'Bố', 'Bà', 'Ông',

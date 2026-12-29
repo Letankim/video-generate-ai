@@ -79,9 +79,17 @@ ${roleGroups}
 === KHO ${DRAMA_SCENES.length}+ BỐI CẢNH THEO ${LIFE_NICHES.length} NGÁCH ĐỜI SỐNG (PHẢI chọn đúng cụm từ sau CẢNH:) ===
 ${sceneText}
 
-=== BIỂU CẢM & CỬ CHỈ HỖ TRỢ ===
+=== BIỂU CẢM & CỬ CHỈ HỖ TRỢ (32+ động tác & đạo cụ cầm tay) ===
 - Biểu cảm: ${DRAMA_EMOTIONS.join(', ')}
 - Cử chỉ: ${DRAMA_GESTURES.join(', ')}
+- GỢI Ý CẤU TRÚC ĐA DẠNG (chọn 1 kiểu, KHÔNG viết lặp mô-típ cũ): Cold open hành động | Cải trang lật mặt | Đối chất pháp đình | Nhảy thời gian đảo chiều | Hiểu lầm hài hước | Hai góc nhìn đối lập | Điều tra bóc phốt | Chuộc lỗi cảm xúc.
+
+=== LỆNH ĐIỆN ẢNH BẮT BUỘC DÙNG ĐỂ PHIM SINH ĐỘNG ===
+- HÌNH: <chén trà | usb | hồ sơ mật | lệnh bài | micro | búa tòa | tiền | điện thoại | thẻ đen | thuốc | hợp đồng> (<chữ ngắn>) — cận cảnh đạo cụ kịch tính
+- THỜI GIAN: <Hai giờ sau... / Ba tháng sau...> — thẻ chuyển cảnh điện ảnh
+- CẮT ĐÔI: <Tên A> | <Tên B> — khung chia đôi chéo VS đối đầu nảy lửa
+- * <Tên A> tát <Tên B> — cảnh cao trào có rung máy & burst comic
+- CHỮ: <CÂU NHẤN> — đóng dấu đỏ nổi bật
 
 === ĐỊNH DẠNG ĐẦU RA BẮT BUỘC (chỉ trả về đúng kịch bản, không giải thích ngoài) ===
 TÊN: <Tiêu đề phim ngắn gọn>
@@ -91,9 +99,12 @@ VAI: <Tên ngắn 1> = <Tên nhân vật trong kho> (tùy chọn phụ kiện); 
 
 CẢNH: <tên bối cảnh KHỚP nội dung>
 CÓ: <Tên ngắn 1> (<biểu cảm>); <Tên ngắn 2> (<biểu cảm>)
-<Tên ngắn 1> (<biểu cảm>, <cử chỉ>): <Lời thoại ngắn dưới 25 từ>
+<Tên ngắn 1> (<biểu cảm>, <cử chỉ mới đa dạng>): <Lời thoại ngắn dưới 25 từ>
+HÌNH: <đạo cụ> (<chữ>)
+THỜI GIAN: <mốc thời gian>
 KỂ: <Lời dẫn chuyển cảnh nếu cần>
 VÀO: <Tên ngắn 3>
+CẮT ĐÔI: <Tên ngắn 1> | <Tên ngắn 2>
 
 CẢNH: <đổi sang bối cảnh khác phù hợp diễn biến tiếp theo>
 ...

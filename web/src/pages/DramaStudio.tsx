@@ -1,8 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Button, Card, Col, Drawer, Form, Input, Row, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Col, Drawer, Form, Input, Modal, Row, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
 import { CheckCircleOutlined, CopyOutlined, PictureOutlined, RocketOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
 import { apiFetch, MeResponse, MusicTrack } from '../lib/api';
-import { DRAMA_CHARACTERS, DRAMA_SCENES, DRAMA_TEMPLATES, MUSIC_OPTIONS_FALLBACK } from '../data/templates';
+import {
+  DRAMA_CHARACTERS,
+  DRAMA_SCENES,
+  DRAMA_TEMPLATES,
+  DramaGenreKey,
+  generateCreativeDramaScript,
+  MUSIC_OPTIONS_FALLBACK,
+} from '../data/templates';
 import { validateDramaScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
@@ -41,6 +48,10 @@ export const DramaStudio: React.FC<Props> = ({
   const [showBrand, setShowBrand] = useState(true);
   const [studioStyle, setStudioStyle] = useState<StudioStyleState>(DEFAULT_STUDIO_STYLE);
   const [aiModal, setAiModal] = useState(false);
+  const [genOpen, setGenOpen] = useState(false);
+  const [genGenre, setGenGenre] = useState<DramaGenreKey>('auto');
+  const [genTopic, setGenTopic] = useState('');
+  const [genTwist, setGenTwist] = useState<'auto' | 'undercover' | 'evidence' | 'betrayal' | 'comedy' | 'redemption'>('auto');
   const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca'>('doc');
   const [charDrawer, setCharDrawer] = useState(false);
   const [sceneDrawer, setSceneDrawer] = useState(false);
@@ -135,6 +146,9 @@ export const DramaStudio: React.FC<Props> = ({
               </Button>
               <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
                 Đạo diễn AI
+              </Button>
+              <Button icon={<ThunderboltOutlined />} onClick={() => setGenOpen(true)}>
+                Sinh kịch bản nhanh
               </Button>
               <Button icon={<TeamOutlined />} onClick={() => setCharDrawer(true)}>
                 {totalRoles} Nhân vật
@@ -270,7 +284,9 @@ export const DramaStudio: React.FC<Props> = ({
                   <br />• Phụ kiện riêng: <code>VAI: An = Kỹ sư AI (tai nghe, kính đen, khăn)</code>
                   <br />• Đổi cảnh: <code>CẢNH: khoang máy bay</code> / <code>CẢNH: tòa án</code>
                   <br />• Biểu cảm: <code>(cười) (lạnh) (giận) (sốc) (khóc) (lo) (vênh)</code>
-                  <br />• Cử chỉ: <code>chỉ tay, khoanh tay, chống nạnh, ôm đầu, quỳ, cúi chào</code>
+                  <br />• Cử chỉ mới: <code>bước tới, lùi lại, đập bàn, vỗ tay, nhảy lên, quay lưng, cười lớn, gật đầu, lắc đầu, nhún vai, lau nước mắt, chắp tay, bái lạy</code>
+                  <br />• Đạo cụ cầm tay: <code>gọi điện, uống trà, nâng ly, đưa giấy, đưa tiền, cầm thuốc, cầm usb, cầm mic, cầm quạt</code>
+                  <br />• Điện ảnh: <code>HÌNH: chén trà (ĐỘC)</code> · <code>THỜI GIAN: 2 giờ sau...</code> · <code>CẮT ĐÔI: A | B</code> · <code>* A tát B</code>
                 </Typography.Text>
               </Card>
             </Card>
@@ -314,6 +330,68 @@ export const DramaStudio: React.FC<Props> = ({
           ))}
         </Space>
       </Drawer>
+
+      <Modal
+        title="Sinh kịch bản Phim Kịch Tính nhanh (không lặp)"
+        open={genOpen}
+        onCancel={() => setGenOpen(false)}
+        onOk={() => {
+          const out = generateCreativeDramaScript(genGenre, genTopic, genTwist);
+          setScript(out);
+          const m = out.match(/^NHẠC:\s*(\S+)/m);
+          if (m) setMusic(m[1]);
+          setGenOpen(false);
+          message.success('Đã sinh kịch bản mới kèm cảnh cắt đôi, cận cảnh đạo cụ & cử chỉ động!');
+        }}
+        okText="Tạo kịch bản mới"
+      >
+        <Form layout="vertical">
+          <Form.Item label="Tên phim / ý tưởng (để trống = tự chọn mới)">
+            <Input
+              value={genTopic}
+              onChange={(e) => setGenTopic(e.target.value)}
+              placeholder="VD: Chén trà lật mặt kẻ phản bội"
+            />
+          </Form.Item>
+          <Row gutter={12}>
+            <Col span={12}>
+              <Form.Item label="Thể loại">
+                <Select
+                  value={genGenre}
+                  onChange={setGenGenre}
+                  options={[
+                    { value: 'auto', label: 'Ngẫu nhiên không lặp' },
+                    { value: 'cung_dinh', label: 'Cung đình Đại Việt' },
+                    { value: 'tong_tai', label: 'Tổng tài & Hào môn' },
+                    { value: 'dieu_tra', label: 'Điều tra & Trinh thám' },
+                    { value: 'startup', label: 'Startup & Công nghệ' },
+                    { value: 'phap_dinh', label: 'Pháp đình & Luật sư' },
+                    { value: 'y_khoa', label: 'Y khoa & Phòng cấp cứu' },
+                    { value: 'gia_dinh', label: 'Gia đình & Chữa lành' },
+                    { value: 'hai_doi_thuong', label: 'Hài hước đời thường' },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item label="Kiểu cú twist">
+                <Select
+                  value={genTwist}
+                  onChange={setGenTwist}
+                  options={[
+                    { value: 'auto', label: 'Ngẫu nhiên' },
+                    { value: 'undercover', label: 'Cải trang lật mặt' },
+                    { value: 'evidence', label: 'Tung bằng chứng gốc' },
+                    { value: 'betrayal', label: 'Đồng minh phản bội' },
+                    { value: 'comedy', label: 'Quay xe hài hước' },
+                    { value: 'redemption', label: 'Chuộc lỗi cảm xúc' },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+        </Form>
+      </Modal>
 
       <SceneBrowserDrawer
         open={sceneDrawer}

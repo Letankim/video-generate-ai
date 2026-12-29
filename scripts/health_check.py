@@ -32,6 +32,7 @@ JS_FILES = [
     'shared/scene_engine.js',
     'tong_tai/nhan_vat.js',
     'tong_tai/kho.js',
+    'tong_tai/do_vat.js',
     'tong_tai/may.js',
     'ke_chuyen/may_dien.js',
 ]
@@ -133,7 +134,7 @@ const sandbox = {
 sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const f of ['shared/scene_data.js', 'shared/scene_engine.js', 'tong_tai/nhan_vat.js', 'tong_tai/kho.js', 'tong_tai/may.js']) {
+for (const f of ['shared/scene_data.js', 'shared/scene_engine.js', 'tong_tai/nhan_vat.js', 'tong_tai/kho.js', 'tong_tai/do_vat.js', 'tong_tai/may.js']) {
   vm.runInContext(fs.readFileSync(f, 'utf8'), sandbox, { filename: f });
 }
 
@@ -216,7 +217,45 @@ for (const sc of kb2.canh) {
     if (!vm.runInContext(`!!AI[${JSON.stringify(m)}]`, sandbox)) throw new Error(`Stress test missing AI[${m}] for ${a}`);
   }
 }
-console.log('OK: royal (0 warnings, 3/3 scenes, 5/5 roles, voices gender-accurate) + stress (4/4 scenes, 4/4 roles)');
+
+const dynamicScript = `TÊN: Thử nghiệm đạo diễn động
+NHẠC: co_trang
+VAI: An = Tiểu thư xuyên không (khăn); Liễu = Quý phi độc ác (vòng cổ); Vua = Hoàng đế (áo choàng); Phong = Vương gia lạnh lùng (ghim áo)
+
+CẢNH: ngự hoa viên
+CÓ: Liễu (vênh); Vua (bình thường); An (lạnh)
+Liễu (cười, uống trà): Bệ hạ nếm thử chén trà này đi ạ.
+Vua (sốc, lùi lại): Khoan đã! Sao mùi trà này lại lạ thế này?
+HÌNH: chén trà (TRÀ CÓ ĐỘC)
+THỜI GIAN: Hai giờ sau tại đại điện...
+
+CẢNH: đại điện hoàng cung
+CÓ: Vua (giận); Liễu (lo); An (lạnh); Phong (bình thường)
+Vua (giận, đập bàn): Nói mau! Ai đã sai người bỏ độc vào chén trà đó?
+Liễu (khóc, chắp tay): Bẩm Bệ hạ, thần thiếp bị oan!
+CẮT ĐÔI: Vua | Liễu
+An (cười, bước tới): Thần thiếp có ghi âm cuộc gọi của Quý phi đây ạ.
+Phong (lạnh, gọi điện): Bắt giữ hết bọn chúng ngay lập tức!
+Liễu (buồn, quay lưng): Xong thật rồi...
+Phong (cười, vỗ tay): Tuyệt vời lắm tiểu thư!
+Vua (vênh, cầm quạt): Tốt lắm, thưởng lớn cho hai người!
+
+KẾT: Sự thật | luôn chiến thắng`;
+
+const kb3 = vm.runInContext(`doc(${JSON.stringify(dynamicScript)})`, sandbox);
+if (kb3.bao.length !== 0) throw new Error('Dynamic kb.bao not empty: ' + JSON.stringify(kb3.bao));
+const dai3 = kb3.loi.map(() => 2.0);
+const tl3 = vm.runInContext(`dung(${JSON.stringify(kb3)}, ${JSON.stringify(dai3)})`, sandbox);
+const kinds3 = new Set(tl3.cu.map(c => c.k));
+const shotTypes3 = new Set(tl3.cu.map(c => c.kieu).filter(Boolean));
+for (const needK of ['thoigian', 'hinh', 'tach_doi']) {
+  if (!kinds3.has(needK)) throw new Error('Missing cinematic directive shot kind: ' + needK);
+}
+if (!shotTypes3.has('nghieng')) throw new Error('Expected Dutch-angle shot "nghieng" in dynamic timeline: ' + [...shotTypes3]);
+const autoProps = tl3.cu.filter(c => c.k === 'noi' && c.P[c.ai]?.cu?.length > 0).length;
+if (autoProps < 6) throw new Error('Expected >=6 choreographed gesture shots, got ' + autoProps);
+
+console.log('OK: royal + stress + dynamic (0 warnings, thoigian/hinh/tach_doi/nghieng, ' + autoProps + ' gestures)');
 """
     run(['node', '-e', node_code], 'Drama script & role resolution regression')
 
