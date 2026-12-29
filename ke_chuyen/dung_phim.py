@@ -30,10 +30,25 @@ def phat_am():
     mp = {k.strip().lower(): v.strip() for k, v in d.items() if k.strip() and v.strip()}
     rx = re.compile(r'(?<!\w)(' + '|'.join(re.escape(k) for k in sorted(mp, key=len, reverse=True)) + r')(?!\w)', re.I) if mp else None
     return rx, mp
-def sach(t, rx, mp):
+def sach(t, rx, mp, keep_vina_tags=False):
     if rx: t = rx.sub(lambda m: mp.get(m.group(1).lower(), m.group(1)), t)
     t = re.sub(r'(\d)\.(\d{3})(?!\d)', r'\1\2', t); t = re.sub(r'(\d)\.(\d{3})(?!\d)', r'\1\2', t)
     t = re.sub(r'(\d)\s*%', r'\1 phần trăm', t); t = re.sub(r'(\d)\s*[–-]\s*(\d)', r'\1 đến \2', t)
+    if keep_vina_tags:
+        saved = []
+        tag_rx = re.compile(
+            r'\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
+            r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
+            r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?)\s*\]',
+            re.I,
+        )
+        t = tag_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
+        t = t.replace('–', ', ').replace('—', ', ').replace('&', ' và ')
+        t = re.sub(r'["“”\[\]{}<>#|_~^@*()]', ' ', t)
+        t = re.sub(r'\s+', ' ', t).strip(' ,')
+        for i_s, tg in enumerate(saved):
+            t = t.replace(f'\x01{i_s}\x02', tg)
+        return t
     t = t.replace('…', ', ').replace('...', ', ').replace('–', ', ').replace('—', ', ').replace('&', ' và ')
     t = re.sub(r'["“”\[\]{}<>#|_~^@*()]', ' ', t); t = re.sub(r'\s*,\s*([.!?])', r'\1', t)
     return re.sub(r'\s+', ' ', re.sub(r'(\s*,\s*){2,}', ', ', t)).strip(' ,')
@@ -110,8 +125,8 @@ def doc_giong_edge(loi, work, speed=1.0, voice=''):
 
 
 def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
-    """Đọc mỗi câu bằng VieNeu-TTS v3-Turbo chuẩn VideoPaint Studio (mặc định, giọng người thật)
-    hoặc Edge Neural TTS (khi người dùng chọn rõ `edge:...`)."""
+    """Đọc mỗi câu bằng vina-tts (Rust, siêu nhanh 13× + 5 sắc thái gốc),
+    VieNeu-TTS v3-Turbo Python (chuẩn VideoPaint Studio), hoặc Edge Neural TTS (`edge:...`)."""
     rx, mp = phat_am(); ra = []
     if os.environ.get('FAKE_TTS'):
         for l in loi:
@@ -128,6 +143,78 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
 
     sys.path.insert(0, os.path.join(GOC, 'engine'))
     import giong_tu_nhien as GTN
+    use_vina = v_str.startswith('vina:') or (engine == 'vina' and not v_str.startswith(('edge:', 'vieneu:')))
+    if use_vina:
+        try:
+            v_inner = v_str[5:].strip() if v_str.startswith('vina:') else v_str
+            forced_vina = ''
+            ref_audio_v = ''
+            if v_inner.startswith('clone:'):
+                cand = os.path.join(GOC, 'engine', 'assets', 'giong', v_inner[6:].strip())
+                if os.path.exists(cand):
+                    ref_wav = os.path.join(work, 'clone_ref.wav')
+                    subprocess.run([FF, '-v', 'error', '-y', '-i', cand, '-ac', '1', '-ar', '24000', '-t', '15', ref_wav], check=True)
+                    ref_audio_v = ref_wav
+                    log('  [Vina-TTS] dùng giọng nhân bản:', os.path.basename(cand))
+                else:
+                    log('  [Vina-TTS] không tìm thấy file giọng nhân bản:', v_inner[6:])
+            elif v_inner and v_inner not in ('auto', 'auto:nam', 'auto:nu'):
+                forced_vina = v_inner
+
+            nu_role_map_v = {}
+            v_items = []
+            v_clean = []
+            v_labels = []
+            for i, l in enumerate(loi):
+                chu = sach(l['loi'], rx, mp, keep_vina_tags=True)
+                v_clean.append(chu)
+                if ref_audio_v:
+                    gv = None
+                    gv_lbl = 'clone'
+                elif forced_vina:
+                    gv = forced_vina
+                    gv_lbl = forced_vina
+                else:
+                    gb = giong_bac(l.get('giong') or 'Xuân Vĩnh')
+                    if l.get('nu') and gb not in GIONG_NU_BAC:
+                        role_k = (l.get('ai') or '').strip().lower() or f'nu_{i}'
+                        if role_k not in nu_role_map_v:
+                            nu_role_map_v[role_k] = GIONG_NU_BAC[len(nu_role_map_v) % len(GIONG_NU_BAC)]
+                        gb = nu_role_map_v[role_k]
+                    gv = gb
+                    gv_lbl = gb
+                p = os.path.join(work, f'vina_{i:03d}.wav')
+                emo = l.get('cam') or l.get('e') or ''
+                v_items.append({
+                    'text': chu,
+                    'out_wav': p,
+                    'voice': gv,
+                    'ref_audio': ref_audio_v or None,
+                    'emotion': emo,
+                    'speed': float(speed or 1.0),
+                })
+                v_labels.append(gv_lbl)
+            log(f'  tổng hợp {len(v_items)} câu bằng Vina-TTS (Rust siêu nhanh 13× + 5 sắc thái gốc)...')
+            meta_v = GTN.doc_vina_batch(v_items, ff=FF, sr=SR, phat_am_map=mp)
+            ra_v, kt_v = [], []
+            for i, (it, mi) in enumerate(zip(v_items, meta_v)):
+                emo_i = it.get('emotion', '')
+                ra_v.append(doc_wav(it['out_wav'], target_rms=GTN.emotion_target_rms(emo_i)))
+                kt_v.append({
+                    'cau': loi[i]['loi'],
+                    'nghe': GTN.strip_vina_tags(v_clean[i]),
+                    'diem': 1.0 if mi['ok'] else 0,
+                    'mat_tieng': not mi['ok'],
+                    'chua_kiem': False,
+                })
+                if (i + 1) % 10 == 0 or i + 1 == len(v_items):
+                    log(f'  [Vina] {i + 1}/{len(v_items)} {v_labels[i]} (mood={mi["mood"]} ×{mi["tempo"]}): {GTN.strip_vina_tags(v_clean[i])[:44]}')
+            return ra_v, kt_v
+        except Exception as e:
+            log('Vina-TTS chưa sẵn sàng/lỗi, tự chuyển sang VieNeu-TTS Python:', e)
+            if v_str.startswith('vina:'):
+                v_str = v_str[5:].strip()
+
     forced_vieneu = ''
     ref_audio = ''
     if v_str.startswith('clone:'):

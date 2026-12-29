@@ -43,7 +43,7 @@ export const DramaStudio: React.FC<Props> = ({
   const [script, setScript] = useState(DRAMA_TEMPLATES[0].script);
   const [music, setMusic] = useState(DRAMA_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
-  const [voice, setVoice] = useState('vieneu:auto');
+  const [voice, setVoice] = useState('vina:auto');
   const [speed, setSpeed] = useState(1.0);
   const [showBrand, setShowBrand] = useState(true);
   const [studioStyle, setStudioStyle] = useState<StudioStyleState>(DEFAULT_STUDIO_STYLE);
@@ -92,7 +92,7 @@ export const DramaStudio: React.FC<Props> = ({
           nhac: music,
           nhac_vol: musicVol,
           khung: aspect,
-          voice_engine: voice.startsWith('edge:') ? 'edge' : 'vieneu',
+          voice_engine: voice.startsWith('edge:') ? 'edge' : voice.startsWith('vina:') ? 'vina' : 'vieneu',
           voice,
           toc_do: speed,
           show_brand: showBrand,
@@ -242,7 +242,7 @@ export const DramaStudio: React.FC<Props> = ({
                 <Form.Item label={`Nhạc nền (${musicOptions.length} lựa chọn)`}>
                   <Select value={music} onChange={setMusic} options={musicOptions} showSearch optionFilterProp="label" />
                 </Form.Item>
-                <Form.Item label="Giọng đọc (27+ giọng)">
+                <Form.Item label="Giọng đọc (Vina-TTS cảm xúc · VieNeu · Edge)">
                   <Select
                     value={voice}
                     onChange={setVoice}
@@ -285,6 +285,7 @@ export const DramaStudio: React.FC<Props> = ({
                   <br />• Đổi cảnh: <code>CẢNH: khoang máy bay</code> / <code>CẢNH: tòa án</code>
                   <br />• Biểu cảm (15 sắc thái): <code>(cười) (lạnh) (giận) (sốc) (khóc) (lo) (vênh) (ấm áp)</code>
                   <br />• Drama viral mới: <code>(cười đểu) (ám ảnh) (sợ hãi) (khinh bỉ) (đỏ mặt) (quyết tâm)</code>
+                  <br />• Thẻ nội tuyến Vina-TTS: <code>[vui] [buồn] [giận] [ngạc nhiên] [dịu dàng] [bình thường] [nghỉ 0.5s]</code>
                   <br />• Cử chỉ mới: <code>bước tới, lùi lại, đập bàn, vỗ tay, nhảy lên, quay lưng, cười lớn, gật đầu, lắc đầu, nhún vai, lau nước mắt, chắp tay, bái lạy</code>
                   <br />• Đạo cụ cầm tay: <code>gọi điện, uống trà, nâng ly, đưa giấy, đưa tiền, cầm thuốc, cầm usb, cầm mic, cầm quạt</code>
                   <br />• Điện ảnh: <code>HÌNH: chén trà (ĐỘC)</code> · <code>THỜI GIAN: 2 giờ sau...</code> · <code>CẮT ĐÔI: A | B</code> · <code>* A tát B</code>

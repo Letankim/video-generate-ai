@@ -95,7 +95,7 @@ export const StoryStudio: React.FC<Props> = ({
   const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca_hai'>('doc');
   const [music, setMusic] = useState(STORY_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
-  const [voice, setVoice] = useState('vieneu:auto');
+  const [voice, setVoice] = useState('vina:auto');
   const [speed, setSpeed] = useState(1.0);
   const [aiModal, setAiModal] = useState(false);
   const [showBrand, setShowBrand] = useState(true);
@@ -197,7 +197,7 @@ export const StoryStudio: React.FC<Props> = ({
           script,
           nhac: music,
           nhac_vol: musicVol,
-          voice_engine: voice.startsWith('edge:') ? 'edge' : 'vieneu',
+          voice_engine: voice.startsWith('edge:') ? 'edge' : voice.startsWith('vina:') ? 'vina' : 'vieneu',
           voice,
           toc_do: speed,
           show_brand: showBrand,
@@ -394,7 +394,7 @@ export const StoryStudio: React.FC<Props> = ({
                 </Row>
                 <Row gutter={12}>
                   <Col span={14}>
-                    <Form.Item label="Giọng đọc (27+ giọng)">
+                    <Form.Item label="Giọng đọc (Vina-TTS cảm xúc · VieNeu · Edge)">
                       <Select
                         value={voice}
                         onChange={setVoice}

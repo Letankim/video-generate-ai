@@ -37,6 +37,18 @@ jobs:
             ~/.cache/huggingface
             ~/.cache/vieneu
           key: vieneu-models-v1
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.local/bin/vina-tts
+            ~/.vina-tts
+          key: vina-tts-${{ runner.os }}-v0.2.0
+      - name: Cai dat vina-tts (Rust sieu nhanh 13x)
+        run: |
+          if [ ! -x "$HOME/.local/bin/vina-tts" ] || [ ! -f "$HOME/.vina-tts/speech.vina" ]; then
+            curl -fsSL https://raw.githubusercontent.com/musknguyen-dev/vina-tts/main/install.sh | sh -s -- --no-start || echo "WARNING: vina-tts install skipped, will fallback to VieNeu-TTS"
+          fi
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - if: steps.venv.outputs.cache-hit != 'true'
         run: |
           python -m venv ~/venv

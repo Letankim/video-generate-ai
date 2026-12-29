@@ -348,6 +348,142 @@ def check_voice_prosody() -> None:
     )
 
 
+def check_vina_integration() -> None:
+    import http.server
+    import json
+    import tempfile
+    import threading
+    import wave
+    import numpy as np
+    sys.path.insert(0, os.path.join(ROOT, 'engine'))
+    sys.path.insert(0, os.path.join(ROOT, 'ke_chuyen'))
+    import giong_tu_nhien as GTN
+    import dung_phim as DP
+
+    # 1. Xác minh đủ 16 sắc thái và ánh xạ mood hợp lệ
+    valid_moods = {None, 'vui', 'buồn', 'giận', 'ngạc nhiên', 'dịu dàng'}
+    assert set(GTN.VINA_EMOTION_ACTING.keys()) == set(GTN.EMOTIONS.keys()), 'VINA_EMOTION_ACTING key mismatch'
+    for ek, cfg in GTN.VINA_EMOTION_ACTING.items():
+        assert len(cfg) == 9 and cfg[0] in valid_moods, f'Invalid vina acting entry {ek}: {cfg}'
+
+    # 2. Xác minh giữ thẻ cảm xúc / nghỉ và đổi "..." -> ", [nghỉ 0.32s] "
+    cleaned = GTN._clean_text_for_vina('[vui] Mẹ ơi... con đỗ rồi! [nghỉ 0.5s] Thật đấy!')
+    assert '[vui]' in cleaned and '[nghỉ 0.5s]' in cleaned and '[nghỉ 0.32s]' in cleaned, f'Tag clean failed: {cleaned}'
+    stripped = GTN.strip_vina_tags(cleaned)
+    assert '[' not in stripped and ']' not in stripped and 'Mẹ ơi' in stripped, f'Tag strip failed: {stripped}'
+
+    # 3. Xác minh lỗi gọn gàng khi binary không tồn tại
+    old_bin = os.environ.get('VINA_TTS_BIN')
+    os.environ['VINA_TTS_BIN'] = os.path.join(ROOT, '__nonexistent_vina_tts__')
+    try:
+        raised = False
+        try:
+            GTN.doc_vina_batch([{'text': 'Thử', 'out_wav': 'x.wav', 'voice': 'Hải Đăng'}])
+        except RuntimeError:
+            raised = True
+        assert raised, 'Expected RuntimeError when vina-tts binary missing'
+    finally:
+        if old_bin is None:
+            os.environ.pop('VINA_TTS_BIN', None)
+        else:
+            os.environ['VINA_TTS_BIN'] = old_bin
+
+    # 4. Kiểm thử end-to-end doc_vina_batch() qua mock HTTP server 48kHz
+    sr48 = 48000
+    t48 = np.arange(int(1.2 * sr48), dtype=np.float32) / sr48
+    pcm48 = ((0.35 * np.sin(2 * np.pi * 220 * t48)) * 32767).astype(np.int16).tobytes()
+    import io
+    buf = io.BytesIO()
+    with wave.open(buf, 'wb') as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr48)
+        wf.writeframes(pcm48)
+    wav_bytes = buf.getvalue()
+
+    seen = {'words': [], 'voices': [], 'speech': [], 'deleted': []}
+
+    class MockVinaHandler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            if self.path == '/health':
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"status":"ok"}')
+            else:
+                self.send_response(404)
+                self.end_headers()
+
+        def do_POST(self):
+            ln = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(ln)
+            if self.path == '/v1/words':
+                seen['words'].append(json.loads(body.decode('utf-8')))
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"words":[]}')
+            elif self.path.startswith('/v1/voices'):
+                seen['voices'].append(self.path)
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b'{"id":"clone"}')
+            elif self.path == '/v1/audio/speech':
+                payload = json.loads(body.decode('utf-8'))
+                seen['speech'].append(payload)
+                self.send_response(200)
+                self.send_header('Content-Type', 'audio/wav')
+                self.send_header('Content-Length', str(len(wav_bytes)))
+                self.end_headers()
+                self.wfile.write(wav_bytes)
+            else:
+                self.send_response(404)
+                self.end_headers()
+
+        def do_DELETE(self):
+            seen['deleted'].append(self.path)
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"deleted":true}')
+
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), MockVinaHandler)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            emos = ('gian', 'neutral', 'khoc', 'whisper')
+            items = [
+                {'text': f'Câu thử {e}... tiếp nhé!', 'out_wav': os.path.join(td, f'{e}.wav'), 'voice': 'Hải Đăng', 'emotion': e, 'speed': 1.0}
+                for e in emos
+            ]
+            meta = GTN.doc_vina_batch(
+                items, sr=44100, phat_am_map={'AI': 'ây ai'}, base_url=f'http://127.0.0.1:{port}', max_workers=2
+            )
+            assert len(meta) == 4 and all(m['ok'] for m in meta), f'Bad vina meta: {meta}'
+            assert len(seen['words']) == 1 and seen['words'][0]['word'] == 'AI', f'Words sync failed: {seen["words"]}'
+            for pl in seen['speech']:
+                assert pl.get('loudness') is None, f'Expected loudness=None for dynamic RMS, got {pl}'
+                assert '[nghỉ 0.32s]' in pl['input'], f'Expected ellipsis pause tag in {pl["input"]}'
+            moods_sent = {pl.get('mood') for pl in seen['speech']}
+            assert {'giận', 'buồn', 'dịu dàng'}.issubset(moods_sent), f'Missing moods sent: {moods_sent}'
+            rms = {}
+            for it in items:
+                arr = DP.doc_wav(it['out_wav'], target_rms=GTN.emotion_target_rms(it['emotion']))
+                assert len(arr) > 0 and np.isfinite(arr).all() and float(np.max(np.abs(arr))) <= 0.98
+                rms[it['emotion']] = float(np.sqrt(np.mean(arr * arr)))
+            assert rms['gian'] > rms['neutral'] > rms['khoc'] > rms['whisper'], f'Vina RMS contrast bad: {rms}'
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    print(
+        f'[OK]   Vina-TTS integration (16 emotions, inline tags, mock /v1/audio/speech, '
+        f'rms gian={rms["gian"]:.3f} > neu={rms["neutral"]:.3f} > khoc={rms["khoc"]:.3f} > whisper={rms["whisper"]:.3f})'
+    )
+
+
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
     run([sys.executable, '-m', 'py_compile', *PY_FILES], f'Python compile ({len(PY_FILES)} files)')
@@ -358,6 +494,7 @@ def main() -> None:
     check_illustrated_bgs()
     check_script_resolution()
     check_voice_prosody()
+    check_vina_integration()
     print('\nALL HEALTH CHECKS PASSED.')
 
 

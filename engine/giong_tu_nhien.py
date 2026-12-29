@@ -10,13 +10,21 @@
 import asyncio
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import hashlib
+import io
+import json
 import math
 import multiprocessing
 import os
 import platform
 import re
+import shutil
+import socket
 import subprocess
 import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 import wave
 import numpy as np
 
@@ -559,12 +567,18 @@ def master_voice_wav(
     sr: int = 44100,
     emotion: str = '',
     apply_pitch: bool = True,
+    engine_mode: str = 'vieneu',
 ) -> str:
     """Áp dụng chuỗi diễn xuất + xử lý âm thanh phòng thu theo cảm xúc (pitch shift, EQ sắc thái, rung giọng, limiter)."""
     emo_key = chuan_cam_xuc(emotion) if emotion else ''
-    _, semitones, eq_mode, _, _, tremolo_hz, _ = VIENEU_EMOTION_ACTING.get(
-        emo_key, (1.0, 0.0, 'studio', 0.30, 0.14, 0.0, 0.0)
-    )
+    if engine_mode == 'vina' and emo_key:
+        _, _, _, semitones, eq_mode, _, _, tremolo_hz, _ = VINA_EMOTION_ACTING.get(
+            emo_key, VINA_EMOTION_ACTING['neutral']
+        )
+    else:
+        _, semitones, eq_mode, _, _, tremolo_hz, _ = VIENEU_EMOTION_ACTING.get(
+            emo_key, (1.0, 0.0, 'studio', 0.30, 0.14, 0.0, 0.0)
+        )
     parts = []
     eff_speed = float(speed or 1.0)
     if apply_pitch and abs(semitones) >= 0.05:
@@ -1398,6 +1412,342 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
             final_meta = list(ex.map(_master_one, raw_results))
         return final_meta
     finally:
+        for p in tmp_files:
+            if os.path.exists(p):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+
+
+# ==============================================================================
+# Vina-TTS (vina-tts-micro Rust, Apache 2.0) — 13x Faster + Native Neural Moods
+# ==============================================================================
+
+# Ánh xạ đủ 16 sắc thái drama sang (vina_mood, vina_speed, vina_temp, dsp_semitones, eq_mode,
+# max_pause_s, target_pause_s, tremolo_hz, gain_db)
+VINA_EMOTION_ACTING = {
+    'dramatic':   ('giận',       1.06, 0.88, +0.15, 'shout',   0.24, 0.10, 0.0, +1.5),
+    'surprised':  ('ngạc nhiên', 1.07, 0.88, +0.35, 'bright',  0.22, 0.10, 0.0, +1.0),
+    'sad':        ('buồn',       0.90, 0.72, -0.25, 'soft',    0.52, 0.26, 4.8, -1.2),
+    'fear':       ('ngạc nhiên', 1.05, 0.86, +0.40, 'soft',    0.44, 0.22, 6.2, -0.8),
+    'menacing':   ('giận',       0.86, 0.72, -0.85, 'dark',    0.48, 0.24, 0.0, +0.5),
+    'smug':       ('vui',        0.93, 0.82, -0.30, 'bright',  0.36, 0.18, 0.0, +0.4),
+    'funny':      ('vui',        1.05, 0.88, +0.20, 'bright',  0.26, 0.12, 0.0, +0.6),
+    'excited':    ('vui',        1.07, 0.88, +0.25, 'bright',  0.24, 0.11, 0.0, +0.8),
+    'determined': ('giận',       1.02, 0.82, -0.10, 'shout',   0.26, 0.12, 0.0, +1.1),
+    'warm':       ('dịu dàng',   0.94, 0.76, +0.05, 'warm',    0.40, 0.20, 0.0, -0.5),
+    'shy':        ('dịu dàng',   0.95, 0.78, +0.35, 'warm',    0.42, 0.20, 0.0, -0.9),
+    'whisper':    ('dịu dàng',   0.90, 0.70, -0.30, 'whisper', 0.44, 0.22, 0.0, -2.0),
+    'curious':    ('ngạc nhiên', 1.01, 0.82, +0.25, 'bright',  0.30, 0.14, 0.0, +0.2),
+    'serious':    (None,         0.95, 0.74, -0.35, 'dark',    0.34, 0.16, 0.0, +0.3),
+    'calm':       ('dịu dàng',   0.93, 0.72, -0.15, 'warm',    0.38, 0.18, 0.0, -0.4),
+    'neutral':    (None,         1.00, 0.78,  0.00, 'studio',  0.30, 0.14, 0.0,  0.0),
+}
+
+VINA_INLINE_TAG_RE = re.compile(
+    r'\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
+    r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
+    r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?)\s*\]',
+    re.I,
+)
+
+_VINA_LEADING_MOOD_RE = re.compile(
+    r'^\s*\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
+    r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
+    r'bình\s+thường|thường|neutral)\s*\]',
+    re.I,
+)
+
+
+def strip_vina_tags(text: str) -> str:
+    """Xóa các thẻ cảm xúc & khoảng nghỉ nội tuyến của vina-tts để phụ đề hiển thị sạch."""
+    s = VINA_INLINE_TAG_RE.sub(' ', str(text or ''))
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def _clean_text_for_vina(text: str) -> str:
+    """Chuẩn hóa câu cho vina-tts: giữ nguyên số, đơn vị, tiếng Anh (vina-g2p xử lý),
+    giữ nguyên thẻ [vui]/[buồn]/[giận]/[ngạc nhiên]/[dịu dàng]/[bình thường]/[nghỉ ...]/[ngắt ...],
+    và đổi dấu ... / … giữa câu thành ', [nghỉ 0.32s] ' để tạo nhịp ngập ngừng thật."""
+    s = str(text or '').strip()
+    if not s:
+        return ''
+    s = re.sub(r'\s*[—–]\s*', ', ', s)
+    # Bảo vệ các thẻ hợp lệ bằng token tạm
+    saved_tags = []
+    def _save_tag(m):
+        saved_tags.append(m.group(0))
+        return f'\x01{len(saved_tags) - 1}\x02'
+    s = VINA_INLINE_TAG_RE.sub(_save_tag, s)
+    # Đổi dấu ... / … giữa câu (phía sau còn nội dung) thành nhịp nghỉ thật
+    s = re.sub(r'\s*(?:\.{3,}|…)\s*(?=\S)', ', [nghỉ 0.32s] ', s)
+    s = re.sub(r'(\s*,\s*){2,}', ', ', s)
+    s = re.sub(r'\s{2,}', ' ', s).strip(' ,')
+    for idx_t, tag in enumerate(saved_tags):
+        s = s.replace(f'\x01{idx_t}\x02', tag)
+    return s
+
+
+def vina_home_dir() -> str:
+    env_h = (os.environ.get('VINA_HOME') or '').strip()
+    return env_h if env_h else os.path.join(os.path.expanduser('~'), '.vina-tts')
+
+
+def find_vina_tts_bin() -> str | None:
+    """Tìm binary vina-tts theo thứ tự ưu tiên."""
+    env_b = (os.environ.get('VINA_TTS_BIN') or '').strip()
+    if env_b:
+        return env_b if os.path.isfile(env_b) else None
+    w = shutil.which('vina-tts')
+    if w:
+        return w
+    home = os.path.expanduser('~')
+    cands = [
+        os.path.join(home, '.local', 'bin', 'vina-tts'),
+        os.path.join(home, '.local', 'bin', 'vina-tts.exe'),
+        os.path.join(home, '.cargo', 'bin', 'vina-tts'),
+        os.path.join(home, '.cargo', 'bin', 'vina-tts.exe'),
+    ]
+    local_app = os.environ.get('LOCALAPPDATA') or ''
+    if local_app:
+        cands.insert(1, os.path.join(local_app, 'Programs', 'vina-tts', 'vina-tts.exe'))
+    for c in cands:
+        if os.path.isfile(c):
+            return c
+    return None
+
+
+def vina_tts_ready():
+    """Trả về (bin_path, is_ready) — ready khi có cả binary và mô hình speech.vina."""
+    b = find_vina_tts_bin()
+    if not b:
+        return None, False
+    model_file = os.path.join(vina_home_dir(), 'speech.vina')
+    return b, os.path.isfile(model_file)
+
+
+def _decode_wav_bytes(wav_bytes: bytes):
+    with wave.open(io.BytesIO(wav_bytes), 'rb') as wf:
+        sr = wf.getframerate()
+        nch = wf.getnchannels()
+        sw = wf.getsampwidth()
+        raw = wf.readframes(wf.getnframes())
+    if sw == 2:
+        arr = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    elif sw == 4:
+        arr = np.frombuffer(raw, dtype=np.int32).astype(np.float32) / 2147483648.0
+    else:
+        arr = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+    if nch > 1:
+        arr = arr.reshape(-1, nch).mean(axis=1)
+    return arr, int(sr)
+
+
+def _pick_free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(('127.0.0.1', 0))
+        return int(s.getsockname()[1])
+
+
+def _http_json(url: str, method: str = 'GET', payload=None, timeout: float = 120.0):
+    data = None
+    headers = {}
+    if payload is not None:
+        data = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+        headers['Content-Type'] = 'application/json'
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read(), resp.status
+
+
+def doc_vina_batch(
+    items,
+    ff: str = None,
+    sr: int = 44100,
+    phat_am_map=None,
+    base_url: str = None,
+    max_workers: int = 4,
+    progress_cb=None,
+):
+    """Tổng hợp hàng loạt giọng đọc bằng vina-tts (vina-tts-micro Rust, siêu nhanh ~13x + 5 sắc thái gốc):
+    - Nếu không truyền `base_url`, tự khởi chạy 1 tiến trình `vina-tts serve` cục bộ trên cổng động localhost.
+    - Đồng bộ từ điển phát âm (`phat_am_map`) qua POST /v1/words.
+    - Đăng ký giọng nhân bản (`ref_audio`) qua POST /v1/voices?name=... và tự xóa ở finally:.
+    - Chạy song song tối đa 4 request qua POST /v1/audio/speech (loudness=None để giữ tương phản RMS động!).
+    - Áp dụng nén khoảng lặng theo cảm xúc + master_voice_wav(..., engine_mode='vina').
+    """
+    if not items:
+        return []
+    ff_bin = _ff(ff)
+    proc = None
+    srv_url = (base_url or '').rstrip('/')
+    clone_ids = []
+    clone_map = {}
+    tmp_files = []
+
+    try:
+        if not srv_url:
+            bin_path, ready = vina_tts_ready()
+            if not bin_path or not ready:
+                raise RuntimeError(
+                    f'vina-tts chưa sẵn sàng (bin={bin_path}, model_dir={vina_home_dir()}).'
+                )
+            port = _pick_free_port()
+            threads = max(2, min(4, os.cpu_count() or 2))
+            srv_url = f'http://127.0.0.1:{port}'
+            proc = subprocess.Popen(
+                [bin_path, 'serve', '--host', '127.0.0.1', '--port', str(port), '--threads', str(threads)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            deadline = time.time() + 25.0
+            healthy = False
+            while time.time() < deadline:
+                if proc.poll() is not None:
+                    raise RuntimeError(f'Tiến trình vina-tts thoát sớm (code={proc.returncode}).')
+                try:
+                    _, st = _http_json(f'{srv_url}/health', timeout=2.0)
+                    if st == 200:
+                        healthy = True
+                        break
+                except Exception:
+                    time.sleep(0.15)
+            if not healthy:
+                raise RuntimeError('Hết thời gian chờ vina-tts serve khởi động (/health).')
+
+        # Đồng bộ từ điển phát âm (best-effort)
+        if isinstance(phat_am_map, dict):
+            for wk, wv in phat_am_map.items():
+                wk_s, wv_s = str(wk or '').strip(), str(wv or '').strip()
+                if not wk_s or not wv_s:
+                    continue
+                try:
+                    _http_json(
+                        f'{srv_url}/v1/words',
+                        method='POST',
+                        payload={'word': wk_s, 'text': wv_s},
+                        timeout=5.0,
+                    )
+                except Exception:
+                    pass
+
+        # Đăng ký giọng nhân bản (nếu có ref_audio)
+        for it in items:
+            ra = str(it.get('ref_audio') or '').strip()
+            if ra and ra not in clone_map and os.path.isfile(ra):
+                cid = 'studio_clone_' + hashlib.md5(ra.encode('utf-8')).hexdigest()[:10]
+                with open(ra, 'rb') as fh:
+                    raw_ref = fh.read()
+                q_name = urllib.parse.quote(cid, safe='')
+                req = urllib.request.Request(
+                    f'{srv_url}/v1/voices?name={q_name}',
+                    data=raw_ref,
+                    headers={'Content-Type': 'audio/wav'},
+                    method='POST',
+                )
+                with urllib.request.urlopen(req, timeout=45.0) as resp:
+                    if resp.status >= 400:
+                        raise RuntimeError(f'Không đăng ký được giọng clone lên vina-tts (HTTP {resp.status}).')
+                clone_map[ra] = cid
+                clone_ids.append(cid)
+
+        def _synth_one(pos: int):
+            it = items[pos]
+            out_wav = it['out_wav']
+            raw_text = str(it.get('text') or '').strip()
+            spoken = _clean_text_for_vina(raw_text)
+            emo_key = chuan_cam_xuc(it.get('emotion', ''))
+            vina_mood, vina_speed, vina_temp, _, _, max_pause_s, target_pause_s, _, emo_gain = (
+                VINA_EMOTION_ACTING.get(emo_key, VINA_EMOTION_ACTING['neutral'])
+            )
+            if not spoken:
+                fd, raw_wav = tempfile.mkstemp(prefix='vina_raw_', suffix='.wav')
+                os.close(fd)
+                tmp_files.append(raw_wav)
+                _write_pcm16_wav(raw_wav, np.zeros(int(0.4 * sr), dtype=np.float32), sr)
+                master_voice_wav(raw_wav, out_wav, speed=1.0, gain_db=0.0, ff=ff_bin, sr=sr, emotion='neutral', engine_mode='vina')
+                return {'out_wav': out_wav, 'ok': True, 'syl': 0.0, 'raw_sps': 0.0, 'tempo': 1.0, 'mood': 'normal'}
+
+            ra = str(it.get('ref_audio') or '').strip()
+            voice_name = clone_map[ra] if ra in clone_map else (str(it.get('voice') or '').strip() or 'Hải Đăng')
+            user_speed = float(it.get('speed', 1.0) or 1.0)
+            eff_speed = round(max(0.65, min(1.50, user_speed * vina_speed)), 3)
+            payload = {
+                'input': spoken,
+                'voice': voice_name,
+                'speed': eff_speed,
+                'temperature': vina_temp,
+                'seed': 100 + pos,
+                'loudness': None,
+                'response_format': 'wav',
+                'sample_rate': 48000,
+            }
+            if vina_mood and not _VINA_LEADING_MOOD_RE.match(spoken):
+                payload['mood'] = vina_mood
+
+            wav_bytes, status = _http_json(
+                f'{srv_url}/v1/audio/speech',
+                method='POST',
+                payload=payload,
+                timeout=120.0,
+            )
+            if status != 200 or len(wav_bytes) < 100:
+                raise RuntimeError(f'vina-tts lỗi HTTP {status} ở câu {pos + 1}')
+
+            arr, src_sr = _decode_wav_bytes(wav_bytes)
+            if arr.size < int(src_sr * 0.08):
+                raise RuntimeError(f'vina-tts trả về audio quá ngắn ở câu {pos + 1}')
+            arr = compress_long_internal_pauses(arr, src_sr, max_pause_s=max_pause_s, target_pause_s=target_pause_s)
+            syl = _estimate_spoken_syllables(strip_vina_tags(spoken))
+            act_s = _measure_active_speech_sec(arr, src_sr)
+            sps = syl / max(act_s, 0.05)
+
+            fd, raw_wav = tempfile.mkstemp(prefix='vina_raw_', suffix='.wav')
+            os.close(fd)
+            tmp_files.append(raw_wav)
+            _write_pcm16_wav(raw_wav, arr, src_sr)
+            master_voice_wav(
+                raw_wav, out_wav, speed=1.0, gain_db=emo_gain,
+                ff=ff_bin, sr=sr, emotion=emo_key, engine_mode='vina',
+            )
+            return {
+                'out_wav': out_wav,
+                'ok': True,
+                'syl': syl,
+                'raw_sps': round(sps, 2),
+                'tempo': eff_speed,
+                'mood': payload.get('mood') or 'inline/normal',
+            }
+
+        workers = min(max(1, int(max_workers or 4)), max(1, len(items)))
+        results = [None] * len(items)
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = {ex.submit(_synth_one, pos): pos for pos in range(len(items))}
+            done_n = 0
+            for fut in futs:
+                pos = futs[fut]
+                results[pos] = fut.result()
+                done_n += 1
+                if progress_cb:
+                    progress_cb(done_n, len(items), items[pos])
+        return results
+    finally:
+        for cid in clone_ids:
+            try:
+                q_cid = urllib.parse.quote(cid, safe='')
+                _http_json(f'{srv_url}/v1/voices/{q_cid}', method='DELETE', timeout=5.0)
+            except Exception:
+                pass
+        if proc is not None:
+            try:
+                proc.terminate()
+                proc.wait(timeout=5)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
         for p in tmp_files:
             if os.path.exists(p):
                 try:

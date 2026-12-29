@@ -97,7 +97,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
 }) => {
   const brandDefaults = getBrandSettings();
   const [script, setScript] = useState(WHITEBOARD_TEMPLATES[0].script);
-  const [voice, setVoice] = useState('vieneu:Hải Đăng');
+  const [voice, setVoice] = useState('vina:Hải Đăng');
   const [speed, setSpeed] = useState(1.0);
   const [music, setMusic] = useState(WHITEBOARD_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
@@ -283,7 +283,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
               <Form layout="vertical" size="middle">
                 <Row gutter={12}>
                   <Col span={12}>
-                    <Form.Item label="Giọng đọc (27+ giọng)">
+                    <Form.Item label="Giọng đọc (Vina-TTS cảm xúc · VieNeu · Edge)">
                       <Select
                         value={voice}
                         onChange={setVoice}

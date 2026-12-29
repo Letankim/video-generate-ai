@@ -38,6 +38,18 @@ jobs:
             ~/.cache/vieneu
             ~/.cache/ms-playwright
           key: kc-models-v1
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.local/bin/vina-tts
+            ~/.vina-tts
+          key: vina-tts-${{ runner.os }}-v0.2.0
+      - name: Cai dat vina-tts (Rust sieu nhanh 13x)
+        run: |
+          if [ ! -x "$HOME/.local/bin/vina-tts" ] || [ ! -f "$HOME/.vina-tts/speech.vina" ]; then
+            curl -fsSL https://raw.githubusercontent.com/musknguyen-dev/vina-tts/main/install.sh | sh -s -- --no-start || echo "WARNING: vina-tts install skipped, will fallback to VieNeu-TTS"
+          fi
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: |
           command -v ffmpeg >/dev/null || (for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && break; sleep 5; done)
       - if: steps.venv.outputs.cache-hit != 'true'

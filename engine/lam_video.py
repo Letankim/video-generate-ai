@@ -99,7 +99,7 @@ def phat_am():
     return _PA
 
 
-def clean_say(text):
+def clean_say(text, keep_vina_tags=False):
     """Chuẩn hoá lời đọc cho giọng máy (chữ trên bảng giữ nguyên)."""
     rx, mp = phat_am()
     if rx:
@@ -108,8 +108,23 @@ def clean_say(text):
     t = re.sub(r'\b(\d{1,2})/(\d{4})\b', r'tháng \1 năm \2', t)
     t = re.sub(r'(\d)\s*[–-]\s*(\d)', r'\1 đến \2', t)
     t = re.sub(r'(\d)\s*%', r'\1 phần trăm', t)
-    t = t.replace('…', ', ').replace('...', ', ').replace('–', ', ').replace('&', ' và ').replace('*', '')
+    t = t.replace('–', ', ').replace('&', ' và ').replace('*', '')
     t = t.replace('→', ' sang ').replace('=', ' là ').replace('+', ' cộng ')
+    if keep_vina_tags:
+        saved = []
+        tag_rx = re.compile(
+            r'\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
+            r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
+            r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?)\s*\]',
+            re.I,
+        )
+        t = tag_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
+        t = re.sub(r'[\[\]{}<>#|_~^@]', ' ', t)
+        t = re.sub(r'\s+', ' ', t).strip()
+        for i_s, tg in enumerate(saved):
+            t = t.replace(f'\x01{i_s}\x02', tg)
+        return t
+    t = t.replace('…', ', ').replace('...', ', ')
     t = re.sub(r'[\[\]{}<>#|_~^@]', ' ', t)
     t = re.sub(r'\s*,\s*,+', ', ', t)
     return re.sub(r'\s+', ' ', t).strip()
@@ -171,6 +186,47 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True):
         except Exception as e:
             log('Edge-TTS lỗi, tự chuyển sang VieNeu-TTS:', e)
             voice = 'auto:nu' if 'HoaiMy' in voice else 'auto:nam'
+    if voice and voice.startswith('vina:'):
+        try:
+            import giong_tu_nhien as GTN
+            v_inner = voice[5:].strip()
+            ref_audio = None
+            chosen_v = 'Hải Đăng'
+            if v_inner.startswith('clone:'):
+                src = os.path.join(HERE, 'assets', 'giong', v_inner[6:].strip())
+                if not os.path.exists(src):
+                    raise RuntimeError('Không tìm thấy file giọng mẫu: ' + v_inner[6:])
+                ref = os.path.join(work, 'giong_mau.wav')
+                subprocess.run([FF, '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', '24000', '-t', '15', ref], check=True)
+                ref_audio = ref
+                chosen_v = None
+            elif v_inner == 'auto:nu':
+                chosen_v = 'Ngọc Huyền'
+            elif v_inner in ('', 'auto', 'auto:nam'):
+                chosen_v = 'Hải Đăng'
+            else:
+                chosen_v = v_inner
+
+            _, pa_map = phat_am()
+            items = []
+            for i, (t, o) in enumerate(zip(texts, outs)):
+                emo = 'excited' if i == 0 else ('warm' if i == len(texts) - 1 else ('curious' if '?' in t else 'neutral'))
+                items.append({
+                    'text': t,
+                    'out_wav': o,
+                    'voice': chosen_v,
+                    'ref_audio': ref_audio,
+                    'emotion': emo,
+                    'speed': float(speed or 1.0),
+                })
+            log(f'Đọc song song bằng Vina-TTS (Rust siêu nhanh 13×): {chosen_v or "clone"} (tốc độ {speed}×)')
+            GTN.doc_vina_batch(items, ff=FF, sr=44100, phat_am_map=pa_map, max_workers=4)
+            log(f'  giọng Vina-TTS xong {len(texts)}/{len(texts)}')
+            USED_VOICE[0] = f'vina:{chosen_v or "clone"}'
+            return outs
+        except Exception as e:
+            log('Vina-TTS chưa sẵn sàng/lỗi, tự chuyển sang VieNeu-TTS Python:', e)
+            voice = 'vieneu:' + voice[5:].strip()
     if voice and voice.startswith('vieneu:'):
         voice = voice[7:].strip() or 'auto:nam'
     jf = os.path.join(work, 'tts.json')
@@ -661,6 +717,14 @@ SUBF = None
 
 
 def sub_chunks(text, maxw=7):
+    text = re.sub(
+        r'\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
+        r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
+        r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?)\s*\]',
+        ' ',
+        str(text or ''),
+        flags=re.I,
+    )
     words = text.split()
     out, cur = [], []
     for w in words:
@@ -1286,10 +1350,11 @@ def make(job, outdir):
         low = last['say'].lower()
         if 'theo dõi' not in low and 'thả tim' not in low:
             last['say'] = last['say'].rstrip() + ' Thả tim, lưu video và theo dõi kênh để biết thêm nhiều thông tin hữu ích nhé.'
-    say_txt = [clean_say(b['say']) for b in blocks]
+    chosen_voice = job.get('voice') or d.get('voice') or 'vina:Hải Đăng'
+    say_txt = [clean_say(b['say'], keep_vina_tags=str(chosen_voice).startswith('vina:')) for b in blocks]
     wavs = tts_all(
         say_txt,
-        job.get('voice') or d.get('voice') or 'vieneu:Hải Đăng',
+        chosen_voice,
         work,
         speed=float(job.get('toc_do') or 1.0),
         natural_master=job.get('tu_nhien', True),

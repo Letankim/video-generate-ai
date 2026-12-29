@@ -618,7 +618,7 @@ export default {
         const job = JSON.stringify({
           id,
           script,
-          voice: d.voice || 'auto:nam',
+          voice: d.voice || 'vina:auto:nam',
           phone: String(d.phone || '').slice(0, 60),
           brand: String(d.brand || env.STUDIO_NAME || 'AI VIDEO STUDIO PRO').slice(0, 40),
           cta: d.cta !== false,
@@ -723,7 +723,7 @@ export default {
           script,
           nhac: String(d.nhac || 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
-          voice_engine: d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : 'vieneu',
+          voice_engine: d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : d.voice_engine === 'vina' || String(d.voice || '').startsWith('vina:') ? 'vina' : 'vieneu',
           voice: String(d.voice || '').slice(0, 80),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
@@ -795,7 +795,7 @@ export default {
           khung: ['doc', 'ngang', 'ca'].includes(d.khung) ? d.khung : 'doc',
           nhac: String(d.nhac || 'kich_tinh').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
-          voice_engine: d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : 'vieneu',
+          voice_engine: d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : d.voice_engine === 'vina' || String(d.voice || '').startsWith('vina:') ? 'vina' : 'vieneu',
           voice: String(d.voice || '').slice(0, 80),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
@@ -999,7 +999,7 @@ export default {
             const list = (await mr.json().catch(() => [])) as any[];
             for (const x of list || []) {
               const lbl = String(x?.label || x?.voice || '').trim();
-              if (!lbl || lbl.startsWith('clone:') || lbl.startsWith('edge:')) continue;
+              if (!lbl || lbl.startsWith('clone:') || lbl.startsWith('edge:') || lbl.startsWith('vina:')) continue;
               const clean = lbl.replace(/^Giọng nhân bản:\s*/i, '').trim();
               if (clean && !clean.includes('(')) merged.add(clean);
             }
@@ -1012,7 +1012,7 @@ export default {
             if (Array.isArray(info.voices)) {
               for (const v of info.voices) {
                 const sv = String(v || '').trim();
-                if (sv && !sv.startsWith('edge:') && !sv.startsWith('clone:')) merged.add(sv);
+                if (sv && !sv.startsWith('edge:') && !sv.startsWith('clone:') && !sv.startsWith('vina:')) merged.add(sv);
               }
             }
           } catch {}
@@ -1165,7 +1165,7 @@ Cuối kịch bản phải có dòng KẾT: Dòng 1 | Dòng 2 | Câu hỏi tươ
         const systemPrompt = `Bạn là Đạo diễn AI chuyên sản xuất video ngắn triệu view bằng tiếng Việt tự nhiên (tránh văn mẫu máy móc, viết câu ngắn có nhịp thở như người thật nói).
 Nhiệm vụ: tự quyết định góc khai thác mới lạ, kịch bản, chuỗi bối cảnh KHỚP 100% NỘI DUNG & KHÔNG lặp lại, nhạc nền và giọng đọc phù hợp nhất. 100% bối cảnh, trang phục, biển hiệu và tên nhân vật tiếng Việt (hỗ trợ cả hiện đại và cung đình/truyền thống Đại Việt bằng Áo dài, Khăn đóng; tuyệt đối không chữ Trung/Hàn/Nhật hay trang phục nước ngoài).
 Nhạc nền có sẵn (14 bài): nhe_nhang, tuoi_sang, tram_lang, kich_tinh, cong_nghe, hao_hung, lofi_chill, tin_tuc, co_trang, kinh_di_bi_an, lang_man, the_thao, sang_trong, hai_huoc.
-Giọng đọc có sẵn: vieneu:auto (tự phân vai Nam/Nữ giọng người thật — khuyên dùng), vieneu:Hải Đăng (Nam tự nhiên), vieneu:Xuân Vĩnh (Nam kể chuyện), vieneu:Ngọc Huyền (Nữ truyền cảm), vieneu:Trúc Ly (Nữ tự nhiên).
+Giọng đọc có sẵn: vina:auto (tự phân vai Nam/Nữ Vina-TTS cảm xúc siêu nhanh 13× — khuyên dùng), vieneu:auto (tự phân vai Nam/Nữ VieNeu), vina:Hải Đăng (Nam tự nhiên), vina:Xuân Vĩnh (Nam kể chuyện), vina:Ngọc Huyền (Nữ truyền cảm), vina:Trúc Ly (Nữ tự nhiên).
 ${avoidTitles.length ? `TUYỆT ĐỐI KHÔNG TRÙNG các chủ đề gần đây: ${avoidTitles.join(' | ')}` : ''}
 ${avoidScenes.length ? `HẠN CHẾ dùng lại các bối cảnh vừa dùng: ${avoidScenes.join(', ')}` : ''}
 ${formatGuide}
@@ -1175,7 +1175,7 @@ BẮT BUỘC trả về duy nhất 1 object JSON hợp lệ (không giải thíc
   "title": "Tiêu đề hấp dẫn",
   "hookReason": "Giải thích ngắn vì sao hook 3 giây đầu cuốn hút",
   "recommendedMusic": "cong_nghe",
-  "recommendedVoice": "vieneu:auto",
+  "recommendedVoice": "vina:auto",
   "scenesUsed": ["scene_1", "scene_2"],
   "script": "Toàn bộ kịch bản đúng định dạng (hoặc rỗng nếu engine=anime)",
   "shots": []
