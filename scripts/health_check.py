@@ -255,9 +255,97 @@ if (!shotTypes3.has('nghieng')) throw new Error('Expected Dutch-angle shot "nghi
 const autoProps = tl3.cu.filter(c => c.k === 'noi' && c.P[c.ai]?.cu?.length > 0).length;
 if (autoProps < 6) throw new Error('Expected >=6 choreographed gesture shots, got ' + autoProps);
 
-console.log('OK: royal + stress + dynamic (0 warnings, thoigian/hinh/tach_doi/nghieng, ' + autoProps + ' gestures)');
+const viralFaceScript = `TÊN: Thử nghiệm 6 biểu cảm viral mới
+NHẠC: kich_tinh
+VAI: An = Nữ tổng tài; Bảo = Tổng tài; Lan = Cô dâu; Hưng = Luật sư
+
+CẢNH: phòng họp công ty
+CÓ: An (quyết tâm); Bảo (cười đểu); Lan (đỏ mặt); Hưng (khinh bỉ)
+An (quyết tâm, bước tới): Tôi nhất định lật tẩy âm mưu này... ngay hôm nay!
+Bảo (cười đểu, khoanh tay): Cô nghĩ mình đủ tầm đối đầu với tôi sao?!
+Hưng (khinh bỉ, lùi lại): Tầm thường quá... chứng cứ của cô đâu?
+Lan (đỏ mặt, che miệng): Khoan đã... anh ấy đang bảo vệ tôi ư?
+Bảo (ám ảnh, chỉ tay): Đừng ép tôi ra tay độc ác!
+Lan (sợ hãi, run): Không... xin anh đừng làm thế!
+
+KẾT: Sự thật | luôn chiến thắng`;
+
+const kb4 = vm.runInContext(`doc(${JSON.stringify(viralFaceScript)})`, sandbox);
+if (kb4.bao.length !== 0) throw new Error('Viral face kb.bao not empty: ' + JSON.stringify(kb4.bao));
+const expFaces = ['quyet_tam', 'deu', 'khinh', 'ngai', 'am_anh', 'so_hai'];
+const gotFaces = kb4.loi.map(l => l.e);
+for (const ef of expFaces) {
+  if (!gotFaces.includes(ef)) throw new Error('Missing parsed viral face: ' + ef + ' in ' + JSON.stringify(gotFaces));
+}
+if (!kb4.loi.some(l => l.loi.includes('...'))) {
+  throw new Error('Expected "..." hesitation pause preserved in kb4.loi');
+}
+const dai4 = kb4.loi.map(() => 2.0);
+const tl4 = vm.runInContext(`dung(${JSON.stringify(kb4)}, ${JSON.stringify(dai4)})`, sandbox);
+if (!tl4.am.some(a => a.ten === 'cang_thang')) throw new Error('Expected cang_thang SFX on am_anh');
+
+console.log('OK: royal + stress + dynamic + viral faces (0 warnings, 6 new faces, ... preserved, ' + autoProps + ' gestures)');
 """
     run(['node', '-e', node_code], 'Drama script & role resolution regression')
+
+
+def check_voice_prosody() -> None:
+    import tempfile
+    import wave
+    import numpy as np
+    sys.path.insert(0, os.path.join(ROOT, 'engine'))
+    sys.path.insert(0, os.path.join(ROOT, 'ke_chuyen'))
+    import giong_tu_nhien as GTN
+    import dung_phim as DP
+
+    # 1. Kiểm tra tương phản ngữ điệu Edge-TTS: surprised > neutral > menacing
+    r_sur, p_sur, g_sur = GTN.tinh_ngu_dieu('Cái gì?! Ông dám phản tôi à!', emotion='sốc', idx=1, total=5)
+    r_neu, p_neu, g_neu = GTN.tinh_ngu_dieu('Tôi đã kiểm tra lại hồ sơ.', emotion='bình thường', idx=1, total=5)
+    r_men, p_men, g_men = GTN.tinh_ngu_dieu('Cô nghĩ mình thoát được sao...', emotion='ám ảnh', idx=1, total=5)
+    val = lambda s, suf: int(s.replace(suf, '').replace('+', ''))
+    assert val(p_sur, 'Hz') > val(p_neu, 'Hz') > val(p_men, 'Hz'), f'Pitch contrast bad: {p_sur}, {p_neu}, {p_men}'
+    assert val(r_sur, '%') > val(r_neu, '%') > val(r_men, '%'), f'Rate contrast bad: {r_sur}, {r_neu}, {r_men}'
+    assert g_sur > g_neu, f'Gain contrast bad: {g_sur}, {g_neu}'
+
+    # 2. Kiểm tra tách nhịp ngập ngừng (...) cho câu ngắn Drama
+    units = GTN._plan_speaking_units('Không thể nào... ông ấy đã phản bội tôi!', emotion='sốc')
+    assert len(units) >= 2 and units[0][2] >= 0.25, f'Expected hesitation pause split, got: {units}'
+
+    # 3. Kiểm tra chuỗi FFmpeg master_voice_wav() + doc_wav() trên tín hiệu tổng hợp 1.5s
+    sr = 44100
+    t = np.arange(int(1.5 * sr), dtype=np.float32) / sr
+    tone = (0.35 * np.sin(2 * np.pi * 220 * t) + 0.12 * np.sin(2 * np.pi * 440 * t)).astype(np.float32)
+    results = {}
+    with tempfile.TemporaryDirectory() as td:
+        in_wav = os.path.join(td, 'in.wav')
+        with wave.open(in_wav, 'wb') as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sr)
+            wf.writeframes((tone * 32767).astype(np.int16).tobytes())
+        for emo in ('gian', 'soc', 'neutral', 'khoc', 'am_anh', 'whisper'):
+            emo_key = GTN.chuan_cam_xuc(emo)
+            tempo_mul, _, _, _, _, _, emo_gain = GTN.VIENEU_EMOTION_ACTING[emo_key]
+            out_wav = os.path.join(td, f'{emo}.wav')
+            GTN.master_voice_wav(in_wav, out_wav, speed=tempo_mul, gain_db=emo_gain, sr=sr, emotion=emo_key)
+            arr = DP.doc_wav(out_wav, target_rms=GTN.emotion_target_rms(emo_key))
+            assert len(arr) > 0 and np.isfinite(arr).all(), f'Non-finite audio for {emo}'
+            pk = float(np.max(np.abs(arr)))
+            assert pk <= 0.98, f'Peak too high for {emo}: {pk}'
+            rms = float(np.sqrt(np.mean(arr * arr)))
+            results[emo] = (len(arr), rms, pk)
+
+    assert results['gian'][1] > results['neutral'][1] > results['khoc'][1] > results['whisper'][1], (
+        f'RMS dynamic contrast failed: {results}'
+    )
+    assert results['khoc'][0] > results['neutral'][0] > results['soc'][0], (
+        f'Duration tempo contrast failed: {results}'
+    )
+    print(
+        f'[OK]   Voice acting prosody & mastering '
+        f'(pitch {p_sur}/{p_neu}/{p_men}, rms gian={results["gian"][1]:.3f} > neu={results["neutral"][1]:.3f} '
+        f'> khoc={results["khoc"][1]:.3f} > whisper={results["whisper"][1]:.3f})'
+    )
 
 
 def main() -> None:
@@ -269,6 +357,7 @@ def main() -> None:
     check_sfx()
     check_illustrated_bgs()
     check_script_resolution()
+    check_voice_prosody()
     print('\nALL HEALTH CHECKS PASSED.')
 
 

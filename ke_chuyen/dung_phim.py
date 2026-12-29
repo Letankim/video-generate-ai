@@ -102,7 +102,7 @@ def doc_giong_edge(loi, work, speed=1.0, voice=''):
     ra = []
     kt = []
     for i, (raw_l, chu, v_id, role, emo, p) in enumerate(meta):
-        ra.append(doc_wav(p))
+        ra.append(doc_wav(p, target_rms=GTN.emotion_target_rms(emo)))
         kt.append({'cau': raw_l, 'nghe': chu, 'diem': 1.0, 'mat_tieng': False, 'chua_kiem': False})
         if (i + 1) % 5 == 0 or i + 1 == len(meta):
             log(f'  giọng tự nhiên {i + 1}/{len(meta)} {v_id} ({role}/{emo or "bt"}): {chu[:44]}')
@@ -190,7 +190,8 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
             cam.append(loi[i]['loi'])
         if (i + 1) % 10 == 0 or i + 1 == len(items):
             log(f'  giọng {i + 1}/{len(items)} {giong_cua[i]} ({m_info["raw_sps"]}→x{m_info["tempo"]}): {texts_clean[i][:44]}')
-        ra.append(doc_wav(it['out_wav']))
+        emo_i = items[i].get('emotion', '')
+        ra.append(doc_wav(it['out_wav'], target_rms=GTN.emotion_target_rms(emo_i)))
         kt.append({
             'cau': loi[i]['loi'],
             'nghe': texts_clean[i] if m_info['ok'] else '',
@@ -231,7 +232,7 @@ def nhip_cau(x):
         else: ra.append([int(i), int(i)])
     return [[round(a * .02, 2), round((b + 1) * .02, 2)] for a, b in ra if b - a >= 2]
 
-def doc_wav(p):
+def doc_wav(p, target_rms=0.17):
     r, x = wavfile.read(p); x = x.astype(np.float32) / (32768 if x.dtype == np.int16 else 2147483648 if x.dtype == np.int32 else 1)
     if x.ndim > 1: x = x.mean(1)
     if r != SR:
@@ -242,7 +243,7 @@ def doc_wav(p):
     if len(w) == 0: return np.zeros(max(len(x), SR), np.float32)
     x = x[max(0, w[0] - 1500): w[-1] + 2200].copy(); n = min(500, len(x) // 4); x[:n] *= np.linspace(0, 1, n); n = min(700, len(x) // 3); x[-n:] *= np.linspace(1, 0, n)
     act = np.abs(x) > .03 * np.abs(x).max()
-    if np.any(act): x = x / (np.sqrt((x[act] ** 2).mean()) + 1e-9) * .17
+    if np.any(act): x = x / (np.sqrt((x[act] ** 2).mean()) + 1e-9) * float(target_rms)
     pk = float(np.abs(x).max())
     if pk > .90: x = x * (.90 / pk)
     return x.astype(np.float32)

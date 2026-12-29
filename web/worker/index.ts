@@ -1138,8 +1138,8 @@ VAI: Tên = Vai trò (CEO Công nghệ, MC Bản tin, Chuyên gia tài chính, S
 
 CẢNH: (ƯU TIÊN ${ILLUSTRATED_SCENES.length} nền TRANH VẼ TAY HD: ${ILLUSTRATED_SCENES.map((s) => s.keyword).join(', ')}. Hoặc chọn từ kho ${SCENE_CATALOG.length}+ cảnh / ${LIFE_NICHES.length} ngách đời sống; ĐỔI GÓC MÁY nếu cùng địa điểm):
 ${getPromptScenesForNiche(niche)}
-CÓ: Nhân vật (lạnh/cười/lo/giận/sốc/vênh/nghiêm/khóc/buồn)
-Nhân vật (biểu cảm, cử chỉ đa dạng: chỉ tay, bước tới, lùi lại, đập bàn, vỗ tay, nhảy lên, quay lưng, cười lớn, thì thầm, gật đầu, lắc đầu, nhún vai, gãi đầu, lau nước mắt, vẫy tay, chắp tay, bái lạy, gọi điện, xem điện thoại, uống trà, nâng ly, đưa giấy, đọc giấy, đưa tiền, cầm thuốc, cầm usb, cầm mic, cầm quạt): Lời thoại tự nhiên ngắn gọn dưới 25 từ.
+CÓ: Nhân vật (bình thường/lạnh/cười/lo/giận/sốc/vênh/nghiêm/khóc/buồn/ấm áp/cười đểu/ám ảnh/độc ác/sợ hãi/khinh bỉ/đỏ mặt/quyết tâm)
+Nhân vật (biểu cảm giàu drama — ưu tiên đổi liên tục qua 15 sắc thái: cười đểu, ám ảnh, sợ hãi, khinh bỉ, đỏ mặt, quyết tâm, giận, sốc, khóc, vênh, cười, lạnh — kèm cử chỉ đa dạng: chỉ tay, bước tới, lùi lại, đập bàn, vỗ tay, nhảy lên, quay lưng, cười lớn, thì thầm, gật đầu, lắc đầu, nhún vai, gãi đầu, lau nước mắt, vẫy tay, chắp tay, bái lạy, gọi điện, xem điện thoại, uống trà, nâng ly, đưa giấy, đọc giấy, đưa tiền, cầm thuốc, cầm usb, cầm mic, cầm quạt): Lời thoại tự nhiên giàu cảm xúc (có thể dùng "..." ngập ngừng, "?!" gắt giọng, "!" bùng nổ) dưới 25 từ.
 Lệnh điện ảnh tăng nhịp (hãy dùng ít nhất 2–3 lệnh khác nhau trong mỗi kịch bản, thay đổi cấu trúc giữa các tập):
 - HÌNH: <chén trà | usb | hồ sơ mật | lệnh bài | micro | búa tòa | tiền | điện thoại | thẻ đen | thuốc | giấy tờ> (<chữ ngắn>)
 - THỜI GIAN: <Hai giờ sau... / Ba tháng sau...>

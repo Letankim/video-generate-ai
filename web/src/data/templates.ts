@@ -1996,7 +1996,10 @@ DRAMA_SCENES_ALL.forEach((s) => {
   }
 });
 
-export const DRAMA_EMOTIONS = ['bình thường', 'cười', 'lạnh', 'nghiêm', 'giận', 'sốc', 'lo', 'khóc', 'buồn', 'vênh', 'ngạc nhiên', 'ấm áp'];
+export const DRAMA_EMOTIONS = [
+  'bình thường', 'cười', 'lạnh', 'nghiêm', 'giận', 'sốc', 'lo', 'khóc', 'buồn', 'vênh', 'ngạc nhiên', 'ấm áp',
+  'cười đểu', 'ám ảnh', 'độc ác', 'sợ hãi', 'khinh bỉ', 'đỏ mặt', 'quyết tâm',
+];
 export const DRAMA_GESTURES = [
   'chỉ tay', 'khoanh tay', 'chống nạnh', 'ôm đầu', 'giơ tay', 'đưa tay', 'đút túi', 'che miệng', 'nhìn tay', 'cúi chào', 'quỳ', 'nằm', 'run', 'nói',
   'bước tới', 'lùi lại', 'vỗ tay', 'nhảy lên', 'quay lưng', 'cười lớn', 'thì thầm', 'đập bàn', 'gật đầu', 'lắc đầu', 'nhún vai', 'gãi đầu', 'lau nước mắt', 'vẫy tay', 'chắp tay', 'bái lạy',

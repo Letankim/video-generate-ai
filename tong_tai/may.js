@@ -98,7 +98,24 @@ const DUNG = { biet_thu_trong: [660, 1760, 1080, .82], cong_biet_thu_mua: [640, 
   'proc/phong_tham_van': [600, 1820, 1135, .86], 'proc/hanh_lang_toa_an': [600, 1820, 1135, .86], 'proc/van_phong_luat_su': [600, 1820, 1135, .86], 'proc/sanh_khach_san': [600, 1820, 1135, .86], 'proc/phong_khach_san_dem': [600, 1820, 1135, .86], 'proc/lop_hoc_hien_dai': [600, 1820, 1135, .86], 'proc/showroom_oto': [600, 1820, 1135, .86], 'proc/nha_sach_hien_dai': [600, 1820, 1135, .86] };
 const TOI = { cong_biet_thu_mua: .3, cua_khach_san: .16, ham_xe: .2, nha_kho_hoang: .24, nha_lao_co: .24, khue_phong: .08, 'cu/san_thuong': .28, 'cu/pho_mua_bao': .26, 'cu/bo_ke_ngang': .24, 'cu/cau_vuot': .22, 'proc/pho_dem_viet': .18, 'proc/cho_dem_viet': .14, 'proc/van_phong_dem': .14, 'proc/phong_hop_hoi_dong': .10, 'proc/cafe_cua_so_mua': .12, 'proc/hanh_lang_benh_vien_dem': .18, 'proc/ban_cong_chung_cu_dem': .18, 'proc/trong_xe_hoi': .14, 'proc/hem_nho_dem': .24, 'proc/bai_do_xe_ngam': .18, 'proc/phong_tham_van': .16, 'proc/phong_khach_san_dem': .14 };
 const TIENG = { cong_biet_thu_mua: 'mua', cua_khach_san: 'pho', ngu_hoa_vien: 'que', san_hoang_cung: 'que', pho_co: 'pho', dao_quan: 'que', nha_lao_co: 'dem', 'cu/pho_viet': 'pho', 'cu/nha_que': 'que', 'cu/lang_que': 'que', 'cu/ruong_lua': 'que', 'cu/cho': 'pho', 'cu/san_truong': 'que', 'cu/truong_cap3': 'que', 'cu/san_thuong': 'dem', 'cu/bo_ke_ngang': 'dem', 'cu/cau_vuot': 'dem', 'cu/san_bay': 'san_bay', 'cu/bep_quan': 'bep', 'cu/pho_mua_bao': 'mua', 'cu/doi_che': 'que', 'cu/bien_dai': 'que', 'cu/cong_vien': 'que', 'cu/nong_trai': 'que', quan_ca_phe: 'cafe', 'proc/quan_an_viet': 'cafe', 'proc/pho_dem_viet': 'pho', 'proc/cho_dem_viet': 'pho', 'proc/pho_co_hoi_an': 'que', 'proc/trung_tam_sai_gon': 'pho', 'proc/quan_tra_sua_viet': 'cafe', 'proc/khoang_may_bay': 'may_bay', 'proc/san_khau_dien_thuyet': 'hoi_truong', 'proc/nha_hang_sang': 'cafe', 'proc/van_phong_pantry': 'cafe', 'proc/van_phong_ban_cong': 'pho', 'proc/cafe_cua_so_mua': 'mua', 'proc/cafe_san_vuon': 'que', 'proc/cafe_quay_bar': 'cafe', 'proc/phong_bep_hien_dai': 'bep', 'proc/ban_cong_chung_cu_dem': 'dem', 'proc/trong_xe_hoi': 'pho', 'proc/san_thuong_hoang_hon': 'pho', 'proc/hem_nho_dem': 'dem', 'proc/cong_vien_chieu': 'que', 'proc/bo_bien_hoang_hon': 'que' };
-const MAT = [['soc', ['sốc', 'hoảng', 'giật mình', 'sợ', 'kinh ngạc', 'bàng hoàng']], ['gian', ['giận', 'tức', 'quát', 'gằn', 'độc ác', 'phẫn nộ', 'căm phẫn']], ['khoc', ['khóc', 'đau', 'nức nở', 'rưng rưng']], ['vua', ['vênh', 'nhếch', 'khinh', 'kiêu', 'mỉa', 'đắc ý', 'tự hào']], ['cuoi', ['cười', 'vui', 'hào hứng', 'phấn khích', 'rạng rỡ', 'tươi']], ['lanh', ['lạnh', 'nghiêm', 'bình tĩnh', 'điềm tĩnh', 'tự tin', 'kiên quyết', 'dứt khoát']], ['ngo', ['ngơ', 'khó hiểu', 'ngạc nhiên', 'tò mò', 'nghi ngờ']], ['thuong', ['ái ngại', 'lo', 'buồn', 'thương', 'mệt', 'thở dài', 'tiếc']], ['yeu', ['yêu', 'xao xuyến', 'dịu dàng', 'ấm áp', 'ấm']], ['n', ['bình thường', 'nhẹ nhàng']]];
+const MAT = [
+  ['am_anh', ['ám ảnh', 'độc ác', 'nguy hiểm', 'sát khí', 'tối sầm', 'nham hiểm', 'lạnh gáy']],
+  ['deu', ['cười đểu', 'nhếch mép', 'mưu mô', 'gian xảo', 'khẩy', 'cười khẩy']],
+  ['so_hai', ['sợ hãi', 'hoảng loạn', 'tái mặt', 'kinh hãi', 'run sợ']],
+  ['khinh', ['khinh bỉ', 'khinh', 'liếc', 'coi thường', 'ghê tởm', 'bĩu môi']],
+  ['ngai', ['ngại', 'đỏ mặt', 'xấu hổ', 'bối rối', 'e thẹn']],
+  ['quyet_tam', ['quyết tâm', 'rực lửa', 'mạnh mẽ', 'kiên cường', 'bản lĩnh']],
+  ['soc', ['sốc', 'hoảng', 'giật mình', 'sợ', 'kinh ngạc', 'bàng hoàng']],
+  ['gian', ['giận', 'tức', 'quát', 'gằn', 'phẫn nộ', 'căm phẫn']],
+  ['khoc', ['khóc', 'đau', 'nức nở', 'rưng rưng']],
+  ['vua', ['vênh', 'nhếch', 'kiêu', 'mỉa', 'đắc ý', 'tự hào']],
+  ['cuoi', ['cười', 'vui', 'hào hứng', 'phấn khích', 'rạng rỡ', 'tươi']],
+  ['lanh', ['lạnh', 'nghiêm', 'bình tĩnh', 'điềm tĩnh', 'tự tin', 'kiên quyết', 'dứt khoát']],
+  ['ngo', ['ngơ', 'khó hiểu', 'ngạc nhiên', 'tò mò', 'nghi ngờ']],
+  ['thuong', ['ái ngại', 'lo', 'buồn', 'thương', 'mệt', 'thở dài', 'tiếc']],
+  ['yeu', ['yêu', 'xao xuyến', 'dịu dàng', 'ấm áp', 'ấm']],
+  ['n', ['bình thường', 'nhẹ nhàng']],
+];
 const S_ = Math.sin;
 const CU = { // 32+ cử chỉ toàn thân & đạo cụ cầm tay: hàm theo giờ t, trả về dáng tay, thân, dx/dy, di, flip, camKey
   'chỉ tay': t => ({ tayP: [tron(.3, 1.5, mem(t / .22)) + S_(t * 7) * .05, .08], nghieng: .05 }),
@@ -177,6 +194,12 @@ function tuChonCuChi(loiText, e, roleKey, dem, prevCu) {
   const royal = /^(hoang_de|hoang_hau|vuong_gia|quy_phi|thai_tu|tieu_thu)/.test(roleKey || '');
   const pools = {
     gian: ['chỉ tay', 'bước tới', 'đập bàn', 'chống nạnh'],
+    am_anh: ['quay lưng', 'cầm quạt', 'khoanh tay', 'thì thầm'],
+    deu: ['cầm quạt', 'khoanh tay', 'nhún vai', 'bước tới'],
+    so_hai: ['lùi lại', 'run', 'ôm đầu', 'che miệng'],
+    khinh: ['khoanh tay', 'quay lưng', 'nhún vai', 'lắc đầu'],
+    ngai: ['gãi đầu', 'che miệng', 'nhún vai', 'đưa tay'],
+    quyet_tam: ['bước tới', 'chỉ tay', 'đưa tay', 'chống nạnh'],
     soc: ['lùi lại', 'che miệng', 'ôm đầu', 'giơ tay'],
     cuoi: ['cười lớn', 'vẫy tay', 'vỗ tay', 'gật đầu'],
     vua: royal ? ['cầm quạt', 'khoanh tay', 'chống nạnh', 'nhún vai'] : ['khoanh tay', 'chống nạnh', 'nhún vai', 'bước tới'],
@@ -523,7 +546,7 @@ function doc(s) { // kịch bản chữ -> danh sách cảnh
   const kb = { bai, kieu: /^\s*KIỂU\s*:.*(một|1)\s*người/im.test(s) ? 'ke' : 'thoai', khung: null,  ten: 'Phim', nhac: 'tram_lang', canh: [], loi: [], bao: [] }; let vai = {}, giong = {}, c = null, cho = [], nguoiKe = null, giongKe = null; // cho: dòng CHỮ, XOÁY viết trước CẢNH đầu tiên, để dành cho cảnh đó
   const tim = ten => { ten = ten.trim(); if (!vai[ten]) { const m = maVai(ten); if (!m) { kb.bao.push(`Chưa biết vai "${ten}", tạm dùng vai phù hợp giới tính`); } vai[ten] = m || maVai(ten, true); } return ten; };
   const them = o => { if (!c && ['chu', 'xoay', 'ke1'].includes(o.k)) { cho.push(o); return; } if (!c) { kb.bao.push('Có câu nằm trước dòng CẢNH'); c = { nen: doanNen(s, null, 0), muc: [], vai: { ...vai }, co: {} }; kb.canh.push(c); } c.muc.push(o); };
-  const noi = (o, loi) => { o.i = kb.loi.length; const camRole = o.e || (o.ai && AI[vai[o.ai]] ? AI[vai[o.ai]].e : ''); const isNu = o.ai ? isTenNu(o.ai, vai[o.ai]) : 0; kb.loi.push({ ai: o.ai || 'ke', ke: o.k === 'ke' ? 1 : 0, nu: isNu, e: camRole || '', giong: o.ai ? giongCua(o.ai, vai[o.ai]) : 'Xuân Vĩnh', loi: loi.replace(/\.\.\./g, ',').replace(/^\s*,/, '').trim(), hien: loi }); them(o); };
+  const noi = (o, loi) => { o.i = kb.loi.length; const camRole = o.e || (o.ai && AI[vai[o.ai]] ? AI[vai[o.ai]].e : ''); const isNu = o.ai ? isTenNu(o.ai, vai[o.ai]) : 0; kb.loi.push({ ai: o.ai || 'ke', ke: o.k === 'ke' ? 1 : 0, nu: isNu, e: camRole || '', giong: o.ai ? giongCua(o.ai, vai[o.ai]) : 'Xuân Vĩnh', loi: loi.replace(/^\s*,/, '').trim(), hien: loi }); them(o); };
   s.split(/\r?\n/).forEach((l, n) => {
     l = l.trim().replace(/^(?:[-•–]|\d+[.)])\s+/, ''); if (!l || l.startsWith('#') || /^[-=_]{3,}$/.test(l)) return; let m;
     if (m = l.match(/^TÊN\s*:\s*(.+)/i)) kb.ten = m[1]; else if (m = l.match(/^NHẠC\s*:\s*(.+)/i)) kb.nhac = m[1].trim();
@@ -561,10 +584,10 @@ function dung(kb, dai) { // danh sách cú máy với giờ
   if (kb.kieu === 'ke') return dungKe(kb, dai); KB = kb; let t = 0; const tl = { canh: [], noi: [], am: [], shots: [], cu: [], phude: [] }, am = (t, ten, to = 1) => tl.am.push({ t, ten, to });
   kb.canh.forEach((c, ci) => {
     const t0 = t, vao = c.muc.filter(o => o.k === 'vao').map(o => o.ai), P = {}, ten = [...new Set([...Object.keys(c.co), ...c.muc.flatMap(o => [o.ai, o.bi]).filter(Boolean)])];
-    // chỗ đứng: đa dạng hóa theo từng cảnh (ci % 3) nhưng luôn nằm gọn trong vùng trống an toàn
-    const nam = ten.filter(a => c.co[a]?.cu?.includes('nằm')), dung_ = ten.filter(a => !nam.includes(a)), V = DUNG[c.nen] || [640, 1780, 1110, .84], cs = V[3], giua = (V[0] + V[1]) / 2 + (ci % 3 === 1 ? -48 : ci % 3 === 2 ? 48 : 0), sl = dung_.length;
-    let kc = (ci % 3 === 2 ? 320 : ci % 3 === 1 ? 370 : 345) * cs, hai = 0; if ((sl - 1) * kc + 250 * cs > V[1] - V[0]) { hai = 1; kc = Math.min(kc * .72, (V[1] - V[0] - 250 * cs) / (sl - 1)); } // đông quá thì đứng so le hai hàng, không tràn ra ngoài vùng trống
-    dung_.forEach((a, i) => { const sau = hai && i % 2; const depthJit = (!hai && ci % 3 === 1 && i === sl - 1) ? -28 : 0; P[a] = { x: kep(giua + (i - (sl - 1) / 2) * kc, V[0] + 90, V[1] - 90), y: V[2] - (sau ? 85 : 0) + depthJit, s: cs * (sau ? .92 : depthJit ? .96 : 1) }; }); nam.forEach(a => P[a] = { x: 450, y: 1000, s: .8, nam: 1 });
+    // chỗ đứng: giãn thoáng chống đè hình, giữ trọn trong nền an toàn
+    const nam = ten.filter(a => c.co[a]?.cu?.includes('nằm')), dung_ = ten.filter(a => !nam.includes(a)), V = DUNG[c.nen] || [640, 1780, 1110, .84], cs = V[3], minX = Math.max(460, V[0] - 70), maxX = Math.min(1960, V[1] + 70), giua = (minX + maxX) / 2 + (ci % 3 === 1 ? -40 : ci % 3 === 2 ? 40 : 0), sl = dung_.length;
+    let kc = (ci % 3 === 2 ? 380 : ci % 3 === 1 ? 415 : 395) * cs, hai = 0; if ((sl - 1) * kc + 260 * cs > maxX - minX) { hai = 1; kc = Math.min(kc * .78, (maxX - minX - 260 * cs) / Math.max(1, sl - 1)); }
+    dung_.forEach((a, i) => { const sau = hai && i % 2; const depthJit = (!hai && ci % 3 === 1 && i === sl - 1) ? -24 : 0; P[a] = { x: kep(giua + (i - (sl - 1) / 2) * kc, minX + 95, maxX - 95), y: V[2] - (sau ? 60 : 0) + depthJit, s: cs * (sau ? .90 : depthJit ? .96 : 1) }; }); nam.forEach(a => P[a] = { x: 450, y: 1000, s: .8, nam: 1 });
     ten.forEach(a => { const d = AI[c.vai[a]].e; P[a] = { ...P[a], ma: c.vai[a], e: c.co[a]?.e || (['khoc', 'cuoi', 'soc', 'gian', 'yeu'].includes(d) ? 'n' : d), cu: c.co[a]?.cu || [], vao: vao.includes(a) ? 1e9 : -9, ra: 1e9, tg: 0 }; if (nam.includes(a)) P[a].e = c.co[a].e || 'thuong'; });
     let truoc = null, dem = 0, moi = 1, lastSplit = -9, prevE = null; const lastCuBy = {};
     const moves = ['in', 'out', 'panL', 'panR', 'punch'];
@@ -592,15 +615,17 @@ function dung(kb, dai) { // danh sách cú máy với giờ
         }
         if (p.cu.length) lastCuBy[o.ai] = p.cu[0];
         p.tg = t; dem++;
-        const clash = truoc && truoc !== o.ai && ['gian', 'vua', 'lanh'].includes(prevE) && ['gian', 'soc', 'cuoi', 'vua'].includes(p.e) && dem >= 3 && (dem - lastSplit) >= 5;
-        let kieu = moi || (dem % 7 === 0 && sl + nam.length > 2) ? 'toan' : (p.e === 'soc' || p.e === 'gian') ? ['nghieng', 'can', 'nghieng', 'trung'][dem % 4] : p.e === 'khoc' ? ['can', 'trung'][dem % 2] : ['doi', 'trung', 'can', 'doi', 'toan'][dem % 5];
+        const clash = truoc && truoc !== o.ai && ['gian', 'vua', 'lanh', 'am_anh', 'deu', 'khinh'].includes(prevE) && ['gian', 'soc', 'cuoi', 'vua', 'am_anh', 'so_hai', 'quyet_tam'].includes(p.e) && dem >= 3 && (dem - lastSplit) >= 5;
+        let kieu = moi || (dem % 7 === 0 && sl + nam.length > 2) ? 'toan' : ['soc', 'gian', 'am_anh', 'so_hai'].includes(p.e) ? ['nghieng', 'can', 'nghieng', 'trung'][dem % 4] : p.e === 'khoc' ? ['can', 'trung'][dem % 2] : ['doi', 'trung', 'can', 'doi', 'toan'][dem % 5];
         if (clash && P[truoc] && !p.nam && !P[truoc].nam) { kieu = 'tach_doi'; lastSplit = dem; am(t, 'vut', 1.0); am(t + .05, 'dau', .85); }
-        else if (p.e === 'soc') am(t, 'dau', .7);
+        else if (p.e === 'am_anh') am(t, 'cang_thang', .55);
+        else if (p.e === 'soc' || p.e === 'so_hai') am(t, 'dau', .8);
         else if (p.cu.includes('đập bàn')) am(t + .26, 'dau', .95);
         else if (p.cu.includes('chỉ tay') || p.cu.includes('bước tới')) am(t, 'vut_nhe', 1.15);
         else if (p.cu.includes('vỗ tay')) am(t, 'vo_tay', .65);
+        const gap = ['gian', 'vua', 'cuoi', 'deu'].includes(p.e) ? 0.07 : ['soc', 'am_anh', 'so_hai'].includes(p.e) ? 0.26 : ['khoc', 'yeu', 'thuong'].includes(p.e) ? 0.22 : 0.12;
         tl.noi.push({ i: o.i, t: t + .05 });
-        them(d + .14, { k: 'noi', ai: o.ai, voi: ban(o.ai), i: o.i, kieu, dem, ci, camMove: kieu === 'nghieng' ? 'punch' : moves[(ci * 2 + dem) % moves.length] });
+        them(d + gap, { k: 'noi', ai: o.ai, voi: ban(o.ai), i: o.i, kieu, dem, ci, camMove: kieu === 'nghieng' ? 'punch' : moves[(ci * 2 + dem) % moves.length] });
         truoc = o.ai; prevE = p.e;
       } else if (o.k === 'ke') { tl.noi.push({ i: o.i, t: t + .06 }); them(d + .16, { k: 'ke', ai: o.ai, i: o.i, kieu: moi ? 'toan' : (dem % 2 ? 'trung' : 'toan'), dem: ++dem, ci }); }
       else if (o.k === 'mat') { if (o.e) p.e = o.e; p.cu = o.cu; p.tg = t; am(t, 'dau', 1.0); them(.72, { k: 'mat', ai: o.ai, kieu: p.e === 'soc' || p.e === 'gian' ? 'nghieng' : 'can', dem: ++dem, ci, camMove: 'punch' }); }
@@ -651,7 +676,7 @@ function dungKe(kb, dai) {
 
 // ---- vẽ
 const cap = s => s.kieu === 'doi' && s.voi && !s.P[s.ai].nam && !s.P[s.voi].nam; // cú đôi: hai người đứng sát lại giữa cảnh
-const XX = (s, a) => { const P = s.P, x = P[a].x; if (!cap(s) || (a !== s.ai && a !== s.voi)) return x; const b = a === s.ai ? s.voi : s.ai, r = (NG ? 200 : 168) * s.cs; return s.giua + (x < P[b].x ? -r : r); };
+const XX = (s, a) => { const P = s.P, x = P[a].x; if (!cap(s) || (a !== s.ai && a !== s.voi)) return x; const b = a === s.ai ? s.voi : s.ai, r = (NG ? 248 : 214) * s.cs; return s.giua + (x < P[b].x ? -r : r); };
 const thay = (s, a) => ['can', 'trung'].includes(s.kieu) ? a === s.ai : cap(s) ? a === s.ai || a === s.voi : 1;
 const ANH = {}, ANH_BLUR = {}; const LOP = document.createElement('canvas');
 const _CUR_C = document.createElement('canvas'), _PREV_C = document.createElement('canvas');
@@ -709,8 +734,8 @@ function quay(s, t) { // chọn khung: 6 kiểu cú máy & 5 hướng chuyển �
   const u = t - s.t0, k = kep(u / Math.max(0.1, s.t1 - s.t0)), P = s.P, min = Math.max(W / BW, H / BH) * 1.001; let L = Object.keys(P).filter(a => P[a].vao <= s.t1 && P[a].ra > s.t0);
   const kieu = s.kieu === 'nghieng' ? 'trung' : s.kieu;
   if (kieu === 'doi') L = [s.ai, s.voi || L.filter(a => a !== s.ai).sort((a, b) => Math.abs(P[a].x - P[s.ai].x) - Math.abs(P[b].x - P[s.ai].x))[0]].filter(Boolean); if (['trung', 'can'].includes(kieu)) L = [s.ai || L[0]].filter(Boolean);
-  if (!L.length) L = Object.keys(P); const RG = NG || VU, x = L.map(a => XX(s, a)), a = Math.min(...x), b = Math.max(...x), ph = P[s.ai] || P[L[0]], cs = s.cs || .84, cao = 470 * cs, le = (NG ? 310 : 335) * cs, vua = W / (b - a + le); let cx = (a + b) / 2;
-  const tl = { toan: RG ? .46 : .32, doi: RG ? .56 : .42, trung: RG ? .66 : .47, can: RG ? .86 : .58 }[kieu] || .5; let z = tl * H / cao, chan = RG ? .86 : .76; if (kieu === 'toan' || kieu === 'doi') z = Math.min(z, vua);
+  if (!L.length) L = Object.keys(P); const RG = NG || VU, x = L.map(a => { const pp = P[a], base = XX(s, a); if (!pp || !pp.cu) return base; const sgn = pp.lat ? -1 : 1; if (pp.cu.includes('lùi lại')) return base - 72 * (s.cs || .84) * sgn; if (pp.cu.includes('bước tới')) return base + 68 * (s.cs || .84) * sgn; return base; }), a = Math.min(...x), b = Math.max(...x), ph = P[s.ai] || P[L[0]], cs = s.cs || .84, cao = 470 * cs, le = (NG ? 340 : kieu === 'doi' ? 430 : 345) * cs, vua = W / (b - a + le); let cx = (a + b) / 2;
+  const tl = { toan: RG ? .46 : .32, doi: RG ? .56 : .42, trung: RG ? .66 : .47, can: RG ? .86 : .58 }[kieu] || .5; let z = tl * H / cao, chan = RG ? .86 : .72; if (kieu === 'toan' || kieu === 'doi') z = Math.min(z, vua);
   if (kieu === 'toan' && (b - a + le) * Math.max(z, min) > W * 1.02) cx = s.ai && !ph.nam ? tron(XX(s, s.ai), (a + b) / 2, 0.25) : tron(a + W / 2 / min - le / 2, b - W / 2 / min + le / 2, mem(k));
   const cm = s.camMove || 'in';
   z = Math.max(z, min);
@@ -721,7 +746,7 @@ function quay(s, t) { // chọn khung: 6 kiểu cú máy & 5 hướng chuyển �
   else z *= 1 + (kieu === 'toan' ? .05 : .065) * k;
   if (kieu === 'trung' && NG && !s.tia) cx += (ph.lat ? -1 : 1) * 110;
   if (s.k === 'mat' || (s.k === 'noi' && ph.e === 'soc' && kieu === 'can')) z *= tron(1.12, 1, mem(u / .18));
-  let cy = (ph.nam ? 1010 : cap(s) ? s.sanY : kieu === 'toan' ? Math.max(...L.map(a => P[a].y)) : ph.y) - (chan - .5) * H / z; if (kieu === 'can') cy = (ph.nam ? 740 : ph.y - 326 * ph.s) + (RG ? .06 : .1) * H / z; if (ph.nam && kieu !== 'toan') { cx = RG ? 600 : 540; if (!RG) { z = min * (1.12 + .05 * k); cy = 800; } }
+  let cy = (ph.nam ? 1010 : cap(s) ? s.sanY : kieu === 'toan' ? Math.max(...L.map(a => P[a].y)) : ph.y) - (chan - .5) * H / z; if (kieu === 'can') cy = (ph.nam ? 740 : ph.y - 326 * ph.s) + (RG ? .06 : .06) * H / z; if (ph.nam && kieu !== 'toan') { cx = RG ? 600 : 540; if (!RG) { z = min * (1.12 + .05 * k); cy = 800; } }
   let rung = 0; if (s.k === 'tat' && u > .42 && u < .8) rung = 16 * (1 - (u - .42) / .38); if (s.k === 'mat' && u < .3) rung = 10 * (1 - u / .3); if (s.k === 'noi' && ph.cu && ph.cu.includes('đập bàn') && u > .25 && u < .55) rung = 12 * (1 - (u - .25) / .3);
   const driftX = window.STUDIO_FX !== false ? S_(t * 0.8) * 2.5 : 0;
   const driftY = window.STUDIO_FX !== false ? Math.cos(t * 0.6) * 1.8 : 0;
@@ -729,17 +754,46 @@ function quay(s, t) { // chọn khung: 6 kiểu cú máy & 5 hướng chuyển �
   z = Math.max(z, min); const hx = W / 2 / z, hy = H / 2 / z;
   return { z, rot, cx: kep(cx, hx, BW - hx) + (S_(t * 91) * rung + driftX) / z, cy: kep(cy, hy, BH - hy) + (S_(t * 113) * rung + driftY) / z };
 }
-function ngvai(g, s, a, t) { // một người trong cú máy (hỗ trợ 32+ cử chỉ, dx/dy, flip & đạo cụ cầm tay)
-  const p = s.P[a], u = t - s.t0; if (!(s.k === 'ke' && a === s.ai) && (p.vao > t + .001 || p.ra + 1 < t) || !thay(s, a)) return; const lang = s.k !== 'ke1' && s.k !== 'vao' && (s.i === undefined || s.k === 'ke' || s.ai !== a), e = !lang || s.k === 'mat' || s.k === 'tat' ? p.e : p.e === 'cuoi' ? 'n' : p.e === 'soc' ? (s.k === 'ke' ? 'thuong' : t - p.tg > 5 ? 'ngo' : 'soc') : p.e, noi = (s.k === 'noi' && s.ai === a) || (s.k === 'ke1' && p.noi), m = noi ? kep((ENV[Math.floor(t * 60)] || 0) * 1.05) : 0; let d = {}, x = XX(s, a), y = cap(s) ? s.sanY : p.y, cs = cap(s) ? s.cs : p.s;
+function ngvai(g, s, a, t) { // một người trong cú máy (chống đè hình + phản ứng sống động + 41 cử chỉ & đạo cụ)
+  const p = s.P[a], u = t - s.t0; if (!(s.k === 'ke' && a === s.ai) && (p.vao > t + .001 || p.ra + 1 < t) || !thay(s, a)) return;
+  const lang = s.k !== 'ke1' && s.k !== 'vao' && (s.i === undefined || s.k === 'ke' || s.ai !== a);
+  let e = !lang || s.k === 'mat' || s.k === 'tat' ? p.e : p.e === 'cuoi' ? 'n' : p.e === 'soc' ? (s.k === 'ke' ? 'thuong' : t - p.tg > 5 ? 'ngo' : 'soc') : p.e;
+  const spP = s.ai && s.ai !== a ? s.P[s.ai] : null;
+  const spE = spP ? spP.e : '';
+  let listenNod = 0;
+  if (lang && s.k === 'noi' && spP && !p.nam) {
+    listenNod = Math.sin(t * 2.2 + p.x) * 0.015;
+    if ((spE === 'gian' || spE === 'am_anh') && !p.cu.includes('quỳ')) {
+      if (['lanh', 'vua', 'deu', 'quyet_tam'].includes(p.e)) e = 'khinh';
+      else if (p.e === 'n') e = 'so_hai';
+      listenNod -= 0.035;
+    } else if (spE === 'soc' && p.e === 'n') {
+      e = 'ngo';
+    } else if (spE === 'khoc' && p.e === 'n') {
+      e = 'thuong';
+    }
+  }
+  const noi = (s.k === 'noi' && s.ai === a) || (s.k === 'ke1' && p.noi), m = noi ? kep((ENV[Math.floor(t * 60)] || 0) * 1.05) : 0;
+  let d = {}, x = XX(s, a), y = cap(s) ? s.sanY : p.y, cs = cap(s) ? s.cs : p.s;
   if (noi && !p.cu.filter(q => q !== 'nói').length) d = NOI_TAY[s.dem % NOI_TAY.length](t); for (const q of p.cu) if (CU[q]) d = { ...d, ...CU[q](t - p.tg) }; let di = d.di || 0;
   if (s.k === 'vao' && s.ai === a) { const v = mem(u / .85); x = XX(s, a) + (1 - v) * (p.lat ? 520 : -520); di = v < 1 ? 13 : 0; d = {}; } if (s.k === 'ra' && s.ai === a) { x = XX(s, a) + mem(u) * (p.x > s.giua ? 700 : -700); di = 13; }
   if (s.k === 'tat') { if (a === s.ai) d = u < .3 ? { tayP: [tron(.3, 2.3, mem(u / .3)), .5], nghieng: -.08 } : { tayP: [tron(2.3, 1.1, mem((u - .3) / .12)), tron(.5, .2, mem((u - .3) / .12))], nghieng: tron(-.08, .16, mem((u - .3) / .12)) }; else if (a === s.voi && u > .42) { const v = mem((u - .42) / .12); d = { dau: -.42 * v + .2 * mem((u - .9) / .4), nghieng: -.16 * v, tayP: [.5, 2.3 * v] }; } }
-  if (d.dx) x += d.dx * (p.lat ? -1 : 1) * cs;
+  if (d.dx && s.k !== 'vao' && s.k !== 'ra') {
+    let nx = x + d.dx * (p.lat ? -1 : 1) * cs;
+    for (const b of Object.keys(s.P)) {
+      if (b === a || s.P[b].vao > t + .001 || s.P[b].ra < t || !thay(s, b) || s.P[b].nam) continue;
+      const bx = XX(s, b), minGap = 325 * cs;
+      if (Math.abs(nx - bx) < minGap) {
+        nx = nx >= bx ? bx + minGap : bx - minGap;
+      }
+    }
+    x = nx;
+  }
   if (d.dy) y += d.dy * cs;
   if (d.rung) x += S_(t * 50) * 3;
   const lat = d.flip ? (p.lat ? 0 : 1) : p.lat;
   const cam = d.camKey && typeof CAM_DO !== 'undefined' ? CAM_DO[d.camKey] : undefined;
-  const o = { x, y, s: cs, e, m, t: t + p.x * .013, lat, di, ...d, cam };
+  const o = { x, y, s: cs, e, m, t: t + p.x * .013, lat, di, ...d, dau: (d.dau || 0) + listenNod, cam };
   if (p.nam) { g.save(); g.translate(440, 700); g.rotate(-1.3); g.translate(0, 326 * .8); nguoi(g, p.ma, { ...o, x: 0, y: 0, s: .8, bay: 1, lat: 0, tayP: [.2, .1], tayT: [.2, .1] }); g.restore(); duong(g, 'M560 662C700 640 860 690 992 748L1010 862C860 884 690 866 580 838C556 780 548 720 560 662Z', '#f4f7fb', 8); co(g, 640, 700, 760, 726, 900, 744, 6, '#b9c4d2'); co(g, 650, 790, 780, 814, 910, 812, 6, '#b9c4d2'); return; }
   if (d.quy) { g.save(); g.beginPath(); g.rect(x - 400, 0, 800, y + 10); g.clip(); nguoi(g, p.ma, { ...o, y: y + 60 * cs * d.quy }); g.restore(); } else nguoi(g, p.ma, o);
   if (p.do_) { g.save(); g.globalAlpha = .55; g.translate(x + (lat ? 54 : -54) * cs, y - 304 * cs); g.scale(cs / 1.3, cs / 1.3); for (let i = 0; i < 4; i++) elip(g, -16 + i * 11, -14, 5, 17, '#e0485a'); elip(g, 0, 12, 21, 15, '#e0485a'); g.restore(); }
@@ -762,7 +816,7 @@ function phude(t) {
     }
   }
   const tong = p.tu.join(' ').length, n_ = (t - p.a) / Math.max(.05, p.b - p.a) * tong; let dem = 0;
-  const baseY = NG ? 980 : VU ? H - 84 : 1565;
+  const baseY = NG ? 980 : VU ? H - 84 : 1640;
   const lh = co_ * 1.28;
   const maxW = Math.max(...D.map(d => G.measureText(d.join(' ')).width));
   G.save();
@@ -872,11 +926,22 @@ function veStageFX(g, s, u, t, q) {
       }
     }
   }
-  // Animated sweat drop for worried / sad active speaker
+  // Dramatic shock flash (1 beat) & ominous villain aura on am_anh
   const sp = s.ai && s.P[s.ai];
-  if (sp && (s.k === 'noi' || s.k === 'mat') && ['thuong', 'lo', 'khoc'].includes(sp.e)) {
-    const sx = W / 2 + (XX(s, s.ai) + (sp.lat ? -74 : 74) * sp.s - q.cx) * q.z;
-    const sy = H / 2 + (sp.y - 365 * sp.s - q.cy) * q.z + (u % 1.4) * 28;
+  if (sp && s.k === 'noi' && sp.e === 'soc' && u < 0.14) {
+    g.fillStyle = `rgba(255,255,255,${((1 - u / 0.14) * 0.42).toFixed(3)})`;
+    g.fillRect(0, 0, W, H);
+  }
+  if (sp && s.k === 'noi' && sp.e === 'am_anh') {
+    const au = g.createRadialGradient(W / 2, H * 0.45, Math.min(W, H) * 0.25, W / 2, H * 0.45, Math.hypot(W, H) * 0.58);
+    au.addColorStop(0, 'rgba(28,10,48,0)'); au.addColorStop(1, 'rgba(24,8,44,0.44)');
+    g.fillStyle = au; g.fillRect(0, 0, W, H);
+  }
+  // Animated sweat drop for worried / sad active speaker
+  if (sp && (s.k === 'noi' || s.k === 'mat') && ['thuong', 'lo', 'khoc', 'so_hai'].includes(sp.e)) {
+    const outerSide = sp.lat ? 1 : -1;
+    const sx = kep(W / 2 + (XX(s, s.ai) + outerSide * 80 * sp.s - q.cx) * q.z, 70, W - 70);
+    const sy = kep(H / 2 + (sp.y - 365 * sp.s - q.cy) * q.z + (u % 1.4) * 28, 260, H - 410);
     const al = Math.max(0, Math.sin(Math.min(1, (u % 1.4) / 1.4) * Math.PI)) * 0.85;
     if (al > 0.05) {
       g.globalAlpha = al;
@@ -889,17 +954,44 @@ function veStageFX(g, s, u, t, q) {
 function veCamXucFX(g, s, u, t, q) {
   const sp = s.ai && s.P[s.ai];
   if (!sp || !['noi', 'mat'].includes(s.k) || sp.nam) return;
-  const side = sp.lat ? -1 : 1;
-  const bx = W / 2 + (XX(s, s.ai) + side * 120 * sp.s - q.cx) * q.z;
-  const by = H / 2 + (sp.y - 445 * sp.s - q.cy) * q.z;
-  const sc = Math.max(0.75, Math.min(1.25, q.z * sp.s * 0.85));
+  // Always place comic badge on OUTER side away from neighbor & inside safe margins
+  const outerSide = sp.lat ? 1 : -1;
+  const bx = kep(W / 2 + (XX(s, s.ai) + outerSide * 135 * sp.s - q.cx) * q.z, 92, W - 92);
+  const by = kep(H / 2 + (sp.y - 455 * sp.s - q.cy) * q.z, 275, H - 430);
+  const sc = Math.max(0.75, Math.min(1.22, q.z * sp.s * 0.85));
   const pop = nay(Math.min(1, u / 0.25));
   g.save(); g.translate(bx, by); g.scale(sc * pop, sc * pop);
   if (sp.e === 'gian') {
     const pulse = 1 + S_(t * 14) * 0.14; g.scale(pulse, pulse);
     for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); co(g, 8, 22, 10, 10, 22, 8, 9, '#ef4444'); }
-    // Subtle steam puff
     g.globalAlpha = 0.65; elip(g, 24, -22 - (u % 0.8) * 28, 12, 9, '#f1f5f9', 2);
+  } else if (sp.e === 'am_anh') {
+    g.globalAlpha = 0.72; g.strokeStyle = '#a855f7'; g.lineWidth = 4; g.lineCap = 'round';
+    for (let i = -2; i <= 2; i++) {
+      const yy = ((t * 48 + i * 17) % 44) - 22;
+      g.beginPath(); g.moveTo(i * 14, yy - 16); g.quadraticCurveTo(i * 14 + S_(t * 8 + i) * 7, yy, i * 14, yy + 18); g.stroke();
+    }
+  } else if (sp.e === 'deu') {
+    const sz = 16 + 6 * Math.abs(S_(t * 7));
+    duong(g, `M0 ${-sz}L${sz * .3} ${-sz * .3}L${sz} 0L${sz * .3} ${sz * .3}L0 ${sz}L${-sz * .3} ${sz * .3}L${-sz} 0L${-sz * .3} ${-sz * .3}Z`, '#c084fc', 2.5);
+  } else if (sp.e === 'so_hai') {
+    g.rotate(S_(t * 24) * 0.12);
+    g.strokeStyle = '#38bdf8'; g.lineWidth = 5; g.lineCap = 'round';
+    for (const ox of [-14, 14]) { g.beginPath(); g.moveTo(ox, -20); g.quadraticCurveTo(ox + 8, 0, ox, 20); g.stroke(); }
+  } else if (sp.e === 'khinh') {
+    g.strokeStyle = '#334155'; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-18, -14); g.lineTo(-4, 0); g.moveTo(-18, 12); g.lineTo(0, 8); g.stroke();
+  } else if (sp.e === 'ngai') {
+    for (let i = 0; i < 2; i++) {
+      const sz = 9 + 4 * Math.abs(S_(t * 6 + i));
+      const sx = i ? 18 : -14, sy = i ? -14 : 6;
+      duong(g, `M${sx} ${sy - sz}L${sx + sz * .3} ${sy - sz * .3}L${sx + sz} ${sy}L${sx + sz * .3} ${sy + sz * .3}L${sx} ${sy + sz}L${sx - sz * .3} ${sy + sz * .3}L${sx - sz} ${sy}L${sx - sz * .3} ${sy - sz * .3}Z`, '#fb7185', 2);
+    }
+  } else if (sp.e === 'quyet_tam') {
+    for (let i = 0; i < 3; i++) {
+      const r = 16 + i * 8, ang = -t * 3 + i * 2.1, sx = Math.cos(ang) * r, sy = Math.sin(ang) * r;
+      elip(g, sx, sy, 5, 11, '#fbbf24', 2, ang);
+    }
   } else if (sp.e === 'soc') {
     g.fillStyle = '#fef08a'; g.strokeStyle = '#dc2626'; g.lineWidth = 5;
     g.font = CHU(76); g.textAlign = 'center'; g.textBaseline = 'middle';

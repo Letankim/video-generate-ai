@@ -39,19 +39,24 @@ FEMALE_HINTS = (
 # Tốc độ nền hội thoại tự nhiên tiếng Việt cho Edge Neural (giọng mặc định +0% hơi chậm kiểu phát thanh tin tức)
 BASE_VI_EDGE_RATE = 18
 
-# Bảng cảm xúc hội thoại tự nhiên: (rate_delta_%, pitch_delta_Hz, gain_dB)
+# Bảng cảm xúc hội thoại tự nhiên (16 trạng thái drama viral): (rate_delta_%, pitch_delta_Hz, gain_dB)
 EMOTIONS = {
-    'neutral': (0, 0, 0.0),
-    'excited': (6, 2, 0.6),
-    'curious': (1, 3, 0.2),
-    'serious': (-1, -2, 0.3),
-    'warm': (-1, 0, 0.1),
-    'surprised': (7, 4, 0.8),
-    'sad': (-6, -2, -0.4),
-    'funny': (5, 2, 0.4),
-    'calm': (-3, -1, -0.2),
-    'dramatic': (5, 2, 1.0),
-    'whisper': (-3, -2, -1.2),
+    'neutral':    (0, 0, 0.0),
+    'excited':    (8, 3, 0.9),
+    'curious':    (2, 4, 0.2),
+    'serious':    (-2, -3, 0.4),
+    'warm':       (-3, 1, -0.6),
+    'surprised':  (10, 6, 1.2),
+    'sad':        (-10, -4, -1.4),
+    'funny':      (7, 3, 0.7),
+    'calm':       (-5, -2, -0.6),
+    'dramatic':   (8, 4, 1.8),
+    'whisper':    (-8, -4, -2.2),
+    'fear':       (5, 6, -0.8),
+    'smug':       (-5, -3, 0.5),
+    'menacing':   (-9, -7, 0.5),
+    'shy':        (-6, 4, -1.0),
+    'determined': (4, -1, 1.3),
 }
 
 # Ánh xạ cảm xúc tiếng Việt từ tất cả 4 engine (Drama + Story 2D + tự do)
@@ -88,13 +93,19 @@ EMOTION_ALIASES = {
     'tức': 'dramatic',
     'quat': 'dramatic',
     'quát': 'dramatic',
+    'phẫn nộ': 'dramatic',
+    'phan no': 'dramatic',
+    'gào': 'dramatic',
+    'gao': 'dramatic',
     'khoc': 'sad',
     'khóc': 'sad',
     'buon': 'sad',
     'buồn': 'sad',
     'dau': 'sad',
     'đau': 'sad',
-    'lo': 'serious',
+    'tủi thân': 'sad',
+    'tui than': 'sad',
+    'lo': 'fear',
     'nghiem': 'serious',
     'nghiêm': 'serious',
     'lanh': 'serious',
@@ -115,7 +126,177 @@ EMOTION_ALIASES = {
     'khó hiểu': 'curious',
     'met': 'calm',
     'mệt': 'calm',
+    'thì thầm': 'whisper',
+    'thi tham': 'whisper',
+    'nói nhỏ': 'whisper',
+    'noi nho': 'whisper',
+    'whisper': 'whisper',
+    # 6 trạng thái drama viral mới
+    'deu': 'smug',
+    'đểu': 'smug',
+    'cười đểu': 'smug',
+    'cuoi deu': 'smug',
+    'nhếch mép': 'smug',
+    'nhech mep': 'smug',
+    'mưu mô': 'smug',
+    'muu mo': 'smug',
+    'gian xảo': 'smug',
+    'gian xao': 'smug',
+    'khẩy': 'smug',
+    'khay': 'smug',
+    'cười khẩy': 'smug',
+    'cuoi khay': 'smug',
+    'khinh': 'smug',
+    'khinh bỉ': 'smug',
+    'khinh bi': 'smug',
+    'coi thường': 'smug',
+    'coi thuong': 'smug',
+    'liếc': 'smug',
+    'liec': 'smug',
+    'ghê tởm': 'smug',
+    'ghe tom': 'smug',
+    'am_anh': 'menacing',
+    'ám ảnh': 'menacing',
+    'am anh': 'menacing',
+    'độc ác': 'menacing',
+    'doc ac': 'menacing',
+    'sát khí': 'menacing',
+    'sat khi': 'menacing',
+    'nguy hiểm': 'menacing',
+    'nguy hiem': 'menacing',
+    'nham hiểm': 'menacing',
+    'nham hiem': 'menacing',
+    'lạnh gáy': 'menacing',
+    'lanh gay': 'menacing',
+    'so_hai': 'fear',
+    'sợ hãi': 'fear',
+    'so hai': 'fear',
+    'hoảng loạn': 'fear',
+    'hoang loan': 'fear',
+    'tái mặt': 'fear',
+    'tai mat': 'fear',
+    'kinh hãi': 'fear',
+    'kinh hai': 'fear',
+    'run sợ': 'fear',
+    'run so': 'fear',
+    'run': 'fear',
+    'sợ': 'fear',
+    'so': 'fear',
+    'ngai': 'shy',
+    'ngại': 'shy',
+    'đỏ mặt': 'shy',
+    'do mat': 'shy',
+    'xấu hổ': 'shy',
+    'xau ho': 'shy',
+    'e thẹn': 'shy',
+    'e then': 'shy',
+    'bẽn lẽn': 'shy',
+    'ben len': 'shy',
+    'quyet_tam': 'determined',
+    'quyết tâm': 'determined',
+    'quyet tam': 'determined',
+    'rực lửa': 'determined',
+    'ruc lua': 'determined',
+    'kiên cường': 'determined',
+    'kien cuong': 'determined',
+    'mạnh mẽ': 'determined',
+    'manh me': 'determined',
+    'bản lĩnh': 'determined',
+    'ban linh': 'determined',
+    'hùng hồn': 'determined',
+    'hung hon': 'determined',
 }
+
+# Tham số diễn xuất VieNeu-TTS v3-Turbo + FFmpeg Mastering cho từng cảm xúc:
+# (tempo_mul, semitones, eq_mode, max_pause_s, target_pause_s, tremolo_hz, gain_db)
+VIENEU_EMOTION_ACTING = {
+    'dramatic':   (1.07, +0.35, 'shout',   0.24, 0.10, 0.0, +1.8),
+    'surprised':  (1.09, +0.90, 'bright',  0.22, 0.10, 0.0, +1.2),
+    'sad':        (0.88, -0.65, 'soft',    0.50, 0.26, 5.2, -1.4),
+    'fear':       (1.05, +0.65, 'soft',    0.44, 0.22, 6.4, -0.8),
+    'menacing':   (0.89, -0.95, 'dark',    0.46, 0.24, 0.0, +0.5),
+    'smug':       (0.95, -0.35, 'bright',  0.36, 0.18, 0.0, +0.5),
+    'funny':      (1.06, +0.55, 'bright',  0.26, 0.12, 0.0, +0.7),
+    'excited':    (1.07, +0.50, 'bright',  0.24, 0.11, 0.0, +0.9),
+    'determined': (1.04, -0.15, 'shout',   0.26, 0.12, 0.0, +1.3),
+    'warm':       (0.93, +0.15, 'warm',    0.40, 0.20, 0.0, -0.6),
+    'shy':        (0.94, +0.45, 'warm',    0.42, 0.20, 0.0, -1.0),
+    'whisper':    (0.90, -0.40, 'whisper', 0.44, 0.22, 0.0, -2.2),
+    'curious':    (1.02, +0.50, 'bright',  0.30, 0.14, 0.0, +0.2),
+    'serious':    (0.96, -0.40, 'dark',    0.34, 0.16, 0.0, +0.4),
+    'calm':       (0.95, -0.15, 'warm',    0.36, 0.18, 0.0, -0.4),
+    'neutral':    (1.00,  0.00, 'studio',  0.30, 0.14, 0.0,  0.0),
+}
+
+_EQ_PRESETS = {
+    'studio': FFMPEG_FILTER_STUDIO,
+    'shout': (
+        'highpass=f=95,'
+        'equalizer=f=240:width_type=o:width=1.4:g=0.8,'
+        'equalizer=f=2800:width_type=o:width=1.2:g=3.2,'
+        'equalizer=f=5800:width_type=o:width=1.2:g=-1.2,'
+        'acompressor=threshold=-20dB:ratio=3.2:attack=8:release=110:makeup=2.2'
+    ),
+    'dark': (
+        'highpass=f=65,'
+        'equalizer=f=150:width_type=o:width=1.3:g=3.2,'
+        'equalizer=f=320:width_type=o:width=1.3:g=1.4,'
+        'equalizer=f=4500:width_type=o:width=1.2:g=-2.8,'
+        'lowpass=f=9500,'
+        'acompressor=threshold=-19dB:ratio=2.6:attack=14:release=160:makeup=1.5'
+    ),
+    'soft': (
+        'highpass=f=85,'
+        'equalizer=f=260:width_type=o:width=1.4:g=1.8,'
+        'equalizer=f=3600:width_type=o:width=1.3:g=-2.2,'
+        'lowpass=f=10500,'
+        'acompressor=threshold=-21dB:ratio=1.8:attack=18:release=180:makeup=1.0'
+    ),
+    'warm': (
+        'highpass=f=75,'
+        'equalizer=f=210:width_type=o:width=1.4:g=2.4,'
+        'equalizer=f=2900:width_type=o:width=1.5:g=0.5,'
+        'equalizer=f=6500:width_type=o:width=1.3:g=-2.0,'
+        'acompressor=threshold=-20dB:ratio=2.0:attack=14:release=150:makeup=1.0'
+    ),
+    'bright': (
+        'highpass=f=90,'
+        'equalizer=f=220:width_type=o:width=1.4:g=0.5,'
+        'equalizer=f=3400:width_type=o:width=1.3:g=2.6,'
+        'equalizer=f=7200:width_type=o:width=1.2:g=0.8,'
+        'acompressor=threshold=-19dB:ratio=2.4:attack=10:release=130:makeup=1.5'
+    ),
+    'whisper': (
+        'highpass=f=120,'
+        'equalizer=f=300:width_type=o:width=1.5:g=-1.2,'
+        'equalizer=f=4800:width_type=o:width=1.2:g=2.4,'
+        'lowpass=f=11000,'
+        'acompressor=threshold=-24dB:ratio=2.2:attack=16:release=170:makeup=1.0'
+    ),
+}
+
+
+def emotion_target_rms(emotion: str) -> float:
+    """Trả về mức âm lượng RMS mục tiêu theo cảm xúc để tạo tương phản động thật giữa quát/thì thầm/khóc."""
+    emo = chuan_cam_xuc(emotion)
+    return {
+        'whisper': 0.130,
+        'sad': 0.145,
+        'fear': 0.145,
+        'warm': 0.155,
+        'shy': 0.155,
+        'neutral': 0.170,
+        'serious': 0.170,
+        'curious': 0.170,
+        'calm': 0.170,
+        'menacing': 0.170,
+        'funny': 0.185,
+        'smug': 0.185,
+        'surprised': 0.195,
+        'excited': 0.195,
+        'determined': 0.195,
+        'dramatic': 0.212,
+    }.get(emo, 0.170)
 
 _CONTRAST_PIVOT_RX = re.compile(
     r'^(?:nhưng(?:\s+mà)?|tuy\s+nhiên|ngược\s+lại|thực\s+tế(?:\s+là)?|sự\s+thật(?:\s+là)?|'
@@ -301,37 +482,42 @@ def tinh_ngu_dieu(
     spd_pct = int(round((float(speed or 1.0) - 1.0) * 100))
     b_rate = BASE_VI_EDGE_RATE + _parse_int(base_rate_pct, '%') + spd_pct
     b_pitch = _parse_int(base_pitch_hz, 'Hz')
-    # Giảm nhẹ cường độ offset cảm xúc để giọng tự nhiên, sinh động mà không bị kịch
-    rate_off = round(rate_d * 0.75)
-    pitch_off = round(pitch_d * 0.70)
+    # Cường độ cảm xúc giàu biểu cảm như diễn viên lồng tiếng drama thật
+    rate_off = round(rate_d * 0.95)
+    pitch_off = round(pitch_d * 0.95)
     gain = float(gain_d)
 
     # 1. Hook mở đầu: tươi và nhanh nhẹn
     if idx == 0 and total > 1:
-        rate_off += 1
+        rate_off += 2
         pitch_off += 1
-        gain += 0.20
+        gain += 0.25
 
-    # 2. Từ chuyển ý / tương phản: nhấn nhẹ nhưng không lê thê
+    # 2. Từ chuyển ý / tương phản: nhấn rõ kịch tính
     if _CONTRAST_PIVOT_RX.match(raw):
-        rate_off -= 1
-        pitch_off += 1
-        gain += 0.30
-
-    # 3. Dấu câu ngữ nghĩa: hỏi lên giọng, cảm thán bật nhấn, ngập ngừng chùng rất nhẹ
-    if raw.endswith('?'):
+        rate_off -= 2
         pitch_off += 2
+        gain += 0.40
+
+    # 3. Dấu câu ngữ nghĩa: hỏi lên giọng, cảm thán bật nhấn, ngập ngừng chùng sâu
+    if raw.endswith('?!') or raw.endswith('!?'):
+        rate_off += 4
+        pitch_off += 4
+        gain += 0.55
+    elif raw.endswith('?'):
+        pitch_off += 3
     elif raw.endswith('!'):
-        rate_off += 3
-        pitch_off += 1
-        gain += 0.35
+        rate_off += 4
+        pitch_off += 2
+        gain += 0.45
 
     if '...' in raw or '…' in raw:
-        rate_off -= 1
+        rate_off -= 3
+        pitch_off -= 1
 
     # 4. Câu kết: hạ nhịp ấm áp vừa đủ
     if total > 2 and idx == total - 1:
-        rate_off -= 1
+        rate_off -= 2
         pitch_off -= 1
 
     # 5. Biến thiên xác định theo hash (+-2% rate, +-1Hz pitch)
@@ -339,20 +525,29 @@ def tinh_ngu_dieu(
     rate_off += round((h - 0.5) * 4)
     pitch_off += round(((h * 7) % 1 - 0.5) * 2)
 
-    # Giữ biên độ tự nhiên, lanh lợi như người nói chuyện thật; tránh méo kim loại do dịch pitch quá mạnh
-    rate_off = max(-10, min(14, int(round(rate_off))))
-    pitch_off = max(-3, min(3, int(round(pitch_off))))
-    rate = max(-15, min(38, b_rate + rate_off))
-    pitch = max(-4, min(4, b_pitch + pitch_off))
-    gain = max(-2.0, min(2.0, round(gain, 2)))
+    # Biên độ giàu cảm xúc drama nhưng vẫn giữ trong ngưỡng tự nhiên không méo tiếng
+    rate_off = max(-16, min(20, int(round(rate_off))))
+    pitch_off = max(-9, min(9, int(round(pitch_off))))
+    rate = max(-18, min(42, b_rate + rate_off))
+    pitch = max(-11, min(11, b_pitch + pitch_off))
+    gain = max(-2.8, min(2.5, round(gain, 2)))
     return f'{rate:+d}%', f'{pitch:+d}Hz', gain
 
 
 def _atempo_chain(speed: float) -> str:
-    s = max(0.75, min(1.5, float(speed or 1.0)))
-    if abs(s - 1.0) < 0.02:
+    s = max(0.50, min(2.2, float(speed or 1.0)))
+    if abs(s - 1.0) < 0.015:
         return ''
-    return f'atempo={s:.3f},'
+    parts = []
+    while s > 2.0:
+        parts.append('atempo=2.000')
+        s /= 2.0
+    while s < 0.5:
+        parts.append('atempo=0.500')
+        s /= 0.5
+    if abs(s - 1.0) >= 0.015:
+        parts.append(f'atempo={s:.3f}')
+    return ','.join(parts) + ',' if parts else ''
 
 
 def master_voice_wav(
@@ -362,15 +557,29 @@ def master_voice_wav(
     gain_db: float = 0.0,
     ff: str = None,
     sr: int = 44100,
+    emotion: str = '',
+    apply_pitch: bool = True,
 ) -> str:
-    """Áp dụng chuỗi xử lý ấm giọng hội thoại chuẩn phòng thu cho file âm thanh bất kỳ."""
+    """Áp dụng chuỗi diễn xuất + xử lý âm thanh phòng thu theo cảm xúc (pitch shift, EQ sắc thái, rung giọng, limiter)."""
+    emo_key = chuan_cam_xuc(emotion) if emotion else ''
+    _, semitones, eq_mode, _, _, tremolo_hz, _ = VIENEU_EMOTION_ACTING.get(
+        emo_key, (1.0, 0.0, 'studio', 0.30, 0.14, 0.0, 0.0)
+    )
     parts = []
-    at = _atempo_chain(speed)
+    eff_speed = float(speed or 1.0)
+    if apply_pitch and abs(semitones) >= 0.05:
+        ratio = 2.0 ** (semitones / 12.0)
+        parts.append(f'asetrate={int(round(sr * ratio))},aresample={sr}')
+        eff_speed = eff_speed / ratio
+    at = _atempo_chain(eff_speed)
     if at:
         parts.append(at.rstrip(','))
     if abs(float(gain_db or 0.0)) >= 0.1:
         parts.append(f'volume={float(gain_db):+.2f}dB')
-    parts.append(FFMPEG_FILTER_STUDIO)
+    parts.append(_EQ_PRESETS.get(eq_mode, FFMPEG_FILTER_STUDIO))
+    if tremolo_hz > 0:
+        parts.append(f'tremolo=f={tremolo_hz:.1f}:d=0.14')
+    parts.append('alimiter=limit=0.94')
     af = ','.join(parts)
     subprocess.run(
         [_ff(ff), '-v', 'error', '-y', '-i', in_wav, '-af', af, '-ac', '1', '-ar', str(sr), '-sample_fmt', 's16', out_wav],
@@ -461,7 +670,42 @@ def _plan_speaking_units(
     raw = str(raw_text or '').strip()
     if not raw:
         return [(' ', 0.0, 0.0, '+0%', '+0Hz', 0.0)]
+    spd = max(0.8, float(speed or 1.0))
+    # Tách nhịp ngập ngừng (...) / (…) / (?!) để tạo khoảng lặng kịch tính thật ngay cả với câu ngắn
     if len(raw.split()) <= 28 and len(raw) <= 180:
+        hes_parts = [p.strip() for p in re.split(r'(\.{3,}|…|\?!|\!\?)', raw) if p and p.strip()]
+        if len(raw.split()) > 6 and len(hes_parts) >= 3:
+            segs = []
+            buf = ''
+            for tok in hes_parts:
+                if re.fullmatch(r'\.{3,}|…|\?!|\!\?', tok):
+                    if buf.strip():
+                        segs.append((buf.strip(), tok))
+                    buf = ''
+                else:
+                    buf = (buf + ' ' + tok).strip() if buf else tok
+            if buf.strip():
+                segs.append((buf.strip(), ''))
+            if len(segs) >= 2:
+                units = []
+                for si, (seg_txt, delim) in enumerate(segs):
+                    is_last = (si == len(segs) - 1)
+                    raw_for_pros = seg_txt + (delim if delim in ('?!', '!?') else ('...' if delim else ''))
+                    clean = chuan_hoa_tu_nhien(seg_txt) or ' '
+                    if delim in ('?!', '!?') and not clean.endswith(('?', '!')):
+                        clean += '?'
+                    r_str, p_str, gain_db = tinh_ngu_dieu(
+                        raw_for_pros,
+                        emotion=emotion,
+                        idx=idx if si == 0 else si,
+                        total=max(total, len(segs)),
+                        base_pitch_hz=base_pitch_hz,
+                        base_rate_pct=base_rate_pct,
+                        speed=speed,
+                    )
+                    post_p = 0.0 if is_last else ((0.32 if delim in ('...', '…') or delim.startswith('.') else 0.28) / spd)
+                    units.append((clean, 0.0, round(post_p, 4), r_str, p_str, gain_db))
+                return units
         clean = chuan_hoa_tu_nhien(raw) or ' '
         r_str, p_str, gain_db = tinh_ngu_dieu(
             raw,
@@ -477,7 +721,6 @@ def _plan_speaking_units(
     sents = split_sentences(raw)
     if not sents:
         sents = [raw]
-    spd = max(0.8, float(speed or 1.0))
     units = []
     unit_k = 0
     for si, sent in enumerate(sents):
@@ -646,7 +889,7 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
                 wf.setsampwidth(2)
                 wf.setframerate(sr)
                 wf.writeframes((np.clip(joined, -1.0, 1.0) * 32767.0).astype(np.int16).tobytes())
-            master_voice_wav(raw_wav, out_wav, speed=1.0, gain_db=item_gains[pos], ff=ff_bin, sr=sr)
+            master_voice_wav(raw_wav, out_wav, speed=1.0, gain_db=item_gains[pos], ff=ff_bin, sr=sr, emotion=items[pos].get('emotion', ''), apply_pitch=False)
         finally:
             if os.path.exists(raw_wav):
                 try:
@@ -676,17 +919,22 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
 # ==============================================================================
 
 _VIENEU_EMOTION_SAMPLING = {
-    'calm': (-0.05, -3, -0.02),
-    'whisper': (-0.05, -3, -0.02),
-    'serious': (-0.02, -2, -0.01),
-    'sad': (-0.03, -2, -0.01),
+    'calm': (-0.06, -4, -0.02),
+    'whisper': (-0.06, -4, -0.02),
+    'menacing': (-0.06, -4, -0.02),
+    'serious': (-0.03, -2, -0.01),
+    'sad': (-0.06, -4, -0.02),
+    'fear': (+0.05, +4, +0.02),
+    'shy': (-0.03, -2, -0.01),
     'neutral': (0.00, 0, 0.00),
     'warm': (0.00, 0, 0.00),
-    'dramatic': (0.03, 3, 0.01),
-    'curious': (0.02, 2, 0.01),
-    'excited': (0.05, 4, 0.02),
-    'surprised': (0.05, 4, 0.02),
-    'funny': (0.05, 4, 0.02),
+    'smug': (+0.02, +2, +0.01),
+    'curious': (+0.03, +2, +0.01),
+    'determined': (+0.05, +4, +0.02),
+    'dramatic': (+0.08, +6, +0.03),
+    'excited': (+0.08, +6, +0.03),
+    'surprised': (+0.08, +6, +0.03),
+    'funny': (+0.08, +6, +0.03),
 }
 
 
@@ -1002,9 +1250,12 @@ def _vieneu_synth_one(tts, it: dict, default_sr: int = 48000):
 
     emo_key = chuan_cam_xuc(it.get('emotion', ''))
     dt, dk, dp = _VIENEU_EMOTION_SAMPLING.get(emo_key, (0.0, 0, 0.0))
-    temp = max(0.64, min(0.86, 0.76 + dt))
-    top_k = max(16, min(36, int(round(26 + dk))))
-    top_p = max(0.86, min(0.96, 0.93 + dp))
+    _, _, _, max_pause_s, target_pause_s, _, _ = VIENEU_EMOTION_ACTING.get(
+        emo_key, (1.0, 0.0, 'studio', 0.30, 0.14, 0.0, 0.0)
+    )
+    temp = max(0.64, min(0.88, 0.76 + dt))
+    top_k = max(16, min(38, int(round(26 + dk))))
+    top_p = max(0.86, min(0.97, 0.93 + dp))
 
     voice = it.get('voice') or None
     ref_audio = it.get('ref_audio') or None
@@ -1022,7 +1273,7 @@ def _vieneu_synth_one(tts, it: dict, default_sr: int = 48000):
         arr = np.asarray(audio, dtype=np.float32).flatten()
         if arr.size < int(src_sr * 0.12) or float(np.max(np.abs(arr))) < 0.003:
             raise RuntimeError('VieNeu trả về audio rỗng/câm')
-        arr = compress_long_internal_pauses(arr, src_sr, max_pause_s=0.30, target_pause_s=0.14)
+        arr = compress_long_internal_pauses(arr, src_sr, max_pause_s=max_pause_s, target_pause_s=target_pause_s)
         act_s = _measure_active_speech_sec(arr, src_sr)
         sps = syl / max(act_s, 0.05)
         return arr, sps
@@ -1134,8 +1385,13 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
             pos, raw_wav, syl, sps, ok = r
             it = work_items[pos]
             out_wav = it['out_wav']
-            tempo = compute_human_cadence_tempo(sps, anchor_sps=anchor_sps, syllables=syl, user_speed=it['speed']) if ok else 1.0
-            master_voice_wav(raw_wav, out_wav, speed=tempo, gain_db=0.0, ff=ff_bin, sr=sr)
+            emo_key = chuan_cam_xuc(it.get('emotion', ''))
+            tempo_mul, _, _, _, _, _, emo_gain = VIENEU_EMOTION_ACTING.get(
+                emo_key, (1.0, 0.0, 'studio', 0.30, 0.14, 0.0, 0.0)
+            )
+            base_tempo = compute_human_cadence_tempo(sps, anchor_sps=anchor_sps, syllables=syl, user_speed=it['speed']) if ok else 1.0
+            tempo = max(0.75, min(1.38, base_tempo * tempo_mul)) if ok else 1.0
+            master_voice_wav(raw_wav, out_wav, speed=tempo, gain_db=emo_gain, ff=ff_bin, sr=sr, emotion=emo_key)
             return {'out_wav': out_wav, 'ok': ok, 'syl': syl, 'raw_sps': round(sps, 2), 'tempo': round(tempo, 3)}
 
         with ThreadPoolExecutor(max_workers=max(2, min(6, cpu_n))) as ex:
