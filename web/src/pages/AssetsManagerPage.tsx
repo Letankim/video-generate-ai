@@ -8,6 +8,7 @@ import {
   Input,
   Popconfirm,
   Row,
+  Segmented,
   Space,
   Table,
   Tabs,
@@ -20,6 +21,7 @@ import {
   CustomerServiceOutlined,
   DeleteOutlined,
   PlusOutlined,
+  ReloadOutlined,
   SoundOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
@@ -31,6 +33,17 @@ interface Props {
   onReloadMeta: () => void;
 }
 
+interface VoiceSampleItem {
+  label: string;
+  id: number;
+  engine?: string;
+  group?: string;
+  mood?: string;
+  note?: string;
+}
+
+type VoiceFilterKey = 'all' | 'vina_mood' | 'vina' | 'vieneu' | 'clone';
+
 export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReloadMeta }) => {
   const [dict, setDict] = useState<Record<string, string>>({});
   const [word, setWord] = useState('');
@@ -38,7 +51,9 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
   const [dictSearch, setDictSearch] = useState('');
   const [musicName, setMusicName] = useState('');
   const [cloneName, setCloneName] = useState('');
-  const [voiceSamples, setVoiceSamples] = useState<{ label: string; id: number }[]>([]);
+  const [voiceSamples, setVoiceSamples] = useState<VoiceSampleItem[]>([]);
+  const [samplesRunning, setSamplesRunning] = useState(false);
+  const [voiceFilter, setVoiceFilter] = useState<VoiceFilterKey>('all');
   const [actionErr, setActionErr] = useState<string | null>(null);
 
   const loadDict = async () => {
@@ -49,8 +64,9 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
 
   const loadSamples = async () => {
     try {
-      const r = await apiFetch<{ items: { label: string; id: number }[] }>('/api/nghethu');
+      const r = await apiFetch<{ items: VoiceSampleItem[]; running?: boolean }>('/api/nghethu');
       setVoiceSamples(r.items || []);
+      setSamplesRunning(!!r.running);
     } catch {}
   };
 
@@ -179,38 +195,100 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
               <Space direction="vertical" size={16} style={{ width: '100%' }}>
                 <Card
                   size="small"
-                  title="Nghe thử các giọng VieNeu-TTS"
+                  title="Nghe thử giọng đọc (Vina-TTS Cảm Xúc & VieNeu-TTS)"
                   extra={
-                    <Button
-                      onClick={async () => {
-                        setActionErr(null);
-                        try {
-                          await apiFetch('/api/nghethu', { method: 'POST' });
-                          message.success('Đã gửi yêu cầu tạo bộ giọng mẫu! Quá trình hoàn tất sau ít phút.');
-                        } catch (e: any) {
-                          setActionErr(e.message);
-                          message.error('Không kích hoạt được tác vụ nghe thử — xem chi tiết lỗi phía trên.');
-                        }
-                      }}
-                    >
-                      Cập nhật bản nghe thử
-                    </Button>
+                    <Space>
+                      <Button icon={<ReloadOutlined />} onClick={loadSamples}>
+                        Tải lại
+                      </Button>
+                      <Button
+                        type="primary"
+                        onClick={async () => {
+                          setActionErr(null);
+                          try {
+                            await apiFetch('/api/nghethu', { method: 'POST' });
+                            setSamplesRunning(true);
+                            message.success('Đã gửi yêu cầu tạo bộ giọng mẫu Vina-TTS & VieNeu-TTS! Hoàn tất sau ~1–2 phút.');
+                          } catch (e: any) {
+                            setActionErr(e.message);
+                            message.error('Không kích hoạt được tác vụ nghe thử — xem chi tiết lỗi phía trên.');
+                          }
+                        }}
+                      >
+                        Cập nhật bản nghe thử
+                      </Button>
+                    </Space>
                   }
                 >
-                  {voiceSamples.length === 0 ? (
-                    <Typography.Text type="secondary">Chưa có mẫu nghe thử. Bấm &quot;Cập nhật bản nghe thử&quot; để khởi tạo thư viện giọng mẫu.</Typography.Text>
-                  ) : (
-                    <Row gutter={[12, 12]}>
-                      {voiceSamples.map((s) => (
-                        <Col xs={24} md={12} key={s.id}>
-                          <Card size="small">
-                            <Typography.Text strong style={{ display: 'block', marginBottom: 6 }}>{s.label}</Typography.Text>
-                            <audio controls src={`/a/giong/${s.id}`} style={{ width: '100%', height: 32 }} preload="none" />
-                          </Card>
-                        </Col>
-                      ))}
-                    </Row>
-                  )}
+                  <Space direction="vertical" size={12} style={{ width: '100%' }}>
+                    {samplesRunning && (
+                      <Alert
+                        type="info"
+                        showIcon
+                        message="Hệ thống đang tổng hợp bộ nghe thử mới (6 sắc thái Vina-TTS + 25 giọng Vina-TTS + so sánh VieNeu-TTS) trên máy chủ. Bấm 'Tải lại' sau ít phút."
+                      />
+                    )}
+                    {voiceSamples.length === 0 ? (
+                      <Typography.Text type="secondary">
+                        Chưa có mẫu nghe thử. Bấm &quot;Cập nhật bản nghe thử&quot; để khởi tạo thư viện giọng mẫu.
+                      </Typography.Text>
+                    ) : (() => {
+                      const countOf = (g: string) => voiceSamples.filter((x) => (x.group || 'vina') === g).length;
+                      const cloneCount = countOf('clone');
+                      const opts: { value: VoiceFilterKey; label: string }[] = [
+                        { value: 'all', label: `Tất cả (${voiceSamples.length})` },
+                        { value: 'vina_mood', label: `🔥 Demo sắc thái Vina-TTS (${countOf('vina_mood')})` },
+                        { value: 'vina', label: `⚡ 25 giọng Vina-TTS (${countOf('vina')})` },
+                        { value: 'vieneu', label: `🎙 So sánh VieNeu-TTS (${countOf('vieneu')})` },
+                      ];
+                      if (cloneCount > 0) {
+                        opts.push({ value: 'clone', label: `🧬 Giọng nhân bản (${cloneCount})` });
+                      }
+                      const shown = voiceFilter === 'all'
+                        ? voiceSamples
+                        : voiceSamples.filter((x) => (x.group || 'vina') === voiceFilter);
+                      return (
+                        <>
+                          <Segmented
+                            value={voiceFilter}
+                            onChange={(v) => setVoiceFilter(v as VoiceFilterKey)}
+                            options={opts}
+                            style={{ flexWrap: 'wrap' }}
+                          />
+                          <Row gutter={[12, 12]}>
+                            {shown.map((s) => {
+                              const isMood = s.group === 'vina_mood';
+                              const isVieneu = s.engine === 'vieneu';
+                              return (
+                                <Col xs={24} md={12} key={s.id}>
+                                  <Card size="small">
+                                    <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 4 }} wrap size={4}>
+                                      <Typography.Text strong>{s.label}</Typography.Text>
+                                      {isMood ? (
+                                        <Tag color="magenta" style={{ margin: 0 }}>
+                                          Vina-TTS · {s.mood || 'cảm xúc'}
+                                        </Tag>
+                                      ) : isVieneu ? (
+                                        <Tag color="blue" style={{ margin: 0 }}>VieNeu-TTS</Tag>
+                                      ) : (
+                                        <Tag color="volcano" style={{ margin: 0 }}>Vina-TTS (Rust)</Tag>
+                                      )}
+                                    </Space>
+                                    {s.note && (
+                                      <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginBottom: 6 }}>
+                                        {s.note}
+                                      </Typography.Text>
+                                    )}
+                                    <audio controls src={`/a/giong/${s.id}`} style={{ width: '100%', height: 32 }} preload="none" />
+                                  </Card>
+                                </Col>
+                              );
+                            })}
+                          </Row>
+                        </>
+                      );
+                    })()}
+                  </Space>
                 </Card>
 
                 <Card size="small" title={`Nhân bản giọng nói (Voice Clone — hiện có ${clones.length})`}>

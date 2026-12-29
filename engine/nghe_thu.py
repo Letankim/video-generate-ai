@@ -1,14 +1,186 @@
 # -*- coding: utf-8 -*-
-"""Tạo đoạn nghe thử cho mọi giọng VieNeu (và giọng nhân bản trong assets/giong).
-Chạy: python engine/nghe_thu.py out_dir   -> out_dir/g_XX.m4a + out_dir/giong.json"""
-import json, os, subprocess, sys
+"""Tạo bộ nghe thử đầy đủ cho AI Video Studio Pro:
+- 6 mẫu demo sắc thái cảm xúc Vina-TTS (vui, buồn, giận, ngạc nhiên, dịu dàng, chuyển 3 cảm xúc trong 1 câu)
+- 25 giọng Vina-TTS (15 miền Bắc + 10 miền Nam/Trung) + giọng nhân bản trong assets/giong
+- 6 giọng VieNeu-TTS Python tiêu biểu để so sánh A/B trực tiếp
+Chạy: python engine/nghe_thu.py out_dir -> out_dir/*.m4a + out_dir/giong.json"""
+import json
+import os
+import subprocess
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from lam_video import FF, clean_say  # noqa: E402
 
-CAU = ('Xin chào, đây là giọng đọc mẫu của AI Video Studio Pro. '
-       'Âm thanh sắc nét, tự nhiên như người thật, sẵn sàng đồng hành cùng mọi video chuyên nghiệp của bạn!')
+CAU = (
+    'Xin chào, đây là giọng đọc mẫu của AI Video Studio Pro. '
+    'Âm thanh sắc nét, tự nhiên như người thật, sẵn sàng đồng hành cùng mọi video chuyên nghiệp của bạn!'
+)
+
+NORTH_VOICES = [
+    ('Hải Đăng', 'Nam · Bắc'),
+    ('Xuân Vĩnh', 'Nam · Bắc'),
+    ('Ngọc Huyền', 'Nữ · Bắc'),
+    ('Trúc Ly', 'Nữ · Bắc'),
+    ('Quỳnh Anh', 'Nữ · Bắc'),
+    ('Thiện Minh', 'Nam · Bắc'),
+    ('Mai Anh', 'Nữ · Bắc'),
+    ('Quốc Tuấn', 'Nam · Bắc'),
+    ('Phạm Tuyên', 'Nam · Bắc'),
+    ('Thanh Bình', 'Nam · Bắc'),
+    ('Minh Đức', 'Nam · Bắc'),
+    ('Ngọc Linh', 'Nữ · Bắc'),
+    ('Đoan Trang', 'Nữ · Bắc'),
+    ('Thiền Tâm Đức', 'Nam · Bắc'),
+    ('Adam bựa', 'Nam · Bắc'),
+]
+
+SOUTH_VOICES = [
+    ('Quang Sơn', 'Nam · Nam/Trung'),
+    ('Thái Sơn', 'Nam · Nam/Trung'),
+    ('Minh Triết', 'Nam · Nam/Trung'),
+    ('Đức Trí', 'Nam · Nam/Trung'),
+    ('Adam', 'Nam · Nam/Trung'),
+    ('Ngọc Trân', 'Nữ · Nam/Trung'),
+    ('Thùy Dung', 'Nữ · Nam/Trung'),
+    ('Thục Đoan', 'Nữ · Nam/Trung'),
+    ('Mỹ Duyên', 'Nữ · Nam/Trung'),
+    ('Kim Thanh', 'Nữ · Nam/Trung'),
+]
+
+VINA_MOOD_DEMOS = [
+    {
+        'file': 'v_mood_00',
+        'label': 'Vina-TTS · Vui vẻ [vui] (Ngọc Huyền)',
+        'voice': 'Ngọc Huyền',
+        'emotion': 'funny',
+        'mood': 'vui',
+        'text': 'Mẹ ơi, con đỗ thủ khoa rồi! Hôm nay cả nhà mình đi ăn mừng thật lớn nhé!',
+    },
+    {
+        'file': 'v_mood_01',
+        'label': 'Vina-TTS · Buồn xúc động [buồn] (Trúc Ly)',
+        'voice': 'Trúc Ly',
+        'emotion': 'sad',
+        'mood': 'buồn',
+        'text': 'Giá mà ngày ấy tôi giữ lời hứa... có lẽ mọi chuyện đã không thành ra thế này.',
+    },
+    {
+        'file': 'v_mood_02',
+        'label': 'Vina-TTS · Giận dữ kịch tính [giận] (Hải Đăng)',
+        'voice': 'Hải Đăng',
+        'emotion': 'dramatic',
+        'mood': 'giận',
+        'text': 'Đứng lại ngay! Ông dám lừa dối tất cả mọi người suốt năm năm qua sao?!',
+    },
+    {
+        'file': 'v_mood_03',
+        'label': 'Vina-TTS · Ngạc nhiên / Sốc [ngạc nhiên] (Quỳnh Anh)',
+        'voice': 'Quỳnh Anh',
+        'emotion': 'surprised',
+        'mood': 'ngạc nhiên',
+        'text': 'Cái gì?! Hóa ra người đứng sau toàn bộ kế hoạch này lại chính là anh ta ư?!',
+    },
+    {
+        'file': 'v_mood_04',
+        'label': 'Vina-TTS · Dịu dàng / Ấm áp [dịu dàng] (Ngọc Huyền)',
+        'voice': 'Ngọc Huyền',
+        'emotion': 'warm',
+        'mood': 'dịu dàng',
+        'text': 'Đừng lo lắng nữa nhé, có anh ở đây rồi, mọi chuyện khó khăn đều sẽ qua thôi.',
+    },
+    {
+        'file': 'v_mood_05',
+        'label': 'Vina-TTS · Chuyển 3 cảm xúc trong 1 câu (Hải Đăng)',
+        'voice': 'Hải Đăng',
+        'emotion': 'neutral',
+        'mood': 'đa cảm xúc',
+        'text': '[vui] Mẹ ơi, con đỗ rồi! [nghỉ 0.4s] [ngạc nhiên] Con nói thật không đấy? [nghỉ 0.3s] [dịu dàng] Mẹ ngồi xuống nghe con kể nhé.',
+    },
+]
+
+VIENEU_COMPARE_VOICES = [
+    ('Hải Đăng', 'Nam · Bắc'),
+    ('Xuân Vĩnh', 'Nam · Bắc'),
+    ('Ngọc Huyền', 'Nữ · Bắc'),
+    ('Trúc Ly', 'Nữ · Bắc'),
+    ('Quang Sơn', 'Nam · Nam/Trung'),
+    ('Thùy Dung', 'Nữ · Nam/Trung'),
+]
+
+
+def _encode_m4a(wav_path: str, m4a_path: str, af: str = None) -> None:
+    cmd = [FF, '-v', 'error', '-y', '-i', wav_path]
+    if af:
+        cmd.extend(['-af', af])
+    cmd.extend(['-ac', '1', '-ar', '44100', '-c:a', 'aac', '-b:a', '96k', m4a_path])
+    subprocess.run(cmd, check=True)
+    os.remove(wav_path)
+
+
+def _gen_vieneu_fallback_or_compare(out: str, GTN, voices_only=None):
+    tts = GTN._load_vieneu_engine(threads=max(2, min(4, os.cpu_count() or 2)))
+    src_sr = int(getattr(tts, 'sample_rate', 48000) or 48000)
+    text = GTN._clean_text_for_vieneu(clean_say(CAU))
+    meta = []
+
+    if voices_only is not None:
+        # Chế độ tạo 6 giọng so sánh A/B với Vina-TTS
+        for i, (vname, note) in enumerate(voices_only):
+            wav = os.path.join(out, f'vn_{i:02d}.wav')
+            m4a = os.path.join(out, f'vn_{i:02d}.m4a')
+            try:
+                audio = GTN._vieneu_infer_safe(tts, text, voice=vname)
+                arr = GTN.compress_long_internal_pauses(audio, src_sr, max_pause_s=0.30, target_pause_s=0.14)
+                GTN._write_pcm16_wav(wav, arr, src_sr)
+                _encode_m4a(wav, m4a, af=GTN.FFMPEG_FILTER_STUDIO)
+                meta.append({
+                    'label': f'{vname} (VieNeu-TTS)',
+                    'file': os.path.basename(m4a),
+                    'engine': 'vieneu',
+                    'group': 'vieneu',
+                    'mood': '',
+                    'note': f'{note} · so sánh A/B',
+                })
+                print('OK [VieNeu A/B]', vname, flush=True)
+            except Exception as e:
+                print('LOI [VieNeu A/B]', vname, e, flush=True)
+        return meta
+
+    # Fallback đầy đủ nếu chưa có vina-tts
+    items = []
+    for it in tts.list_preset_voices():
+        label = str(it[0] if isinstance(it, (list, tuple)) else it)
+        vid = str(it[1]) if isinstance(it, (list, tuple)) and len(it) > 1 else label
+        items.append((label, {'voice': vid}, 'vieneu', ''))
+    gdir = os.path.join(HERE, 'assets', 'giong')
+    for f in sorted(os.listdir(gdir)) if os.path.isdir(gdir) else []:
+        if f.startswith('.'):
+            continue
+        ref = os.path.join(out, 'ref_' + os.path.splitext(f)[0] + '.wav')
+        subprocess.run([FF, '-v', 'error', '-y', '-i', os.path.join(gdir, f), '-ac', '1', '-ar', '24000', '-t', '15', ref], check=True)
+        items.append(('clone:' + f, {'ref_audio': ref}, 'clone', 'Giọng nhân bản'))
+    for i, (label, kw, grp, note) in enumerate(items):
+        wav = os.path.join(out, f'g_{i:02d}.wav')
+        m4a = os.path.join(out, f'g_{i:02d}.m4a')
+        try:
+            audio = GTN._vieneu_infer_safe(tts, text, voice=kw.get('voice'), ref_audio=kw.get('ref_audio'))
+            arr = GTN.compress_long_internal_pauses(audio, src_sr, max_pause_s=0.30, target_pause_s=0.14)
+            GTN._write_pcm16_wav(wav, arr, src_sr)
+            _encode_m4a(wav, m4a, af=GTN.FFMPEG_FILTER_STUDIO)
+            meta.append({
+                'label': label,
+                'file': os.path.basename(m4a),
+                'engine': 'vieneu',
+                'group': grp,
+                'mood': '',
+                'note': note,
+            })
+            print('OK [VieNeu]', label, flush=True)
+        except Exception as e:
+            print('LOI [VieNeu]', label, e, flush=True)
+    return meta
 
 
 def main(out):
@@ -16,72 +188,109 @@ def main(out):
     import giong_tu_nhien as GTN
     vina_bin, vina_ok = GTN.vina_tts_ready()
     if vina_bin and vina_ok:
-        ALL_VINA_VOICES = [
-            'Hải Đăng', 'Xuân Vĩnh', 'Ngọc Huyền', 'Trúc Ly', 'Quỳnh Anh',
-            'Thiện Minh', 'Mai Anh', 'Quốc Tuấn', 'Phạm Tuyên', 'Thanh Bình',
-            'Minh Đức', 'Ngọc Linh', 'Đoan Trang', 'Thiền Tâm Đức', 'Adam bựa',
-            'Quang Sơn', 'Thái Sơn', 'Minh Triết', 'Đức Trí', 'Adam',
-            'Ngọc Trân', 'Thùy Dung', 'Thục Đoan', 'Mỹ Duyên', 'Kim Thanh',
-        ]
         items_v = []
-        labels_v = []
-        for i, vname in enumerate(ALL_VINA_VOICES):
+        meta_specs = []
+
+        # Nhóm 1: 6 mẫu demo sắc thái cảm xúc Vina-TTS
+        for dm in VINA_MOOD_DEMOS:
+            wav = os.path.join(out, f"{dm['file']}.wav")
+            m4a = os.path.join(out, f"{dm['file']}.m4a")
+            items_v.append({
+                'text': dm['text'],
+                'out_wav': wav,
+                'voice': dm['voice'],
+                'emotion': dm['emotion'],
+                'speed': 1.0,
+            })
+            meta_specs.append({
+                'label': dm['label'],
+                'wav': wav,
+                'm4a': m4a,
+                'engine': 'vina',
+                'group': 'vina_mood',
+                'mood': dm['mood'],
+                'note': GTN.strip_vina_tags(dm['text']),
+            })
+
+        # Nhóm 2: Đủ 25 giọng Vina-TTS (15 Bắc + 10 Nam/Trung)
+        for i, (vname, note) in enumerate(NORTH_VOICES + SOUTH_VOICES):
             wav = os.path.join(out, f'g_{i:02d}.wav')
-            items_v.append({'text': CAU, 'out_wav': wav, 'voice': vname, 'emotion': 'excited', 'speed': 1.0})
-            labels_v.append((vname, wav, os.path.join(out, f'g_{i:02d}.m4a')))
+            m4a = os.path.join(out, f'g_{i:02d}.m4a')
+            items_v.append({
+                'text': CAU,
+                'out_wav': wav,
+                'voice': vname,
+                'emotion': 'excited',
+                'speed': 1.0,
+            })
+            meta_specs.append({
+                'label': vname,
+                'wav': wav,
+                'm4a': m4a,
+                'engine': 'vina',
+                'group': 'vina',
+                'mood': '',
+                'note': note,
+            })
+
+        # Nhóm 3: Giọng nhân bản trong engine/assets/giong/
         gdir = os.path.join(HERE, 'assets', 'giong')
+        c_idx = 0
         for f in sorted(os.listdir(gdir)) if os.path.isdir(gdir) else []:
             if f.startswith('.'):
                 continue
-            i = len(items_v)
             ref = os.path.join(out, 'ref_' + os.path.splitext(f)[0] + '.wav')
             subprocess.run([FF, '-v', 'error', '-y', '-i', os.path.join(gdir, f), '-ac', '1', '-ar', '24000', '-t', '15', ref], check=True)
-            wav = os.path.join(out, f'g_{i:02d}.wav')
-            items_v.append({'text': CAU, 'out_wav': wav, 'ref_audio': ref, 'emotion': 'excited', 'speed': 1.0})
-            labels_v.append(('clone:' + f, wav, os.path.join(out, f'g_{i:02d}.m4a')))
+            wav = os.path.join(out, f'c_{c_idx:02d}.wav')
+            m4a = os.path.join(out, f'c_{c_idx:02d}.m4a')
+            items_v.append({
+                'text': CAU,
+                'out_wav': wav,
+                'ref_audio': ref,
+                'emotion': 'excited',
+                'speed': 1.0,
+            })
+            meta_specs.append({
+                'label': 'clone:' + f,
+                'wav': wav,
+                'm4a': m4a,
+                'engine': 'vina',
+                'group': 'clone',
+                'mood': '',
+                'note': 'Giọng nhân bản · Vina-TTS',
+            })
+            c_idx += 1
+
         try:
-            print(f'Tạo {len(items_v)} giọng nghe thử siêu nhanh bằng Vina-TTS (Rust)...', flush=True)
+            print(f'Tạo {len(items_v)} mẫu Vina-TTS (6 demo sắc thái + 25 giọng + {c_idx} clone)...', flush=True)
             GTN.doc_vina_batch(items_v, ff=FF, sr=44100, max_workers=4)
             meta = []
-            for label, wav, m4a in labels_v:
-                subprocess.run([FF, '-v', 'error', '-y', '-i', wav, '-ac', '1', '-ar', '44100', '-c:a', 'aac', '-b:a', '96k', m4a], check=True)
-                os.remove(wav)
-                meta.append({'label': label, 'file': os.path.basename(m4a)})
-                print('OK [Vina]', label, flush=True)
+            for sp in meta_specs:
+                _encode_m4a(sp['wav'], sp['m4a'])
+                meta.append({
+                    'label': sp['label'],
+                    'file': os.path.basename(sp['m4a']),
+                    'engine': sp['engine'],
+                    'group': sp['group'],
+                    'mood': sp['mood'],
+                    'note': sp['note'],
+                })
+                print(f"OK [{sp['group']}]", sp['label'], flush=True)
+
+            # Nhóm 4: 6 giọng VieNeu-TTS Python tiêu biểu để so sánh A/B trực tiếp
+            try:
+                print('Tạo thêm 6 giọng VieNeu-TTS Python để so sánh A/B...', flush=True)
+                meta.extend(_gen_vieneu_fallback_or_compare(out, GTN, voices_only=VIENEU_COMPARE_VOICES))
+            except Exception as e_vn:
+                print('Bỏ qua nhóm so sánh VieNeu-TTS:', e_vn, flush=True)
+
             json.dump(meta, open(os.path.join(out, 'giong.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+            print(f'HOÀN TẤT: {len(meta)} mẫu nghe thử.', flush=True)
             return
         except Exception as e:
             print('Vina-TTS nghe thử lỗi, chuyển sang VieNeu Python:', e, flush=True)
 
-    tts = GTN._load_vieneu_engine(threads=max(2, min(4, os.cpu_count() or 2)))
-    src_sr = int(getattr(tts, 'sample_rate', 48000) or 48000)
-    items = []
-    for it in tts.list_preset_voices():
-        label = str(it[0] if isinstance(it, (list, tuple)) else it)
-        vid = str(it[1]) if isinstance(it, (list, tuple)) and len(it) > 1 else label
-        items.append((label, {'voice': vid}))
-    gdir = os.path.join(HERE, 'assets', 'giong')
-    for f in sorted(os.listdir(gdir)) if os.path.isdir(gdir) else []:
-        if f.startswith('.'):
-            continue
-        ref = os.path.join(out, 'ref_' + os.path.splitext(f)[0] + '.wav')
-        subprocess.run([FF, '-v', 'error', '-y', '-i', os.path.join(gdir, f), '-ac', '1', '-ar', '24000', '-t', '15', ref], check=True)
-        items.append(('clone:' + f, {'ref_audio': ref}))
-    text = GTN._clean_text_for_vieneu(clean_say(CAU))
-    meta = []
-    for i, (label, kw) in enumerate(items):
-        wav = os.path.join(out, f'g_{i:02d}.wav')
-        m4a = os.path.join(out, f'g_{i:02d}.m4a')
-        try:
-            audio = GTN._vieneu_infer_safe(tts, text, voice=kw.get('voice'), ref_audio=kw.get('ref_audio'))
-            arr = GTN.compress_long_internal_pauses(audio, src_sr, max_pause_s=0.30, target_pause_s=0.14)
-            GTN._write_pcm16_wav(wav, arr, src_sr)
-            subprocess.run([FF, '-v', 'error', '-y', '-i', wav, '-af', GTN.FFMPEG_FILTER_STUDIO, '-ac', '1', '-ar', '44100', '-c:a', 'aac', '-b:a', '96k', m4a], check=True)
-            os.remove(wav)
-            meta.append({'label': label, 'file': os.path.basename(m4a)})
-            print('OK', label, flush=True)
-        except Exception as e:                      # một giọng lỗi thì bỏ qua, làm tiếp giọng khác
-            print('LOI', label, e, flush=True)
+    meta = _gen_vieneu_fallback_or_compare(out, GTN, voices_only=None)
     json.dump(meta, open(os.path.join(out, 'giong.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 

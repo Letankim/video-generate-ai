@@ -998,8 +998,10 @@ export default {
             const mr = await gh(env, `/releases/assets/${metaAsset.id}`, { headers: { accept: 'application/octet-stream' } });
             const list = (await mr.json().catch(() => [])) as any[];
             for (const x of list || []) {
+              if (x?.group === 'vina_mood' || x?.group === 'clone') continue;
               const lbl = String(x?.label || x?.voice || '').trim();
               if (!lbl || lbl.startsWith('clone:') || lbl.startsWith('edge:') || lbl.startsWith('vina:')) continue;
+              if (lbl.includes('·')) continue;
               const clean = lbl.replace(/^Giọng nhân bản:\s*/i, '').trim();
               if (clean && !clean.includes('(')) merged.add(clean);
             }
@@ -1047,7 +1049,16 @@ export default {
         }
         const ids = Object.fromEntries((rel.assets || []).map((a: any) => [a.name, a.id]));
         return jsonRes({
-          items: list.filter((x) => ids[x.file]).map((x) => ({ label: x.label, id: ids[x.file] })),
+          items: list
+            .filter((x) => ids[x.file])
+            .map((x) => ({
+              label: x.label,
+              id: ids[x.file],
+              engine: x.engine || 'vina',
+              group: x.group || 'vina',
+              mood: x.mood || '',
+              note: x.note || '',
+            })),
           at: rel.created_at,
           running: !!(run && run.status !== 'completed'),
         });
