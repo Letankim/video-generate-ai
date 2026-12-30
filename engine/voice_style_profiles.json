@@ -83,5 +83,39 @@
     "comp_ratio": 2.0,
     "comp_makeup": 1.2,
     "measured": {}
+  },
+  "midnight_essay": {
+    "label": "Radio Đêm Khuya · Triết Lý Sâu Lắng",
+    "target_max_pause_s": 0.44,
+    "target_pause_s": 0.14,
+    "inter_line_gap_s": 0.36,
+    "speed_bias": 0.97,
+    "pause_scale": 0.96,
+    "clause_split": true,
+    "cue_mix_ratio": 0.44,
+    "eq_low_db": 3.0,
+    "eq_pres_db": 1.4,
+    "deess_db": -2.2,
+    "comp_threshold_db": -16.0,
+    "comp_ratio": 3.1,
+    "comp_makeup": 1.65,
+    "measured": {
+      "duration_s": 46.84,
+      "speech_ratio": 0.661,
+      "pause_count": 45,
+      "median_pause_s": 0.12,
+      "p90_pause_s": 0.44,
+      "max_pause_s": 0.52,
+      "rms_p20_db": -12.04,
+      "rms_p85_db": -7.22,
+      "dynamic_span_db": 4.81,
+      "low_80_300_db": 38.38,
+      "mid_300_2500_db": 30.45,
+      "pres_2500_6500_db": 12.85,
+      "air_6500_12000_db": 1.0,
+      "low_vs_mid_db": 7.92,
+      "pres_vs_mid_db": -17.61,
+      "calibrated_from": "snaptik.vn_7725110613055229192.mp4"
+    }
   }
 }

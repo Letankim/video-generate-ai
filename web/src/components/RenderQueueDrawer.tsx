@@ -28,6 +28,7 @@ const ENGINE_META: Record<RenderRun['engine'], { label: string; color: string }>
   ke_chuyen: { label: 'Kể Chuyện 2D', color: 'green' },
   kich_tinh: { label: 'Kịch Tính', color: 'magenta' },
   ban_tin: { label: 'Bản Tin', color: 'red' },
+  triet_ly: { label: 'Triết Lý Neon', color: 'geekblue' },
   anime: { label: 'Anime 3D', color: 'purple' },
   nghe_thu: { label: 'Nghe thử giọng', color: 'cyan' },
 };

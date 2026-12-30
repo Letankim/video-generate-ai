@@ -27,6 +27,7 @@ PY_FILES = [
     'engine/sketch_components.py',
     'engine/media_fetcher.py',
     'engine/news_broadcast.py',
+    'engine/neon_philosophy.py',
     'ke_chuyen/dung_phim.py',
     'tong_tai/lam_phim.py',
 ]
@@ -1227,6 +1228,29 @@ def check_elevenlabs_and_style_calibration() -> None:
     print('[OK]   ElevenLabs v3/v2 + voice style profiles + clause acting + real vocal cues + Southern voice lock')
 
 
+def check_neon_philosophy_engine() -> None:
+    sys.path.insert(0, os.path.join(ROOT, 'engine'))
+    import neon_philosophy as NP
+    import giong_tu_nhien as GTN
+    assert len(NP.PHILOSOPHY_SCENES) == 12, f'Expected 12 scenes, got {len(NP.PHILOSOPHY_SCENES)}'
+    assert len(NP.PHILOSOPHY_METAPHORS) == 12, f'Expected 12 metaphors, got {len(NP.PHILOSOPHY_METAPHORS)}'
+    assert len(NP.ACCENT_THEMES) == 5, f'Expected 5 themes, got {len(NP.ACCENT_THEMES)}'
+    assert len(NP.PHILOSOPHY_OUTFITS) == 4, f'Expected 4 outfits, got {len(NP.PHILOSOPHY_OUTFITS)}'
+    assert 'equalizer=f=175' in GTN.build_style_ffmpeg_filter('midnight_essay')
+    sample = """TIÊU ĐỀ: Thử nghiệm
+NHẠC: tram_lang
+CẢNH: hanh_lang_vo_tan | con_lac | trái: giữ | phải: buông | pose: dung
+Câu một.
+CẢNH: hanh_lang_vo_tan | dau_x | nhãn: a; b | pose: mo_cua
+Câu hai."""
+    parsed = NP.parse_philosophy_script(sample)
+    assert len(parsed['scenes']) == 2
+    assert parsed['scenes'][0]['scene'] != parsed['scenes'][1]['scene'], 'Adjacent duplicate scene was not deduplicated!'
+    wf_p = os.path.join(ROOT, '.github', 'workflows', 'triet-ly.yml')
+    assert os.path.isfile(wf_p), 'Missing triet-ly.yml'
+    print('[OK]   Neon Philosophy engine (12 scenes, 12 metaphors, 5 themes, 4 outfits, midnight_essay EQ, dedup, workflow)')
+
+
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
     run(['node', 'scripts/build_characters.mjs', '--check'], 'Character catalog sync & integrity (1,200+ chars)')
@@ -1243,6 +1267,7 @@ def main() -> None:
     check_vina_integration()
     check_paralinguistics()
     check_elevenlabs_and_style_calibration()
+    check_neon_philosophy_engine()
     check_sketch_components()
     check_long_scene_motion()
     check_templates_sync()

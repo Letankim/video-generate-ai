@@ -14,7 +14,7 @@ import { ILLUSTRATED_SCENES } from '../data/illustratedScenes';
 import { MusicTrack } from './api';
 
 export interface PromptBuilderOptions {
-  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin';
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin' | 'triet_ly';
   topic?: string;
   niche?: string;
   tone?: string;
@@ -46,7 +46,7 @@ export function buildExternalAIPrompt(opts: PromptBuilderOptions): string {
 
   const header = `Bạn là Đạo diễn biên kịch chuyên sản xuất video ngắn tiếng Việt chuẩn thương mại cho hệ thống AI Video Studio Pro.
 YÊU CẦU ĐẦU VÀO:
-- Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (WebGL2 Timeline đa cảnh)' : engine === 'ban_tin' ? 'Bản Tin Truyền Hình & Tài Liệu Báo Chí (Ảnh/Video Thực Tế)' : 'HD Vẽ Tay (Whiteboard)'}
+- Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (WebGL2 Timeline đa cảnh)' : engine === 'ban_tin' ? 'Bản Tin Truyền Hình & Tài Liệu Báo Chí (Ảnh/Video Thực Tế)' : engine === 'triet_ly' ? 'Triết Lý Neon Studio (Motion Essay Wireframe Đêm Khuya)' : 'HD Vẽ Tay (Whiteboard)'}
 - Chủ đề: ${topic?.trim() || '(Hãy tự nghĩ 1 ý tưởng mới lạ, cuốn hút, giữ chân người xem)'}
 - Lĩnh vực: ${niche}
 - Phong cách: ${tone}
@@ -189,6 +189,32 @@ ${sceneLines}
     }
   ]
 }`;
+  }
+
+  if (engine === 'triet_ly') {
+    return `${header}
+${voiceExpressionSection}
+
+=== THƯ VIỆN TRIẾT LÝ NEON (CHỈ CHỌN ĐÚNG ID TRONG DANH SÁCH) ===
+- 12 Bối cảnh Wireframe 1 điểm tụ: hanh_lang_vo_tan, can_phong_trong, phong_dem_suy_tu, tram_xe_dem, san_thuong_dem, cau_thang_xoan, thu_vien_bong_toi, ga_tau_dem, cua_so_mua, con_duong_ngan_sao, san_khau_anh_sang, ban_lam_viec_dem
+- 12 Đồ họa Ẩn dụ Neon: con_lac, dau_x, thanh_nang_luong, so_sanh, dien_thoai_dem, ban_co, khoi_lap_phuong, cua_anh_sang, can_bang, vong_lap, do_thi_song, la_ban
+- 6 Tư thế nhân vật: dung, suy_ngam, chi_tay, mo_cua, quay_lung, hai_nguoi
+- 4 Trang phục: nam_hoodie, nam_ao_choang, nu_ao_choang, nu_len
+- 5 Bảng màu neon: amber_cyan, violet_ice, crimson_gold, emerald_mint, monochrome_gold
+
+=== ĐỊNH DẠNG ĐẦU RA BẮT BUỘC (chỉ trả về đúng kịch bản, không giải thích ngoài) ===
+TIÊU ĐỀ: <Tiêu đề sâu sắc, ngắn gọn>
+NHẠC: <tram_lang | lang_man | lofi_chill>
+NHÂN VẬT: <nam_hoodie | nam_ao_choang | nu_ao_choang | nu_len>
+MÀU: <amber_cyan | violet_ice | crimson_gold | emerald_mint | monochrome_gold>
+
+CẢNH: hanh_lang_vo_tan | con_lac | trái: giữ lại | phải: buông tay | nhãn: lưng chừng | pose: dung
+[thở dài] Đau hơn cả việc kết thúc... là cứ dây dưa không có hồi kết.
+
+CẢNH: can_phong_trong | dau_x | nhãn: câu trả lời rõ ràng; lý do đủ đẹp để ở lại | pose: mo_cua
+[dịu dàng] Cái bẫy lớn nhất không nằm ở người kia, mà ở chỗ bạn tự giữ cửa cho một căn phòng đã trống rỗng.
+
+(Dùng 5–7 cảnh không trùng bối cảnh liền kề, kết thúc bằng cảnh cua_anh_sang | pose: quay_lung thật đọng lại.)`;
   }
 
   if (engine === 'ban_tin') {

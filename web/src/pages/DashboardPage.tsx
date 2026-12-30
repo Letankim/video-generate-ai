@@ -3,6 +3,7 @@ import { Alert, Badge, Button, Card, Col, Row, Space, Statistic, Tag, Typography
 import {
   ArrowRightOutlined,
   BgColorsOutlined,
+  BulbOutlined,
   EditOutlined,
   GlobalOutlined,
   PlayCircleOutlined,
@@ -63,6 +64,15 @@ const ENGINES = [
     features: ['Giấy Cắt 2.5D', `${SCENE_CATALOG.length.toLocaleString('vi-VN')}+ cảnh`, `${ILLUSTRATED_SCENES.length} tranh HD`],
   },
   {
+    key: 'triet_ly',
+    title: 'Triết Lý Neon (Motion Essay)',
+    tag: '12 ẩn dụ',
+    color: '#0891b2',
+    icon: <BulbOutlined style={{ fontSize: 22 }} />,
+    desc: 'Không gian wireframe 3D đêm khuya, đồ họa ẩn dụ neon chuyển động, nhân vật tối giản & giọng Radio Đêm Khuya trầm ấm.',
+    features: ['12 cảnh wireframe', '12 ẩn dụ neon', 'Giọng đêm khuya'],
+  },
+  {
     key: 'anime',
     title: 'Anime 3D (WebGL2)',
     tag: '39 cảnh 3D',
@@ -78,6 +88,7 @@ const ENGINE_TAGS: Record<VideoItem['engine'], { label: string; color: string }>
   ke_chuyen: { label: 'Kể Chuyện 2D', color: 'green' },
   kich_tinh: { label: 'Kịch Tính', color: 'magenta' },
   ban_tin: { label: 'Bản Tin', color: 'red' },
+  triet_ly: { label: 'Triết Lý Neon', color: 'geekblue' },
   anime: { label: 'Anime 3D', color: 'purple' },
 };
 

@@ -33,6 +33,7 @@ const ENGINE_LABELS: Record<VideoItem['engine'], { name: string; color: string }
   ke_chuyen: { name: 'Kể Chuyện 2D', color: 'green' },
   kich_tinh: { name: 'Phim Kịch Tính', color: 'magenta' },
   ban_tin: { name: 'Bản Tin', color: 'red' },
+  triet_ly: { name: 'Triết Lý Neon', color: 'geekblue' },
   anime: { name: 'Anime 3D', color: 'purple' },
 };
 

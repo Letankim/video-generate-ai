@@ -101,6 +101,23 @@ DEFAULT_PROFILES: Dict[str, Dict[str, Any]] = {
         'comp_makeup': 1.20,
         'measured': {},
     },
+    'midnight_essay': {
+        'label': 'Radio Đêm Khuya · Triết Lý Sâu Lắng',
+        'target_max_pause_s': 0.44,
+        'target_pause_s': 0.14,
+        'inter_line_gap_s': 0.36,
+        'speed_bias': 0.97,
+        'pause_scale': 0.96,
+        'clause_split': True,
+        'cue_mix_ratio': 0.44,
+        'eq_low_db': 3.0,
+        'eq_pres_db': 1.4,
+        'deess_db': -2.2,
+        'comp_threshold_db': -16.0,
+        'comp_ratio': 3.1,
+        'comp_makeup': 1.65,
+        'measured': {},
+    },
 }
 
 

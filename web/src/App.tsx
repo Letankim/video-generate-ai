@@ -18,6 +18,7 @@ import {
 import viVN from 'antd/locale/vi_VN';
 import {
   BgColorsOutlined,
+  BulbOutlined,
   CloudSyncOutlined,
   DashboardOutlined,
   DatabaseOutlined,
@@ -49,6 +50,7 @@ const StoryStudio = lazy(() => import('./pages/StoryStudio').then((m) => ({ defa
 const DramaStudio = lazy(() => import('./pages/DramaStudio').then((m) => ({ default: m.DramaStudio })));
 const Anime3DStudio = lazy(() => import('./pages/Anime3DStudio').then((m) => ({ default: m.Anime3DStudio })));
 const NewsBroadcastStudio = lazy(() => import('./pages/NewsBroadcastStudio').then((m) => ({ default: m.NewsBroadcastStudio })));
+const NeonPhilosophyStudio = lazy(() => import('./pages/NeonPhilosophyStudio').then((m) => ({ default: m.NeonPhilosophyStudio })));
 const MediaLibraryPage = lazy(() => import('./pages/MediaLibraryPage').then((m) => ({ default: m.MediaLibraryPage })));
 const AssetsManagerPage = lazy(() => import('./pages/AssetsManagerPage').then((m) => ({ default: m.AssetsManagerPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
@@ -75,6 +77,7 @@ const TITLES: Record<string, string> = {
   ke_chuyen: 'Kể Chuyện 2D Studio',
   kich_tinh: 'Phim Kịch Tính Studio',
   ban_tin: 'Bản Tin & Tài Liệu Studio',
+  triet_ly: 'Triết Lý Neon Studio',
   anime: 'Anime 3D WebGL2 Studio',
   library: 'Thư viện Video',
   assets: 'Kho Tài nguyên & Giọng đọc',
@@ -152,6 +155,7 @@ export const App: React.FC = () => {
       apiFetch<{ items: VideoItem[] }>(`/api/kc/ds${q}`),
       apiFetch<{ items: VideoItem[] }>(`/api/kt/ds${q}`),
       apiFetch<{ items: VideoItem[] }>(`/api/bt/ds${q}`),
+      apiFetch<{ items: VideoItem[] }>(`/api/tl/ds${q}`),
       apiFetch<{ items: VideoItem[] }>(`/api/anime/ds${q}`),
     ]);
     const merged: VideoItem[] = [];
@@ -282,6 +286,7 @@ export const App: React.FC = () => {
     { key: 'ke_chuyen', icon: <BgColorsOutlined />, label: 'Kể Chuyện 2D' },
     { key: 'kich_tinh', icon: <VideoCameraOutlined />, label: 'Phim Kịch Tính' },
     { key: 'ban_tin', icon: <GlobalOutlined />, label: 'Bản Tin & Tài Liệu' },
+    { key: 'triet_ly', icon: <BulbOutlined />, label: 'Triết Lý Neon' },
     { key: 'anime', icon: <RocketOutlined />, label: 'Anime 3D (WebGL2)' },
     { type: 'divider' as const },
     { key: 'library', icon: <FolderOpenOutlined />, label: 'Thư viện Video' },
@@ -567,6 +572,21 @@ export const App: React.FC = () => {
                     loadRuns();
                   }}
                   onJobReset={() => saveActiveJob('ban_tin', null)}
+                  onVideoCreated={() => loadVideos()}
+                />
+              )}
+              {activeKey === 'triet_ly' && (
+                <NeonPhilosophyStudio
+                  me={me}
+                  musicList={musicList}
+                  voices={voices}
+                  clones={clones}
+                  activeJob={activeJobs.triet_ly || null}
+                  onJobStarted={(id) => {
+                    saveActiveJob('triet_ly', id);
+                    loadRuns();
+                  }}
+                  onJobReset={() => saveActiveJob('triet_ly', null)}
                   onVideoCreated={() => loadVideos()}
                 />
               )}

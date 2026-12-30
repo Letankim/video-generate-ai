@@ -106,6 +106,22 @@ _DEFAULT_STYLE_PROFILES = {
         'comp_ratio': 2.0,
         'comp_makeup': 1.20,
     },
+    'midnight_essay': {
+        'label': 'Radio Đêm Khuya · Triết Lý Sâu Lắng',
+        'target_max_pause_s': 0.44,
+        'target_pause_s': 0.14,
+        'inter_line_gap_s': 0.36,
+        'speed_bias': 0.97,
+        'pause_scale': 0.96,
+        'clause_split': True,
+        'cue_mix_ratio': 0.44,
+        'eq_low_db': 3.0,
+        'eq_pres_db': 1.4,
+        'deess_db': -2.2,
+        'comp_threshold_db': -16.0,
+        'comp_ratio': 3.1,
+        'comp_makeup': 1.65,
+    },
 }
 
 _STYLE_PROFILES_CACHE = None
@@ -152,6 +168,17 @@ def build_style_ffmpeg_filter(style_name: str = 'natural') -> str:
     thr = float(p.get('comp_threshold_db', -18.0))
     ratio = float(p.get('comp_ratio', 2.8))
     makeup = float(p.get('comp_makeup', 1.55))
+    if key == 'midnight_essay':
+        # Radio đêm khuya / Triết lý: bass gần ấm sâu 175Hz, cắt nhẹ đục 900Hz, treble dịu mượt, nén mượt êm
+        return (
+            f'highpass=f=68,'
+            f'equalizer=f=175:width_type=o:width=1.35:g={eq_low:.2f},'
+            f'equalizer=f=900:width_type=o:width=1.2:g=-0.80,'
+            f'equalizer=f=3200:width_type=o:width=1.5:g={eq_pres:.2f},'
+            f'equalizer=f=6500:width_type=o:width=1.2:g={deess:.2f},'
+            f'acompressor=threshold={thr:.1f}dB:ratio={ratio:.2f}:attack=10:release=140:makeup={makeup:.2f},'
+            f'alimiter=limit=0.94'
+        )
     return (
         f'highpass=f=75,'
         f'equalizer=f=205:width_type=o:width=1.4:g={eq_low:.2f},'

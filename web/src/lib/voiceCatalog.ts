@@ -8,10 +8,11 @@ export interface VoiceOptionGroup {
   options: VoiceOptionItem[];
 }
 
-export type VoiceStyleId = 'storyteller_pro' | 'cinematic_drama' | 'news_anchor' | 'natural';
+export type VoiceStyleId = 'storyteller_pro' | 'midnight_essay' | 'cinematic_drama' | 'news_anchor' | 'natural';
 
 export const VOICE_STYLE_OPTIONS: VoiceOptionItem[] = [
   { value: 'storyteller_pro', label: 'Kể chuyện biểu cảm Pro (nhịp nhanh, giàu cảm xúc · Khuyên dùng)' },
+  { value: 'midnight_essay', label: 'Radio Đêm Khuya / Triết Lý Sâu Lắng (giọng trầm ấm, có nhịp lắng)' },
   { value: 'cinematic_drama', label: 'Điện ảnh kịch tính (tương phản trầm - cao sâu)' },
   { value: 'news_anchor', label: 'Phát thanh viên sắc nét (chuẩn bản tin)' },
   { value: 'natural', label: 'Tự nhiên chuẩn phòng thu' },

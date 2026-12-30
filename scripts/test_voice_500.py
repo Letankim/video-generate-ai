@@ -467,7 +467,7 @@ def test_08_pause_and_cadence(tr: TestRunner) -> None:
     for gap_s in (0.10, 0.25, 0.55, 0.90, 1.30, 1.60):
         sil = np.zeros(int(gap_s * SR), dtype=np.float32)
         sig = np.concatenate([burst, sil, burst])
-        for sname in ('storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'):
+        for sname in ('storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'):
             pr = GTN.get_voice_style_profile(sname)
             comp = GTN.compress_long_internal_pauses(
                 sig, SR,
@@ -506,7 +506,7 @@ def test_09_ffmpeg_mastering(tr: TestRunner) -> None:
         # Test all 4 acting styles x key emotions
         rms_map = {}
         spec_low = {}
-        for st_name in ('storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'):
+        for st_name in ('storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'):
             for emo in ('dramatic', 'neutral', 'sad', 'whisper'):
                 out_p = os.path.join(td, f'{st_name}_{emo}.wav')
                 spd, _, _, _, _, _, g_db = GTN.VIENEU_EMOTION_ACTING[GTN.chuan_cam_xuc(emo)]
@@ -779,7 +779,7 @@ def test_12_mixer_and_calibration(tr: TestRunner) -> None:
         # 4. voice_style_profiles.json invariants
         prof_path = ROOT / 'engine' / 'voice_style_profiles.json'
         profs = json.loads(prof_path.read_text(encoding='utf-8'))
-        for pn in ('storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'):
+        for pn in ('storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'):
             p = profs.get(pn, {})
             tr.check(cat, f'profile:{pn}:valid', 0.18 <= float(p.get('target_max_pause_s', 0)) <= 0.45 and 0.08 <= float(p.get('target_pause_s', 0)) <= 0.22, str(p))
 

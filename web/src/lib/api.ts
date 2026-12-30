@@ -20,7 +20,7 @@ export interface MeResponse {
 
 export interface VideoItem {
   id: string;
-  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin';
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin' | 'triet_ly';
   title: string;
   seconds: number;
   at: string;
@@ -104,7 +104,7 @@ export interface MusicTrack {
 export interface RenderRun {
   runId: number;
   id: string;
-  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin' | 'nghe_thu';
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin' | 'triet_ly' | 'nghe_thu';
   title: string;
   status: 'queued' | 'in_progress' | 'completed' | string;
   conclusion: 'success' | 'failure' | 'cancelled' | string | null;
@@ -139,6 +139,8 @@ export function videoUrl(engine: VideoItem['engine'], id: string, variant?: 'tai
       ? `/kt/v/${id}`
       : engine === 'ban_tin'
       ? `/bt/v/${id}`
+      : engine === 'triet_ly'
+      ? `/tl/v/${id}`
       : `/anime/v/${id}`;
   return variant ? `${base}/${variant}` : base;
 }
@@ -148,6 +150,7 @@ export function statusPath(engine: VideoItem['engine'], id: string): string {
   if (engine === 'ke_chuyen') return `/api/kc/trangthai/${id}`;
   if (engine === 'kich_tinh') return `/api/kt/trangthai/${id}`;
   if (engine === 'ban_tin') return `/api/bt/trangthai/${id}`;
+  if (engine === 'triet_ly') return `/api/tl/trangthai/${id}`;
   return `/api/anime/trangthai/${id}`;
 }
 
@@ -156,6 +159,7 @@ export function deletePath(engine: VideoItem['engine']): string {
   if (engine === 'ke_chuyen') return '/api/kc/xoa';
   if (engine === 'kich_tinh') return '/api/kt/xoa';
   if (engine === 'ban_tin') return '/api/bt/xoa';
+  if (engine === 'triet_ly') return '/api/tl/xoa';
   return '/api/anime/xoa';
 }
 
@@ -210,7 +214,7 @@ export function saveAISettings(s: AISettings) {
 export interface VoiceStudioSettings {
   elevenlabsKey: string;
   elevenlabsVoiceId: string;
-  defaultVoiceStyle: 'storyteller_pro' | 'cinematic_drama' | 'news_anchor' | 'natural';
+  defaultVoiceStyle: 'storyteller_pro' | 'midnight_essay' | 'cinematic_drama' | 'news_anchor' | 'natural';
 }
 
 export function getVoiceSettings(): VoiceStudioSettings {

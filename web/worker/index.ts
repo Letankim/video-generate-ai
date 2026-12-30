@@ -61,6 +61,7 @@ const WF_STORY = 'ke-chuyen.yml';
 const WF_DRAMA = 'kich-tinh.yml';
 const WF_ANIME = 'anime.yml';
 const WF_NEWS = 'ban-tin.yml';
+const WF_PHILOSOPHY = 'triet-ly.yml';
 const WF_VOICE = 'nghe-thu.yml';
 const KEEP_DAYS = 7;
 
@@ -86,6 +87,7 @@ function enginePrefix(engine: string): string | null {
   if (engine === 'ke_chuyen') return 'kc';
   if (engine === 'kich_tinh') return 'kt';
   if (engine === 'ban_tin') return 'bt';
+  if (engine === 'triet_ly') return 'tl';
   if (engine === 'anime') return 'an';
   return null;
 }
@@ -688,6 +690,7 @@ export default {
       p.startsWith('/kc/') ||
       p.startsWith('/kt/') ||
       p.startsWith('/bt/') ||
+      p.startsWith('/tl/') ||
       p.startsWith('/anime/') ||
       p.startsWith('/img/') ||
       p.startsWith('/a/');
@@ -1094,6 +1097,9 @@ export default {
             } else if (path.endsWith('ban-tin.yml')) {
               engine = 'ban_tin';
               jobId = title.replace(/^bt\s+/i, '').trim();
+            } else if (path.endsWith('triet-ly.yml')) {
+              engine = 'triet_ly';
+              jobId = title.replace(/^tl\s+/i, '').trim();
             } else if (path.endsWith('nghe-thu.yml')) {
               engine = 'nghe_thu';
               jobId = 'giong-mau';
@@ -1141,6 +1147,8 @@ export default {
           rEngine = 'anime'; rPrefix = 'an'; rWf = WF_ANIME; rJobId = rTitle.replace(/^an\s+/i, '').trim();
         } else if (rPath.endsWith('ban-tin.yml')) {
           rEngine = 'ban_tin'; rPrefix = 'bt'; rWf = WF_NEWS; rJobId = rTitle.replace(/^bt\s+/i, '').trim();
+        } else if (rPath.endsWith('triet-ly.yml')) {
+          rEngine = 'triet_ly'; rPrefix = 'tl'; rWf = WF_PHILOSOPHY; rJobId = rTitle.replace(/^tl\s+/i, '').trim();
         } else if (rPath.endsWith('nghe-thu.yml')) {
           rEngine = 'nghe_thu';
         }
@@ -1220,7 +1228,7 @@ export default {
           nhac: String(d.nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
-          voice_style: ['storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'storyteller_pro',
+          voice_style: ['storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'storyteller_pro',
           elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
           tu_nhien: d.tu_nhien !== false,
           mau: d.mau === 'it' ? 'it' : 'het',
@@ -1345,7 +1353,7 @@ export default {
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
           voice_engine: String(d.voice || '').startsWith('elevenlabs:') || d.voice_engine === 'elevenlabs' ? 'elevenlabs' : d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : d.voice_engine === 'vina' || String(d.voice || '').startsWith('vina:') ? 'vina' : 'vieneu',
           voice: String(d.voice || '').slice(0, 80),
-          voice_style: ['storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'storyteller_pro',
+          voice_style: ['storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'storyteller_pro',
           elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
@@ -1439,7 +1447,7 @@ export default {
           template_style: d.template_style === 'paper_cutout_25d' ? 'paper_cutout_25d' : 'drama_classic',
           voice_engine: String(d.voice || '').startsWith('elevenlabs:') || d.voice_engine === 'elevenlabs' ? 'elevenlabs' : d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : d.voice_engine === 'vina' || String(d.voice || '').startsWith('vina:') ? 'vina' : 'vieneu',
           voice: String(d.voice || '').slice(0, 80),
-          voice_style: ['storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'storyteller_pro',
+          voice_style: ['storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'storyteller_pro',
           elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
@@ -1508,7 +1516,7 @@ export default {
           nhac: String(d.nhac || 'tin_tuc').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 45) || 0)),
           voice: String(d.voice || 'vina:Hải Đăng').slice(0, 80),
-          voice_style: ['storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'news_anchor',
+          voice_style: ['storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'news_anchor',
           elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           auto_media: d.auto_media !== false,
@@ -1550,6 +1558,66 @@ export default {
         await Promise.all([
           catalogDb(env).deleteVideoRecord('ban_tin', vid),
           sharesDb(env).deleteSharesByVideo('ban_tin', vid),
+        ]);
+        return jsonRes({ ok: true });
+      }
+
+      // ---------- NEON PHILOSOPHY MOTION-ESSAY ENGINE ----------
+      if (p === '/api/tl/tao' && req.method === 'POST') {
+        const d = (await req.json()) as any;
+        const script = String(d.script || '');
+        if (script.trim().length < 20) return errRes('Kịch bản Triết Lý Neon quá ngắn (tối thiểu 20 ký tự).');
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const job = JSON.stringify({
+          id,
+          script,
+          khung: d.khung === 'doc' ? 'doc' : 'ngang',
+          nhac: String(d.nhac || 'tram_lang').replace(/[^a-z0-9_]/g, '').slice(0, 50),
+          nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 42) || 0)),
+          voice: String(d.voice || 'vina:Quang Sơn').slice(0, 80),
+          voice_style: ['storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'midnight_essay',
+          elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
+          toc_do: Math.max(0.8, Math.min(1.25, Number(d.toc_do ?? 0.97) || 0.97)),
+          accent_theme: ['amber_cyan', 'violet_ice', 'crimson_gold', 'emerald_mint', 'monochrome_gold'].includes(d.accent_theme) ? d.accent_theme : 'amber_cyan',
+          host_style: ['nam_hoodie', 'nam_ao_choang', 'nu_ao_choang', 'nu_len'].includes(d.host_style) ? d.host_style : 'nam_hoodie',
+          show_brand: d.show_brand !== false,
+          brand: d.show_brand === false ? '' : String(d.brand || 'GÓC SUY NGẪM').trim().slice(0, 42),
+        });
+        const r = await gh(env, `/actions/workflows/${WF_PHILOSOPHY}/dispatches`, {
+          method: 'POST',
+          body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
+        });
+        if (!r.ok) return ghDispatchError(r, WF_PHILOSOPHY);
+        await catalogDb(env).registerVideo({
+          engine: 'triet_ly',
+          video_id: id,
+          owner_id: currentUser.id,
+          owner_email: currentUser.email,
+          title: extractScriptTitle(script, `Triết Lý Neon #${id}`),
+        });
+        return jsonRes({ ok: true, id });
+      }
+      m = p.match(/^\/api\/tl\/trangthai\/([a-z0-9]+)$/);
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'triet_ly', m[1]))) return errRes('Không có quyền xem tác vụ này.', 403);
+        return jsonRes(await jobStatus(env, m[1], 'tl', WF_PHILOSOPHY));
+      }
+      m = p.match(/^\/tl\/v\/([a-z0-9]+)(?:\/(tai|bia))?$/);
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'triet_ly', m[1]))) return errRes('Không có quyền xem video này.', 403);
+        return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'tl');
+      }
+      if (p === '/api/tl/ds') {
+        const res = await listReleases(env, url, 'tl-', (i) => ({ engine: 'triet_ly', khung: i.khung }));
+        return jsonRes(await decorateAndFilterVideos(env, currentUser, res, 'triet_ly'));
+      }
+      if (p === '/api/tl/xoa' && req.method === 'POST') {
+        const vid = String(((await req.json()) as any).id || '').replace(/[^a-z0-9]/g, '');
+        if (!(await assertCanAccessVideo(currentUser, env, 'triet_ly', vid))) return errRes('Không có quyền xóa video này.', 403);
+        await deleteRelease(env, 'tl', vid);
+        await Promise.all([
+          catalogDb(env).deleteVideoRecord('triet_ly', vid),
+          sharesDb(env).deleteSharesByVideo('triet_ly', vid),
         ]);
         return jsonRes({ ok: true });
       }
@@ -1985,6 +2053,19 @@ KẾT: Dòng chốt 1 | Dòng chốt 2`
             ? `Trả về mảng JSON "shots" (4 đến 6 cảnh 3D khác nhau không lặp lại). Mỗi shot gồm:
 {"scene":"<id trong kho 39 cảnh 3D>","buoi":"sang|chieu|dem|nhaSang|nha","camera":"zoom_in|zoom_out|pan|orbit|static","character":"nam|nam_balo|me|none","seconds":4,"title":"Tiêu đề ngắn","sub":"Mô tả ngắn"}
 Kho 3D IDs: van_phong_ai, quan_cafe_chill, san_thuong_thanh_pho, bai_bien_nang, san_khau_anh_sang, phong_livestream_3d, thu_vien_co_dien, cong_vien_anh_dao, truong_quay_tin_tuc, can_ho_penthouse_3d, showroom_cong_nghe, rung_thong_da_lat, phong_gym_3d, nha_hang_nhat, dai_lo_tuong_lai, phong_hop_vip_3d, san_nha_que, nha_que_trong, van_phong, san_bay, may_bay, pho_dem, cua_hang, ga_tau, lop_hoc, cong_truong, xuong, lang_da, nha_tranh, trong_nha_tranh, rung_than, ao_sen, ben_song, cho_que, cung_vua, san_rong, hang_kho_bau, thuy_cung, nui_tien.`
+            : engine === 'triet_ly'
+            ? `Định dạng kịch bản TRIẾT LÝ NEON (Motion Essay Đêm Khuya — 5 đến 7 cảnh khác nhau):
+TIÊU ĐỀ: <Tiêu đề sâu sắc, chạm cảm xúc>
+NHẠC: tram_lang
+NHÂN VẬT: nam_hoodie
+MÀU: amber_cyan
+
+CẢNH: <scene_id> | <metaphor_id> | trái: <khái niệm A> | phải: <khái niệm B> | nhãn: <ý 1; ý 2> | pose: <pose>
+<1–2 câu luận điểm ngắn, trầm lắng, thấm thía như radio đêm khuya>.
+
+12 scene_id: hanh_lang_vo_tan, can_phong_trong, phong_dem_suy_tu, tram_xe_dem, san_thuong_dem, cau_thang_xoan, thu_vien_bong_toi, ga_tau_dem, cua_so_mua, con_duong_ngan_sao, san_khau_anh_sang, ban_lam_viec_dem.
+12 metaphor_id: con_lac, dau_x, thanh_nang_luong, so_sanh, dien_thoai_dem, ban_co, khoi_lap_phuong, cua_anh_sang, can_bang, vong_lap, do_thi_song, la_ban.
+6 pose: dung, suy_ngam, chi_tay, mo_cua, quay_lung, hai_nguoi.`
             : engine === 'ban_tin'
             ? `Định dạng kịch bản BẢN TIN TRUYỀN HÌNH / TÀI LIỆU BÁO CHÍ:
 TIÊU ĐỀ: <Tiêu đề ngắn gọn, giật tít báo chí sắc nét>
