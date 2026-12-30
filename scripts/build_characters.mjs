@@ -406,10 +406,11 @@ export const HAIR_LABELS: Record<string, string> = {
 `;
 
 if (CHECK_ONLY) {
-  const curJs = fs.existsSync(OUT_JS) ? fs.readFileSync(OUT_JS, 'utf8') : '';
-  const curTs = fs.existsSync(OUT_TS) ? fs.readFileSync(OUT_TS, 'utf8') : '';
-  if (curJs !== jsOut) fail('shared/character_data.js is out of sync — run node scripts/build_characters.mjs');
-  if (curTs !== tsOut) fail('web/src/data/characterCatalog.ts is out of sync — run node scripts/build_characters.mjs');
+  const norm = (s) => s.replace(/\r\n/g, '\n');
+  const curJs = fs.existsSync(OUT_JS) ? norm(fs.readFileSync(OUT_JS, 'utf8')) : '';
+  const curTs = fs.existsSync(OUT_TS) ? norm(fs.readFileSync(OUT_TS, 'utf8')) : '';
+  if (curJs !== norm(jsOut)) fail('shared/character_data.js is out of sync — run node scripts/build_characters.mjs');
+  if (curTs !== norm(tsOut)) fail('web/src/data/characterCatalog.ts is out of sync — run node scripts/build_characters.mjs');
   console.log(`[build_characters] OK — ${catalog.length} characters (${baseCount} base x 15 variants, ${allBaseGroups.length} groups)`);
 } else {
   fs.writeFileSync(OUT_JS, jsOut, 'utf8');

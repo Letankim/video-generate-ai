@@ -773,6 +773,109 @@ def check_templates_sync() -> None:
     print(f"[OK]   Templates & scene scale (4 WB templates, 8 distinct Editorial layouts, {exp_n} expanded scenes / {len(sc['scenes'])} base / {len(sc['niches'])} niches)")
 
 
+def check_no_character_overlap() -> None:
+    node_code = r"""
+const fs = require('fs');
+const vm = require('vm');
+const fakeCtx = new Proxy({}, { get: () => () => ({ addColorStop: () => {}, width: 100 }) });
+const fakeEl = { getContext: () => fakeCtx, width: 1080, height: 1920, style: {} };
+const sb = {
+  console, Math, Date, Set, Map, Object, Array, String, Number, RegExp, JSON,
+  Path2D: function () {},
+  document: { getElementById: () => fakeEl, createElement: () => ({ ...fakeEl }) },
+};
+sb.window = sb;
+sb.globalThis = sb;
+vm.createContext(sb);
+for (const f of ['shared/scene_data.js', 'shared/scene_engine.js', 'tong_tai/nhan_vat.js', 'tong_tai/kho.js', 'shared/character_data.js', 'tong_tai/do_vat.js', 'tong_tai/may.js']) {
+  vm.runInContext(fs.readFileSync(f, 'utf8'), sb, { filename: f });
+}
+
+const crowdScript = `TÊN: Thử nghiệm chống đè hình 6 vai rộng
+NHẠC: kich_tinh
+VAI: vs = Vệ sĩ; dc = Đại ca xã hội; nl = Cô gái nón lá Việt Nam; cd = Cô dâu; sh = Shipper giao hàng; tt = Tổng tài
+
+CẢNH: phòng bệnh
+CÓ: vs (bình thường); dc (giận); nl (cười); cd (lo); sh (vênh); tt (lạnh)
+vs (giận, bước tới): Khoan đã! Đừng ai bước thêm một bước nào nữa!
+dc (vênh, bước tới): Mày tưởng tao sợ à?
+nl (cười, vẫy tay): Bình tĩnh nói chuyện thôi mọi người ơi!
+cd (lo, lùi lại): Em sợ lắm, mọi người đừng cãi nhau nữa!
+sh (vênh, chỉ tay): Đơn hàng của ai ra nhận giúp em đi ạ!
+tt (lạnh, bước tới): Tất cả im lặng, nghe tôi nói đây!
+KỂ: Cả căn phòng lặng đi trong giây lát.
+KẾT: Không đè hình | Giữ chuẩn bố cục!`;
+
+for (const style of ['drama_classic', 'paper_cutout_25d']) {
+  sb.TEMPLATE_STYLE = style;
+  sb.PAPER_CUTOUT = style === 'paper_cutout_25d' ? { drawChar() {}, drawDioramaFX() {}, drawSub() {} } : null;
+  const kb = vm.runInContext(`doc(${JSON.stringify(crowdScript)})`, sb);
+  const dai = kb.loi.map(() => 2.0);
+  const tl = vm.runInContext(`dung(${JSON.stringify(kb)}, ${JSON.stringify(dai)})`, sb);
+  sb.ENV = new Array(Math.ceil(tl.T * 60) + 10).fill(0.5);
+  let checks = 0;
+  for (let i = 0; i < 40; i++) {
+    const t = Math.min(tl.T - 0.05, (tl.T * i) / 40);
+    const s = tl.cu.find(c => t >= c.t0 && t < c.t1) || tl.cu[tl.cu.length - 1];
+    if (!s || !s.P) continue;
+    const res = sb._giaiChongDe(s, t);
+    const arr = Object.values(res).filter(r => !r.p.nam && !r.exiting && !r.entering);
+    for (let a = 0; a < arr.length; a++) {
+      for (let b = a + 1; b < arr.length; b++) {
+        const A = arr[a], B = arr[b];
+        const dist = Math.abs(B.x - A.x);
+        const minOk = A.hw + B.hw - 1;
+        if (dist < minOk) {
+          throw new Error(`Overlap in ${style} t=${t.toFixed(2)} k=${s.k} kieu=${s.kieu}: ${A.a}(${A.x.toFixed(1)},hw=${A.hw.toFixed(1)}) vs ${B.a}(${B.x.toFixed(1)},hw=${B.hw.toFixed(1)}) dist=${dist.toFixed(1)} < ${minOk.toFixed(1)}`);
+        }
+        checks++;
+      }
+    }
+  }
+  if (checks < 20) throw new Error('Too few drama pair checks for ' + style + ': ' + checks);
+}
+
+// Test ke_chuyen/may_dien.js _chongDeKC across 5 crowded characters
+const kcSb = {
+  console, Math, Date, Set, Map, Object, Array, String, Number, RegExp, JSON,
+  Image: function () {},
+  Path2D: function () {},
+  document: { getElementById: () => fakeEl, createElement: () => ({ ...fakeEl }) },
+};
+kcSb.window = kcSb;
+kcSb.globalThis = kcSb;
+vm.createContext(kcSb);
+vm.runInContext(fs.readFileSync('ke_chuyen/may_dien.js', 'utf8'), kcSb, { filename: 'ke_chuyen/may_dien.js' });
+const testDS = [0, 1, 2, 3, 4].map(i => ({
+  a: { ten: 'nv' + i, dang: 'nam', ev: [{ hanh: 'dung' }] },
+  st: { x: 1180 + (i - 2) * 30, y: 1200, p: {}, an: false, hanh: 'dung' },
+  s: 1.5,
+}));
+kcSb.KC._chongDeKC(testDS, z => z.s, 140, 2420 - 140);
+for (let i = 0; i < testDS.length; i++) {
+  for (let j = i + 1; j < testDS.length; j++) {
+    const dist = Math.abs(testDS[j].st.x - testDS[i].st.x);
+    const minOk = 98 * 1.5 * 2 - 1;
+    if (dist < minOk) {
+      throw new Error(`KC overlap nv${i}(${testDS[i].st.x.toFixed(1)}) vs nv${j}(${testDS[j].st.x.toFixed(1)}) dist=${dist.toFixed(1)} < ${minOk}`);
+    }
+  }
+}
+// Exact same coordinate tie-break (st.rieng)
+const tieDS = [0, 1].map(i => ({
+  a: { ten: 'tie' + i, dang: 'nu', ev: [{ hanh: 'dung' }] },
+  st: { x: 1200, y: 1200, p: {}, an: false, hanh: 'dung' },
+  s: 1.4,
+}));
+kcSb.KC._chongDeKC(tieDS, z => z.s, 140, 2420 - 140);
+if (Math.abs(tieDS[1].st.x - tieDS[0].st.x) < 98 * 1.4 * 2 - 1) {
+  throw new Error('KC tie-break failed to separate stacked coordinates');
+}
+console.log('OK: 0 overlap in drama_classic (6 wide roles), paper_cutout_25d (6 wide roles), and ke_chuyen _chongDeKC');
+"""
+    run(['node', '-e', node_code], 'Mathematical anti-overlap regression')
+
+
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
     run(['node', 'scripts/build_characters.mjs', '--check'], 'Character catalog sync & integrity (1,200+ chars)')
@@ -784,6 +887,7 @@ def main() -> None:
     check_sfx()
     check_illustrated_bgs()
     check_script_resolution()
+    check_no_character_overlap()
     check_voice_prosody()
     check_vina_integration()
     check_paralinguistics()
