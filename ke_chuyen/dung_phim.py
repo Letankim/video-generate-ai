@@ -4,6 +4,7 @@ job.json = {"id": "...", "script": "...", "kenh": "...", "nhac_vol": 50}
 FAKE_TTS=1: thử nhanh không cần giọng đọc."""
 import base64, difflib, json, os, re, subprocess, sys, time, unicodedata
 import numpy as np
+from pathlib import Path
 from scipy.io import wavfile
 from scipy.signal import butter, lfilter, resample_poly
 
@@ -461,7 +462,7 @@ def mo_trang(p):
     args = ['--allow-file-access-from-files', '--force-color-profile=srgb']
     try: b = p.chromium.launch(args=args)
     except Exception: b = p.chromium.launch(args=args, channel='chrome')
-    pg = b.new_page(); loi = []; pg.on('pageerror', lambda e: loi.append(str(e))); pg.goto('file://' + os.path.join(HERE, 'dung.html'))
+    pg = b.new_page(); loi = []; pg.on('pageerror', lambda e: loi.append(str(e))); pg.goto(Path(HERE, 'dung.html').resolve().as_uri())
     pg.evaluate("Promise.all([500,600,700,800].map(w=>Promise.all([document.fonts.load(w+' 40px \"KC Chu\"','Ắ'),document.fonts.load(w+' 40px \"KC Than\"','Ắ')])).concat([document.fonts.load('40px \"KC Tay\"','Ắ')]))"); return b, pg, loi
 
 def phan(work, ten_f, ng, a, b):

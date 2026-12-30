@@ -1,12 +1,13 @@
 """Quay video lướt qua các cảnh trong kho: python anime/luot_kho.py <file.mp4> [giây mỗi cảnh]"""
 import base64, os, subprocess, sys, time
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 O = os.path.dirname(os.path.abspath(__file__)); ra = sys.argv[1]; D = float(sys.argv[2]) if len(sys.argv) > 2 else 1.6
 with sync_playwright() as p:
     a = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files']
     try: b = p.chromium.launch(args=a)
     except Exception: b = p.chromium.launch(args=a, channel='chrome')
-    pg = b.new_page(); pg.on('pageerror', lambda e: print('LOI', e)); pg.goto('file://' + O + '/xem.html'); pg.evaluate('nap()')
+    pg = b.new_page(); pg.on('pageerror', lambda e: print('LOI', e)); pg.goto(Path(O, 'xem.html').resolve().as_uri()); pg.evaluate('nap()')
     f = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '24', '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-movflags', '+faststart', ra], stdin=subprocess.PIPE); n = int(D * 24); t0 = time.time()
     for ten in pg.evaluate('Object.keys(KHO)'):
         pg.evaluate("t=>{window.S_=moCanh(t)}", ten)

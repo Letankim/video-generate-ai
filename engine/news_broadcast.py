@@ -305,17 +305,24 @@ def _build_html_doc(template_id: str, meta: dict, scenes_data: list[dict], W: in
     if mt_uri:
         font_css += f"@font-face{{font-family:'BN';src:url('{mt_uri}');font-weight:100 900;}}"
     pal = BROADCAST_THEMES.get(meta.get('color_theme', 'navy_crimson'), BROADCAST_THEMES['navy_crimson'])
-    ticker_parts = [meta['title']]
-    for s in scenes_data:
-        if s['heading']:
-            ticker_parts.append(s['heading'])
+    ed_map = {'crimson_press': 0, 'slate_news': 1, 'ivory_times': 2, 'noir_ink': 3}
+    ed_shift = ed_map.get(str(meta.get('editorial_palette') or 'crimson_press'), 0)
+    ed_palettes = EDITORIAL_PALETTES[ed_shift:] + EDITORIAL_PALETTES[:ed_shift]
+    ticker_parts: list[str] = []
+    seen_tk: set[str] = set()
+    for p in ([meta['title']] + list(meta.get('ticker_items') or []) + [s['heading'] for s in scenes_data if s['heading']]):
+        pt = str(p or '').strip()
+        kl = pt.lower()
+        if pt and kl not in seen_tk:
+            seen_tk.add(kl)
+            ticker_parts.append(pt)
     ticker_txt = '   ●   '.join(p.upper() for p in ticker_parts)
     ticker_loop = f'{ticker_txt}   ●   {ticker_txt}   ●   {ticker_txt}'
     payload = json.dumps({
         'template_id': template_id,
         'meta': meta,
         'pal': pal,
-        'editorial_palettes': EDITORIAL_PALETTES,
+        'editorial_palettes': ed_palettes,
         'editorial_layouts': list(EDITORIAL_LAYOUTS),
         'broadcast_layouts': list(BROADCAST_LAYOUTS),
         'ticker_loop': ticker_loop,
@@ -723,6 +730,7 @@ def _mix_audio(scenes: list[dict], wavs: list[str], total: float, music_key: str
 
 def make(job: dict, outdir: str) -> dict:
     from playwright.sync_api import sync_playwright
+    outdir = os.path.abspath(outdir)
     os.makedirs(outdir, exist_ok=True)
     work = os.path.join(outdir, '_tmp')
     os.makedirs(work, exist_ok=True)
@@ -735,6 +743,14 @@ def make(job: dict, outdir: str) -> dict:
         meta['color_theme'] = str(job['color_theme'])
     if job.get('nhac'):
         meta['music'] = str(job['nhac'])
+    meta['editorial_palette'] = str(job.get('editorial_palette') or meta.get('editorial_palette') or 'crimson_press')
+    meta['show_brand'] = job.get('show_brand', True) is not False
+    if meta['show_brand'] and job.get('brand'):
+        meta['brand'] = str(job['brand']).strip()[:40]
+        if not meta.get('source'):
+            meta['source'] = meta['brand']
+    elif not meta['show_brand']:
+        meta['brand'] = ''
     scenes = parsed['scenes']
     if not scenes:
         raise RuntimeError('Kịch bản bản tin trống.')
@@ -819,8 +835,12 @@ def make(job: dict, outdir: str) -> dict:
         except Exception:
             br = p.chromium.launch(args=['--allow-file-access-from-files'], channel='chrome')
         pg = br.new_page(viewport={'width': W, 'height': H})
-        pg.goto(f'file://{html_path}')
+        page_errors: list[str] = []
+        pg.on('pageerror', lambda e: page_errors.append(str(e)))
+        pg.goto(Path(html_path).resolve().as_uri(), wait_until='load')
         pg.wait_for_timeout(120)
+        if page_errors:
+            raise RuntimeError(f'Lỗi render HTML bản tin: {page_errors[0][:300]}')
 
         if only:
             for fi in only:
@@ -870,7 +890,7 @@ def make(job: dict, outdir: str) -> dict:
 
 if __name__ == '__main__':
     job_data = json.load(open(sys.argv[1], encoding='utf-8'))
-    out_d = sys.argv[2] if len(sys.argv) > 2 else 'out'
+    out_d = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else 'out')
     try:
         make(job_data, out_d)
     except Exception as e:

@@ -4,6 +4,7 @@ Tối ưu tốc độ ~14x–16x: RENDER_SCALE=0.5 (4x ít pixel WebGL2 trên CP
 python anime/dung.py <tên phim|job.json> <thư mục ra>             -> video.mp4 + bia.jpg + info.json
 python anime/dung.py <tên phim|job.json> <thư mục ra> xem 1 3 5   -> xem.jpg (chụp thử vài giây)"""
 import base64, io, json, os, re, subprocess, sys, time, unicodedata
+from pathlib import Path
 O = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(O, '..', 'ke_chuyen'))
 from playwright.sync_api import sync_playwright
@@ -39,7 +40,7 @@ def _mo(p, scale=0.5):
     loi = []
     pg.on('pageerror', lambda e: loi.append(str(e)))
     pg.add_init_script(f'window.RENDER_SCALE = {float(scale)};')
-    pg.goto('file:///' + os.path.join(O, 'xem.html').replace('\\', '/'))
+    pg.goto(Path(O, 'xem.html').resolve().as_uri())
     return b, pg, loi
 
 def phan(tam, a, b):

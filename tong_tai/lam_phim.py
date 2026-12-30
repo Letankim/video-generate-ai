@@ -3,6 +3,7 @@ python tong_tai/lam_phim.py job.json out          máy dựng trên GitHub (job:
 python tong_tai/lam_phim.py kich_ban.txt out loi  chỉ ghi lời thoại ra tong_tai/giong_<tên>/loi.json
 python tong_tai/lam_phim.py kich_ban.txt out [xem|ca|doc|ngang]   dùng giọng đã có trong tong_tai/giong_<tên>"""
 import base64, io, json, os, re, subprocess, sys, time, unicodedata
+from pathlib import Path
 import numpy as np
 O = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(O, '..', 'ke_chuyen'))
 import dung_phim as D
@@ -12,7 +13,7 @@ def mo(p, script):
     a = ['--allow-file-access-from-files', '--force-color-profile=srgb']
     try: b = p.chromium.launch(args=a)
     except Exception: b = p.chromium.launch(args=a, channel='chrome')
-    pg = b.new_page(); loi = []; pg.on('pageerror', lambda e: loi.append(str(e))); pg.goto(f'file://{O}/may.html')
+    pg = b.new_page(); loi = []; pg.on('pageerror', lambda e: loi.append(str(e))); pg.goto(Path(O, 'may.html').resolve().as_uri())
     try: pg.evaluate('d=>themNoi(d)', json.load(open(os.path.join(O, '..', 'ke_chuyen', 'nen', '_them.json'), encoding='utf-8')))   # hình nền tự tải lên
     except FileNotFoundError: pass
     kb = pg.evaluate('s=>{window.kb=doc(s);return {ten:kb.ten,kieu:kb.kieu,nhac:kb.nhac,loi:kb.loi,bao:kb.bao,bai:kb.bai,canh:kb.canh.length}}', script); return b, pg, loi, kb

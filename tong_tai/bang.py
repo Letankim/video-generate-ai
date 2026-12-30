@@ -1,5 +1,6 @@
 """Vẽ bảng xem kho nhân vật.  python tong_tai/bang.py <thư mục ra>"""
 import base64, os, sys
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 O = os.path.dirname(os.path.abspath(__file__)); out = sys.argv[1]
 JS = """async k=>{await document.fonts.load('900 40px T','Ắ');const c=document.getElementById('c'),g=c.getContext('2d');
@@ -13,5 +14,5 @@ with sync_playwright() as p:
     a = ['--allow-file-access-from-files']
     try: b = p.chromium.launch(args=a)
     except Exception: b = p.chromium.launch(args=a, channel='chrome')
-    pg = b.new_page(); pg.on('pageerror', lambda e: print('LỖI', e)); pg.goto('file://' + O + '/phim.html')
+    pg = b.new_page(); pg.on('pageerror', lambda e: print('LỖI', e)); pg.goto(Path(O, 'phim.html').resolve().as_uri())
     for k in range(5): open(f'{out}/bang{k}.jpg', 'wb').write(base64.b64decode(pg.evaluate(JS, k).split(',')[1]))

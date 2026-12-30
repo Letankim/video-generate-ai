@@ -1,6 +1,7 @@
 """python tong_tai/dung.py tap1 <thư mục ra> [xem]   -> video.mp4 (hoặc chỉ tấm xem trước)"""
 import base64, io, json, os, subprocess, sys, time
 import numpy as np
+from pathlib import Path
 from scipy.io import wavfile
 O = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(O, '..', 'ke_chuyen'))
 import dung_phim as D
@@ -19,7 +20,7 @@ with sync_playwright() as p:
     a = ['--allow-file-access-from-files', '--force-color-profile=srgb']
     try: b = p.chromium.launch(args=a)
     except Exception: b = p.chromium.launch(args=a, channel='chrome')
-    pg = b.new_page(); loi = []; pg.on('pageerror', lambda e: loi.append(str(e))); pg.goto('file://' + O + '/phim.html'); pg.evaluate('nap()')
+    pg = b.new_page(); loi = []; pg.on('pageerror', lambda e: loi.append(str(e))); pg.goto(Path(O, 'phim.html').resolve().as_uri()); pg.evaluate('nap()')
     tl = pg.evaluate('([k,d])=>dung(k,d)', [kb, [len(x) / D.SR for x in giong]])
     tl['shots'] = []; w, env = D.tron_tieng(tl, giong, 'tuoi_sang', 46, out); pg.evaluate('e=>{ENV=e}', env)
     print('dài', round(tl['T'], 1), loi, flush=True)

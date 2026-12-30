@@ -598,6 +598,30 @@ def check_title_no_clip() -> None:
     print('[OK]   Title wrapping & anti-clipping (no [:34] cut, balanced 1-2 line HUD, word-boundary trim)')
 
 
+def check_playwright_file_uris() -> None:
+    bad = []
+    raw_file_goto = re.compile(r"""goto\(\s*f?['"]file://""")
+    for d in ('engine', 'ke_chuyen', 'tong_tai', 'anime'):
+        base = os.path.join(ROOT, d)
+        for dp, _, fns in os.walk(base):
+            for fn in fns:
+                if not fn.endswith('.py'):
+                    continue
+                fp = os.path.join(dp, fn)
+                txt = open(fp, encoding='utf-8', errors='ignore').read()
+                if raw_file_goto.search(txt):
+                    bad.append(os.path.relpath(fp, ROOT))
+    if bad:
+        print('[FAIL] Unsafe file:// goto found:', ', '.join(bad))
+        sys.exit(1)
+    nb_txt = open(os.path.join(ROOT, 'engine', 'news_broadcast.py'), encoding='utf-8').read()
+    assert 'os.path.abspath(outdir)' in nb_txt, 'news_broadcast.py missing os.path.abspath(outdir)'
+    assert '.as_uri()' in nb_txt, 'news_broadcast.py missing .as_uri()'
+    req_txt = open(os.path.join(ROOT, 'ke_chuyen', 'requirements.txt'), encoding='utf-8').read().lower()
+    assert re.search(r'^pillow\b', req_txt, re.M), 'ke_chuyen/requirements.txt missing Pillow'
+    print('[OK]   Playwright file:// URI safety & ban-tin requirements (all engines use .as_uri(), Pillow listed)')
+
+
 def check_workflows() -> None:
     wf_dir = os.path.join(ROOT, '.github', 'workflows')
     files = sorted(f for f in os.listdir(wf_dir) if f.endswith(('.yml', '.yaml')))
@@ -697,6 +721,7 @@ def main() -> None:
     check_sketch_components()
     check_templates_sync()
     check_title_no_clip()
+    check_playwright_file_uris()
     check_workflows()
     print('\nALL HEALTH CHECKS PASSED.')
 

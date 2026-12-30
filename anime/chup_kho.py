@@ -1,5 +1,6 @@
 """Chụp các cảnh trong kho: python anime/chup_kho.py <thư mục ra> [tên cảnh[:buổi] ...]"""
 import base64, io, os, sys, time
+from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 O = os.path.dirname(os.path.abspath(__file__)); out = sys.argv[1]; os.makedirs(out, exist_ok=True)
@@ -7,7 +8,7 @@ with sync_playwright() as p:
     a = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files']
     try: b = p.chromium.launch(args=a)
     except Exception: b = p.chromium.launch(args=a, channel='chrome')
-    pg = b.new_page(); pg.on('pageerror', lambda e: print('LOI', e)); pg.goto('file://' + O + '/xem.html'); pg.evaluate('nap()')
+    pg = b.new_page(); pg.on('pageerror', lambda e: print('LOI', e)); pg.goto(Path(O, 'xem.html').resolve().as_uri()); pg.evaluate('nap()')
     ds = sys.argv[2:] or pg.evaluate("Object.keys(KHO)"); I = []
     for d in ds:
         t = time.time(); ten, _, buoi = d.partition(':')

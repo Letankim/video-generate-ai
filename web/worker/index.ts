@@ -847,7 +847,8 @@ export default {
           id,
           script,
           template_id: d.template_id === 'news/editorial-press-doc' ? 'news/editorial-press-doc' : 'news/broadcast-modern',
-          color_theme: ['navy_crimson', 'obsidian_amber', 'emerald_slate', 'indigo_cyan', 'burgundy_gold', 'royal_violet'].includes(d.color_theme) ? d.color_theme : 'navy_crimson',
+          color_theme: ['navy_crimson', 'obsidian_amber', 'emerald_slate', 'indigo_cyan', 'burgundy_gold', 'royal_violet', 'graphite_coral', 'sapphire_gold'].includes(d.color_theme) ? d.color_theme : 'navy_crimson',
+          editorial_palette: ['crimson_press', 'noir_ink', 'slate_news', 'ivory_times'].includes(d.editorial_palette) ? d.editorial_palette : 'crimson_press',
           khung: d.khung === 'ngang' ? 'ngang' : 'doc',
           nhac: String(d.nhac || 'tin_tuc').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 45) || 0)),
@@ -855,6 +856,7 @@ export default {
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           auto_media: d.auto_media !== false,
           show_brand: d.show_brand !== false,
+          brand: d.show_brand === false ? '' : String(d.brand || '').trim().slice(0, 40),
         });
         const r = await gh(env, `/actions/workflows/${WF_NEWS}/dispatches`, {
           method: 'POST',
