@@ -268,13 +268,14 @@ const VAI_ALIAS = [
 const _vaiNuFallbackRx = /(?:^|\s)(?:nữ|cô|chị|bà|mẹ|vợ|gái|nàng|tiểu thư|phi|hậu|nương|công chúa)(?=\s|$)/i;
 const maVai = (s, allowFallback = false) => {
   s = bo(s);
-  let b = null, d = 0;
+  let b = null, d = 0, bIsVar = true;
   for (const [, L] of KHO) {
     for (const [ma, ten] of L) {
       const n = bo(ten);
-      if (n === s) return ma;
-      const k = n.startsWith(s) || s.startsWith(n) || n.includes(s) ? s.length : 0;
-      if (k > d) { d = k; b = ma; }
+      if (n === s && !ma.includes('__')) return ma;
+      const isVar = ma.includes('__');
+      const k = n === s ? s.length + 100 : (n.startsWith(s) || s.startsWith(n) || n.includes(s) ? s.length : 0);
+      if (k > d || (k === d && k > 0 && bIsVar && !isVar)) { d = k; b = ma; bIsVar = isVar; }
     }
   }
   if (b) return b;
@@ -285,9 +286,13 @@ const maVai = (s, allowFallback = false) => {
   for (const [, L] of KHO) {
     for (const [ma, ten] of L) {
       const nd = boDau(ten);
-      if (nd === sd || (sd.length >= 3 && (nd.includes(sd) || sd.includes(nd)))) return ma;
+      const isVar = ma.includes('__');
+      if (nd === sd || (sd.length >= 3 && (nd.includes(sd) || sd.includes(nd)))) {
+        if (!b || (bIsVar && !isVar)) { b = ma; bIsVar = isVar; if (!isVar && nd === sd) return ma; }
+      }
     }
   }
+  if (b) return b;
   if (allowFallback) return _vaiNuFallbackRx.test(s) ? 'nu_ngheo' : 'tro_ly';
   return null;
 };
@@ -619,9 +624,9 @@ function dung(kb, dai) { // danh sách cú máy với giờ
         }
         if (p.cu.length) lastCuBy[o.ai] = p.cu[0];
         p.tg = t; dem++;
-        const clash = truoc && truoc !== o.ai && ['gian', 'vua', 'lanh', 'am_anh', 'deu', 'khinh'].includes(prevE) && ['gian', 'soc', 'cuoi', 'vua', 'am_anh', 'so_hai', 'quyet_tam'].includes(p.e) && dem >= 3 && (dem - lastSplit) >= 5;
+        const clash = truoc && truoc !== o.ai && ['gian', 'vua', 'lanh', 'am_anh', 'deu', 'khinh'].includes(prevE) && ['gian', 'soc', 'cuoi', 'vua', 'am_anh', 'so_hai', 'quyet_tam'].includes(p.e) && dem >= 3 && (dem - lastSplit) >= 4;
         let kieu = moi || (dem % 7 === 0 && sl + nam.length > 2) ? 'toan' : ['soc', 'gian', 'am_anh', 'so_hai'].includes(p.e) ? ['nghieng', 'can', 'nghieng', 'trung'][dem % 4] : p.e === 'khoc' ? ['can', 'trung'][dem % 2] : ['doi', 'trung', 'can', 'doi', 'toan'][dem % 5];
-        if (clash && P[truoc] && !p.nam && !P[truoc].nam) { kieu = 'tach_doi'; lastSplit = dem; am(t, 'vut', 1.0); am(t + .05, 'dau', .85); }
+        if (clash && P[truoc] && !p.nam && !P[truoc].nam) { kieu = ['can', 'doi', 'nghieng'][dem % 3]; lastSplit = dem; am(t, 'vut_nhe', .85); }
         else if (p.e === 'am_anh') am(t, 'cang_thang', .55);
         else if (p.e === 'soc' || p.e === 'so_hai') am(t, 'dau', .8);
         else if (p.cu.includes('đập bàn')) am(t + .26, 'dau', .95);
@@ -636,7 +641,7 @@ function dung(kb, dai) { // danh sách cú máy với giờ
       else if (o.k === 'vao') { p.vao = t; [0, .22, .44, .66].forEach(z => am(t + z, 'buoc', 1.4)); them(.80, { k: 'vao', ai: o.ai, voi: ban(o.ai), kieu: 'doi', dem: ++dem, ci }); }
       else if (o.k === 'ra') { am(t, 'buoc'); p.ra = t; them(.75, { k: 'ra', ai: o.ai, voi: ban(o.ai), kieu: 'doi', dem: ++dem, ci }); }
       else if (o.k === 'tat') { p.e = 'gian'; p.cu = []; P[o.bi].cu = []; am(t + .1, 'vut', 1.1); am(t + .42, 'dau', 1.35); am(t + .42, 'chot', .82); P[o.bi].e = 'soc'; them(1.45, { k: 'tat', ai: o.ai, voi: o.bi, kieu: 'doi', dem: ++dem, ci }); P[o.bi].e = 'khoc'; P[o.bi].do_ = 1; truoc = o.bi; }
-      else if (o.k === 'thoigian') { am(t, 'shutter', .85); them(1.6, { k: 'thoigian', s: o.s, dem: ++dem, ci }); }
+      else if (o.k === 'thoigian') { am(t, 'shutter', .65); them(1.15, { k: 'thoigian', s: o.s, dem: ++dem, ci }); }
       else if (o.k === 'hinh') { am(t, 'bup', 1.2); them(1.8, { k: 'hinh', hinh: o.hinh, chu: o.chu, dem: ++dem, ci }); }
       else if (o.k === 'tach_doi') { lastSplit = dem; am(t, 'vut', 1.1); am(t + .05, 'dau', 1.0); them(1.4, { k: 'tach_doi', ai: o.ai, voi: o.bi, kieu: 'tach_doi', dem: ++dem, ci }); }
       else if (o.k === 'chu') { tl.chuCho = o.s; }
@@ -1052,58 +1057,97 @@ function veCamXucFX(g, s, u, t, q) {
 }
 function veThoiGian(targetG, s, u) {
   targetG.resetTransform();
-  const bg = targetG.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, Math.hypot(W, H) * 0.62);
-  bg.addColorStop(0, '#1e2436'); bg.addColorStop(1, '#07090f');
-  targetG.fillStyle = bg; targetG.fillRect(0, 0, W, H);
-  const k = mem(u / 0.45);
-  const lw = Math.min(W * 0.62, 580) * k;
-  targetG.save(); targetG.globalAlpha = kep(u / 0.25);
-  targetG.fillStyle = '#facc15';
-  targetG.beginPath(); targetG.roundRect(W / 2 - lw / 2, H / 2 - 74, lw, 5, 3); targetG.fill();
-  targetG.beginPath(); targetG.roundRect(W / 2 - lw / 2, H / 2 + 69, lw, 5, 3); targetG.fill();
-  let co_ = NG ? 68 : 62; targetG.font = CHU(co_);
-  const tw = targetG.measureText(s.s).width; if (tw > W * 0.84) co_ *= W * 0.84 / tw;
-  vien(targetG, s.s.toUpperCase(), W / 2, H / 2 + (1 - k) * 18, co_, '#fef3c7', 12, '#020617');
+  const isPC = window.TEMPLATE_STYLE === 'paper_cutout_25d';
+  // Giữ nguyên bối cảnh thật với Ken Burns mượt thay vì cắt sang màn hình đen thô!
+  const bgImg = ANH_BLUR[s.nen] || ANH[s.nen];
+  if (bgImg) {
+    const z = (1.04 + 0.04 * kep(u / 1.15)) * Math.max(W / BW, H / BH);
+    targetG.drawImage(bgImg, W / 2 - BW * z / 2, H / 2 - BH * z / 2, BW * z, BH * z);
+  }
+  const wash = targetG.createLinearGradient(0, 0, 0, H);
+  if (isPC) {
+    wash.addColorStop(0, 'rgba(255,247,230,0.42)');
+    wash.addColorStop(1, 'rgba(253,230,138,0.34)');
+  } else {
+    wash.addColorStop(0, 'rgba(15,23,42,0.48)');
+    wash.addColorStop(1, 'rgba(30,41,59,0.62)');
+  }
+  targetG.fillStyle = wash; targetG.fillRect(0, 0, W, H);
+  const k = mem(u / 0.30);
+  targetG.save();
+  targetG.translate(W / 2, H * 0.48 + (1 - k) * 20);
+  targetG.globalAlpha = kep(u / 0.22);
+  let co_ = NG ? 48 : 46; targetG.font = CHU(co_);
+  const label = String(s.s || '').trim();
+  const tw = targetG.measureText(label).width;
+  if (tw > W * 0.68) { co_ = Math.max(30, co_ * (W * 0.68) / tw); targetG.font = CHU(co_); }
+  const pw = Math.min(W * 0.88, targetG.measureText(label).width + 132);
+  const ph = co_ * 2.15;
+  targetG.fillStyle = isPC ? 'rgba(255,253,246,0.96)' : 'rgba(15,23,42,0.88)';
+  targetG.beginPath(); targetG.roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2); targetG.fill();
+  targetG.lineWidth = isPC ? 6 : 3.5;
+  targetG.strokeStyle = isPC ? '#1c1613' : 'rgba(250,204,21,0.78)';
+  targetG.stroke();
+  // Biểu tượng đồng hồ tối giản chuyển động
+  const cx = -pw / 2 + 56;
+  targetG.save(); targetG.translate(cx, 0);
+  targetG.beginPath(); targetG.arc(0, 0, 22, 0, TAU);
+  targetG.fillStyle = isPC ? '#facc15' : '#1e293b'; targetG.fill();
+  targetG.lineWidth = 4; targetG.strokeStyle = isPC ? '#1c1613' : '#facc15'; targetG.stroke();
+  targetG.strokeStyle = isPC ? '#1c1613' : '#fde047'; targetG.lineWidth = 3.5; targetG.lineCap = 'round';
+  const ang = u * 4.5;
+  targetG.beginPath(); targetG.moveTo(0, 0); targetG.lineTo(Math.cos(ang) * 12, Math.sin(ang) * 12);
+  targetG.moveTo(0, 0); targetG.lineTo(0, -11); targetG.stroke();
+  targetG.restore();
+  targetG.fillStyle = isPC ? '#1c1613' : '#fef3c7';
+  targetG.textAlign = 'left'; targetG.textBaseline = 'middle';
+  targetG.fillText(label, cx + 38, 2);
   targetG.restore();
 }
 function veTachDoi(targetG, s, t) {
-  const u = t - s.t0, e = mem(u / 0.22);
+  const u = t - s.t0, e = mem(u / 0.24);
   const pA = s.P[s.ai], pB = s.P[s.voi];
   if (!pA || !pB) return;
-  const drawHalf = (p, isLeft, eCol, shift) => {
+  const isPC = window.TEMPLATE_STYLE === 'paper_cutout_25d' && !!window.PAPER_CUTOUT;
+  const drawHalf = (p, isLeft, tintCol, shift) => {
     targetG.save();
     targetG.beginPath();
-    if (isLeft) { targetG.moveTo(0, 0); targetG.lineTo(W * 0.56, 0); targetG.lineTo(W * 0.44, H); targetG.lineTo(0, H); }
-    else { targetG.moveTo(W * 0.56, 0); targetG.lineTo(W, 0); targetG.lineTo(W, H); targetG.lineTo(W * 0.44, H); }
+    if (isLeft) { targetG.moveTo(0, 0); targetG.lineTo(W * 0.54, 0); targetG.lineTo(W * 0.46, H); targetG.lineTo(0, H); }
+    else { targetG.moveTo(W * 0.54, 0); targetG.lineTo(W, 0); targetG.lineTo(W, H); targetG.lineTo(W * 0.46, H); }
     targetG.closePath(); targetG.clip();
-    const gr = targetG.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, eCol[0]); gr.addColorStop(1, eCol[1]);
-    targetG.fillStyle = gr; targetG.fillRect(0, 0, W, H);
-    if (ANH_BLUR[s.nen] || ANH[s.nen]) {
-      targetG.globalAlpha = 0.26;
-      const bg = ANH_BLUR[s.nen] || ANH[s.nen];
-      const z = Math.max(W / BW, H / BH);
-      targetG.drawImage(bg, W / 2 - BW * z / 2, H / 2 - BH * z / 2, BW * z, BH * z);
-      targetG.globalAlpha = 1;
+    // Dùng bối cảnh thật có ánh sắc nhẹ thay vì nền đỏ/xanh thô
+    const bg = ANH_BLUR[s.nen] || ANH[s.nen];
+    if (bg) {
+      const z = (1.06 + (isLeft ? 0 : 0.03)) * Math.max(W / BW, H / BH);
+      targetG.drawImage(bg, W / 2 - BW * z / 2 + (isLeft ? -120 : 120), H / 2 - BH * z / 2, BW * z, BH * z);
     }
-    const cx = isLeft ? W * 0.26 - (1 - e) * 180 + shift : W * 0.74 + (1 - e) * 180 - shift;
-    const sc = (NG ? 1.15 : 1.38) * (p.s || 0.84) / 0.84;
-    nguoi(targetG, p.ma, { x: cx, y: H * 0.74, s: sc, e: p.e || (isLeft ? 'gian' : 'soc'), lat: isLeft ? 0 : 1, t, m: isLeft && s.k === 'noi' ? kep((ENV[Math.floor(t * 60)] || 0) * 1.05) : 0, tayP: isLeft ? [1.25, .25] : [.65, 1.5] });
+    targetG.fillStyle = tintCol; targetG.fillRect(0, 0, W, H);
+    const cx = isLeft ? W * 0.26 - (1 - e) * 140 + shift : W * 0.74 + (1 - e) * 140 - shift;
+    const sc = (NG ? 1.12 : 1.32) * (p.s || 0.84) / 0.84;
+    const charO = { x: cx, y: H * 0.74, s: sc, e: p.e || (isLeft ? 'lanh' : 'soc'), lat: isLeft ? 0 : 1, t, m: isLeft && s.k === 'noi' ? kep((ENV[Math.floor(t * 60)] || 0) * 1.05) : 0, tayP: isLeft ? [0.85, .25] : [.55, .9] };
+    if (isPC) window.PAPER_CUTOUT.drawChar(targetG, p.ma, charO);
+    else nguoi(targetG, p.ma, charO);
+    // Thẻ tên gọn góc dưới
+    const nameLbl = (s.ai && isLeft ? s.ai : (!isLeft && s.voi ? s.voi : (AI[p.ma]?.ten || ''))).toUpperCase();
+    if (nameLbl) {
+      targetG.font = CHU(26);
+      const nw = Math.min(W * 0.36, targetG.measureText(nameLbl).width + 36);
+      const nx = isLeft ? 34 : W - 34 - nw;
+      targetG.fillStyle = isPC ? 'rgba(255,253,246,0.92)' : 'rgba(15,23,42,0.82)';
+      targetG.beginPath(); targetG.roundRect(nx, H * 0.79, nw, 46, 23); targetG.fill();
+      targetG.fillStyle = isPC ? '#1c1613' : '#f8fafc';
+      targetG.textAlign = 'center'; targetG.textBaseline = 'middle';
+      targetG.fillText(nameLbl, nx + nw / 2, H * 0.79 + 24);
+    }
     targetG.restore();
   };
-  drawHalf(pA, true, ['#7f1d1d', '#1e1b2e'], S_(t * 16) * 2);
-  drawHalf(pB, false, ['#0f172a', '#1e3a8a'], S_(t * 16 + 1) * 2);
-  // Crisp glowing diagonal VS clash line
+  drawHalf(pA, true, isPC ? 'rgba(255,244,214,0.18)' : 'rgba(15,23,42,0.22)', S_(t * 10) * 1.5);
+  drawHalf(pB, false, isPC ? 'rgba(224,242,254,0.18)' : 'rgba(69,26,3,0.22)', S_(t * 10 + 1) * 1.5);
+  // Đường cắt chéo giấy trắng điện ảnh thanh lịch (KHÔNG còn nút đỏ VS thô)
   targetG.save();
-  targetG.strokeStyle = '#facc15'; targetG.lineWidth = 14;
-  targetG.beginPath(); targetG.moveTo(W * 0.56, -20); targetG.lineTo(W * 0.44, H + 20); targetG.stroke();
-  targetG.strokeStyle = '#ffffff'; targetG.lineWidth = 5;
-  targetG.beginPath(); targetG.moveTo(W * 0.56, -20); targetG.lineTo(W * 0.44, H + 20); targetG.stroke();
-  // VS badge
-  const bs = nay(u / 0.28);
-  targetG.translate(W / 2, H * 0.48); targetG.scale(bs, bs);
-  elip(targetG, 0, 0, 58, 58, '#dc2626', 8);
-  vien(targetG, 'VS', 0, 4, 48, '#fde047', 10);
+  targetG.shadowColor = 'rgba(0,0,0,0.38)'; targetG.shadowBlur = 14;
+  targetG.strokeStyle = '#fffdf6'; targetG.lineWidth = 10;
+  targetG.beginPath(); targetG.moveTo(W * 0.54, -20); targetG.lineTo(W * 0.46, H + 20); targetG.stroke();
   targetG.restore();
 }
 function veStudioGrade(g, t) {

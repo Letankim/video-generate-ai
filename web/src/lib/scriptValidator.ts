@@ -9,6 +9,7 @@ import {
 } from '../data/templates';
 import { BASE_SCENE_CATALOG } from '../data/sceneCatalog';
 import { ILLUSTRATED_SCENES } from '../data/illustratedScenes';
+import { CHARACTER_CATALOG } from '../data/characterCatalog';
 
 export interface ValidationReport {
   ok: boolean;
@@ -205,25 +206,9 @@ const DOAN_NEN_MAP: [RegExp, string, string][] = [
 ];
 
 const ALL_DRAMA_ROLES: { id: string; label: string }[] = [
+  ...CHARACTER_CATALOG.map((c) => ({ id: c.id, label: c.name })),
   ...DRAMA_CHARACTERS.flatMap((g) => g.items),
-  { id: 'chang_re', label: 'Chàng rể bị khinh' },
-  { id: 'quan_gia', label: 'Quản gia' },
-  { id: 'dai_ca', label: 'Đại ca xã hội' },
-  { id: 'dhs_nam_nha', label: 'Sinh viên nam ở phòng' },
-  { id: 'dhs_nu_nha', label: 'Sinh viên nữ ở phòng' },
-  { id: 'ban_cung_phong', label: 'Bạn cùng phòng' },
-  { id: 'tu_van_vien', label: 'Chuyên viên tư vấn' },
-  { id: 'bao_mau', label: 'Bảo mẫu' },
-  { id: 'y_ta', label: 'Y tá' },
-  { id: 'be_trai', label: 'Bé trai thiên tài' },
-  { id: 'be_gai', label: 'Bé gái' },
-  { id: 'su_phu', label: 'Thầy cố vấn' },
-  { id: 'chien_than', label: 'Chiến thần' },
-  { id: 'sat_thu', label: 'Sát thủ' },
-  { id: 'bao_ve', label: 'Bảo vệ' },
-  { id: 'co_hang_xom', label: 'Cô hàng xóm' },
-  { id: 'ong_hang_xom', label: 'Ông hàng xóm' },
-];
+].filter((item, idx, arr) => arr.findIndex((x) => x.id === item.id) === idx);
 
 const resolveDramaScene = (raw: string): { id: string; label: string; auto?: boolean } => {
   const s = bo(raw);
@@ -282,15 +267,21 @@ const ROLE_NU_FALLBACK_RX = /(?:^|\s)(?:nữ|cô|chị|bà|mẹ|vợ|gái|nàng|
 
 const resolveDramaRole = (raw: string): { id: string; label: string; auto?: boolean } => {
   const s = bo(raw.replace(/\(.*?\)/g, '').replace(/,?\s*giọng.*/i, ''));
+  const direct = ROLE_BY_ID.get(s);
+  if (direct) return direct;
   let best: { id: string; label: string } | null = null;
   let bestLen = 0;
+  let bestIsVar = true;
   for (const item of ALL_DRAMA_ROLES) {
     const n = bo(item.label);
-    if (n === s) return item;
+    const isVar = item.id.includes('__');
+    if (n === s && !isVar) return item;
+    if (n === s && !best) { best = item; bestLen = s.length + 100; bestIsVar = isVar; continue; }
     const score = n.startsWith(s) || s.startsWith(n) || n.includes(s) ? s.length : 0;
-    if (score > bestLen) {
+    if (score > bestLen || (score === bestLen && score > 0 && bestIsVar && !isVar)) {
       bestLen = score;
       best = item;
+      bestIsVar = isVar;
     }
   }
   if (best) return best;

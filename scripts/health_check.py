@@ -36,6 +36,7 @@ JS_FILES = [
     'shared/scene_engine.js',
     'tong_tai/nhan_vat.js',
     'tong_tai/kho.js',
+    'shared/character_data.js',
     'tong_tai/do_vat.js',
     'tong_tai/paper_cutout.js',
     'tong_tai/may.js',
@@ -139,8 +140,13 @@ const sandbox = {
 sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const f of ['shared/scene_data.js', 'shared/scene_engine.js', 'tong_tai/nhan_vat.js', 'tong_tai/kho.js', 'tong_tai/do_vat.js', 'tong_tai/may.js']) {
+for (const f of ['shared/scene_data.js', 'shared/scene_engine.js', 'tong_tai/nhan_vat.js', 'tong_tai/kho.js', 'shared/character_data.js', 'tong_tai/do_vat.js', 'tong_tai/may.js']) {
   vm.runInContext(fs.readFileSync(f, 'utf8'), sandbox, { filename: f });
+}
+const vpChars = vm.runInContext('VP_CHARACTERS', sandbox);
+if (!Array.isArray(vpChars) || vpChars.length < 1200) throw new Error('Expected >=1200 VP_CHARACTERS, got ' + (vpChars && vpChars.length));
+for (const ch of vpChars) {
+  if (!vm.runInContext(`!!AI[${JSON.stringify(ch.id)}]`, sandbox)) throw new Error('Missing AI[' + ch.id + ']');
 }
 
 const royalScript = `TÊN: Bẫy Độc Của Quý Phi
@@ -288,8 +294,9 @@ if (!kb4.loi.some(l => l.loi.includes('...'))) {
 const dai4 = kb4.loi.map(() => 2.0);
 const tl4 = vm.runInContext(`dung(${JSON.stringify(kb4)}, ${JSON.stringify(dai4)})`, sandbox);
 if (!tl4.am.some(a => a.ten === 'cang_thang')) throw new Error('Expected cang_thang SFX on am_anh');
+if (tl4.cu.some(c => c.k === 'tach_doi' || c.kieu === 'tach_doi')) throw new Error('Normal dialogue must NOT auto-hijack into tach_doi/VS');
 
-console.log('OK: royal + stress + dynamic + viral faces (0 warnings, 6 new faces, ... preserved, ' + autoProps + ' gestures)');
+console.log('OK: royal + stress + dynamic + viral faces + ' + vpChars.length + ' chars (0 warnings, no auto-VS, ... preserved, ' + autoProps + ' gestures)');
 """
     run(['node', '-e', node_code], 'Drama script & role resolution regression')
 
@@ -385,7 +392,7 @@ def check_vina_integration() -> None:
     assert set(GTN.VINA_EMOTION_ACTING.keys()) == set(GTN.EMOTIONS.keys()), 'VINA_EMOTION_ACTING key mismatch'
     for ek, cfg in GTN.VINA_EMOTION_ACTING.items():
         assert len(cfg) == 9 and cfg[0] in valid_moods, f'Invalid vina acting entry {ek}: {cfg}'
-        assert 0.82 <= cfg[1] <= 1.05, f'Vina speed out of natural storytelling range for {ek}: {cfg[1]}'
+        assert 0.94 <= cfg[1] <= 1.20, f'Vina speed out of natural conversational range for {ek}: {cfg[1]}'
         assert abs(cfg[3]) <= 0.45 and cfg[7] == 0.0, f'Vina pitch/tremolo out of subtle range for {ek}: {cfg}'
 
     # 2. Xác minh allow_mood_tags=False xóa sạch thẻ cảm xúc, allow_mood_tags=True (mặc định mới) giữ 5 mood gốc + [nghỉ Xs]
@@ -572,9 +579,11 @@ def check_paralinguistics() -> None:
     for sk, sv in segs:
         if sk == 'text':
             assert '[' not in str(sv) and ']' not in str(sv), f'Bracket leaked into spoken seg: {sv}'
-    assert GTN.BASE_VI_EDGE_RATE <= 6, f'Edge base rate too fast: {GTN.BASE_VI_EDGE_RATE}'
-    assert GTN.VINA_EMOTION_ACTING['sad'][1] <= 0.88 < GTN.VINA_EMOTION_ACTING['neutral'][1] < GTN.VINA_EMOTION_ACTING['dramatic'][1]
-    assert GTN.VINA_EMOTION_ACTING['neutral'][5] >= 0.45
+    assert GTN.BASE_VI_EDGE_RATE >= 10, f'Edge base rate too slow: {GTN.BASE_VI_EDGE_RATE}'
+    assert GTN.VINA_EMOTION_ACTING['sad'][1] >= 0.96 and GTN.VINA_EMOTION_ACTING['sad'][1] < GTN.VINA_EMOTION_ACTING['neutral'][1] < GTN.VINA_EMOTION_ACTING['dramatic'][1], (
+        f'Vina emotion speed ordering bad: sad={GTN.VINA_EMOTION_ACTING["sad"][1]}, neu={GTN.VINA_EMOTION_ACTING["neutral"][1]}, dramatic={GTN.VINA_EMOTION_ACTING["dramatic"][1]}'
+    )
+    assert GTN.VINA_EMOTION_ACTING['neutral'][5] <= 0.45, f'Vina neutral max_pause_s too sluggish: {GTN.VINA_EMOTION_ACTING["neutral"][5]}'
     assert GTN.infer_vietnamese_emotion('Hôm nay tôi thật sự mệt mỏi và kiệt sức') == 'sad'
     assert GTN.infer_vietnamese_emotion('Cái gì?! Thật không thể tin nổi!') == 'surprised'
     assert GTN.infer_vietnamese_emotion('Cảnh báo! Đừng bao giờ mắc sai lầm này!') == 'dramatic'
@@ -766,6 +775,7 @@ def check_templates_sync() -> None:
 
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
+    run(['node', 'scripts/build_characters.mjs', '--check'], 'Character catalog sync & integrity (1,200+ chars)')
     run([sys.executable, 'scripts/build_components.py', '--check'], 'Sketch component catalog sync & integrity')
     run([sys.executable, '-m', 'py_compile', *PY_FILES], f'Python compile ({len(PY_FILES)} files)')
     for jf in JS_FILES:

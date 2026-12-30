@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Card, Col, Drawer, Form, Input, Modal, Row, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
-import { CheckCircleOutlined, CopyOutlined, EyeOutlined, PictureOutlined, RocketOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Col, Drawer, Form, Input, Modal, Pagination, Row, Segmented, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
+import { CheckCircleOutlined, CopyOutlined, EyeOutlined, PictureOutlined, RocketOutlined, SearchOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
 import { apiFetch, MeResponse, MusicTrack } from '../lib/api';
 import {
-  DRAMA_CHARACTERS,
   DRAMA_SCENES,
   DRAMA_TEMPLATES,
   DramaGenreKey,
@@ -11,6 +10,14 @@ import {
   MUSIC_OPTIONS_FALLBACK,
   PAPER_CUTOUT_TEMPLATES,
 } from '../data/templates';
+import {
+  CHARACTER_CATALOG,
+  CHARACTER_GROUPS,
+  HAIR_LABELS,
+  OUTFIT_LABELS,
+  TOTAL_BASE_CHARACTERS,
+  TOTAL_CHARACTERS,
+} from '../data/characterCatalog';
 import { validateDramaScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
@@ -61,6 +68,11 @@ export const DramaStudio: React.FC<Props> = ({
   const [genTwist, setGenTwist] = useState<'auto' | 'undercover' | 'evidence' | 'betrayal' | 'comedy' | 'redemption'>('auto');
   const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca'>('doc');
   const [charDrawer, setCharDrawer] = useState(false);
+  const [charQuery, setCharQuery] = useState('');
+  const [charGroup, setCharGroup] = useState<string>('all');
+  const [charGender, setCharGender] = useState<'all' | 'nam' | 'nu'>('all');
+  const [charMode, setCharMode] = useState<'all' | 'base' | 'variant'>('all');
+  const [charPage, setCharPage] = useState(1);
   const [sceneDrawer, setSceneDrawer] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
@@ -83,8 +95,23 @@ export const DramaStudio: React.FC<Props> = ({
     });
   };
 
-  const totalRoles = useMemo(() => DRAMA_CHARACTERS.reduce((s, g) => s + g.items.length, 0), []);
+  const totalRoles = TOTAL_CHARACTERS;
   const hdSceneCount = useMemo(() => DRAMA_SCENES.filter((s) => s.illustrated).length, []);
+  const filteredChars = useMemo(() => {
+    const q = charQuery.trim().toLowerCase();
+    return CHARACTER_CATALOG.filter((ch) => {
+      if (charGroup !== 'all' && ch.group !== charGroup) return false;
+      if (charGender !== 'all' && ch.gender !== charGender) return false;
+      if (charMode === 'base' && ch.isVariant) return false;
+      if (charMode === 'variant' && !ch.isVariant) return false;
+      if (q) {
+        const hay = `${ch.name} ${ch.id} ${OUTFIT_LABELS[ch.outfit] || ch.outfit} ${HAIR_LABELS[ch.hair] || ch.hair}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [charQuery, charGroup, charGender, charMode]);
+  const pagedChars = useMemo(() => filteredChars.slice((charPage - 1) * 36, charPage * 36), [filteredChars, charPage]);
   const report = useMemo(() => validateDramaScript(script, music), [script, music]);
   const estWords = useMemo(() => script.trim().split(/\s+/).filter(Boolean).length, [script]);
   const estSec = Math.max(10, Math.round(estWords / 4.2));
@@ -131,6 +158,7 @@ export const DramaStudio: React.FC<Props> = ({
       .then(() => load('/shared/scene_engine.js'))
       .then(() => load('/kt/nhan_vat.js'))
       .then(() => load('/kt/kho.js'))
+      .then(() => load('/shared/character_data.js'))
       .then(() => load('/kt/do_vat.js'))
       .then(() => load('/kt/paper_cutout.js'))
       .then(() => load('/kt/may.js'))
@@ -263,10 +291,10 @@ export const DramaStudio: React.FC<Props> = ({
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Space size={6} wrap style={{ marginBottom: 4 }}>
                   <Typography.Text strong style={{ fontSize: 15 }}>Phim Kịch Tính Điện Ảnh</Typography.Text>
-                  <Tag color="magenta" style={{ margin: 0, fontSize: 10 }}>71 vai</Tag>
+                  <Tag color="magenta" style={{ margin: 0, fontSize: 10 }}>{totalRoles.toLocaleString('vi-VN')} vai</Tag>
                 </Space>
                 <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
-                  Nhân vật đầu bánh bao biểu cảm, màu phim điện ảnh, góc máy cắt đôi VS & phụ đề hộp dưới.
+                  Nhân vật đầu bánh bao biểu cảm, màu phim điện ảnh, khung chia chéo thanh lịch & phụ đề hộp dưới.
                 </Typography.Text>
               </div>
             </div>
@@ -544,28 +572,135 @@ export const DramaStudio: React.FC<Props> = ({
         </Typography.Text>
       </Modal>
 
-      <Drawer title={`Kho ${totalRoles} nhân vật (bấm để chèn thoại)`} open={charDrawer} onClose={() => setCharDrawer(false)} width={460}>
-        <Space direction="vertical" size={14} style={{ width: '100%' }}>
-          {DRAMA_CHARACTERS.map((grp) => (
-            <div key={grp.group}>
-              <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>{grp.group}</Typography.Text>
-              <Space wrap>
-                {grp.items.map((ch) => (
-                  <Tag
-                    key={ch.id}
-                    color="blue"
-                    style={{ cursor: 'pointer', padding: '4px 10px' }}
-                    onClick={() => {
-                      setScript((s) => `${s}\n${ch.label} (cười): ...\n`);
-                      message.success(`Đã chèn thoại ${ch.label}`);
-                    }}
-                  >
-                    {ch.label}
-                  </Tag>
-                ))}
-              </Space>
-            </div>
-          ))}
+      <Drawer
+        title={`Kho ${totalRoles.toLocaleString('vi-VN')} nhân vật (${TOTAL_BASE_CHARACTERS} gốc × 15 biến thể)`}
+        open={charDrawer}
+        onClose={() => setCharDrawer(false)}
+        width={640}
+      >
+        <Space direction="vertical" size={12} style={{ width: '100%' }}>
+          <Input
+            allowClear
+            prefix={<SearchOutlined />}
+            placeholder="Tìm theo tên, trang phục (áo bà ba, yếm jean, hoodie...), kiểu tóc (mũ len, rẽ ngôi...)"
+            value={charQuery}
+            onChange={(e) => { setCharQuery(e.target.value); setCharPage(1); }}
+          />
+          <Space wrap size={[8, 8]} style={{ width: '100%', justifyContent: 'space-between' }}>
+            <Select
+              value={charGroup}
+              onChange={(v) => { setCharGroup(v); setCharPage(1); }}
+              style={{ minWidth: 230 }}
+              options={[
+                { value: 'all', label: `Tất cả nhóm (${CHARACTER_GROUPS.length})` },
+                ...CHARACTER_GROUPS.map((g) => ({ value: g, label: g })),
+              ]}
+            />
+            <Segmented
+              value={charGender}
+              onChange={(v) => { setCharGender(v as 'all' | 'nam' | 'nu'); setCharPage(1); }}
+              options={[
+                { value: 'all', label: 'Tất cả' },
+                { value: 'nam', label: 'Nam' },
+                { value: 'nu', label: 'Nữ' },
+              ]}
+            />
+            <Segmented
+              value={charMode}
+              onChange={(v) => { setCharMode(v as 'all' | 'base' | 'variant'); setCharPage(1); }}
+              options={[
+                { value: 'all', label: 'Đủ 1.200' },
+                { value: 'base', label: '80 gốc' },
+                { value: 'variant', label: 'Biến thể' },
+              ]}
+            />
+          </Space>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            Hiển thị <strong>{pagedChars.length}</strong> / <strong>{filteredChars.length.toLocaleString('vi-VN')}</strong> nhân vật khớp bộ lọc
+          </Typography.Text>
+          <Row gutter={[10, 10]}>
+            {pagedChars.map((ch) => (
+              <Col xs={24} sm={12} key={ch.id}>
+                <Card size="small" styles={{ body: { padding: '10px 12px' } }}>
+                  <Space align="start" size={10} style={{ width: '100%' }}>
+                    <div
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: '50%',
+                        flexShrink: 0,
+                        background: ch.color || '#2563eb',
+                        border: '2px solid rgba(255,255,255,0.65)',
+                        display: 'grid',
+                        placeItems: 'center',
+                        fontSize: 11,
+                        fontWeight: 800,
+                        color: '#fff',
+                        textShadow: '0 1px 2px rgba(0,0,0,0.45)',
+                      }}
+                    >
+                      {ch.gender === 'nu' ? 'N' : 'M'}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <Typography.Text strong style={{ fontSize: 12, display: 'block' }} ellipsis={{ tooltip: ch.name }}>
+                        {ch.name}
+                      </Typography.Text>
+                      <Space size={[4, 4]} wrap style={{ marginTop: 4 }}>
+                        <Tag color="geekblue" style={{ margin: 0, fontSize: 10 }}>
+                          {OUTFIT_LABELS[ch.outfit] || ch.outfit}
+                        </Tag>
+                        <Tag color="cyan" style={{ margin: 0, fontSize: 10 }}>
+                          {HAIR_LABELS[ch.hair] || ch.hair}
+                        </Tag>
+                        <Tag color={ch.isVariant ? 'purple' : 'gold'} style={{ margin: 0, fontSize: 10 }}>
+                          {ch.isVariant ? 'Biến thể' : 'Gốc'}
+                        </Tag>
+                      </Space>
+                      <Space size={6} style={{ marginTop: 6 }}>
+                        <Button
+                          size="small"
+                          type="primary"
+                          ghost
+                          style={{ fontSize: 11, height: 22, padding: '0 8px' }}
+                          onClick={() => {
+                            const alias = ch.name.split('·')[0].trim();
+                            setScript((s) => {
+                              const vaiLine = `VAI: ${alias} = ${ch.name}`;
+                              return s.includes('VAI:') ? s.replace(/^(VAI:[^\n]*)/m, `$1; ${alias} = ${ch.name}`) : `${vaiLine}\n${s}`;
+                            });
+                            message.success(`Đã khai báo VAI: ${ch.name}`);
+                          }}
+                        >
+                          + Khai báo VAI
+                        </Button>
+                        <Button
+                          size="small"
+                          style={{ fontSize: 11, height: 22, padding: '0 8px' }}
+                          onClick={() => {
+                            const alias = ch.name.split('·')[0].trim();
+                            setScript((s) => `${s}\n${alias} (cười): ...\n`);
+                            message.success(`Đã chèn thoại ${alias}`);
+                          }}
+                        >
+                          + Thoại
+                        </Button>
+                      </Space>
+                    </div>
+                  </Space>
+                </Card>
+              </Col>
+            ))}
+          </Row>
+          <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 8 }}>
+            <Pagination
+              size="small"
+              current={charPage}
+              pageSize={36}
+              total={filteredChars.length}
+              showSizeChanger={false}
+              onChange={(p) => setCharPage(p)}
+            />
+          </div>
         </Space>
       </Drawer>
 
@@ -579,7 +714,7 @@ export const DramaStudio: React.FC<Props> = ({
           const m = out.match(/^NHẠC:\s*(\S+)/m);
           if (m) setMusic(m[1]);
           setGenOpen(false);
-          message.success('Đã sinh kịch bản mới kèm cảnh cắt đôi, cận cảnh đạo cụ & cử chỉ động!');
+          message.success('Đã sinh kịch bản mới với nhịp đối thoại tự nhiên, góc quay đa dạng & cử chỉ động!');
         }}
         okText="Tạo kịch bản mới"
       >

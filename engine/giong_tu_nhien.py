@@ -44,8 +44,8 @@ FEMALE_HINTS = (
     'thư', 'thu', 'nương', 'nuong', 'mẫu', 'mau', 'y tá', 'y ta', 'cung nữ', 'ca sĩ',
 )
 
-# Tốc độ nền kể chuyện tiếng Việt tự nhiên cho Edge Neural (+4%, ấm rõ có nhịp thở)
-BASE_VI_EDGE_RATE = 4
+# Tốc độ nền kể chuyện tiếng Việt tự nhiên cho Edge Neural (+12%, liền mạch như người nói chuyện)
+BASE_VI_EDGE_RATE = 12
 
 # Bảng cảm xúc hội thoại tự nhiên (16 trạng thái drama): (rate_delta_%, pitch_delta_Hz, gain_dB)
 EMOTIONS = {
@@ -218,22 +218,22 @@ EMOTION_ALIASES = {
 # Tham số diễn xuất VieNeu-TTS v3-Turbo + FFmpeg Mastering cho từng cảm xúc:
 # (tempo_mul, semitones, eq_mode, max_pause_s, target_pause_s, tremolo_hz, gain_db)
 VIENEU_EMOTION_ACTING = {
-    'dramatic':   (1.04, +0.25, 'shout',   0.48, 0.24, 0.0, +1.8),
-    'surprised':  (1.05, +0.45, 'bright',  0.48, 0.24, 0.0, +1.2),
-    'sad':        (0.90, -0.35, 'soft',    0.74, 0.38, 0.0, -1.4),
-    'fear':       (1.02, +0.40, 'soft',    0.52, 0.25, 0.0, -0.6),
-    'menacing':   (0.91, -0.45, 'dark',    0.66, 0.34, 0.0, +0.5),
-    'smug':       (0.95, -0.20, 'bright',  0.56, 0.28, 0.0, +0.5),
-    'funny':      (1.02, +0.35, 'bright',  0.50, 0.24, 0.0, +0.8),
-    'excited':    (1.04, +0.35, 'bright',  0.48, 0.24, 0.0, +1.0),
-    'determined': (1.01, -0.10, 'shout',   0.50, 0.25, 0.0, +1.3),
-    'warm':       (0.93, +0.10, 'warm',    0.66, 0.33, 0.0, -0.6),
-    'shy':        (0.94, +0.30, 'warm',    0.64, 0.32, 0.0, -0.8),
-    'whisper':    (0.90, -0.25, 'whisper', 0.68, 0.34, 0.0, -2.1),
-    'curious':    (0.99, +0.35, 'bright',  0.54, 0.26, 0.0, +0.3),
-    'serious':    (0.95, -0.25, 'dark',    0.58, 0.28, 0.0, +0.4),
-    'calm':       (0.92, -0.10, 'warm',    0.68, 0.34, 0.0, -0.4),
-    'neutral':    (0.97,  0.00, 'studio',  0.56, 0.26, 0.0,  0.0),
+    'dramatic':   (1.10, +0.25, 'shout',   0.28, 0.12, 0.0, +1.8),
+    'surprised':  (1.12, +0.45, 'bright',  0.28, 0.12, 0.0, +1.2),
+    'sad':        (0.96, -0.35, 'soft',    0.44, 0.20, 0.0, -1.4),
+    'fear':       (1.08, +0.40, 'soft',    0.30, 0.13, 0.0, -0.6),
+    'menacing':   (0.98, -0.45, 'dark',    0.40, 0.18, 0.0, +0.5),
+    'smug':       (1.02, -0.20, 'bright',  0.34, 0.15, 0.0, +0.5),
+    'funny':      (1.09, +0.35, 'bright',  0.30, 0.13, 0.0, +0.8),
+    'excited':    (1.11, +0.35, 'bright',  0.28, 0.12, 0.0, +1.0),
+    'determined': (1.07, -0.10, 'shout',   0.30, 0.13, 0.0, +1.3),
+    'warm':       (0.99, +0.10, 'warm',    0.38, 0.17, 0.0, -0.6),
+    'shy':        (1.00, +0.30, 'warm',    0.36, 0.16, 0.0, -0.8),
+    'whisper':    (0.97, -0.25, 'whisper', 0.42, 0.19, 0.0, -2.1),
+    'curious':    (1.06, +0.35, 'bright',  0.32, 0.14, 0.0, +0.3),
+    'serious':    (1.01, -0.25, 'dark',    0.34, 0.15, 0.0, +0.4),
+    'calm':       (0.98, -0.10, 'warm',    0.40, 0.18, 0.0, -0.4),
+    'neutral':    (1.04,  0.00, 'studio',  0.32, 0.14, 0.0,  0.0),
 }
 
 _EQ_PRESETS = {
@@ -1487,14 +1487,14 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
 
         raw_results.sort(key=lambda r: r[0])
 
-        # Tính anchor_sps từ trung vị các câu hợp lệ, kẹp [3.85, 4.55] (mặc định 4.25 kể chuyện tự nhiên)
+        # Tính anchor_sps từ trung vị các câu hợp lệ, kẹp [4.55, 5.20] (mặc định 4.85 liền mạch tự nhiên)
         valid_sps = sorted(r[3] for r in raw_results if r[4] and r[2] >= 4.5 and math.isfinite(r[3]) and 2.2 <= r[3] <= 8.5)
         if valid_sps:
             mid = len(valid_sps) // 2
             med = valid_sps[mid] if len(valid_sps) % 2 == 1 else 0.5 * (valid_sps[mid - 1] + valid_sps[mid])
-            anchor_sps = max(3.85, min(4.55, med))
+            anchor_sps = max(4.55, min(5.20, med))
         else:
-            anchor_sps = 4.25
+            anchor_sps = 4.85
 
         def _master_one(r):
             pos, raw_wav, syl, sps, ok = r
@@ -1527,25 +1527,25 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
 
 # Ánh xạ đủ 16 sắc thái drama sang (vina_mood, vina_speed, vina_temp, dsp_semitones, eq_mode,
 # max_pause_s, target_pause_s, tremolo_hz, gain_db)
-# Hiệu chỉnh tốc độ kể chuyện người thật (0.85–1.02), giữ khoảng thở tự nhiên (0.22–0.40s)
-# và nâng/hạ cao độ DSP siêu tinh tế (-0.45..+0.40 bán cung) để giọng giàu hồn vui/buồn/giận/bất ngờ!
+# Hiệu chỉnh tốc độ hội thoại tự nhiên (0.98–1.15), nén khoảng lặng giữa các từ (0.11–0.21s)
+# để câu đọc trôi chảy liền mạch như người Việt nói chuyện, tuyệt đối KHÔNG bị rề rà từng chữ!
 VINA_EMOTION_ACTING = {
-    'dramatic':   ('giận',       1.02, 0.82, +0.20, 'shout',   0.48, 0.22, 0.0, +1.7),
-    'surprised':  ('ngạc nhiên', 1.01, 0.82, +0.40, 'bright',  0.48, 0.22, 0.0, +1.1),
-    'sad':        ('buồn',       0.85, 0.74, -0.35, 'soft',    0.76, 0.40, 0.0, -1.3),
-    'fear':       ('ngạc nhiên', 0.98, 0.80, +0.35, 'soft',    0.52, 0.24, 0.0, -0.5),
-    'menacing':   ('giận',       0.87, 0.74, -0.45, 'dark',    0.68, 0.34, 0.0, +0.6),
-    'smug':       ('vui',        0.93, 0.78, -0.15, 'bright',  0.56, 0.26, 0.0, +0.5),
-    'funny':      ('vui',        0.98, 0.82, +0.30, 'bright',  0.50, 0.24, 0.0, +0.8),
-    'excited':    ('vui',        1.00, 0.82, +0.35, 'bright',  0.48, 0.22, 0.0, +1.0),
-    'determined': ('giận',       0.97, 0.78, -0.05, 'shout',   0.50, 0.24, 0.0, +1.2),
-    'warm':       ('dịu dàng',   0.89, 0.75, +0.10, 'warm',    0.68, 0.34, 0.0, -0.5),
-    'shy':        ('dịu dàng',   0.90, 0.75, +0.25, 'warm',    0.66, 0.32, 0.0, -0.8),
-    'whisper':    ('dịu dàng',   0.86, 0.72, -0.25, 'whisper', 0.72, 0.36, 0.0, -2.2),
-    'curious':    ('ngạc nhiên', 0.95, 0.78, +0.25, 'bright',  0.54, 0.25, 0.0, +0.3),
-    'serious':    (None,         0.91, 0.74, -0.20, 'dark',    0.58, 0.28, 0.0, +0.4),
-    'calm':       ('dịu dàng',   0.88, 0.73, -0.15, 'warm',    0.70, 0.35, 0.0, -0.4),
-    'neutral':    (None,         0.93, 0.75,  0.00, 'studio',  0.56, 0.26, 0.0,  0.0),
+    'dramatic':   ('giận',       1.15, 0.85, +0.20, 'shout',   0.26, 0.11, 0.0, +1.7),
+    'surprised':  ('ngạc nhiên', 1.14, 0.85, +0.40, 'bright',  0.26, 0.11, 0.0, +1.1),
+    'sad':        ('buồn',       0.98, 0.78, -0.35, 'soft',    0.44, 0.21, 0.0, -1.3),
+    'fear':       ('ngạc nhiên', 1.11, 0.84, +0.35, 'soft',    0.28, 0.12, 0.0, -0.5),
+    'menacing':   ('giận',       1.00, 0.78, -0.45, 'dark',    0.38, 0.18, 0.0, +0.6),
+    'smug':       ('vui',        1.05, 0.82, -0.15, 'bright',  0.32, 0.14, 0.0, +0.5),
+    'funny':      ('vui',        1.12, 0.85, +0.30, 'bright',  0.28, 0.12, 0.0, +0.8),
+    'excited':    ('vui',        1.14, 0.85, +0.35, 'bright',  0.26, 0.11, 0.0, +1.0),
+    'determined': ('giận',       1.10, 0.82, -0.05, 'shout',   0.28, 0.12, 0.0, +1.2),
+    'warm':       ('dịu dàng',   1.01, 0.79, +0.10, 'warm',    0.38, 0.18, 0.0, -0.5),
+    'shy':        ('dịu dàng',   1.03, 0.80, +0.25, 'warm',    0.36, 0.17, 0.0, -0.8),
+    'whisper':    ('dịu dàng',   0.99, 0.77, -0.25, 'whisper', 0.42, 0.19, 0.0, -2.2),
+    'curious':    ('ngạc nhiên', 1.09, 0.82, +0.25, 'bright',  0.30, 0.13, 0.0, +0.3),
+    'serious':    (None,         1.04, 0.79, -0.20, 'dark',    0.32, 0.14, 0.0, +0.4),
+    'calm':       ('dịu dàng',   1.00, 0.78, -0.15, 'warm',    0.40, 0.19, 0.0, -0.4),
+    'neutral':    (None,         1.07, 0.80,  0.00, 'studio',  0.30, 0.13, 0.0,  0.0),
 }
 
 PARALINGUISTIC_VIENEU = {
@@ -1657,17 +1657,11 @@ _VINA_FEMALE_VOICES = {
 
 
 def _inject_natural_vina_rhythm(text: str) -> str:
-    """Chèn nhịp nghỉ hơi thở tự nhiên tại dấu `...`/`…` và trước từ chuyển ý tương phản cho Vina-TTS."""
+    """Chuyển dấu `...`/`…` thành dấu phẩy mượt để Vina-TTS ngắt nhịp tự nhiên, không chèn thẻ nghỉ giữa câu gây khựng."""
     s = str(text or '').strip()
     if not s:
         return ''
-    s = re.sub(r'\s*(?:\.{3,}|…)\s*(?=\S)', ' [nghỉ 0.42s] ', s)
-    s = re.sub(
-        r'([,;:])\s+(?=(?:nhưng(?:\s+mà)?|tuy\s+nhiên|thực\s+tế(?:\s+là)?|sự\s+thật(?:\s+là)?|hóa\s+ra|ngược\s+lại|đáng\s+tiếc(?:\s+là)?)\b)',
-        r'\1 [nghỉ 0.24s] ',
-        s,
-        flags=re.I,
-    )
+    s = re.sub(r'\s*(?:\.{3,}|…)\s*(?=\S)', ', ', s)
     return re.sub(r'\s{2,}', ' ', s).strip()
 
 
@@ -1971,12 +1965,12 @@ def doc_vina_batch(
                 used_mood = vina_mood or 'cue+auto'
                 cadence_tempo = 1.0
             else:
-                target_sps = max(3.6, min(4.65, 4.15 * vina_speed * user_speed))
+                target_sps = max(4.45, min(5.45, 4.70 * vina_speed * user_speed))
                 arr, src_sr, syl, sps = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s)
                 if arr.size == 0:
                     arr = np.zeros(int(0.4 * sr), dtype=np.float32)
                     src_sr = sr
-                if syl >= 6.0 and (sps < 3.1 or sps > 5.8):
+                if syl >= 6.0 and (sps < 3.6 or sps > 6.4):
                     try:
                         arr2, sr2, _, sps2 = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s)
                         if abs(sps2 - target_sps) < abs(sps - target_sps):

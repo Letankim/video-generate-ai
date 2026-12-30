@@ -14,6 +14,7 @@ import {
 } from '@ant-design/icons';
 import { MeResponse, RenderRun, VideoItem } from '../lib/api';
 import { TOTAL_COMPONENTS, TOTAL_DOMAINS } from '../data/componentStats';
+import { TOTAL_CHARACTERS } from '../data/characterCatalog';
 import { SCENE_CATALOG } from '../data/sceneCatalog';
 import { ILLUSTRATED_SCENES } from '../data/illustratedScenes';
 
@@ -61,7 +62,7 @@ const ENGINES = [
     color: '#db2777',
     icon: <VideoCameraOutlined style={{ fontSize: 22 }} />,
     desc: '2 phong cách: Phim Kịch Tính điện ảnh & Hoạt Hình Giấy Cắt 2.5D chibi viền sticker trắng, bóng đổ nắng, diều/giấy bay & chữ vàng ẦM!',
-    features: ['Giấy Cắt 2.5D', '71 nhân vật', `${ILLUSTRATED_SCENES.length} tranh HD`],
+    features: ['Giấy Cắt 2.5D', `${TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ nhân vật`, `${ILLUSTRATED_SCENES.length} tranh HD`],
   },
   {
     key: 'anime',
@@ -107,8 +108,8 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 Chào mừng đến với {me?.studioName || 'AI Video Studio Pro'}
               </Typography.Title>
               <Typography.Paragraph style={{ color: 'rgba(241,245,249,0.9)', margin: 0, maxWidth: 640 }}>
-                5 Engine sản xuất chuyên nghiệp, 63+ mẫu kịch bản thương mại, 1.344+ thành phần vẽ tay (24 lĩnh vực),
-                450+ bối cảnh 2D/3D (48 tranh vẽ tay HD), 71 nhân vật Việt Nam, 14 nhạc nền & giọng đọc Vina-TTS/VieNeu ổn định.
+                5 Engine sản xuất chuyên nghiệp, 63+ mẫu kịch bản thương mại, {TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ thành phần vẽ tay ({TOTAL_DOMAINS} lĩnh vực),
+                {SCENE_CATALOG.length.toLocaleString('vi-VN')}+ bối cảnh 2D/3D ({ILLUSTRATED_SCENES.length} tranh vẽ tay HD), {TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ nhân vật Việt Nam, 14 nhạc nền & giọng đọc Vina-TTS/VieNeu ổn định.
               </Typography.Paragraph>
               <Space wrap style={{ marginTop: 6 }}>
                 <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => onNavigate('ke_chuyen')}>
@@ -146,7 +147,8 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 <Card size="small" className="hero-stat-card">
                   <Statistic
                     title={<span style={{ color: '#e2e8f0' }}>Nhân vật</span>}
-                    value={71}
+                    value={TOTAL_CHARACTERS}
+                    suffix="+"
                     prefix={<CustomerServiceOutlined />}
                     valueStyle={{ color: '#86efac', fontWeight: 700 }}
                   />

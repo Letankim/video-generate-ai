@@ -378,8 +378,13 @@ export default {
       });
     }
 
-    // Public shared scene engine assets for live Studio previews (zero secret data)
-    if (p === '/shared/scene_data.js' || p === '/shared/scene_engine.js' || p === '/shared/scene_catalog.json') {
+    // Public shared scene & character engine assets for live Studio previews (zero secret data)
+    if (
+      p === '/shared/scene_data.js' ||
+      p === '/shared/scene_engine.js' ||
+      p === '/shared/scene_catalog.json' ||
+      p === '/shared/character_data.js'
+    ) {
       const target = p.slice(1);
       const r = await rawFile(env, target);
       const ct = p.endsWith('.json')

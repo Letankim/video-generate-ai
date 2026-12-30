@@ -1772,13 +1772,11 @@ ${nA} (bình thường, khoanh tay): Bình tĩnh đi. Người cần giải thí
 ${nB} (vênh, chỉ tay): Gan to thật, còn dám lớn tiếng cãi lại trước mặt mọi người à?
 ${nC} (nghiêm, ${openActB}): Đủ rồi! Chuyện này không thể nói suông. Đưa bằng chứng lên đây xem nào!
 HÌNH: ${objKey} (${objTxt})
-THỜI GIAN: Hai giờ sau đó...
 
 CẢNH: ${scPick[1]}
 CÓ: ${nC} (nghiêm); ${nB} (lo); ${nA} (bình thường)
 VÀO: ${nD}
 ${nD} (lạnh, đưa giấy): Tôi đã kiểm tra toàn bộ. Sự thật hoàn toàn ngược lại với lời ${nB} vừa nói!
-CẮT ĐÔI: ${nA} | ${nB}
 ${twistLine}
 ${nB} (sốc, ôm đầu): Không... không thể nào! Sao lại lộ nhanh đến thế này?!
 ${nA} (cười, quay lưng): Đời này muốn đi đường dài thì đừng bao giờ dùng chiêu bẩn.

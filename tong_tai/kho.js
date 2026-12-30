@@ -101,6 +101,10 @@ tocSau = function (g, k, c = {}) {
   if (k === 'bob' || k === 'phuong') duong(g, 'M-124 -40C-152 40 -146 90 -122 112L122 112C146 90 152 40 124 -40Z', m, 7);
   if (k === 'haibim') [-1, 1].forEach(s => { duong(g, `M${s * 112} -20C${s * 176} 10 ${s * 170} 80 ${s * 150} 130C${s * 128} 110 ${s * 116} 60 ${s * 104} 20Z`, m, 7); elip(g, s * 134, 0, 13, 13, '#e0607a', 5); });
   if (k === 'haibui') [-1, 1].forEach(s => elip(g, s * 84, -132, 38, 38, m, 7));
+  if (k === 'bui_cao') elip(g, 0, -158, 46, 40, m, 7);
+  if (k === 'tet_sam') { duong(g, 'M-118 -20C-150 50 -142 150 -108 214L-78 214C-104 146 -110 56 -96 -14Z', m, 7); for (let y = 36; y <= 186; y += 30) elip(g, -110 + Math.sin(y * 0.04) * 8, y, 22, 16, m, 5); elip(g, -104, 208, 12, 12, '#f43f5e', 3); }
+  if (k === 'layer') duong(g, 'M-130 -36C-156 54 -146 140 -116 198L-84 180L-56 196L0 182L56 196L84 180L116 198C146 140 156 54 130 -36Z', m, 7);
+  if (k === 'xoan_ngan') duong(g, 'M-128 -36C-164 4 -148 48 -162 82C-154 114 -120 120 -104 106L104 106C120 120 154 114 162 82C148 48 164 4 128 -36Z', m, 7);
   if (k === 'trum') duong(g, 'M-150 110C-184 -110 -80 -176 0 -186C80 -176 184 -110 150 110Z', '#2a2a32', 8);
 };
 const maiNu = (g, m) => { duong(g, 'M-130 14C-150 -104 -80 -150 0 -146C82 -148 150 -104 130 14C120 -26 92 -60 34 -100C4 -64 -78 -52 -106 -34C-118 -18 -122 0 -130 14Z', m, 6); co(g, -76, -92, -36, -122, 16, -122, 6, 'rgba(255,255,255,.28)'); };
@@ -109,8 +113,13 @@ tocTruoc = function (g, k, c = {}) {
   if (k === 'nam') { if (c.mau) { duong(g, 'M-130 6C-150 -110 -80 -152 4 -148C92 -148 146 -100 128 6C118 -10 112 -34 108 -52L-100 -50C-112 -32 -118 -12 -130 6Z', m, 6); co(g, -60, -48, -40, -80, -16, -100, 6, '#6d5f57'); co(g, 30, -50, 48, -78, 66, -92, 6, '#6d5f57'); } else _tt(g, k); }
   if (k === 'nguoc') { duong(g, 'M-128 -6C-146 -120 -70 -164 10 -160C92 -160 146 -110 128 -6C118 -44 100 -84 70 -98C20 -84 -50 -84 -86 -92C-104 -72 -118 -40 -128 -6Z', m, 6);[-70, -30, 12, 52].forEach(x => co(g, x, -92, x - 8, -126, x + 14, -150, 5, 'rgba(255,255,255,.3)')); }
   if (k === 'roi') { duong(g, 'M-130 0C-160 -100 -96 -150 -60 -146C-50 -176 -10 -180 4 -158C34 -182 74 -168 74 -146C130 -140 150 -70 128 -4C112 -20 110 -44 98 -60C86 -46 70 -46 58 -72C44 -48 14 -44 -4 -74C-20 -44 -50 -40 -62 -66C-80 -40 -104 -42 -110 -20Z', m, 6); co(g, -60, -110, -30, -134, 0, -128, 6, 'rgba(255,255,255,.4)'); }
-  if (k === 'cua') { duong(g, 'M-124 -26C-126 -108 -66 -138 0 -138C70 -138 126 -108 122 -26C112 -70 80 -96 0 -98C-80 -96 -112 -70 -124 -26Z', '#2b2624', 6); }
-  if (['dai', 'xoan', 'duoi', 'haibim', 'haibui', 'co_nu', 'phuong'].includes(k)) maiNu(g, m);
+  if (k === 'cua') { duong(g, 'M-124 -26C-126 -108 -66 -138 0 -138C70 -138 126 -108 122 -26C112 -70 80 -96 0 -98C-80 -96 -112 -70 -124 -26Z', m, 6); }
+  if (k === 'side_part') { duong(g, 'M-130 4C-148 -114 -72 -156 12 -152C98 -150 148 -102 128 6C116 -36 92 -72 50 -86C2 -64 -48 -52 -106 -38C-118 -20 -122 -6 -130 4Z', m, 6); co(g, -46, -138, -28, -96, -18, -62, 5, 'rgba(255,255,255,0.34)'); co(g, 10, -110, 52, -108, 92, -78, 5, 'rgba(255,255,255,0.22)'); }
+  if (['dai', 'xoan', 'xoan_ngan', 'layer', 'duoi', 'haibim', 'haibui', 'bui_cao', 'tet_sam', 'co_nu', 'phuong'].includes(k)) maiNu(g, m);
+  if (k === 'bui_cao') { elip(g, 0, -152, 42, 34, m, 7); co(g, -30, -140, 0, -132, 30, -140, 5, c.vien || '#f43f5e'); }
+  if (k === 'mu_luoi_trai') { const hm = c.mu_mau || c.ao || '#dc2626'; duong(g, 'M-124 -20C-126 -62 -110 -82 -96 -88L96 -88C110 -82 126 -62 124 -20L108 -70L-108 -70Z', m, 5); duong(g, 'M-122 -76Q-124 -168 0 -170Q124 -168 122 -76Z', hm, 7); co(g, -54, -84, -36, -144, 0, -168, 4, 'rgba(0,0,0,0.22)'); co(g, 54, -84, 36, -144, 0, -168, 4, 'rgba(0,0,0,0.22)'); duong(g, 'M-112 -80Q36 -104 162 -56Q92 -42 -112 -64Z', hm, 6); elip(g, 0, -168, 8, 6, '#fff', 3); }
+  if (k === 'mu_len') { const hm = c.mu_mau || '#e11d48'; duong(g, 'M-124 -20C-124 -58 -108 -74 -92 -80L92 -80C108 -74 124 -58 124 -20L106 -68L-106 -68Z', m, 5); duong(g, 'M-118 -72Q-122 -184 0 -184Q122 -184 118 -72Z', hm, 7); elip(g, 0, -196, 26, 26, '#fef3c7', 5); duong(g, 'M-128 -68Q0 -92 128 -68L124 -42Q0 -64 -124 -42Z', '#fef3c7', 6); for (let x = -96; x <= 96; x += 24) co(g, x, -68, x, -56, x, -44, 3, 'rgba(0,0,0,0.2)'); }
+  if (k === 'mu_noi') { const hm = c.mu_mau || '#7c2d12'; maiNu(g, m); duong(g, 'M-136 -96C-152 -156 -44 -184 44 -168C136 -152 162 -100 120 -68Q0 -106 -136 -96Z', hm, 7); elip(g, 18, -166, 8, 12, hm, 4); co(g, -96, -104, 0, -124, 96, -88, 4, 'rgba(255,255,255,0.24)'); }
   if (k === 'bob') { duong(g, 'M-132 60C-156 -100 -84 -150 0 -146C84 -150 156 -100 132 60C116 40 112 0 104 -46L-100 -46C-112 0 -116 40 -132 60Z', m, 6);[-54, -10, 40].forEach(x => co(g, x, -46, x + 4, -74, x + 14, -96, 5, 'rgba(255,255,255,.25)')); }
   if (k === 'khan_dong' || k === 'vua' || k === 'mu_quan' || k === 'mu_tru') { // Khăn đóng truyền thống Việt Nam
     const km = c.ao && c.ao !== '#ffffff' ? c.ao : '#1e3a8a';
@@ -159,6 +168,7 @@ tocTruoc = function (g, k, c = {}) {
   }
   if (c.muyta) { duong(g, 'M-66 -116L-54 -170Q0 -184 54 -170L66 -116Q0 -134 -66 -116Z', '#fff', 6); g.fillStyle = '#d3222f'; g.fillRect(-6, -164, 12, 34); g.fillRect(-17, -153, 34, 12); }
   if (c.voan) { duong(g, 'M-72 -120Q0 -158 72 -120L58 -150L34 -138L0 -168L-34 -138L-58 -150Z', '#eef3f8', 5); [-34, 0, 34].forEach(x => elip(g, x, -138, 5, 5, '#8fd0f5', 2)); }
+  if (c.bong_hoa) { const fc = typeof c.bong_hoa === 'string' ? c.bong_hoa : '#f472b6'; g.save(); g.translate(-86, -102); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; elip(g, Math.cos(a) * 14, Math.sin(a) * 14, 11, 11, fc, 3); } elip(g, 0, 0, 8, 8, '#fde047', 2); g.restore(); }
 };
 mat = function (g, e, m, c, t) {
   if (e === 'lanh' && !c.kinhden) { // lạnh lùng sắc bén
@@ -382,6 +392,76 @@ function aoThem(g, c, bung) { // chạy khi đã cắt theo thân
   if (c.do === 'long') { duong(g, 'M-24 -226L6 -160L36 -226Z', c.da, 5); duong(g, 'M-24 -226L6 -160L36 -226', 0, 13, '#ffcf33'); duong(g, 'M6 -158L6 -100', 0, 4); elip(g, -34, -170, 9, 9, '#4fc0a0', 4); duong(g, 'M-70 -96Q6 -84 76 -96', 0, 8, '#ffcf33'); }
   if (c.do === 'linh') { duong(g, 'M-20 -222L6 -186L32 -222', 0, 6); duong(g, 'M6 -186L6 -70', 0, 5); [[-32, -164], [42, -164]].forEach(([x, y]) => duong(g, `M${x - 15} ${y}h30v26h-30z`, 0, 5)); ['#d3222f', '#ffcf33', '#5fa8d8'].forEach((m, i) => { g.fillStyle = m; g.fillRect(29 + i * 9, -182, 8, 10); }); duong(g, 'M-80 -100h170v18h-170z', '#17130f'); duong(g, 'M-6 -102h26v22h-26z', '#e8b42e', 4); }
   if (c.do === 'dai') { duong(g, 'M6 -222L6 -70', 0, 5, '#4a4a55'); duong(g, 'M-60 -212L58 -100', 0, 13, '#4a3a30'); duong(g, 'M-80 -100h170v16h-170z', '#4a3a30', 4); }
+  if (c.do === 'ao_ba_ba') { // Áo bà ba Nam Bộ cổ tròn xẻ giữa + túi hai bên
+    duong(g, 'M-22 -224Q6 -196 34 -224', 0, 5);
+    duong(g, 'M6 -204L6 -70', 0, 4);
+    [-188, -162, -136, -110].forEach(y => elip(g, 6, y, 4.5, 4.5, '#fef3c7', 2));
+    [[-46, -126], [26, -126]].forEach(([x, y]) => duong(g, `M${x} ${y}h28v26q-14 6 -28 0Z`, 0, 4));
+  }
+  if (c.do === 'so_mi') { // Sơ mi công sở cổ bẻ + hàng cúc gọn
+    duong(g, 'M-28 -222L6 -184L-6 -170L-34 -200Z', '#fff', 4);
+    duong(g, 'M40 -222L6 -184L18 -170L46 -200Z', '#fff', 4);
+    duong(g, 'M6 -184L6 -70', 0, 4);
+    [-162, -136, -110, -86].forEach(y => elip(g, 14, y, 3.8, 3.8, '#e2e8f0', 2));
+    duong(g, 'M-42 -156h26v24h-26z', 0, 3);
+  }
+  if (c.do === 'ao_khoac') { // Áo khoác bomber / jacket mở khóa lộ áo trong
+    const inner = c.so || '#f8fafc';
+    duong(g, 'M-22 -224L34 -224L30 -70L-18 -70Z', inner, 5);
+    duong(g, 'M-62 -218L-22 -218L-18 -70L-66 -70Z', c.ao, 5);
+    duong(g, 'M46 -218L34 -218L30 -70L54 -70Z', c.ao, 5);
+    co(g, -20, -214, -20, -142, -18, -74, 5, '#cbd5e1');
+    co(g, 32, -214, 32, -142, 30, -74, 5, '#cbd5e1');
+    [[-50, -134], [42, -134]].forEach(([x, y]) => co(g, x - 6, y - 10, x, y, x + 6, y + 10, 4, 'rgba(0,0,0,0.32)'));
+  }
+  if (c.do === 'ao_len') { // Áo len cổ lọ đan sọc ấm áp
+    duong(g, 'M-30 -226L42 -226L38 -188Q6 -178 -26 -188Z', c.ao, 5);
+    for (let x = -46; x <= 56; x += 20) co(g, x, -196, x + 2, -140, x, -80, 3, 'rgba(255,255,255,0.22)');
+    co(g, -54, -92, 6, -82, 64, -92, 10, 'rgba(0,0,0,0.16)');
+  }
+  if (c.do === 'the_thao') { // Áo thể thao sọc vai & số ngực
+    duong(g, 'M-24 -224Q6 -188 36 -224', 0, 5, c.vien || '#facc15');
+    duong(g, 'M-52 -214L-38 -74', 0, 8, c.vien || '#facc15');
+    duong(g, 'M64 -214L50 -74', 0, 8, c.vien || '#facc15');
+    co(g, -22, -158, 6, -158, 34, -158, 6, c.vien || '#fff');
+    co(g, -16, -138, 6, -138, 28, -138, 5, c.vien || '#fff');
+  }
+  if (c.do === 'dong_phuc') { // Đồng phục học sinh/công sở cổ thủy thủ & cà vạt/nơ
+    const dv = c.vien || '#1d4ed8';
+    duong(g, 'M-44 -222L6 -166L56 -222L48 -204L6 -148L-36 -204Z', '#f8fafc', 5);
+    co(g, -40, -214, 6, -160, 52, -214, 4, dv);
+    duong(g, 'M6 -164L-14 -146L6 -124L26 -146Z', c.cavat || '#dc2626', 4);
+    elip(g, -30, -142, 8, 9, dv, 3);
+  }
+  if (c.do === 'yem_jean') { // Yếm jean năng động bên ngoài áo thun sáng
+    const jm = c.quan || '#2563eb';
+    duong(g, 'M-36 -178L48 -178L58 -72L-48 -72Z', jm, 6);
+    duong(g, 'M-34 -224L-22 -178', 0, 14); duong(g, 'M-34 -224L-22 -178', 0, 8, jm);
+    duong(g, 'M46 -224L34 -178', 0, 14); duong(g, 'M46 -224L34 -178', 0, 8, jm);
+    elip(g, -22, -174, 5.5, 5.5, '#facc15', 2); elip(g, 34, -174, 5.5, 5.5, '#facc15', 2);
+    duong(g, 'M-16 -148h44v30h-44z', jm, 4);
+  }
+  if (c.do === 'ao_choang_sang') { // Áo choàng dạ dài sang trọng có đai eo
+    const tr = c.vien || '#fde047';
+    duong(g, 'M-34 -222L6 -138L46 -222Z', c.so || '#1e293b', 5);
+    co(g, -38, -216, -24, -158, 6, -134, 8, c.ao);
+    co(g, 50, -216, 36, -158, 6, -134, 8, c.ao);
+    duong(g, 'M-68 -108h148v16h-148z', tr, 4);
+    elip(g, 6, -100, 12, 12, '#fef08a', 4);
+  }
+  if (c.khan_ran) { // Khăn rằn Nam Bộ sọc caro truyền thống
+    duong(g, 'M-42 -214Q6 -166 54 -214L48 -184Q6 -146 -36 -184Z', '#ffffff', 5);
+    for (let x = -28; x <= 44; x += 12) co(g, x, -206, x, -182, x, -162, 3.2, '#1f2937');
+    co(g, -34, -186, 6, -162, 48, -186, 3.2, '#1f2937');
+    duong(g, 'M-32 -176L-44 -116L-18 -110L-8 -166Z', '#ffffff', 5);
+    for (let y = -162; y <= -116; y += 12) co(g, -40, y, -26, y, -12, y, 3, '#1f2937');
+  }
+  if (c.tui_cheo) { // Dây đeo túi chéo vai sành điệu
+    const tc = typeof c.tui_cheo === 'string' ? c.tui_cheo : '#92400e';
+    duong(g, 'M-42 -220L52 -84', 0, 15, DEN);
+    duong(g, 'M-42 -220L52 -84', 0, 9, tc);
+    elip(g, 18, -132, 6, 6, '#facc15', 2);
+  }
   if (c.ngoc) for (let i = 0; i < 9; i++) elip(g, -30 + i * 9, -204 + Math.sin(i / 8 * Math.PI) * 24, 6, 6, '#fff', 3);
   if (c.cau_vai) { // Cầu vai 4 vạch vàng + huy hiệu cánh phi công
     [[-54, -208], [24, -208]].forEach(([x, y]) => {
