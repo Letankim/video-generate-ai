@@ -26,6 +26,10 @@ const PALETTE_DOT: Record<string, string> = {
   parenting: '#ea885c',
   craft: '#3e6c92',
   mindful: '#4c9a8e',
+  civic: '#2c5ca8',
+  creator: '#e04876',
+  quant: '#189484',
+  cinema: '#8a4cc6',
 };
 
 const STATE_LABEL: Record<string, { label: string; color: string }> = {

@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Sinh kho 1.300+ thành phần minh họa vẽ tay phủ 24 lĩnh vực đời sống & thương mại.
+"""Sinh kho 7.600+ thành phần minh họa vẽ tay phủ 40 lĩnh vực đời sống & thương mại.
 
 Chạy:
   python scripts/build_components.py          # tạo engine/component_catalog.json + web/src/data/componentCatalog.ts
-  python scripts/build_components.py --check  # kiểm tra đồng bộ, >=1200 mục, 24 lĩnh vực, 0 CJK, 0 trùng
+  python scripts/build_components.py --check  # kiểm tra đồng bộ, >=7500 mục, 40 lĩnh vực, 72 motif, 20 palette, 0 CJK, 0 trùng
 """
 from __future__ import annotations
 
@@ -563,9 +563,153 @@ DOMAINS = [
         ('trải nghiệm du lịch chữa lành', 'airplane_travel', ['nghỉ dưỡng', 'du lịch chậm', 'tái tạo'], ''),
         ('lan tỏa năng lượng bình an', 'person_celebrating', ['tích cực', 'niềm vui', 'an nhiên', 'sống trọn'], ''),
     ]),
+    ('thoi_su_chinh_sach', 'ts', 'Thời sự & Chính sách công', 'civic', [
+        ('nghị định mới có hiệu lực', 'document_stamp', ['nghị định', 'chính sách mới', 'ban hành', 'pháp quy'], 'MỚI'),
+        ('quy hoạch tuyến metro đô thị', 'metro_train', ['metro', 'đường sắt đô thị', 'hạ tầng giao thông', 'giao thông công cộng'], 'METRO'),
+        ('dự án cầu đường trọng điểm', 'bridge_connect', ['cầu đường', 'cao tốc', 'đầu tư công', 'hạ tầng'], ''),
+        ('cải cách thủ tục hành chính', 'checklist_plan', ['thủ tục', 'hành chính công', 'một cửa', 'dịch vụ công'], ''),
+        ('định danh điện tử và ví công dân', 'wallet_qr', ['vneid', 'định danh', 'số hóa giấy tờ', 'công dân số'], 'SỐ HÓA'),
+        ('bản tin thời sự tổng hợp 24h', 'newspaper_press', ['thời sự', 'tin nóng', 'tiêu điểm', 'báo chí'], '24H'),
+        ('giám sát cảnh báo thiên tai bão lũ', 'radar_signal', ['thời tiết', 'cảnh báo bão', 'radar', 'ứng phó'], ''),
+        ('hợp tác đối ngoại và hội nhập', 'compass_globe_flight', ['đối ngoại', 'hội nhập', 'hiệp định', 'quốc tế'], ''),
+        ('điều tiết lãi suất và lạm phát', 'candlestick_chart', ['lãi suất', 'ngân hàng trung ương', 'chính sách tiền tệ'], ''),
+        ('chuyển đổi xanh và phát thải ròng', 'solar_grid', ['net zero', 'năng lượng tái tạo', 'chính sách xanh'], 'NET 0'),
+        ('phổ cập giáo dục và thư viện số', 'bookshelf_wisdom', ['giáo dục công', 'thư viện số', 'học tập suốt đời'], ''),
+        ('kiểm định an toàn thực phẩm quốc gia', 'microscope_lab', ['kiểm định', 'an toàn thực phẩm', 'chuẩn chất lượng'], ''),
+        ('phòng chống tin giả không gian mạng', 'shield_security', ['tin giả', 'kiểm chứng', 'an toàn thông tin'], ''),
+        ('hội nghị đối thoại người dân', 'team_people', ['đối thoại', 'lấy ý kiến', 'cộng đồng'], ''),
+        ('cân bằng phát triển các vùng miền', 'scale_justice', ['an sinh', 'công bằng', 'phúc lợi xã hội'], ''),
+        ('thúc đẩy mục tiêu tăng trưởng GDP', 'growth_chart', ['gdp', 'tăng trưởng kinh tế', 'chỉ tiêu năm'], 'GDP'),
+    ]),
+    ('khoi_nghiep_so', 'ks', 'Kinh tế số & Sáng tạo nội dung', 'creator', [
+        ('phòng livestream bán hàng chuyên nghiệp', 'live_studio_stream', ['livestream', 'bán hàng live', 'chốt đơn live', 'studio'], 'LIVE'),
+        ('sản xuất video ngắn đa nền tảng', 'clapperboard_film', ['sản xuất video', 'kịch bản quay', 'dựng phim'], ''),
+        ('thanh toán QR không tiền mặt shop', 'wallet_qr', ['mã qr', 'ví điện tử', 'chuyển khoản nhanh', 'pos'], 'QR'),
+        ('xây dựng kênh podcast giữ chân nghe', 'podcast_mic', ['podcast', 'thu âm', 'kênh âm thanh', 'nội dung sâu'], ''),
+        ('cộng đồng người theo dõi trung thành', 'team_people', ['người theo dõi', 'cộng đồng', 'tệp fan'], ''),
+        ('tự động hóa sản xuất bằng AI', 'ai_robot_chip', ['ai sáng tạo', 'quy trình ai', 'tối ưu kênh'], 'AI'),
+        ('bật kiếm tiền nội dung sáng tạo', 'money_wealth', ['kiếm tiền', 'quảng cáo', 'affiliate', 'doanh thu kênh'], ''),
+        ('hợp đồng nhãn hàng booking chuẩn', 'document_stamp', ['booking', 'nhãn hàng', 'hợp đồng quảng cáo'], ''),
+        ('theo dõi xu hướng nóng theo giờ', 'radar_signal', ['xu hướng', 'bắt sóng', 'chủ đề nóng', 'dữ liệu'], ''),
+        ('tối ưu góc quay và ánh sáng', 'camera_studio', ['ánh sáng', 'máy quay', 'setup góc quay'], ''),
+        ('phân tích biểu đồ giữ chân khán giả', 'candlestick_chart', ['giữ chân', 'chỉ số xem', 'tối ưu nội dung'], ''),
+        ('kho ý tưởng kịch bản 365 ngày', 'bookshelf_wisdom', ['kho ý tưởng', 'biên kịch', 'đọc sách viết lách'], ''),
+        ('lan tỏa thương hiệu số toàn cầu', 'compass_globe_flight', ['vươn ra quốc tế', 'đa ngôn ngữ', 'kênh ngoại'], ''),
+        ('tăng tốc mở rộng đội ngũ media', 'rocket_launch', ['mở rộng kênh', 'team media', 'scale up'], ''),
+        ('lịch sản xuất và xuất bản đều đặn', 'calendar_schedule', ['lịch đăng', 'duy trì đều', 'kỷ luật nội dung'], ''),
+        ('bảo vệ bản quyền chất xám số', 'shield_security', ['bản quyền', 'chống reup', 'sở hữu trí tuệ'], ''),
+    ]),
+    ('chung_khoan_crypto', 'ck', 'Chứng khoán, Vàng & Tài sản số', 'quant', [
+        ('phân tích nến kỹ thuật chuyên sâu', 'candlestick_chart', ['biểu đồ nến', 'phân tích kỹ thuật', 'kháng cự', 'hỗ trợ'], 'TA'),
+        ('thanh khoản và ví tài sản số', 'wallet_qr', ['ví điện tử', 'tài sản số', 'giao dịch nhanh', 'thanh khoản'], ''),
+        ('tầm soát tín hiệu dòng tiền lớn', 'radar_signal', ['dòng tiền', 'cá mập', 'tín hiệu thị trường', 'radar'], ''),
+        ('thẩm định báo cáo tài chính quý', 'document_stamp', ['báo cáo tài chính', 'kiểm toán', 'bctc', 'cổ tức'], 'BCTC'),
+        ('chiến lược phân bổ vốn an toàn', 'compass_globe_flight', ['đa thị trường', 'phân bổ tài sản', 'ngoại tệ'], ''),
+        ('quản trị rủi ro và đặt cắt lỗ', 'shield_security', ['cắt lỗ', 'quản trị rủi ro', 'bảo toàn vốn'], ''),
+        ('sách kinh điển về đầu tư giá trị', 'bookshelf_wisdom', ['đầu tư giá trị', 'tư duy đầu tư', 'kinh điển'], ''),
+        ('đo lường lợi suất kép dài hạn', 'growth_chart', ['lợi suất', 'tích sản', 'dài hạn', 'cổ phiếu tăng trưởng'], ''),
+        ('kiểm chứng dự án trước khi xuống tiền', 'microscope_lab', ['thẩm định', 'due diligence', 'minh bạch'], ''),
+        ('tâm lý FOMO khi thị trường biến động', 'alarm_alert', ['fomo', 'hoảng loạn', 'biến động', 'kỷ luật'], ''),
+        ('giữ vững nguyên tắc không vay margin', 'scale_justice', ['margin', 'đòn bẩy', 'cân bằng rủi ro'], ''),
+        ('tin tức vĩ mô tác động thị trường', 'newspaper_press', ['vĩ mô', 'fed', 'tỷ giá', 'lạm phát'], ''),
+        ('chu kỳ kinh tế và thời điểm mua', 'hourglass_clock', ['chu kỳ', 'thời điểm', 'kiên nhẫn'], ''),
+        ('cảnh báo lừa đảo sàn đầu tư ảo', 'chain_break', ['lừa đảo', 'sàn ảo', 'đa cấp tài chính'], ''),
+        ('tối ưu danh mục hưu trí chủ động', 'piggy_vault', ['tích lũy', 'hưu trí', 'tự do tài chính'], ''),
+        ('kết nối công cụ tự động theo dõi giá', 'ai_robot_chip', ['cảnh báo giá', 'bot theo dõi', 'định lượng'], ''),
+    ]),
+    ('xe_dien_nang_luong', 'xd', 'Xe điện & Năng lượng tương lai', 'eco', [
+        ('trạm sạc nhanh cho xe điện đô thị', 'ev_charging_car', ['xe điện', 'trạm sạc', 'sạc nhanh', 'ev'], 'EV'),
+        ('điện mặt trời áp mái hộ gia đình', 'solar_grid', ['điện mặt trời', 'áp mái', 'tiết kiệm điện', 'năng lượng sạch'], 'SOLAR'),
+        ('tàu metro điện giảm kẹt xe phố', 'metro_train', ['tàu điện', 'metro', 'giao thông xanh', 'đô thị'], ''),
+        ('tuổi thọ pin và công nghệ sạc mới', 'battery_energy', ['pin lithium', 'dung lượng pin', 'bảo hành pin'], ''),
+        ('chi phí vận hành xe điện so xăng', 'candlestick_chart', ['chi phí nuôi xe', 'tiết kiệm nhiên liệu', 'so sánh'], ''),
+        ('cảm biến radar hỗ trợ lái an toàn', 'radar_signal', ['hỗ trợ lái', 'adas', 'cảm biến an toàn'], 'ADAS'),
+        ('ứng dụng thanh toán sạc xe không chạm', 'wallet_qr', ['quét qr sạc', 'thanh toán trạm sạc', 'ứng dụng xe'], ''),
+        ('giấy chứng nhận tiêu chuẩn khí thải', 'document_stamp', ['kiểm định', 'tiêu chuẩn xanh', 'tín chỉ carbon'], ''),
+        ('nghiên cứu vật liệu pin thế hệ mới', 'microscope_lab', ['pin thể rắn', 'r&d', 'phòng thí nghiệm'], ''),
+        ('chuỗi cung ứng giao thông xanh toàn cầu', 'compass_globe_flight', ['xuất khẩu xe', 'công nghiệp xanh', 'toàn cầu'], ''),
+        ('hạ tầng trạm dừng và bảo dưỡng mới', 'storefront_shop', ['xưởng dịch vụ', 'trạm dừng', 'bảo dưỡng'], ''),
+        ('tối ưu lộ trình sạc đường dài', 'compass_roadmap', ['đường dài', 'bản đồ sạc', 'lên lịch đi'], ''),
+        ('giảm khí thải cải thiện không khí', 'leaf_eco', ['không khí sạch', 'xanh hóa', 'phát thải thấp'], ''),
+        ('đầu tư quỹ năng lượng bền vững', 'growth_chart', ['năng lượng xanh', 'tăng trưởng bền vững', 'esg'], 'ESG'),
+        ('an toàn điện áp và chống cháy nổ', 'shield_security', ['an toàn pin', 'tiêu chuẩn chống cháy', 'bảo vệ'], ''),
+        ('cẩm nang sử dụng xe điện bền bỉ', 'bookshelf_wisdom', ['cẩm nang', 'mẹo sạc đúng cách', 'bảo quản'], ''),
+    ]),
+    ('phong_thuy_doi_song', 'pt', 'Không gian sống & Lối sống Việt', 'mindful', [
+        ('sắp xếp góc đọc sách ngập ánh sáng', 'bookshelf_wisdom', ['góc đọc sách', 'kệ sách', 'nhà ấm cúng', 'thư giãn'], ''),
+        ('căn hộ đón gió và năng lượng mặt trời', 'solar_grid', ['ánh sáng tự nhiên', 'nhà xanh', 'tiết kiệm năng lượng'], ''),
+        ('sống gần tuyến metro tiện đi làm', 'metro_train', ['gần metro', 'vị trí vàng', 'di chuyển tiện'], ''),
+        ('tối ưu tài chính sinh hoạt gia đình', 'wallet_qr', ['chi tiêu nhà', 'sổ chi tiêu', 'tối ưu ngân sách'], ''),
+        ('vật phẩm hoa sen thanh tịnh không gian', 'vietnam_lotus', ['hoa sen', 'an yên', 'trang trí việt'], ''),
+        ('nhà cửa gọn gàng theo nhịp sống chậm', 'house_realestate', ['dọn nhà', 'tối giản', 'không gian sống'], ''),
+        ('giấy tờ pháp lý nhà cửa ngăn nắp', 'document_stamp', ['lưu trữ giấy tờ', 'hồ sơ nhà', 'sổ sách'], ''),
+        ('dự án cải tạo sân vườn xanh mát', 'leaf_eco', ['ban công xanh', 'trồng cây', 'sân vườn nhỏ'], ''),
+        ('lịch dọn dẹp và chăm sóc tổ ấm', 'calendar_schedule', ['lịch dọn nhà', 'nề nếp', 'thói quen tốt'], ''),
+        ('thưởng trà và cà phê góc ban công', 'coffee_food', ['trà chiều', 'cà phê nhà', 'tận hưởng'], ''),
+        ('nếp nhà truyền thống gắn kết nhiều thế hệ', 'temple_heritage', ['truyền thống', 'di sản gia đình', 'tết việt'], ''),
+        ('cân bằng nghỉ ngơi và nạp năng lượng', 'sleep_moon', ['phòng ngủ êm', 'giấc ngủ ngon', 'tĩnh lặng'], ''),
+        ('góc làm việc sáng tạo tại nhà', 'person_working', ['làm việc tại nhà', 'bàn học đẹp', 'tập trung'], ''),
+        ('kết nối chuyến đi cuối tuần nạp pin', 'compass_globe_flight', ['đổi gió', 'cuối tuần', 'du lịch ngắn'], ''),
+        ('giữ tinh thần nhẹ nhàng mỗi sớm mai', 'heart_wellness', ['biết ơn', 'nhẹ nhàng', 'hạnh phúc giản đơn'], ''),
+        ('bộ dụng cụ kiểm tra an toàn điện nước', 'shield_security', ['an toàn nhà ở', 'điện nước', 'phòng cháy'], ''),
+    ]),
+    ('y_hoc_dinh_duong', 'yd', 'Dinh dưỡng & Chăm sóc chủ động', 'health', [
+        ('phân tích vi chất tại phòng xét nghiệm', 'microscope_lab', ['xét nghiệm', 'vi chất', 'chỉ số máu', 'tầm soát'], ''),
+        ('theo dõi biểu đồ đường huyết và BMI', 'candlestick_chart', ['đường huyết', 'chỉ số sức khỏe', 'bmi', 'cân nặng'], ''),
+        ('tầm soát sớm nguy cơ bệnh mãn tính', 'radar_signal', ['tầm soát sớm', 'dấu hiệu cảnh báo', 'phòng ngừa'], ''),
+        ('hồ sơ bệnh án và đơn thuốc điện tử', 'document_stamp', ['bệnh án điện tử', 'đơn thuốc', 'bảo hiểm y tế'], ''),
+        ('thư viện kiến thức dinh dưỡng chuẩn khoa', 'bookshelf_wisdom', ['dinh dưỡng', 'sách sức khỏe', 'khoa học ăn'], ''),
+        ('bữa ăn sạch đủ nhóm chất mỗi ngày', 'coffee_food', ['ăn sạch', 'thực đơn lành mạnh', 'chất xơ', 'đạm'], ''),
+        ('khám định kỳ cùng bác sĩ chuyên khoa', 'stethoscope_med', ['bác sĩ', 'khám sức khỏe', 'tư vấn y tế'], ''),
+        ('di truyền và cơ địa cá nhân hóa', 'dna_science', ['gen', 'cơ địa', 'dinh dưỡng cá nhân'], ''),
+        ('chương trình vận động tăng sức bền', 'dumbbell_fitness', ['vận động', 'đi bộ', 'tập luyện đều'], ''),
+        ('bảo vệ sức khỏe tim mạch dài lâu', 'heart_wellness', ['tim mạch', 'huyết áp', 'tuần hoàn'], ''),
+        ('ngủ đủ giấc giúp tái tạo tế bào', 'sleep_moon', ['ngủ sâu', 'hồi phục', 'miễn dịch'], ''),
+        ('nhật ký theo dõi nước uống và năng lượng', 'battery_energy', ['uống đủ nước', 'tỉnh táo', 'phục hồi'], ''),
+        ('chăm sóc tinh thần tích cực chủ động', 'brain_neural', ['giảm stress', 'sức khỏe tinh thần', 'cân bằng'], ''),
+        ('chi trả viện phí nhanh qua ví điện tử', 'wallet_qr', ['thanh toán viện phí', 'bhyt', 'tiện lợi'], ''),
+        ('cảnh báo thực phẩm chức năng trôi nổi', 'alarm_alert', ['hàng giả', 'quảng cáo sai', 'thận trọng'], ''),
+        ('du lịch nghỉ dưỡng phục hồi sức khỏe', 'compass_globe_flight', ['nghỉ dưỡng', 'du lịch sức khỏe', 'chữa lành'], ''),
+    ]),
+    ('du_hoc_nghe_nghiep', 'dn', 'Học bổng, Ngoại ngữ & Hội nhập', 'education', [
+        ('hành trình bay quốc tế săn học bổng', 'compass_globe_flight', ['du học', 'học bổng', 'chuyến bay', 'quốc tế'], 'GLOBE'),
+        ('kho sách luyện thi ngoại ngữ hiệu quả', 'bookshelf_wisdom', ['ngoại ngữ', 'ielts', 'từ vựng', 'tự học'], ''),
+        ('chứng chỉ và hồ sơ công chứng chuẩn', 'document_stamp', ['hồ sơ', 'bằng cấp', 'chứng thực', 'visa'], 'VISA'),
+        ('lễ tốt nghiệp đại học và cao học', 'graduation_scroll', ['tốt nghiệp', 'thạc sĩ', 'bằng đại học'], ''),
+        ('lớp học và hội thảo kỹ năng trực tuyến', 'live_studio_stream', ['học online', 'hội thảo', 'lớp trực tuyến'], ''),
+        ('nghiên cứu học thuật trong phòng lab', 'microscope_lab', ['nghiên cứu sinh', 'luận văn', 'học thuật'], ''),
+        ('mốc hạn nộp hồ sơ học bổng năm', 'calendar_schedule', ['hạn nộp', 'deadline', 'kế hoạch học'], ''),
+        ('chi trả học phí quốc tế minh bạch', 'wallet_qr', ['học phí', 'chuyển tiền học', 'tiết kiệm'], ''),
+        ('xây dựng dự án cá nhân gây ấn tượng', 'person_working', ['dự án cá nhân', 'portfolio', 'kinh nghiệm'], ''),
+        ('chinh phục mục tiêu điểm số cao', 'target_bullseye', ['mục tiêu điểm', 'lộ trình thi', 'ôn tập'], ''),
+        ('bản tin cơ hội việc làm toàn cầu', 'newspaper_press', ['tuyển dụng quốc tế', 'cơ hội nghề', 'việc làm'], ''),
+        ('kết nối cựu sinh viên và cố vấn', 'bridge_connect', ['mentor', 'cố vấn', 'mạng lưới'], ''),
+        ('săn cơ hội thực tập công ty lớn', 'radar_signal', ['thực tập', 'tìm cơ hội', 'mạng lưới nghề'], ''),
+        ('kỷ luật tự học tiếng Anh mỗi sáng', 'hourglass_clock', ['thói quen học', 'luyện nói', 'mỗi ngày'], ''),
+        ('đo lường tiến độ tăng trình ngoại ngữ', 'candlestick_chart', ['tiến bộ', 'điểm chuẩn', 'đo lường'], ''),
+        ('lập ngân sách sinh hoạt khi xa nhà', 'piggy_vault', ['chi phí sống', 'tự lập', 'tiết kiệm'], ''),
+    ]),
+    ('giai_tri_van_hoa', 'gv', 'Điện ảnh, Âm nhạc & Xu hướng', 'cinema', [
+        ('hậu trường sản xuất phim điện ảnh', 'clapperboard_film', ['điện ảnh', 'phim chiếu rạp', 'hậu trường', 'đạo diễn'], 'PHIM'),
+        ('buổi phát sóng giao lưu trực tiếp sao', 'live_studio_stream', ['giao lưu', 'phát sóng trực tiếp', 'showbiz'], 'LIVE'),
+        ('giai điệu thịnh hành trên bảng xếp hạng', 'music_notes', ['âm nhạc', 'ca khúc', 'hit', 'bảng xếp hạng'], ''),
+        ('thư viện kịch bản và tác phẩm kinh điển', 'bookshelf_wisdom', ['kịch bản', 'tiểu thuyết', 'chuyển thể'], ''),
+        ('phòng thu âm thanh và podcast nghệ thuật', 'podcast_mic', ['phòng thu', 'lồng tiếng', 'giọng hát'], ''),
+        ('lễ trao giải nghệ thuật danh giá', 'trophy_crown', ['giải thưởng', 'đề cử', 'chiến thắng'], ''),
+        ('phân tích doanh thu phòng vé cuối tuần', 'candlestick_chart', ['phòng vé', 'doanh thu phim', 'kỷ lục'], ''),
+        ('bảo chứng bản quyền và phát hành số', 'document_stamp', ['bản quyền', 'phát hành', 'giấy phép'], ''),
+        ('đặt vé xem phim và hòa nhạc nhanh gọn', 'wallet_qr', ['đặt vé', 'concert', 'quét mã'], ''),
+        ('lưu diễn quốc tế và giao lưu văn hóa', 'compass_globe_flight', ['lưu diễn', 'quốc tế', 'văn hóa'], ''),
+        ('nét đẹp áo dài trên sân khấu lớn', 'ao_dai_culture', ['áo dài', 'sân khấu', 'bản sắc việt'], ''),
+        ('khởi nguồn xu hướng giải trí mới nổi', 'radar_signal', ['xu hướng', 'viral', 'bùng nổ'], ''),
+        ('review phim góc nhìn chuyên môn sâu', 'newspaper_press', ['review phim', 'bình luận', 'báo chí'], ''),
+        ('đằng sau góc máy và ánh sáng đẹp', 'camera_studio', ['quay phim', 'màu phim', 'kỹ xảo'], ''),
+        ('lịch công chiếu và sự kiện âm nhạc', 'calendar_schedule', ['lịch chiếu', 'sự kiện', 'công chiếu'], ''),
+        ('câu chuyện hậu trường truyền cảm hứng', 'person_celebrating', ['cảm hứng', 'cống hiến', 'nghệ sĩ'], ''),
+    ]),
 ]
 
-# Bổ sung 2 khái niệm mới cho mỗi lĩnh vực trong 24 lĩnh vực đầu (phủ kín 60 motif & >5.000 mục!)
+# Bổ sung 2 khái niệm mới cho mỗi lĩnh vực trong 24 lĩnh vực đầu (40 lĩnh vực × 16 khái niệm × 12 trạng thái = 7.680!)
 EXTRA_CONCEPTS_BY_DOMAIN: dict[str, list[tuple[str, str, list[str], str]]] = {
     'tam_ly': [
         ('người suy tư tìm gốc vấn đề', 'person_thinking', ['tự vấn', 'nhận diện cảm xúc', 'suy ngẫm'], ''),
@@ -611,13 +755,25 @@ EXTRA_CONCEPTS_BY_DOMAIN: dict[str, list[tuple[str, str, list[str], str]]] = {
         ('lễ tốt nghiệp mở chặng đường', 'graduation_scroll', ['tốt nghiệp', 'bằng cấp', 'chứng nhận'], ''),
         ('kết nối tri thức và thực tiễn', 'bridge_connect', ['ứng dụng', 'thực hành', 'học đi đôi hành'], ''),
     ],
-    'su_nghiep': [
-        ('mảnh ghép năng lực nghề nghiệp', 'puzzle_piece', ['kỹ năng cốt lõi', 'năng lực', 'bước tiến'], ''),
-        ('vượt đỉnh thử thách nghề nghiệp', 'mountain_peak', ['thăng tiến', 'thử thách', 'đỉnh cao'], ''),
+    'y_te': [
+        ('kính hiển vi xét nghiệm y khoa', 'microscope_lab', ['xét nghiệm', 'phòng lab', 'chẩn đoán', 'mẫu bệnh'], ''),
+        ('phiếu kết quả và đơn thuốc chuẩn', 'document_stamp', ['đơn thuốc', 'kết quả khám', 'hồ sơ bệnh án'], ''),
     ],
-    'kinh_te': [
-        ('tiêu điểm báo chí kinh tế mới', 'newspaper_press', ['báo chí', 'kinh tế vĩ mô', 'thời sự'], ''),
-        ('cầu nối thương mại quốc tế', 'bridge_connect', ['thương mại', 'hợp tác quốc tế', 'chuỗi cung'], ''),
+    'ban_hang': [
+        ('chốt đơn livestream tương tác cao', 'live_studio_stream', ['livestream bán', 'chốt đơn live', 'phiên live'], 'LIVE'),
+        ('quét mã QR thanh toán tại quầy', 'wallet_qr', ['thanh toán qr', 'ví điện tử', 'thu ngân nhanh'], ''),
+    ],
+    'giao_thong': [
+        ('hạ tầng trạm sạc xe điện thông minh', 'ev_charging_car', ['xe điện', 'trạm sạc', 'sạc nhanh'], ''),
+        ('tuyến đường sắt metro trên cao', 'metro_train', ['metro', 'tàu điện', 'giao thông công cộng'], ''),
+    ],
+    'thoi_trang': [
+        ('phiên live giới thiệu bộ sưu tập mới', 'live_studio_stream', ['lookbook live', 'ra mắt bộ sưu tập', 'thời trang'], ''),
+        ('thư viện phong cách phối đồ kinh điển', 'bookshelf_wisdom', ['phối đồ', 'phong cách', 'thẩm mỹ'], ''),
+    ],
+    'truyen_thong': [
+        ('hậu trường bấm máy phim tài liệu', 'clapperboard_film', ['bấm máy', 'phim tài liệu', 'sản xuất truyền hình'], ''),
+        ('radar quét nhanh tin tức đa nguồn', 'radar_signal', ['quét tin', 'lắng nghe mạng xã hội', 'xu hướng báo chí'], ''),
     ],
     'du_lich': [
         ('vé máy bay săn ưu đãi sớm', 'airplane_travel', ['vé máy bay', 'chuyến bay', 'du lịch tự túc'], ''),
@@ -631,10 +787,6 @@ EXTRA_CONCEPTS_BY_DOMAIN: dict[str, list[tuple[str, str, list[str], str]]] = {
         ('đoàn viên mặc áo dài ngày lễ', 'ao_dai_culture', ['gia đình', 'tết đoàn viên', 'truyền thống'], ''),
         ('lịch sinh hoạt gắn kết cả nhà', 'calendar_schedule', ['cuối tuần', 'hẹn hò gia đình', 'kết nối'], ''),
     ],
-    'tinh_yeu': [
-        ('bức thư viết tay gửi yêu thương', 'envelope_email', ['tình cảm', 'lời chúc', 'chia sẻ'], ''),
-        ('giai điệu kỷ niệm hai người', 'music_notes', ['kỷ niệm', 'âm nhạc', 'cảm xúc'], ''),
-    ],
     'khoa_hoc': [
         ('soi kính lúp khám phá cơ chế', 'magnifying_glass', ['quan sát', 'phân tích', 'nghiên cứu'], ''),
         ('ghép nối giả thuyết khoa học', 'puzzle_piece', ['mô hình', 'chứng minh', 'logic'], ''),
@@ -642,14 +794,6 @@ EXTRA_CONCEPTS_BY_DOMAIN: dict[str, list[tuple[str, str, list[str], str]]] = {
     'moi_truong': [
         ('bảo tồn đầm sen sinh thái xanh', 'vietnam_lotus', ['sinh thái', 'hệ sinh thái', 'nước sạch'], ''),
         ('chìa khóa năng lượng sạch mới', 'key_unlock', ['năng lượng tái tạo', 'bảo vệ môi trường'], ''),
-    ],
-    'thuong_mai': [
-        ('mặt bằng bán lẻ tối ưu trải nghiệm', 'storefront_shop', ['cửa hàng', 'trưng bày', 'khách hàng'], ''),
-        ('thanh toán thẻ không tiền mặt', 'credit_card', ['không tiền mặt', 'qr', 'thanh toán nhanh'], ''),
-    ],
-    'oto_xe': [
-        ('hành trình đường dài bằng máy bay', 'airplane_travel', ['di chuyển xa', 'so sánh đi lại', 'hành trình'], ''),
-        ('chìa khóa bảo dưỡng xe an toàn', 'key_unlock', ['chìa khóa xe', 'bảo dưỡng', 'lái xe an toàn'], ''),
     ],
     'an_ninh': [
         ('khóa bảo mật hai lớp tài khoản', 'key_unlock', ['bảo mật hai lớp', 'mật khẩu mạnh', 'khóa tài khoản'], ''),
@@ -665,7 +809,7 @@ EXTRA_CONCEPTS_BY_DOMAIN: dict[str, list[tuple[str, str, list[str], str]]] = {
     ],
 }
 
-# 10 biến thể sắc thái ngữ nghĩa tự nhiên cho mỗi khái niệm (32 lĩnh vực, 520+ concept × 10 = 5.200+ thành phần!)
+# 12 biến thể sắc thái ngữ nghĩa phủ kín 12 trạng thái (40 lĩnh vực × 16 khái niệm × 12 = 7.680 thành phần!)
 VARIANTS = [
     ('', 'default', []),
     ('tăng trưởng', 'rise', ['tăng', 'tốt hơn', 'hiệu quả', 'bứt phá']),
@@ -676,7 +820,9 @@ VARIANTS = [
     ('rào cản', 'lock', ['khóa chặt', 'bị chặn', 'khó khăn', 'bế tắc']),
     ('đúng lúc', 'timer', ['thời điểm', 'hẹn giờ', 'kịp thời', 'nhịp độ']),
     ('so sánh', 'split', ['khác biệt', 'đối chiếu', 'lựa chọn', 'hai mặt']),
-    ('trọng tâm', 'target', ['cốt lõi', 'bảo vệ', 'ưu tiên', 'mấu chốt']),
+    ('bảo vệ', 'shield', ['an toàn', 'che chở', 'phòng ngừa', 'bền vững']),
+    ('hao hụt', 'drain', ['cạn kiệt', 'rò rỉ', 'kiệt sức', 'thất thoát']),
+    ('trọng tâm', 'target', ['cốt lõi', 'ưu tiên', 'mấu chốt', 'đích đến']),
 ]
 
 
@@ -691,11 +837,7 @@ def build_items() -> tuple[list[dict], list[dict]]:
         for c_idx, (cname, motif, kws, badge) in enumerate(concepts):
             base_slug = _slug(cname)
             for v_idx, (v_label, v_state, v_kws) in enumerate(VARIANTS):
-                # Xoay nhẹ trạng thái phụ để đa dạng tối đa cả 12 state
-                if v_idx == 9:
-                    st = ('target', 'shield', 'drain')[(c_idx + dom_idx) % 3]
-                else:
-                    st = v_state
+                st = v_state
 
                 cid = f'{prefix}_{base_slug}' if v_idx == 0 else f'{prefix}_{base_slug}_{_slug(v_label)}'
                 if cid in seen_ids:
@@ -813,10 +955,10 @@ def write_outputs(items: list[dict], domains_meta: list[dict]) -> None:
 
 
 def check_catalog(items: list[dict], domains_meta: list[dict]) -> None:
-    assert len(items) >= 5000, f'Expected >=5000 components, got {len(items)}'
-    assert len(domains_meta) == 32, f'Expected 32 domains, got {len(domains_meta)}'
-    assert len(SC.MOTIF_DRAWERS) >= 60, f'Expected >=60 motifs, got {len(SC.MOTIF_DRAWERS)}'
-    assert len(SC.PALETTES) >= 16, f'Expected >=16 palettes, got {len(SC.PALETTES)}'
+    assert len(items) >= 7500, f'Expected >=7500 components, got {len(items)}'
+    assert len(domains_meta) == 40, f'Expected 40 domains, got {len(domains_meta)}'
+    assert len(SC.MOTIF_DRAWERS) >= 72, f'Expected >=72 motifs, got {len(SC.MOTIF_DRAWERS)}'
+    assert len(SC.PALETTES) >= 20, f'Expected >=20 palettes, got {len(SC.PALETTES)}'
     ids = [it['id'] for it in items]
     assert len(ids) == len(set(ids)), 'Duplicate component IDs found!'
     names = [it['name'] for it in items]
@@ -831,7 +973,7 @@ def check_catalog(items: list[dict], domains_meta: list[dict]) -> None:
     assert len(used_motifs) == len(SC.MOTIF_DRAWERS), f'Unused motifs: {set(SC.MOTIF_DRAWERS) - used_motifs}'
     assert os.path.isfile(JSON_OUT) and os.path.isfile(TS_OUT) and os.path.isfile(STATS_OUT), 'Missing generated catalog files'
     sz_json = os.path.getsize(JSON_OUT)
-    assert sz_json < 2_000_000, f'JSON catalog too large: {sz_json:,} bytes'
+    assert sz_json < 2_500_000, f'JSON catalog too large: {sz_json:,} bytes'
     disk_json = json.load(open(JSON_OUT, encoding='utf-8'))
     assert disk_json.get('v') == 2 and disk_json.get('total') == len(items), f"JSON out of sync: {disk_json.get('total')} vs {len(items)}"
     disk_ids = [x[0] for x in disk_json.get('items', [])]

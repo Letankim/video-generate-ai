@@ -645,9 +645,9 @@ def check_sketch_components() -> None:
     import kichban as KB
 
     cat = SC.load_catalog()
-    assert len(cat) >= 5000, f'Expected >=5000 components, got {len(cat)}'
-    assert len(SC.MOTIF_DRAWERS) >= 60, f'Expected >=60 motifs, got {len(SC.MOTIF_DRAWERS)}'
-    assert len(SC.PALETTES) >= 16, f'Expected >=16 palettes, got {len(SC.PALETTES)}'
+    assert len(cat) >= 7500, f'Expected >=7500 components, got {len(cat)}'
+    assert len(SC.MOTIF_DRAWERS) >= 72, f'Expected >=72 motifs, got {len(SC.MOTIF_DRAWERS)}'
+    assert len(SC.PALETTES) >= 20, f'Expected >=20 palettes, got {len(SC.PALETTES)}'
 
     # Verify both original & new motifs render cleanly and pass VP.extract_3stage()
     sample_ids = [
@@ -655,6 +655,8 @@ def check_sketch_components() -> None:
         'sk_ngu_sau_8_tieng', 'vh_bieu_tuong_hoa_sen_viet', 'vh_ao_dai_va_non_la_truyen_thong',
         'vh_di_tich_dinh_chua_co_kinh', 'ld_quyen_loi_bao_hiem_xa_hoi',
         'fl_lam_viec_tu_do_tai_nha', 'cm_giay_phut_tinh_tam_buoi_sang',
+        'ck_phan_tich_nen_ky_thuat_chuyen_sau', 'xd_tram_sac_nhanh_cho_xe_dien_do_thi',
+        'ks_phong_livestream_ban_hang_chuyen_nghiep', 'ts_nghi_dinh_moi_co_hieu_luc',
     ]
     for cid in sample_ids:
         im = SC.render_component(cid, size=600)
@@ -665,7 +667,7 @@ def check_sketch_components() -> None:
         lm, sk, wash, fin = VP.extract_3stage(arr, is_dark_bg=False)
         assert int(lm.sum()) > 500, f'VP.extract_3stage found too few lines for {cid}: {int(lm.sum())}'
 
-    # Benchmark inverted index speed across 5,000+ items
+    # Benchmark inverted index speed across 7,600+ items
     t0 = time.perf_counter()
     for _ in range(5):
         SC.match_component('Trì hoãn cảm xúc', 'não bộ tự vệ trước cảm xúc tiêu cực')
@@ -673,7 +675,7 @@ def check_sketch_components() -> None:
         SC.match_component('Lãi kép chứng khoán', 'tích lũy tài chính dài hạn')
         SC.match_component('Bảo hiểm xã hội', 'tiền lương và hợp đồng lao động')
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
-    assert elapsed_ms < 250.0, f'match_component too slow over {len(cat)} items: {elapsed_ms:.1f}ms for 20 queries'
+    assert elapsed_ms < 300.0, f'match_component too slow over {len(cat)} items: {elapsed_ms:.1f}ms for 20 queries'
 
     # Auto-matching accuracy check across 4 non-study-abroad topics
     cases = [
@@ -687,7 +689,40 @@ def check_sketch_components() -> None:
         im_id = KB.pick_image({'big': big, 'small': '', 'say': say, 'img': None}, used=picked)
         assert im_id.startswith('comp/'), f'Expected multi-domain component for {big!r}, got {im_id!r}'
         picked.append(im_id)
-    print(f'[OK]   Sketch components ({len(cat)} items, 32 domains, {len(SC.MOTIF_DRAWERS)} motifs, 20 lookups in {elapsed_ms:.1f}ms, VP3stage valid)')
+    print(f'[OK]   Sketch components ({len(cat)} items, 40 domains, {len(SC.MOTIF_DRAWERS)} motifs, {len(SC.PALETTES)} palettes, 20 lookups in {elapsed_ms:.1f}ms, VP3stage valid)')
+
+
+def check_long_scene_motion() -> None:
+    sys.path.insert(0, os.path.join(ROOT, 'engine'))
+    import news_broadcast as NB
+    import lam_video as LV
+    txt = (
+        'Giá vàng hôm nay lập đỉnh mới trên thị trường quốc tế. '
+        'Giới phân tích cho rằng lãi suất giảm là động lực chính kéo dòng tiền vào tài sản an toàn. '
+        'Tại Việt Nam, lượng giao dịch tăng gần 35% so với tuần trước. '
+        'Người dân được khuyến nghị phân bổ vốn hợp lý thay vì chạy theo tâm lý đám đông.'
+    )
+    beats = NB._split_scene_beats(txt, 14.0)
+    assert len(beats) >= 3, f'Expected >=3 beats for 4-sentence narration, got {len(beats)}'
+    assert beats[0]['bt0'] == 0.0 and abs(beats[-1]['bt1'] - 14.0) < 0.05, f'Beats do not span duration: {beats}'
+    long_block = {
+        'big': 'Bẫy trì hoãn cảm xúc',
+        'small': '',
+        'num': '1',
+        'img': None,
+        'cta': False,
+        'say': (
+            'Nhiều người nghĩ trì hoãn là do lười biếng nhưng thực chất não bộ đang tự vệ trước áp lực quá lớn. '
+            'Khi gặp việc khó, hạch hạnh nhân phát tín hiệu báo động và đẩy bạn đi lướt điện thoại để giảm căng thẳng tạm thời. '
+            'Chỉ cần áp dụng quy tắc hai phút và bắt đầu bằng một hành động cực nhỏ, bánh đà tập trung sẽ tự quay trở lại.'
+        ),
+    }
+    exp = LV._expand_long_blocks([long_block])
+    assert len(exp) >= 2, f'Expected long whiteboard block to expand into >=2 cards, got {len(exp)}'
+    orig_words = len(long_block['say'].split())
+    exp_words = sum(len(x['say'].split()) for x in exp)
+    assert orig_words == exp_words, f'Word loss during _expand_long_blocks: {orig_words} vs {exp_words}'
+    print(f'[OK]   Long-scene motion choreography (NB {len(beats)} beats/scene, WB expanded 1->{len(exp)} cards)')
 
 
 def check_templates_sync() -> None:
@@ -719,6 +754,7 @@ def main() -> None:
     check_vina_integration()
     check_paralinguistics()
     check_sketch_components()
+    check_long_scene_motion()
     check_templates_sync()
     check_title_no_clip()
     check_playwright_file_uris()

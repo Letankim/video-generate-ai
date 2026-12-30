@@ -299,7 +299,71 @@ def _split_headline(heading: str):
     return lines or [heading.upper()], hl
 
 
-def _build_html_doc(template_id: str, meta: dict, scenes_data: list[dict], W: int, H: int) -> str:
+def _split_scene_beats(text: str, dur: float) -> list[dict]:
+    """Chia lời thoại dài của 1 cảnh thành các nhịp (beat) ~2.6–6.0s để đổi minh họa & chuyển động liên tục."""
+    clean = re.sub(r'\s+', ' ', str(text or '')).strip()
+    dur = max(1.0, float(dur or 1.0))
+    if not clean:
+        return [{'idx': 0, 'text': '', 'caption': '', 'stat': '', 'bt0': 0.0, 'bt1': round(dur, 3)}]
+
+    raw_parts = [p.strip() for p in re.split(r'(?<=[.!?…])\s+', clean) if p.strip()]
+    parts: list[str] = []
+    for p in raw_parts:
+        wc = len(p.split())
+        if wc >= 24 and dur >= 6.5:
+            clauses = [c.strip() for c in re.split(r'(?<=[,;:])\s+', p) if c.strip()]
+            if len(clauses) >= 2:
+                mid = len(clauses) // 2
+                left = ' '.join(clauses[:mid]).strip()
+                right = ' '.join(clauses[mid:]).strip()
+                if len(left.split()) >= 6 and len(right.split()) >= 6:
+                    parts.extend([left, right])
+                    continue
+        parts.append(p)
+
+    # Gộp các câu quá ngắn (< 6 từ) để nhịp chuyển không giật cục
+    merged: list[str] = []
+    for p in parts:
+        if merged and len(p.split()) < 6:
+            merged[-1] = (merged[-1] + ' ' + p).strip()
+        elif merged and len(merged[-1].split()) < 6:
+            merged[-1] = (merged[-1] + ' ' + p).strip()
+        else:
+            merged.append(p)
+    parts = merged or [clean]
+
+    # Giới hạn tối đa 6 nhịp / cảnh
+    while len(parts) > 6:
+        parts[-2] = (parts[-2] + ' ' + parts[-1]).strip()
+        parts.pop()
+
+    weights = [max(8, len(p)) for p in parts]
+    tot_w = float(sum(weights)) or 1.0
+    t_cur = 0.0
+    beats: list[dict] = []
+    for i, (txt, w) in enumerate(zip(parts, weights)):
+        span = dur * (w / tot_w)
+        bt1 = dur if i == len(parts) - 1 else round(t_cur + span, 3)
+        st_m = re.search(r'(\d+(?:[.,]\d+)?\s*(?:%|tỷ|triệu|nghìn|đô|năm|giờ|ngày|USD)?)', txt, re.I)
+        cap_words = txt.strip().rstrip('.!?…').split()
+        cap = ' '.join(cap_words)
+        if len(cap) > 84:
+            sub = cap[:85]
+            sp = sub.rfind(' ')
+            cap = (sub[:sp] if sp > 36 else cap[:84]).rstrip(' ,;:-–—|') + '…'
+        beats.append({
+            'idx': i,
+            'text': txt,
+            'caption': cap,
+            'stat': (st_m.group(1).strip() if st_m else ''),
+            'bt0': round(t_cur, 3),
+            'bt1': bt1,
+        })
+        t_cur = bt1
+    return beats
+
+
+def _build_html_doc(template_id: str, meta: dict, scenes_data: list[dict], W: int, H: int, env: list[float] | None = None) -> str:
     font_css = ''
     mt_uri = _font_data_uri('engine/assets/fonts/Montserrat.ttf')
     if mt_uri:
@@ -327,6 +391,7 @@ def _build_html_doc(template_id: str, meta: dict, scenes_data: list[dict], W: in
         'broadcast_layouts': list(BROADCAST_LAYOUTS),
         'ticker_loop': ticker_loop,
         'scenes': scenes_data,
+        'env': env or [],
         'W': W,
         'H': H,
     }, ensure_ascii=False)
@@ -387,20 +452,86 @@ function splitHeadline(h) {{
   return [lines, hl];
 }}
 
-function globeSvg(color) {{
+function globeSvg(color, tAbs) {{
   const r = Math.round(Math.min(W, H) * (PORT ? 0.45 : 0.56));
   const cx = Math.round(W/2), cy = Math.round(H * (PORT ? 0.46 : 0.50));
+  const rot = ((tAbs * 5.5) % 360).toFixed(2);
+  const pulse = (1 + 0.035 * Math.sin(tAbs * 1.4)).toFixed(3);
+  const nodes = [0, 1, 2].map(i => {{
+    const ang = tAbs * (0.55 + i * 0.18) + i * 2.09;
+    const rx = r * (0.74 + (i % 2) * 0.26);
+    const ry = r * (0.33 + i * 0.14);
+    const nx = (cx + Math.cos(ang) * rx).toFixed(1);
+    const ny = (cy + Math.sin(ang) * ry).toFixed(1);
+    return `<circle cx="${{nx}}" cy="${{ny}}" r="${{6 + (i % 2) * 2}}" fill="${{color}}" fill-opacity="0.95"/><circle cx="${{nx}}" cy="${{ny}}" r="${{14 + Math.sin(tAbs * 3 + i) * 4}}" fill="none" stroke="${{color}}" stroke-width="1.5" stroke-opacity="0.5"/>`;
+  }}).join('');
   return `<svg viewBox="0 0 ${{W}} ${{H}}" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0">
-    <g fill="none" stroke="${{color}}" stroke-width="1.6">
+    <g fill="none" stroke="${{color}}" stroke-width="1.6" transform="translate(${{cx}},${{cy}}) scale(${{pulse}}) translate(${{-cx}},${{-cy}})">
       <circle cx="${{cx}}" cy="${{cy}}" r="${{r}}"/>
-      <circle cx="${{cx}}" cy="${{cy}}" r="${{Math.round(r*0.76)}}" stroke-dasharray="7 9"/>
+      <circle cx="${{cx}}" cy="${{cy}}" r="${{Math.round(r*0.76)}}" stroke-dasharray="7 9" transform="rotate(${{rot}} ${{cx}} ${{cy}})"/>
+      <circle cx="${{cx}}" cy="${{cy}}" r="${{Math.round(r*1.12)}}" stroke-dasharray="3 18" stroke-opacity="0.55" transform="rotate(${{(-rot * 0.6).toFixed(2)}} ${{cx}} ${{cy}})"/>
       <ellipse cx="${{cx}}" cy="${{cy}}" rx="${{r}}" ry="${{Math.round(r*0.33)}}"/>
       <ellipse cx="${{cx}}" cy="${{cy}}" rx="${{r}}" ry="${{Math.round(r*0.66)}}"/>
-      <ellipse cx="${{cx}}" cy="${{cy}}" rx="${{Math.round(r*0.40)}}" ry="${{r}}"/>
-      <ellipse cx="${{cx}}" cy="${{cy}}" rx="${{Math.round(r*0.74)}}" ry="${{r}}"/>
+      <g transform="rotate(${{(rot * 0.35).toFixed(2)}} ${{cx}} ${{cy}})">
+        <ellipse cx="${{cx}}" cy="${{cy}}" rx="${{Math.round(r*0.40)}}" ry="${{r}}"/>
+        <ellipse cx="${{cx}}" cy="${{cy}}" rx="${{Math.round(r*0.74)}}" ry="${{r}}"/>
+      </g>
       <line x1="${{cx-r}}" y1="${{cy}}" x2="${{cx+r}}" y2="${{cy}}"/>
       <line x1="${{cx}}" y1="${{cy-r}}" x2="${{cx}}" y2="${{cy+r}}"/>
-    </g></svg>`;
+    </g>
+    ${{nodes}}
+  </svg>`;
+}}
+
+function eqBarsHtml(tAbs, color, accent, nBars) {{
+  const count = nBars || 10;
+  const fi = Math.min(Math.max(0, Math.floor(tAbs * 24)), Math.max(0, (DATA.env || []).length - 1));
+  const amp = (DATA.env && DATA.env.length) ? (DATA.env[fi] || 0.08) : (0.35 + 0.3 * Math.abs(Math.sin(tAbs * 6.5)));
+  const bars = [];
+  for (let i = 0; i < count; i++) {{
+    const wave = 0.42 + 0.58 * Math.abs(Math.sin(tAbs * (7.2 + i * 0.7) + i * 0.9));
+    const h = Math.max(6, Math.round(6 + 26 * Math.min(1, amp * 1.15 + 0.14) * wave));
+    const fill = (i % 3 === 0) ? accent : color;
+    bars.push(`<span style="width:4px;height:${{h}}px;border-radius:3px;background:${{fill}};display:inline-block;"></span>`);
+  }}
+  return `<div style="display:inline-flex;align-items:center;gap:3px;height:34px;padding:0 6px;">${{bars.join('')}}</div>`;
+}}
+
+function ambientStudioHtml(pal, tAbs, isLight) {{
+  const sweepX = -35 + ((tAbs * 18) % 170);
+  const gridShift = Math.round((tAbs * 22) % 64);
+  const dots = [];
+  for (let i = 0; i < 8; i++) {{
+    const px = (12 + ((i * 13 + Math.sin(tAbs * (0.4 + i * 0.08) + i) * 6) % 86)).toFixed(1);
+    const py = (10 + ((i * 17 + Math.cos(tAbs * (0.35 + i * 0.06) + i * 1.7) * 5) % 80)).toFixed(1);
+    const sz = 8 + (i % 3) * 6;
+    const op = (isLight ? 0.08 : 0.10 + 0.07 * Math.sin(tAbs * 1.6 + i)).toFixed(2);
+    dots.push(`<div style="position:fixed;left:${{px}}%;top:${{py}}%;width:${{sz}}px;height:${{sz}}px;border-radius:50%;background:${{i % 2 === 0 ? pal : '#ffffff'}};opacity:${{op}};pointer-events:none;z-index:1;"></div>`);
+  }}
+  const lineCol = isLight ? 'rgba(20,22,28,0.045)' : 'rgba(255,255,255,0.045)';
+  return `<div style="position:fixed;inset:0;background-image:linear-gradient(${{lineCol}} 1px,transparent 1px),linear-gradient(90deg,${{lineCol}} 1px,transparent 1px);background-size:64px 64px;background-position:${{gridShift}}px ${{Math.round(gridShift * 0.6)}}px;pointer-events:none;z-index:1;"></div>
+    <div style="position:fixed;top:-20%;bottom:-20%;left:${{sweepX.toFixed(1)}}%;width:26%;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,${{isLight ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.065)'}},transparent);pointer-events:none;z-index:1;"></div>
+    ${{dots.join('')}}`;
+}}
+
+function activeBeatInfo(sc, tRel) {{
+  const beats = (sc.beats && sc.beats.length) ? sc.beats : [];
+  if (!beats.length) return {{ bi: 0, total: 1, beat: null, bRel: tRel, bEase: 1 }};
+  let bi = beats.findIndex(b => tRel >= b.bt0 && tRel < b.bt1);
+  if (bi < 0) bi = beats.length - 1;
+  const bt = beats[bi];
+  const bRel = Math.max(0, tRel - bt.bt0);
+  const bEnt = Math.min(1, bRel / 0.38);
+  const bEase = 1 - Math.pow(1 - bEnt, 3);
+  return {{ bi, total: beats.length, beat: bt, bRel, bEase }};
+}}
+
+function timecodeStr(tAbs) {{
+  const tot = Math.max(0, tAbs);
+  const mm = String(Math.floor(tot / 60)).padStart(2, '0');
+  const ss = String(Math.floor(tot % 60)).padStart(2, '0');
+  const ff = String(Math.floor((tot % 1) * 24)).padStart(2, '0');
+  return `${{mm}}:${{ss}}:${{ff}}`;
 }}
 
 function subHtml(sc, tRel, bg, border, fg, accent, bottomPx) {{
@@ -420,76 +551,111 @@ function subHtml(sc, tRel, bg, border, fg, accent, bottomPx) {{
 
 function renderBroadcast(sc, idx, tRel, tAbs) {{
   const p = DATA.pal;
-  const enter = Math.min(1, tRel / 0.35);
+  const enter = Math.min(1, tRel / 0.40);
   const ease = 1 - Math.pow(1 - enter, 3);
+  const settle = (tRel > sc.dur - 0.18) ? Math.max(0.88, 1 - ((tRel - (sc.dur - 0.18)) / 0.18) * 0.12) : 1;
   const padX = PORT ? 54 : 96;
-  const topY = PORT ? 380 : 128;
-  const slideY = Math.round((1 - ease) * 32);
-  const dotOp = (0.45 + 0.55 * Math.abs(Math.sin(tAbs * 4.5))).toFixed(2);
+  const topY = PORT ? 245 : 104;
+  const slideY = Math.round((1 - ease) * 34);
+  const dotOp = (0.42 + 0.58 * Math.abs(Math.sin(tAbs * 4.8))).toFixed(2);
   const mode = sc.layout || (sc.quote ? 'quote_wire' : sc.img_uri ? 'media_desk' : sc.stat ? 'stat_flash' : sc.points.length >= 2 ? 'bullet_brief' : 'headline_desk');
+  const biInfo = activeBeatInfo(sc, tRel);
+  const bt = biInfo.beat;
+  const floatY = (Math.sin(tAbs * 2.1) * 6).toFixed(1);
+  const breathe = (1 + 0.025 * Math.sin(tAbs * 1.45)).toFixed(3);
+  const activeCompUri = (bt && bt.comp_uri) ? bt.comp_uri : sc.comp_uri;
+  const activeCompName = (bt && bt.comp_name) ? bt.comp_name : sc.comp_name;
+  const scenePct = Math.min(100, Math.max(0, (tRel / Math.max(0.1, sc.dur)) * 100)).toFixed(2);
+  const beatSlideY = Math.round((1 - biInfo.bEase) * 26);
+
+  const beatDots = biInfo.total >= 2
+    ? `<div style="display:flex;gap:8px;align-items:center;margin-top:16px;">${{Array.from({{length: biInfo.total}}, (_, k) => `<span style="height:6px;width:${{k === biInfo.bi ? 38 : 14}}px;border-radius:999px;background:${{k === biInfo.bi ? p.gold : 'rgba(255,255,255,0.28)'}};display:inline-block;"></span>`).join('')}}</div>`
+    : '';
+
+  const beatGraphicCard = activeCompUri
+    ? `<div style="flex:none;width:${{PORT ? 256 : 230}}px;height:${{PORT ? 256 : 230}}px;background:#fcf8ec;border-radius:18px;padding:12px;border:3.5px solid ${{p.gold}};box-shadow:0 14px 32px rgba(0,0,0,0.36);display:flex;align-items:center;justify-content:center;transform:translateY(${{floatY}}px) scale(${{breathe}});">
+        <img src="${{activeCompUri}}" style="width:100%;height:100%;object-fit:contain;" />
+      </div>`
+    : '';
 
   let bodyHtml = '';
   const pt = sc.points[0] || {{ num: String(idx + 1).padStart(2, '0'), title: sc.heading, sub: 'Đang cập nhật chi tiết' }};
-  if (mode === 'media_desk' && sc.img_uri) {{
-    const z = (1 + 0.06 * (tRel / Math.max(1, sc.dur))).toFixed(3);
-    bodyHtml = `<div style="margin-top:26px;border-radius:16px;overflow:hidden;border:4px solid ${{p.gold}};height:${{PORT ? 500 : 350}}px;position:relative;box-shadow:0 18px 46px rgba(0,0,0,0.45);">
-      <img src="${{sc.img_uri}}" style="width:100%;height:100%;object-fit:cover;transform:scale(${{z}});" />
+  if (mode === 'media_desk' && sc.img_uri && biInfo.bi === 0) {{
+    const z = (1 + 0.08 * (tRel / Math.max(1, sc.dur))).toFixed(3);
+    const px = (Math.sin(tAbs * 0.55) * 14).toFixed(1);
+    bodyHtml = `<div style="margin-top:24px;border-radius:16px;overflow:hidden;border:4px solid ${{p.gold}};height:${{PORT ? 500 : 350}}px;position:relative;box-shadow:0 18px 46px rgba(0,0,0,0.45);">
+      <img src="${{sc.img_uri}}" style="width:100%;height:100%;object-fit:cover;transform:scale(${{z}}) translateX(${{px}}px);" />
       ${{sc.credit ? `<div style="position:absolute;right:14px;bottom:14px;background:rgba(0,0,0,0.68);color:#f8fafc;padding:4px 12px;border-radius:8px;font-size:18px;">${{esc(sc.credit)}}</div>` : ''}}
-    </div>`;
-  }} else if (mode === 'stat_flash' && sc.stat) {{
-    bodyHtml = `<div style="margin-top:28px;background:${{p.subbox_bg}};border:2px solid rgba(255,255,255,0.20);border-left:8px solid ${{p.gold}};border-radius:12px;padding:34px 36px;display:flex;align-items:center;gap:28px;">
+    </div>${{beatDots}}`;
+  }} else if (mode === 'stat_flash' && sc.stat && biInfo.bi === 0) {{
+    bodyHtml = `<div style="margin-top:24px;background:${{p.subbox_bg}};border:2px solid rgba(255,255,255,0.20);border-left:8px solid ${{p.gold}};border-radius:14px;padding:30px 34px;display:flex;align-items:center;gap:26px;transform:translateY(${{beatSlideY}}px);opacity:${{biInfo.bEase.toFixed(3)}};">
       <div style="font-size:${{PORT ? 94 : 84}}px;font-weight:900;color:${{p.gold}};line-height:1;">${{esc(sc.stat)}}</div>
-      <div style="font-size:${{PORT ? 34 : 30}}px;font-weight:700;color:#ffffff;line-height:1.3;">${{esc(sc.stat_label || pt.title)}}</div>
-    </div>`;
-  }} else if (mode === 'quote_wire' && sc.quote) {{
-    bodyHtml = `<div style="margin-top:28px;background:${{p.subbox_bg}};border:2px solid rgba(255,255,255,0.20);border-left:8px solid ${{p.accent}};border-radius:12px;padding:32px 36px;">
+      <div style="flex:1;font-size:${{PORT ? 34 : 30}}px;font-weight:700;color:#ffffff;line-height:1.3;">${{esc(sc.stat_label || pt.title)}}</div>
+      ${{beatGraphicCard}}
+    </div>${{beatDots}}`;
+  }} else if (mode === 'quote_wire' && sc.quote && biInfo.bi === 0) {{
+    bodyHtml = `<div style="margin-top:24px;background:${{p.subbox_bg}};border:2px solid rgba(255,255,255,0.20);border-left:8px solid ${{p.accent}};border-radius:14px;padding:30px 34px;transform:translateY(${{beatSlideY}}px);opacity:${{biInfo.bEase.toFixed(3)}};">
       <div style="font-size:${{PORT ? 36 : 32}}px;font-style:italic;font-weight:600;color:#f8fafc;line-height:1.38;">“${{esc(sc.quote)}}”</div>
       <div style="margin-top:16px;font-size:24px;font-weight:800;color:${{p.gold}};letter-spacing:.04em;">— ${{esc(sc.quote_by || 'Nguồn tin')}}</div>
-    </div>`;
+    </div>${{beatDots}}`;
   }} else if (mode === 'bullet_brief' && sc.points.length) {{
-    bodyHtml = sc.points.slice(0, 3).map(item => `
-      <div style="margin-top:18px;background:${{p.subbox_bg}};border:1.5px solid rgba(255,255,255,0.18);border-left:7px solid ${{p.gold}};border-radius:10px;padding:20px 26px;display:flex;gap:18px;align-items:flex-start;">
-        <div style="flex:none;background:${{p.accent}};color:${{p.accent_fg}};font-weight:900;font-size:26px;padding:8px 14px;border-radius:8px;">${{esc(item.num)}}</div>
-        <div>
-          <div style="font-size:${{PORT ? 34 : 28}}px;font-weight:800;color:#fff;line-height:1.25;">${{esc(item.title)}}</div>
-          ${{item.sub ? `<div style="margin-top:6px;font-size:${{PORT ? 24 : 22}}px;font-weight:600;color:${{p.gold}};">${{esc(item.sub)}}</div>` : ''}}
+    const activePt = Math.min(sc.points.length - 1, biInfo.bi);
+    bodyHtml = sc.points.slice(0, 3).map((item, ki) => {{
+      const isAct = ki === activePt;
+      return `<div style="margin-top:16px;background:${{p.subbox_bg}};border:${{isAct ? '2.5px' : '1.5px'}} solid ${{isAct ? p.gold : 'rgba(255,255,255,0.16)'}};border-left:8px solid ${{isAct ? p.accent : p.gold}};border-radius:12px;padding:18px 24px;display:flex;gap:18px;align-items:center;opacity:${{isAct ? 1 : 0.72}};transform:translateX(${{isAct ? Math.round((1 - biInfo.bEase) * 18) : 0}}px);">
+        <div style="flex:none;background:${{isAct ? p.accent : 'rgba(255,255,255,0.16)'}};color:${{p.accent_fg}};font-weight:900;font-size:26px;padding:8px 14px;border-radius:8px;">${{esc(item.num)}}</div>
+        <div style="flex:1;">
+          <div style="font-size:${{PORT ? 33 : 27}}px;font-weight:800;color:#fff;line-height:1.25;">${{esc(item.title)}}</div>
+          ${{item.sub ? `<div style="margin-top:5px;font-size:${{PORT ? 23 : 21}}px;font-weight:600;color:${{p.gold}};">${{esc(item.sub)}}</div>` : ''}}
         </div>
-      </div>`).join('');
+      </div>`;
+    }}).join('') + beatDots;
   }} else {{
-    const graphicCard = sc.comp_uri
-      ? `<div style="flex:none;width:${{PORT ? 240 : 220}}px;height:${{PORT ? 240 : 220}}px;background:#fcf8ec;border-radius:16px;padding:12px;border:3px solid ${{p.gold}};box-shadow:0 10px 26px rgba(0,0,0,0.32);display:flex;align-items:center;justify-content:center;">
-          <img src="${{sc.comp_uri}}" style="width:100%;height:100%;object-fit:contain;" />
-        </div>`
-      : '';
-    bodyHtml = `<div style="margin-top:26px;background:${{p.subbox_bg}};border:1.5px solid rgba(255,255,255,0.18);border-left:7px solid ${{p.gold}};border-radius:14px;padding:24px 28px;display:flex;gap:24px;align-items:center;">
-      <div style="flex:1;">
-        <div style="display:inline-block;background:${{p.accent}};color:${{p.accent_fg}};font-weight:900;font-size:24px;padding:6px 14px;border-radius:8px;margin-bottom:14px;">${{esc(pt.num)}}</div>
-        <div style="font-size:${{PORT ? 36 : 30}}px;font-weight:800;color:#fff;line-height:1.28;">${{esc(pt.title)}}</div>
-        <div style="margin-top:10px;font-size:${{PORT ? 24 : 22}}px;font-weight:700;color:${{p.gold}};">${{esc(pt.sub || sc.comp_name || 'Đang cập nhật chi tiết')}}</div>
+    const showBeatBox = biInfo.total >= 2 && bt && bt.caption;
+    const badgeTxt = showBeatBox
+      ? `Ý ${{String(biInfo.bi + 1).padStart(2, '0')}} / ${{String(biInfo.total).padStart(2, '0')}}`
+      : esc(pt.num);
+    const mainTxt = showBeatBox ? bt.caption : pt.title;
+    const subTxt = (showBeatBox && bt.stat)
+      ? `Số liệu: ${{bt.stat}} · ${{activeCompName || 'Phân tích'}}`
+      : (activeCompName || pt.sub || 'Đang cập nhật chi tiết');
+    bodyHtml = `<div style="margin-top:26px;background:${{p.subbox_bg}};border:2px solid rgba(255,255,255,0.22);border-left:8px solid ${{p.gold}};border-radius:16px;padding:26px 28px;display:flex;gap:24px;align-items:center;box-shadow:0 18px 42px rgba(0,0,0,0.34);transform:translateY(${{beatSlideY}}px);opacity:${{(0.15 + 0.85 * biInfo.bEase).toFixed(3)}};">
+      <div style="flex:1;min-width:0;">
+        <div style="display:inline-flex;align-items:center;gap:10px;background:${{p.accent}};color:${{p.accent_fg}};font-weight:900;font-size:23px;padding:6px 15px;border-radius:8px;margin-bottom:14px;">
+          <span>${{badgeTxt}}</span>
+        </div>
+        <div style="font-size:${{fitFont(mainTxt, PORT ? 36 : 31, 48, PORT ? 26 : 24)}}px;font-weight:800;color:#fff;line-height:1.30;overflow-wrap:break-word;">${{esc(mainTxt)}}</div>
+        <div style="margin-top:12px;font-size:${{PORT ? 23 : 21}}px;font-weight:700;color:${{p.gold}};">${{esc(subTxt)}}</div>
+        ${{beatDots}}
       </div>
-      ${{graphicCard}}
+      ${{beatGraphicCard}}
     </div>`;
   }}
 
-  const tickOff = -Math.round((tAbs * 145) % 2400);
+  const tickOff = -Math.round((tAbs * 155) % 2400);
+  const beatPill = biInfo.total >= 2 ? `<span style="margin-left:10px;color:${{p.gold}};">• ${{String(biInfo.bi + 1).padStart(2, '0')}}/${{String(biInfo.total).padStart(2, '0')}}</span>` : '';
   return `
     <div style="position:fixed;inset:0;background:linear-gradient(165deg,${{p.bg1}} 0%,${{p.bg2}} 100%);z-index:0;"></div>
-    <div style="position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,${{p.spot}},transparent 62%);z-index:0;"></div>
-    ${{globeSvg(p.globe)}}
-    <div style="position:relative;z-index:5;padding:${{topY}}px ${{padX}}px 0;transform:translateY(${{slideY}}px);opacity:${{ease.toFixed(3)}};">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;">
-        <div style="display:inline-flex;align-items:center;gap:12px;background:${{p.accent}};color:${{p.accent_fg}};padding:10px 22px;border-radius:10px;font-weight:900;font-size:${{PORT ? 28 : 24}}px;letter-spacing:.05em;box-shadow:0 8px 24px rgba(0,0,0,0.35);">
+    <div style="position:fixed;inset:0;background:radial-gradient(circle at ${{(50 + Math.sin(tAbs * 0.4) * 14).toFixed(1)}}% ${{(40 + Math.cos(tAbs * 0.35) * 8).toFixed(1)}}%,${{p.spot}},transparent 62%);z-index:0;"></div>
+    ${{globeSvg(p.globe, tAbs)}}
+    ${{ambientStudioHtml(p.gold, tAbs, false)}}
+    <div style="position:fixed;top:0;left:0;height:6px;width:${{scenePct}}%;background:linear-gradient(90deg,${{p.accent}},${{p.gold}});z-index:95;"></div>
+    <div style="position:relative;z-index:5;padding:${{topY}}px ${{padX}}px 0;transform:translateY(${{slideY}}px);opacity:${{(ease * settle).toFixed(3)}};">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:14px;">
+        <div style="display:inline-flex;align-items:center;gap:10px;background:${{p.accent}};color:${{p.accent_fg}};padding:9px 20px;border-radius:10px;font-weight:900;font-size:${{PORT ? 26 : 23}}px;letter-spacing:.05em;box-shadow:0 8px 24px rgba(0,0,0,0.35);">
           <span style="width:12px;height:12px;border-radius:50%;background:#fff;opacity:${{dotOp}};display:inline-block;"></span>
           ${{esc(DATA.meta.live_label || 'TRỰC TIẾP')}}
+          ${{eqBarsHtml(tAbs, '#ffffff', p.gold, 8)}}
         </div>
-        <div style="background:rgba(255,255,255,0.10);border:1.5px solid rgba(255,255,255,0.22);color:#e2e8f0;padding:10px 20px;border-radius:10px;font-weight:800;font-size:${{PORT ? 24 : 22}}px;letter-spacing:.08em;">
-          BẢN TIN #${{String(idx + 1).padStart(2, '0')}}
+        <div style="background:rgba(255,255,255,0.10);border:1.5px solid rgba(255,255,255,0.22);color:#e2e8f0;padding:9px 18px;border-radius:10px;font-weight:800;font-size:${{PORT ? 22 : 20}}px;letter-spacing:.06em;white-space:nowrap;">
+          BẢN TIN #${{String(idx + 1).padStart(2, '0')}}${{beatPill}}
         </div>
       </div>
-      <div style="background:${{p.accent}};color:${{p.accent_fg}};padding:16px 28px;border-radius:12px 12px 0 0;font-weight:900;font-size:${{PORT ? 36 : 30}}px;letter-spacing:.04em;text-transform:uppercase;">
-        ${{esc(sc.kicker || 'TIN NÓNG')}}
+      <div style="background:${{p.accent}};color:${{p.accent_fg}};padding:15px 26px;border-radius:12px 12px 0 0;font-weight:900;font-size:${{PORT ? 34 : 28}}px;letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;">
+        <span>${{esc(sc.kicker || 'TIN NÓNG')}}</span>
+        <span style="font-size:20px;opacity:0.88;font-variant-numeric:tabular-nums;">${{timecodeStr(tAbs)}}</span>
       </div>
-      <div style="background:${{p.card_bg}};color:${{p.card_ink}};padding:${{PORT ? '24px 28px' : '22px 34px'}};border-radius:0 0 12px 12px;font-weight:900;font-size:${{fitFont(sc.heading, PORT ? 46 : 48, 34, PORT ? 30 : 32)}}px;line-height:1.18;text-transform:uppercase;overflow-wrap:break-word;word-break:normal;box-shadow:0 16px 40px rgba(0,0,0,0.38);">
+      <div style="background:${{p.card_bg}};color:${{p.card_ink}};padding:${{PORT ? '22px 26px' : '20px 32px'}};border-radius:0 0 12px 12px;font-weight:900;font-size:${{fitFont(sc.heading, PORT ? 44 : 46, 34, PORT ? 28 : 30)}}px;line-height:1.18;text-transform:uppercase;overflow-wrap:break-word;word-break:normal;box-shadow:0 16px 40px rgba(0,0,0,0.38);">
         ${{esc(sc.heading)}}
       </div>
       ${{bodyHtml}}
@@ -505,22 +671,45 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
   const ep = DATA.editorial_palettes[idx % DATA.editorial_palettes.length];
   const layout = sc.layout || DATA.editorial_layouts[idx % DATA.editorial_layouts.length];
   const [topLines, hlBar] = splitHeadline(sc.heading);
-  const enter = Math.min(1, tRel / 0.35);
+  const enter = Math.min(1, tRel / 0.38);
   const ease = 1 - Math.pow(1 - enter, 3);
-  const z = (1 + 0.07 * (tRel / Math.max(1, sc.dur))).toFixed(3);
+  const biInfo = activeBeatInfo(sc, tRel);
+  const bt = biInfo.beat;
+  const z = (1 + 0.08 * (tRel / Math.max(1, sc.dur))).toFixed(3);
+  const panX = (Math.sin(tAbs * 0.45 + idx) * 14).toFixed(1);
+  const panY = (Math.cos(tAbs * 0.35 + idx) * 8).toFixed(1);
+  const floatY = (Math.sin(tAbs * 2.0) * 6).toFixed(1);
   const mediaFilter = (idx % 2 === 0) ? 'filter:grayscale(100%) contrast(1.18) brightness(1.02);' : 'filter:contrast(1.08) saturate(1.05);';
-  const compCard = sc.comp_uri
-    ? `<div style="width:100%;height:100%;background:radial-gradient(circle at 50% 42%,#fffdf7,#f0e8d6);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;">
-        <img src="${{sc.comp_uri}}" style="width:82%;height:78%;object-fit:contain;transform:scale(${{z}});" />
-        <div style="margin-top:12px;background:#1e1b18;color:#facc15;padding:6px 18px;border-radius:999px;font-size:19px;font-weight:800;letter-spacing:.03em;max-width:94%;text-align:center;line-height:1.25;">${{esc(trimWords(sc.comp_name || sc.kicker || 'MINH HỌA', 42).toUpperCase())}}</div>
+  const activeCompUri = (bt && bt.comp_uri) ? bt.comp_uri : sc.comp_uri;
+  const activeCompName = (bt && bt.comp_name) ? bt.comp_name : sc.comp_name;
+  const scenePct = Math.min(100, Math.max(0, (tRel / Math.max(0.1, sc.dur)) * 100)).toFixed(2);
+  const beatCallout = (biInfo.total >= 2 && bt && bt.caption)
+    ? `<div style="margin-top:16px;display:inline-flex;align-items:center;gap:12px;background:rgba(15,23,42,0.88);border-left:5px solid ${{ep.accent}};color:#f8fafc;padding:10px 18px;border-radius:8px;font-size:${{PORT ? 22 : 20}}px;font-weight:700;max-width:100%;transform:translateY(${{Math.round((1 - biInfo.bEase) * 14)}}px);opacity:${{(0.25 + 0.75 * biInfo.bEase).toFixed(3)}};">
+        <span style="color:${{ep.accent}};font-weight:900;white-space:nowrap;">ĐIỂM ${{biInfo.bi + 1}}/${{biInfo.total}}</span>
+        <span style="line-height:1.25;">${{esc(trimWords(bt.caption, 66))}}</span>
+      </div>`
+    : '';
+
+  const compCard = activeCompUri
+    ? `<div style="width:100%;height:100%;background:radial-gradient(circle at 50% 42%,#fffdf7,#f0e8d6);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;transform:translateY(${{Math.round((1 - biInfo.bEase) * 18)}}px);opacity:${{(0.3 + 0.7 * biInfo.bEase).toFixed(3)}};">
+        <img src="${{activeCompUri}}" style="width:82%;height:78%;object-fit:contain;transform:scale(${{z}}) translateY(${{floatY}}px);" />
+        <div style="margin-top:12px;background:#1e1b18;color:#facc15;padding:6px 18px;border-radius:999px;font-size:19px;font-weight:800;letter-spacing:.03em;max-width:94%;text-align:center;line-height:1.25;">${{esc(trimWords(activeCompName || sc.kicker || 'MINH HỌA', 42).toUpperCase())}}</div>
       </div>`
     : `<div style="width:100%;height:100%;background:radial-gradient(circle at 30% 30%,#334155,#0f172a);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.45);font-size:26px;font-weight:800;letter-spacing:.12em;">HỒ SƠ TƯ LIỆU</div>`;
-  const mediaBlock = sc.img_uri
-    ? `<img src="${{sc.img_uri}}" style="width:100%;height:100%;object-fit:cover;transform:scale(${{z}});${{mediaFilter}}" />`
+  // Từ nhịp 2 trở đi: luân phiên hiển thị minh họa thành phần vẽ tay mới của đúng câu đó
+  const mediaBlock = (sc.img_uri && (biInfo.bi === 0 || !activeCompUri))
+    ? `<img src="${{sc.img_uri}}" style="width:100%;height:100%;object-fit:cover;transform:scale(${{z}}) translate(${{panX}}px,${{panY}}px);${{mediaFilter}}" />`
     : compCard;
   const dateline = sc.dateline || `${{sc.kicker || 'TIÊU ĐIỂM'}} • 2026`;
-  const autoStat = sc.stat || ((sc.heading + ' ' + (sc.clean_say || '')).match(/(\d+(?:[.,]\d+)?\s*(?:%|tỷ|triệu|nghìn|đô|năm|giờ|ngày)?)/i)?.[1] || `#${{String(idx + 1).padStart(2, '0')}}`);
-  const summaryTxt = trimWords((sc.clean_say || sc.heading || '').split(/[.!?]/)[0], 130);
+  const autoStat = (bt && bt.stat) || sc.stat || ((sc.heading + ' ' + (sc.clean_say || '')).match(/(\d+(?:[.,]\d+)?\s*(?:%|tỷ|triệu|nghìn|đô|năm|giờ|ngày)?)/i)?.[1] || `#${{String(idx + 1).padStart(2, '0')}}`);
+  const summaryTxt = (biInfo.total >= 2 && bt && bt.caption) ? bt.caption : trimWords((sc.clean_say || sc.heading || '').split(/[.!?]/)[0], 130);
+  const edOverlay = `
+    <div style="position:fixed;top:0;left:0;height:6px;width:${{scenePct}}%;background:${{ep.accent}};z-index:95;"></div>
+    <div style="position:fixed;top:18px;right:${{PORT ? 36 : 48}}px;display:inline-flex;align-items:center;gap:10px;background:rgba(12,15,22,0.72);color:#f8fafc;padding:5px 14px;border-radius:999px;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;z-index:92;border:1px solid rgba(255,255,255,0.18);">
+      ${{eqBarsHtml(tAbs, '#f8fafc', ep.accent, 6)}}
+      <span>${{timecodeStr(tAbs)}}</span>
+    </div>
+    ${{ambientStudioHtml(ep.accent, tAbs, ep.light)}}`;
 
   let content = '';
   if (layout === 'full_bleed_chyron') {{
@@ -602,11 +791,14 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
         </div>
       </div>`;
   }} else if (layout === 'chronicle_timeline') {{
-    const pts = [
-      `MỐC 0${{Math.max(1, idx)}} — ${{sc.kicker || 'BỐI CẢNH'}}`,
-      sc.heading,
-      summaryTxt || 'Diễn biến đang được cập nhật',
-    ];
+    const pts = (biInfo.total >= 2 && sc.beats && sc.beats.length)
+      ? sc.beats.slice(0, 4).map((b, pi) => `MỐC 0${{pi + 1}} — ${{b.caption}}`)
+      : [
+          `MỐC 0${{Math.max(1, idx)}} — ${{sc.kicker || 'BỐI CẢNH'}}`,
+          sc.heading,
+          summaryTxt || 'Diễn biến đang được cập nhật',
+        ];
+    const actNode = Math.min(pts.length - 1, biInfo.bi);
     content = `
       <div style="position:fixed;inset:0;background:linear-gradient(155deg,#111827 0%,#1f2937 100%);z-index:0;"></div>
       <div style="position:relative;z-index:5;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;padding:${{PORT ? '110px 58px 250px' : '72px 96px 120px'}};gap:26px;opacity:${{ease.toFixed(3)}};">
@@ -614,9 +806,9 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
         <div style="display:flex;flex-direction:${{PORT ? 'column' : 'row'}};gap:34px;align-items:stretch;">
           <div style="flex:1;border-left:5px solid #facc15;padding-left:28px;display:flex;flex-direction:column;gap:24px;justify-content:center;">
             ${{pts.map((pt, pi) => `
-              <div style="position:relative;">
-                <div style="position:absolute;left:-40px;top:8px;width:20px;height:20px;border-radius:50%;background:${{pi === 1 ? '#ef4444' : '#facc15'}};border:4px solid #111827;"></div>
-                <div style="font-size:${{pi === 1 ? (PORT ? 44 : 42) : 26}}px;font-weight:${{pi === 1 ? 900 : 700}};color:${{pi === 1 ? '#ffffff' : '#cbd5e1'}};line-height:1.25;">${{esc(pt)}}</div>
+              <div style="position:relative;opacity:${{pi === actNode ? 1 : 0.65}};transform:translateX(${{pi === actNode ? Math.round((1 - biInfo.bEase) * 16) : 0}}px);">
+                <div style="position:absolute;left:-40px;top:8px;width:20px;height:20px;border-radius:50%;background:${{pi === actNode ? '#ef4444' : '#facc15'}};border:4px solid #111827;box-shadow:${{pi === actNode ? '0 0 0 6px rgba(239,68,68,0.35)' : 'none'}};"></div>
+                <div style="font-size:${{pi === actNode ? (PORT ? 36 : 34) : 25}}px;font-weight:${{pi === actNode ? 900 : 700}};color:${{pi === actNode ? '#ffffff' : '#cbd5e1'}};line-height:1.25;">${{esc(pt)}}</div>
               </div>`).join('')}}
           </div>
           <div style="width:${{PORT ? '100%' : '44%'}};height:${{PORT ? 500 : 480}}px;border:10px solid #f6f2ea;overflow:hidden;box-shadow:0 22px 50px rgba(0,0,0,0.45);flex:none;">${{mediaBlock}}</div>
@@ -643,7 +835,7 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
       <div style="position:fixed;inset:0;background:linear-gradient(145deg,${{ep.bg}} 0%,${{ep.bg2}} 100%);z-index:0;"></div>
       <div style="position:fixed;top:24px;left:24px;right:24px;bottom:24px;border:1.5px solid rgba(255,255,255,0.22);pointer-events:none;z-index:1;"></div>
       <div style="position:fixed;top:48px;left:${{PORT ? 56 : 96}}px;right:${{PORT ? 56 : 96}}px;font-size:${{fitFont((sc.kicker || '') + ' ' + (DATA.meta.source || DATA.meta.title), 22, 42, 16)}}px;font-weight:800;color:${{ep.muted}};letter-spacing:.10em;line-height:1.25;z-index:5;">${{esc(sc.kicker)}} / ${{esc(trimWords(DATA.meta.source || DATA.meta.title, 54).toUpperCase())}}</div>
-      <div style="position:relative;z-index:5;width:100%;height:100%;display:flex;flex-direction:${{PORT ? 'column' : 'row'}};align-items:center;justify-content:space-between;padding:${{PORT ? '120px 56px 260px' : '90px 80px 120px 96px'}};gap:${{PORT ? 42 : 48}}px;opacity:${{ease.toFixed(3)}};">
+      <div style="position:relative;z-index:5;width:100%;height:100%;display:flex;flex-direction:${{PORT ? 'column' : 'row'}};align-items:center;justify-content:${{PORT ? 'center' : 'space-between'}};padding:${{PORT ? '110px 56px 250px' : '90px 80px 120px 96px'}};gap:${{PORT ? 52 : 48}}px;opacity:${{ease.toFixed(3)}};">
         <div style="flex:${{PORT ? 'none' : '1'}};width:${{PORT ? '100%' : 'auto'}};">
           ${{topLines.map(ln => `<div style="font-size:${{heroTopSz}}px;font-weight:900;color:${{ep.fg}};line-height:1.06;letter-spacing:-.02em;overflow-wrap:break-word;word-break:normal;">${{esc(ln)}}</div>`).join('')}}
           <div style="display:inline-block;margin-top:14px;background:${{ep.bar_bg}};color:${{ep.bar_fg}};padding:8px 22px;font-size:${{heroHlSz}}px;font-weight:900;line-height:1.10;max-width:100%;box-shadow:0 10px 28px rgba(0,0,0,0.28);">${{esc(hlBar)}}</div>
@@ -653,6 +845,7 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
               ${{esc(dateline)}}
             </span>
           </div>
+          ${{beatCallout}}
         </div>
         <div style="width:${{imgW}};height:${{imgH}};flex:none;border:12px solid #f6f2ea;box-shadow:0 24px 60px rgba(0,0,0,0.48);overflow:hidden;position:relative;transform:translateX(${{Math.round((1-ease)*36)}}px);">
           ${{mediaBlock}}
@@ -661,7 +854,7 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
       </div>`;
   }}
 
-  return `${{content}}${{subHtml(sc, tRel, 'rgba(12,15,22,0.92)', 'rgba(255,255,255,0.20)', '#f8fafc', '#facc15', PORT ? 120 : 42)}}`;
+  return `${{content}}${{edOverlay}}${{subHtml(sc, tRel, 'rgba(12,15,22,0.92)', 'rgba(255,255,255,0.20)', '#f8fafc', '#facc15', PORT ? 120 : 42)}}`;
 }}
 
 window.renderAt = function(t) {{
@@ -725,7 +918,19 @@ def _mix_audio(scenes: list[dict], wavs: list[str], total: float, music_key: str
         y = y * (0.92 / pk)
     out_wav = os.path.join(work, 'news_mix.wav')
     GTN._write_pcm16_wav(out_wav, y, SR)
-    return out_wav
+    # Envelope RMS theo từng khung FPS để cột sóng âm thanh nhún thật theo giọng đọc
+    hop = max(1, SR // FPS)
+    n_env = int(total * FPS) + 2
+    env_vals: list[float] = []
+    vo_slice = vo[:out_n]
+    rms_all = []
+    for k in range(n_env):
+        seg = vo_slice[k * hop:(k + 1) * hop]
+        rms_all.append(float(np.sqrt(np.mean(seg ** 2))) if len(seg) else 0.0)
+    p95 = float(np.percentile(rms_all, 95)) if rms_all else 1.0
+    norm = max(0.02, p95)
+    env_vals = [round(min(1.0, r / norm), 2) for r in rms_all]
+    return out_wav, env_vals
 
 
 def make(job: dict, outdir: str) -> dict:
@@ -759,10 +964,38 @@ def make(job: dict, outdir: str) -> dict:
     W, H = (1080, 1920) if portrait else (1920, 1080)
     auto_media = job.get('auto_media', True) is not False
 
-    # Tìm ảnh tư liệu thực tế + ghép thành phần vẽ tay từ kho 5.000+ hình
+    # Tìm ảnh tư liệu thực tế + ghép thành phần vẽ tay từ kho 7.600+ hình
     seen_urls: set[str] = set()
     used_comps: list[str] = []
     comp_cat = SC.load_catalog()
+    comp_uri_cache: dict[str, tuple[str, str]] = {}
+
+    def _get_comp_uri(cid: str) -> tuple[str, str]:
+        if cid in comp_uri_cache:
+            return comp_uri_cache[cid]
+        if not cid or cid not in comp_cat:
+            return '', ''
+        try:
+            pair = (SC.render_component_data_uri(cid, size=480), comp_cat[cid].get('name', '').split(' · ')[0])
+        except Exception:
+            pair = ('', '')
+        comp_uri_cache[cid] = pair
+        return pair
+
+    def _match_distinct_motif(text_big: str, text_say: str, used_cids: list[str], used_motifs: set[str]) -> str | None:
+        cid_cand, _ = SC.match_component(text_big, text_say, used=used_cids)
+        if not cid_cand or cid_cand not in comp_cat:
+            return cid_cand
+        # Nếu motif đã dùng ở beat trước, thử penalize các id cùng motif để đổi hẳn hình minh họa mới!
+        m0 = comp_cat[cid_cand].get('motif', '')
+        if m0 and m0 in used_motifs:
+            blocked = list(used_cids) + [k for k, v in comp_cat.items() if v.get('motif') in used_motifs]
+            alt_cid, alt_sc = SC.match_component(text_big, text_say, used=blocked)
+            if alt_cid and alt_sc > 0.5:
+                return alt_cid
+        return cid_cand
+
+    used_motifs: set[str] = set()
     for i, sc in enumerate(scenes):
         if sc.get('image_query') or (auto_media and meta['template_id'] == 'news/editorial-press-doc'):
             q = sc.get('image_query') or sc['heading'] or meta['title']
@@ -772,15 +1005,11 @@ def make(job: dict, outdir: str) -> dict:
         else:
             sc['img_uri'] = ''
             sc['credit'] = ''
-        cid, _ = SC.match_component(f"{sc['heading']} {sc['kicker']}", sc['say'], used=used_comps)
+        cid = _match_distinct_motif(f"{sc['heading']} {sc['kicker']}", sc['say'], used_comps, used_motifs)
         if cid and cid in comp_cat:
             used_comps.append(cid)
-            try:
-                sc['comp_uri'] = SC.render_component_data_uri(cid, size=480)
-                sc['comp_name'] = comp_cat[cid].get('name', '').split(' · ')[0]
-            except Exception:
-                sc['comp_uri'] = ''
-                sc['comp_name'] = ''
+            used_motifs.add(comp_cat[cid].get('motif', ''))
+            sc['comp_uri'], sc['comp_name'] = _get_comp_uri(cid)
         else:
             sc['comp_uri'] = ''
             sc['comp_name'] = ''
@@ -815,12 +1044,26 @@ def make(job: dict, outdir: str) -> dict:
         sc['dur'] = round(dur, 3)
         sc['t1'] = round(t_cur + dur + 0.34, 3)
         sc['clean_say'] = GTN.strip_vina_tags(sc['say'] or sc['heading'])
+        beats = _split_scene_beats(sc['clean_say'], dur)
+        # Ưu tiên khớp theo từng câu riêng biệt để mỗi nhịp có đúng hình minh họa riêng (tránh lặp heading)
+        beat_used_motifs: set[str] = set()
+        for bi, bt in enumerate(beats):
+            bcid = _match_distinct_motif(bt['caption'], bt['text'], used_comps, beat_used_motifs)
+            if bcid and bcid in comp_cat:
+                used_comps.append(bcid)
+                beat_used_motifs.add(comp_cat[bcid].get('motif', ''))
+                bt['comp_uri'], bt['comp_name'] = _get_comp_uri(bcid)
+                if bi == 0:
+                    sc['comp_uri'], sc['comp_name'] = bt['comp_uri'], bt['comp_name']
+            else:
+                bt['comp_uri'], bt['comp_name'] = sc.get('comp_uri', ''), sc.get('comp_name', '')
+        sc['beats'] = beats
         t_cur = sc['t1']
 
     total = max(2.5, t_cur + 0.6)
-    mix_wav = _mix_audio(scenes, wavs, total, meta['music'], float(job.get('nhac_vol', 45)), work)
+    mix_wav, voice_env = _mix_audio(scenes, wavs, total, meta['music'], float(job.get('nhac_vol', 45)), work)
 
-    html_doc = _build_html_doc(meta['template_id'], meta, scenes, W, H)
+    html_doc = _build_html_doc(meta['template_id'], meta, scenes, W, H, env=voice_env)
     html_path = os.path.join(work, 'index.html')
     with open(html_path, 'w', encoding='utf-8') as fh:
         fh.write(html_doc)

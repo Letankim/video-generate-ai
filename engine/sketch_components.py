@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Hệ thống sinh 1.200+ thành phần minh họa vẽ tay (24 lĩnh vực đời sống & thương mại).
+"""Hệ thống sinh 7.600+ thành phần minh họa vẽ tay (40 lĩnh vực đời sống & thương mại).
 
 Đặc điểm:
 - Vẽ supersampling 2x (1200x1200 RGBA -> downsample LANCZOS về `size x size`) để nét mực siêu mượt.
 - Nét mực chì/bút dạ hữu cơ rung nhẹ tự nhiên (#1E1B18) + mảng màu nước pastel lệch nhẹ kiểu editorial.
 - Tương thích 100% với `VP.extract_3stage()` & `stroke.plan()` để bàn tay vẽ từng nét + tô màu nước thật.
-- 40 motif nền tảng đa lớp × 12 trạng thái ngữ nghĩa × 12 bảng màu lĩnh vực × huy hiệu viết tay tùy chọn.
+- 72 motif nền tảng đa lớp × 12 trạng thái ngữ nghĩa × 20 bảng màu lĩnh vực × huy hiệu viết tay tùy chọn.
 """
 from __future__ import annotations
 
@@ -51,6 +51,10 @@ PALETTES: dict[str, dict[str, tuple[int, int, int, int]]] = {
     'parenting':  {'main': (234, 136, 92, 255),  'sub': (255, 234, 220, 255), 'accent': (82, 168, 188, 255), 'blob': (255, 242, 232, 200), 'dark': (158, 76, 42, 255)},
     'craft':      {'main': (62, 108, 146, 255),  'sub': (216, 232, 244, 255), 'accent': (206, 118, 64, 255), 'blob': (230, 240, 248, 200), 'dark': (34, 64, 92, 255)},
     'mindful':    {'main': (76, 154, 142, 255),  'sub': (216, 242, 236, 255), 'accent': (214, 168, 94, 255), 'blob': (230, 246, 242, 200), 'dark': (42, 96, 88, 255)},
+    'civic':      {'main': (44, 92, 168, 255),   'sub': (214, 228, 250, 255), 'accent': (212, 54, 54, 255),  'blob': (228, 238, 252, 200), 'dark': (24, 52, 108, 255)},
+    'creator':    {'main': (224, 72, 118, 255),  'sub': (254, 220, 232, 255), 'accent': (244, 174, 38, 255), 'blob': (254, 236, 242, 200), 'dark': (148, 34, 72, 255)},
+    'quant':      {'main': (24, 148, 132, 255),  'sub': (206, 242, 236, 255), 'accent': (236, 158, 36, 255), 'blob': (224, 248, 244, 200), 'dark': (14, 92, 82, 255)},
+    'cinema':     {'main': (138, 76, 198, 255),  'sub': (234, 220, 252, 255), 'accent': (236, 124, 52, 255), 'blob': (242, 234, 254, 200), 'dark': (82, 38, 128, 255)},
 }
 
 # =========================================================== primitives vẽ tay 2x
@@ -1146,6 +1150,250 @@ def _m_graduation_scroll(sk: _Sketch, p: dict):
     sk.ellipse(655, 780, 28, 22, fill=p['accent'], col=INK, w=7)
 
 
+# =========================================================== 12 motif mới (tổng 72)
+def _m_candlestick_chart(sk: _Sketch, p: dict):
+    sk.blob(600, 585, 365, p['blob'])
+    sk.shadow(600, 945, 320, 26)
+    sk.rrect(210, 255, 990, 905, r=32, fill=CREAM, col=INK, w=12)
+    sk.line((265, 835), (935, 835), col=INK, w=11)
+    sk.line((265, 325), (265, 835), col=INK, w=11)
+    candles = [
+        (340, 620, 740, 550, 790, True),
+        (445, 560, 670, 510, 725, False),
+        (550, 480, 610, 420, 680, True),
+        (655, 420, 540, 380, 600, True),
+        (760, 450, 560, 405, 620, False),
+        (865, 335, 465, 295, 510, True),
+    ]
+    for cx, y_top, y_bot, w_top, w_bot, up in candles:
+        sk.line((cx, w_top), (cx, w_bot), col=INK, w=8, amp=1.0)
+        col = (34, 164, 114, 255) if up else (218, 72, 68, 255)
+        sk.rrect(cx - 28, y_top, cx + 28, y_bot, r=10, fill=col, col=INK, w=9, off=(3, 4))
+    sk.polyline([(315, 700), (445, 625), (550, 550), (655, 485), (760, 495), (885, 370)], col=p['accent'], w=12, amp=1.6)
+    sk.sparkle(895, 275, 28, p['accent'])
+
+
+def _m_ev_charging_car(sk: _Sketch, p: dict):
+    sk.blob(600, 595, 365, p['blob'])
+    sk.shadow(600, 935, 345, 28)
+    # Charging station tower
+    sk.rrect(775, 305, 965, 900, r=28, fill=p['sub'], col=INK, w=12)
+    sk.rrect(810, 355, 930, 485, r=16, fill=p['dark'], col=INK, w=9)
+    sk.polyline([(875, 380), (848, 425), (878, 425), (855, 468)], col=(250, 204, 21, 255), w=9, amp=0.8)
+    sk.rrect(795, 555, 945, 620, r=12, fill=p['accent'], col=INK, w=8)
+    # Charging cable
+    sk.polyline([(775, 640), (725, 725), (690, 720), (675, 675)], col=p['main'], w=12, amp=2.0)
+    # EV Car body
+    sk.polyline([(185, 760), (225, 585), (345, 495), (575, 495), (685, 600), (710, 760)], fill=p['main'], col=INK, w=13, close=True)
+    sk.polyline([(290, 590), (360, 525), (545, 525), (615, 590)], fill=CREAM, col=INK, w=9, close=True)
+    sk.ellipse(315, 775, 66, 66, fill=p['dark'], col=INK, w=11)
+    sk.ellipse(315, 775, 26, 26, fill=CREAM, col=INK, w=7, off=(0, 0))
+    sk.ellipse(600, 775, 66, 66, fill=p['dark'], col=INK, w=11)
+    sk.ellipse(600, 775, 26, 26, fill=CREAM, col=INK, w=7, off=(0, 0))
+    sk.sparkle(250, 390, 26, p['accent'])
+
+
+def _m_solar_grid(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 365, p['blob'])
+    sk.shadow(600, 935, 330, 26)
+    # Sun + rays
+    sk.ellipse(310, 310, 88, 88, fill=(252, 206, 66, 255), col=INK, w=11)
+    sk.rays(310, 310, 112, 162, (0, 45, 90, 135, 180, 225, 270, 315), col=p['accent'], w=11)
+    # Tilted solar panel grid
+    panel = [(340, 495), (950, 495), (855, 795), (245, 795)]
+    sk.polyline(panel, fill=p['main'], col=INK, w=13, close=True)
+    for t in (0.25, 0.5, 0.75):
+        x_top = 340 + (950 - 340) * t
+        x_bot = 245 + (855 - 245) * t
+        sk.line((x_top, 495), (x_bot, 795), col=CREAM, w=8, amp=1.0)
+    for s in (0.33, 0.66):
+        y = 495 + (795 - 495) * s
+        x0 = 340 + (245 - 340) * s
+        x1 = 950 + (855 - 950) * s
+        sk.line((x0, y), (x1, y), col=CREAM, w=8, amp=1.0)
+    sk.rrect(510, 795, 590, 905, r=12, fill=p['dark'], col=INK, w=11)
+    sk.rrect(410, 890, 690, 925, r=14, fill=p['sub'], col=INK, w=10)
+    sk.sparkle(915, 315, 30, p['accent'])
+
+
+def _m_live_studio_stream(sk: _Sketch, p: dict):
+    sk.blob(600, 585, 360, p['blob'])
+    sk.shadow(600, 945, 240, 24)
+    # Ring light
+    sk.ellipse(600, 445, 235, 235, fill=None, col=p['accent'], w=24, off=(0, 0))
+    sk.ellipse(600, 445, 248, 248, fill=None, col=INK, w=9, off=(0, 0))
+    sk.ellipse(600, 445, 218, 218, fill=None, col=INK, w=8, off=(0, 0))
+    # Tripod legs
+    sk.line((600, 680), (600, 915), col=INK, w=14)
+    sk.line((600, 745), (390, 925), col=INK, w=13)
+    sk.line((600, 745), (810, 925), col=INK, w=13)
+    # Phone inside ring
+    sk.rrect(495, 290, 705, 625, r=30, fill=p['sub'], col=INK, w=12)
+    sk.ellipse(600, 415, 48, 48, fill=p['main'], col=INK, w=9)
+    sk.rrect(545, 475, 655, 560, r=26, fill=p['main'], col=INK, w=9)
+    # LIVE badge
+    sk.rrect(325, 225, 485, 292, r=16, fill=(224, 54, 58, 255), col=INK, w=9)
+    sk.ellipse(362, 258, 12, 12, fill=WHITE, col=WHITE, w=2, off=(0, 0))
+    sk.line((392, 258), (455, 258), col=WHITE, w=9)
+    # Floating hearts/sparkles
+    sk.sparkle(865, 295, 28, p['accent'])
+    sk.ellipse(875, 405, 28, 28, fill=p['main'], col=INK, w=7)
+    sk.ellipse(320, 440, 22, 22, fill=p['accent'], col=INK, w=7)
+
+
+def _m_clapperboard_film(sk: _Sketch, p: dict):
+    sk.blob(600, 595, 365, p['blob'])
+    sk.shadow(600, 935, 300, 28)
+    # Board body
+    sk.rrect(255, 425, 945, 885, r=28, fill=p['dark'], col=INK, w=13)
+    sk.rrect(295, 515, 905, 840, r=18, fill=CREAM, col=INK, w=9)
+    sk.line((345, 605), (855, 605), col=p['main'], w=12)
+    sk.line((345, 690), (745, 690), col=INK_SOFT, w=10)
+    sk.line((345, 770), (665, 770), col=INK_SOFT, w=10)
+    # Hinged angled clapper top
+    top_pts = [(245, 425), (905, 255), (930, 345), (270, 515)]
+    sk.polyline(top_pts, fill=p['accent'], col=INK, w=13, close=True)
+    for k in range(4):
+        x0 = 335 + k * 140
+        y0 = 402 - k * 36
+        sk.polyline([(x0, y0), (x0 + 68, y0 - 18), (x0 + 95, y0 + 70), (x0 + 27, y0 + 88)], fill=INK, col=INK, w=4, close=True, off=(0, 0))
+    # Film sprocket strip on bottom
+    sk.ellipse(815, 735, 56, 56, fill=p['accent'], col=INK, w=9)
+    sk.polyline([(800, 708), (842, 735), (800, 762)], fill=WHITE, col=INK, w=6, close=True, off=(0, 0))
+
+
+def _m_metro_train(sk: _Sketch, p: dict):
+    sk.blob(600, 585, 365, p['blob'])
+    sk.shadow(600, 935, 330, 26)
+    # Elevated viaduct track
+    sk.rrect(165, 715, 1035, 770, r=12, fill=p['sub'], col=INK, w=11)
+    sk.rrect(300, 770, 365, 920, r=10, fill=p['dark'], col=INK, w=10)
+    sk.rrect(835, 770, 900, 920, r=10, fill=p['dark'], col=INK, w=10)
+    # Sleek metro train body
+    sk.rrect(210, 415, 955, 715, r=68, fill=p['main'], col=INK, w=13)
+    sk.rrect(235, 610, 930, 665, r=18, fill=p['accent'], col=INK, w=8, off=(0, 0))
+    for wx in (275, 435, 595, 755):
+        sk.rrect(wx, 470, wx + 120, 575, r=18, fill=CREAM, col=INK, w=9, off=(0, 0))
+    sk.line((195, 385), (975, 385), col=p['dark'], w=9)
+    sk.sparkle(960, 300, 26, p['accent'])
+
+
+def _m_document_stamp(sk: _Sketch, p: dict):
+    sk.blob(600, 590, 360, p['blob'])
+    sk.shadow(600, 935, 275, 26)
+    # Paper sheet
+    sk.rrect(285, 215, 855, 910, r=28, fill=CREAM, col=INK, w=13)
+    sk.rrect(345, 280, 675, 340, r=14, fill=p['main'], col=INK, w=9)
+    for ly in (415, 485, 555, 625, 695):
+        w_end = 785 if ly != 695 else 610
+        sk.line((345, ly), (w_end, ly), col=INK_SOFT, w=10)
+    # Official seal stamp & ribbons
+    sk.polyline([(715, 765), (680, 925), (735, 895), (765, 935), (795, 765)], fill=p['accent'], col=INK, w=9, close=True)
+    sk.ellipse(760, 720, 108, 108, fill=(216, 62, 58, 255), col=INK, w=12)
+    sk.ellipse(760, 720, 78, 78, fill=CREAM, col=INK, w=8, off=(0, 0))
+    sk.sparkle(760, 720, 44, p['accent'])
+
+
+def _m_microscope_lab(sk: _Sketch, p: dict):
+    sk.blob(600, 590, 360, p['blob'])
+    sk.shadow(600, 935, 265, 26)
+    # Base & arm
+    sk.rrect(305, 825, 885, 905, r=26, fill=p['dark'], col=INK, w=13)
+    sk.arc((430, 330, 865, 815), 265, 95, col=p['main'], w=48)
+    sk.arc((430, 330, 865, 815), 265, 95, col=INK, w=12)
+    # Eyepiece tube
+    sk.polyline([(475, 240), (575, 215), (665, 540), (565, 565)], fill=p['sub'], col=INK, w=12, close=True)
+    sk.rrect(455, 210, 595, 265, r=14, fill=p['dark'], col=INK, w=10)
+    # Stage & sample slide
+    sk.rrect(330, 650, 710, 695, r=12, fill=p['accent'], col=INK, w=10)
+    sk.rrect(410, 625, 620, 650, r=8, fill=WHITE, col=INK, w=8, off=(0, 0))
+    # Floating cells / sparkles
+    sk.ellipse(320, 365, 34, 34, fill=p['main'], col=INK, w=8)
+    sk.ellipse(275, 455, 22, 22, fill=p['accent'], col=INK, w=7)
+    sk.sparkle(845, 285, 26, p['accent'])
+
+
+def _m_radar_signal(sk: _Sketch, p: dict):
+    sk.blob(600, 585, 365, p['blob'])
+    sk.shadow(600, 945, 250, 22)
+    # Concentric radar circles
+    sk.ellipse(600, 565, 315, 315, fill=p['sub'], col=INK, w=13)
+    sk.ellipse(600, 565, 215, 215, fill=None, col=p['main'], w=9, off=(0, 0))
+    sk.ellipse(600, 565, 115, 115, fill=None, col=p['main'], w=9, off=(0, 0))
+    # Crosshair axes
+    sk.line((285, 565), (915, 565), col=INK_SOFT, w=7)
+    sk.line((600, 250), (600, 880), col=INK_SOFT, w=7)
+    # Sweep wedge
+    wedge = [(600, 565), (600, 250), (825, 340)]
+    sk.polyline(wedge, fill=(56, 189, 160, 190), col=p['dark'], w=10, close=True, off=(0, 0))
+    # Target blips
+    for bx, by, r in ((745, 405, 24), (445, 470, 20), (695, 705, 22)):
+        sk.ellipse(bx, by, r, r, fill=p['accent'], col=INK, w=7, off=(0, 0))
+    sk.ellipse(600, 565, 22, 22, fill=p['dark'], col=INK, w=7, off=(0, 0))
+
+
+def _m_wallet_qr(sk: _Sketch, p: dict):
+    sk.blob(600, 595, 360, p['blob'])
+    sk.shadow(600, 935, 300, 26)
+    # Phone / Wallet card
+    sk.rrect(255, 315, 945, 865, r=42, fill=p['main'], col=INK, w=13)
+    sk.rrect(305, 375, 675, 805, r=24, fill=CREAM, col=INK, w=10)
+    # QR corner squares
+    for qx, qy in ((345, 425), (535, 425), (345, 615)):
+        sk.rrect(qx, qy, qx + 95, qy + 95, r=10, fill=INK, col=INK, w=6, off=(0, 0))
+        sk.rrect(qx + 20, qy + 20, qx + 75, qy + 75, r=6, fill=CREAM, col=CREAM, w=4, off=(0, 0))
+        sk.rrect(qx + 34, qy + 34, qx + 61, qy + 61, r=4, fill=INK, col=INK, w=2, off=(0, 0))
+    # QR inner dots
+    for dx, dy in ((470, 445), (470, 505), (465, 560), (545, 560), (605, 620), (545, 680), (470, 675), (605, 685)):
+        sk.rrect(dx, dy, dx + 34, dy + 34, r=6, fill=p['dark'], col=p['dark'], w=2, off=(0, 0))
+    # Side payment chip + sparkles
+    sk.rrect(730, 445, 895, 565, r=22, fill=p['accent'], col=INK, w=10)
+    sk.line((745, 645), (890, 645), col=WHITE, w=14)
+    sk.line((745, 705), (855, 705), col=CREAM, w=12)
+    sk.sparkle(865, 250, 30, p['accent'])
+
+
+def _m_bookshelf_wisdom(sk: _Sketch, p: dict):
+    sk.blob(600, 595, 365, p['blob'])
+    sk.shadow(600, 935, 315, 26)
+    # Two wooden shelves
+    sk.rrect(225, 535, 975, 575, r=12, fill=(176, 126, 78, 255), col=INK, w=11)
+    sk.rrect(225, 865, 975, 905, r=12, fill=(176, 126, 78, 255), col=INK, w=11)
+    # Top row books
+    top_books = [(275, 290, 82, p['main']), (365, 330, 74, p['accent']), (448, 265, 88, p['dark']), (546, 310, 78, p['sub'])]
+    for bx, by, bw, bc in top_books:
+        sk.rrect(bx, by, bx + bw, 535, r=12, fill=bc, col=INK, w=10)
+        sk.line((bx + 18, by + 48), (bx + bw - 18, by + 48), col=WHITE, w=7)
+    # Warm reading lamp on top shelf right
+    sk.polyline([(715, 395), (765, 275), (895, 275), (945, 395)], fill=p['accent'], col=INK, w=11, close=True)
+    sk.line((830, 395), (830, 515), col=INK, w=12)
+    sk.rrect(770, 505, 890, 535, r=10, fill=p['dark'], col=INK, w=9)
+    # Bottom row books
+    bot_books = [(285, 620, 85, p['accent']), (380, 595, 92, p['dark']), (482, 645, 78, p['main']), (570, 610, 96, p['sub']), (725, 630, 90, p['main']), (825, 595, 88, p['accent'])]
+    for bx, by, bw, bc in bot_books:
+        sk.rrect(bx, by, bx + bw, 865, r=12, fill=bc, col=INK, w=10)
+
+
+def _m_compass_globe_flight(sk: _Sketch, p: dict):
+    sk.blob(600, 585, 365, p['blob'])
+    sk.shadow(600, 940, 265, 24)
+    # Globe base
+    sk.ellipse(560, 595, 265, 265, fill=p['sub'], col=INK, w=13)
+    sk.ellipse(560, 595, 118, 265, fill=None, col=p['main'], w=9, off=(0, 0))
+    sk.line((295, 595), (825, 595), col=p['main'], w=9)
+    sk.line((345, 455), (775, 455), col=p['main'], w=8)
+    sk.line((345, 735), (775, 735), col=p['main'], w=8)
+    # Curved international flight arc
+    sk.arc((270, 225, 935, 695), 205, 340, col=p['accent'], w=13)
+    # Plane silhouette at top right of arc
+    plane = [(825, 295), (955, 245), (915, 360), (875, 325)]
+    sk.polyline(plane, fill=p['accent'], col=INK, w=10, close=True)
+    # Origin/destination pins
+    sk.ellipse(385, 545, 26, 26, fill=p['dark'], col=INK, w=7, off=(0, 0))
+    sk.ellipse(735, 435, 26, 26, fill=p['accent'], col=INK, w=7, off=(0, 0))
+    sk.sparkle(250, 320, 24, p['accent'])
+
+
 MOTIF_DRAWERS: dict[str, Callable[[_Sketch, dict], None]] = {
     'brain_neural': _m_brain_neural,
     'smartphone_feed': _m_smartphone_feed,
@@ -1207,6 +1455,18 @@ MOTIF_DRAWERS: dict[str, Callable[[_Sketch, dict], None]] = {
     'storefront_shop': _m_storefront_shop,
     'airplane_travel': _m_airplane_travel,
     'graduation_scroll': _m_graduation_scroll,
+    'candlestick_chart': _m_candlestick_chart,
+    'ev_charging_car': _m_ev_charging_car,
+    'solar_grid': _m_solar_grid,
+    'live_studio_stream': _m_live_studio_stream,
+    'clapperboard_film': _m_clapperboard_film,
+    'metro_train': _m_metro_train,
+    'document_stamp': _m_document_stamp,
+    'microscope_lab': _m_microscope_lab,
+    'radar_signal': _m_radar_signal,
+    'wallet_qr': _m_wallet_qr,
+    'bookshelf_wisdom': _m_bookshelf_wisdom,
+    'compass_globe_flight': _m_compass_globe_flight,
 }
 
 
@@ -1403,7 +1663,7 @@ _GENERIC_VAR_KWS = {
 
 
 def match_component(text_big: str, text_say: str, used=()) -> tuple[str | None, float]:
-    """Khớp ngữ nghĩa siêu nhanh (<2ms) trên 5.000+ thành phần nhờ inverted token index."""
+    """Khớp ngữ nghĩa siêu nhanh (<2ms) trên 7.500+ thành phần nhờ inverted token index."""
     load_catalog()
     if not _NORM_LIST or not _TOKEN_INDEX:
         return None, 0.0

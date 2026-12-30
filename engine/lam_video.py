@@ -1339,7 +1339,7 @@ class Chapter:
                     c = self.conns[k]; c.t0, c.t1 = self.starts[k] + 0.05, self.starts[k] + 0.45
             tot = sum(it.weight for it in draw) or 1
             span = max(0.8, win1 - win0)
-            rate = min(1.0, span / (tot * 0.55)) * 0.55
+            rate = min(1.0, span / (tot * 0.92)) * 0.92
             t = win0
             for it in draw:
                 d = it.weight * rate
@@ -1383,11 +1383,15 @@ class Chapter:
             return lerp(self._cell_base(last_main, 0.97), full, ease((t - zout) / 1.1))
         k = max(i for i, s in enumerate(self.starts) if s <= t + 1e-6)
         dur = max(0.5, self.ends[k] - self.starts[k])
+        u = min(1.0, max(0.0, (t - self.starts[k]) / dur))
         p0 = self._cell_base(k, 0.93)
-        p1 = self._cell_base(k, 0.97)
-        c = lerp(p0, p1, ease((t - self.starts[k]) / dur))
+        p1 = self._cell_base(k, 0.985)
+        c_base = lerp(p0, p1, ease(u))
+        dx = 26.0 * math.sin(u * math.pi * 2.0)
+        dy = 16.0 * math.sin(u * math.pi * 1.5)
+        c = self._safe_camera(k, c_base[0] + dx, c_base[1] + dy, c_base[2])
         if k > 0 and t < self.starts[k] + 0.5:
-            return lerp(self._cell_base(k - 1, 0.97), p0, ease((t - self.starts[k]) / 0.5))
+            return lerp(self._cell_base(k - 1, 0.985), c, ease((t - self.starts[k]) / 0.5))
         fe = self.fev.get(k)
         if fe:
             f0, f1, fx, fy, fs = fe
@@ -1573,6 +1577,52 @@ def qa_check(job, blocks, chapters, timeline, out_mp4, total, sr, tail):
     return out
 
 
+def _expand_long_blocks(blocks):
+    """Tự chia ô có lời thoại quá dài (>= 34 từ) thành 2–3 thẻ minh họa nối tiếp để video không bị đứng hình."""
+    out = []
+    for b in blocks:
+        say = str(b.get('say') or '').strip()
+        if b.get('cta') or b.get('kind') or len(say.split()) < 34:
+            out.append(b)
+            continue
+        sents = [s.strip() for s in re.split(r'(?<=[.!?…])\s+', say) if s.strip()]
+        if len(sents) < 2:
+            sents = [s.strip() for s in re.split(r'(?<=[,;:])\s+', say) if s.strip()]
+        if len(sents) < 2:
+            out.append(b)
+            continue
+        target_chunks = 3 if len(say.split()) >= 58 and len(sents) >= 3 else 2
+        chunks = []
+        tot_w = len(say.split())
+        per_w = tot_w / float(target_chunks)
+        cur = []
+        for s in sents:
+            if cur and len(chunks) < target_chunks - 1 and len(' '.join(cur).split()) >= per_w * 0.78:
+                chunks.append(' '.join(cur).strip())
+                cur = [s]
+            else:
+                cur.append(s)
+        if cur:
+            chunks.append(' '.join(cur).strip())
+        if len(chunks) < 2:
+            out.append(b)
+            continue
+        b0 = dict(b)
+        b0['say'] = chunks[0]
+        out.append(b0)
+        for ch_txt in chunks[1:]:
+            head_clause = re.split(r'[,.;:!?…]', ch_txt)[0].strip()
+            out.append({
+                'big': _trim_words(head_clause or ch_txt, 26),
+                'small': '',
+                'num': None,
+                'img': None,
+                'cta': False,
+                'say': ch_txt,
+            })
+    return out
+
+
 # =========================================================== chính
 def make(job, outdir):
     os.makedirs(outdir, exist_ok=True)
@@ -1622,6 +1672,7 @@ def make(job, outdir):
     if has_cta:
         cta = [b for b in blocks if b['cta']][-1]
         blocks = [b for b in blocks if not b['cta']] + [cta]       # ô kết luôn ở cuối
+    blocks = _expand_long_blocks(blocks)
     used = []
     school = d.get('school') or job.get('school') or ''
     for b in blocks:
