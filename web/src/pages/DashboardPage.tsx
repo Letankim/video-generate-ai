@@ -3,8 +3,6 @@ import { Alert, Badge, Button, Card, Col, Row, Space, Statistic, Tag, Typography
 import {
   ArrowRightOutlined,
   BgColorsOutlined,
-  CloudServerOutlined,
-  CustomerServiceOutlined,
   EditOutlined,
   GlobalOutlined,
   PlayCircleOutlined,
@@ -31,7 +29,7 @@ const ENGINES = [
   {
     key: 'vetay',
     title: 'HD Vẽ Tay & Sketch Cards',
-    tag: `${TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ hình · 4 mẫu`,
+    tag: `${TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ hình`,
     color: '#2563eb',
     icon: <EditOutlined style={{ fontSize: 22 }} />,
     desc: `Bàn tay cầm bút vẽ nét chì & màu nước 3 tầng, tự chọn từ ${TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ thành phần minh họa phủ ${TOTAL_DOMAINS} lĩnh vực cùng 4 phong cách.`,
@@ -40,38 +38,38 @@ const ENGINES = [
   {
     key: 'ban_tin',
     title: 'Bản Tin & Tài Liệu Báo Chí',
-    tag: '12 chủ đề · 8 bố cục',
+    tag: '8 bố cục',
     color: '#dc2626',
     icon: <GlobalOutlined style={{ fontSize: 22 }} />,
     desc: 'Modern TV Breaking News (TRỰC TIẾP) & Hồ sơ tài liệu báo chí tương phản mạnh, kết hợp ảnh tư liệu thật và đồ họa vẽ tay sắc nét.',
-    features: ['8 bảng màu TV', '8 bố cục khác biệt', 'Đồ họa vẽ tay'],
+    features: ['12 chủ đề', '8 bảng màu TV', '8 bố cục khác biệt'],
   },
   {
     key: 'ke_chuyen',
     title: 'Kể Chuyện 2D (Người que)',
-    tag: `${SCENE_CATALOG.length.toLocaleString('vi-VN')}+ cảnh · 14 mẫu`,
+    tag: `${SCENE_CATALOG.length.toLocaleString('vi-VN')}+ cảnh`,
     color: '#16a34a',
     icon: <BgColorsOutlined style={{ fontSize: 22 }} />,
     desc: 'Hoạt hình Canvas 2D đa cảnh, 14 kịch bản mẫu sáng tạo + trình sinh kịch bản ngẫu nhiên không lặp.',
-    features: ['Đạo diễn AI', 'Xem trước trực tiếp', 'Xuất 9:16 & 16:9'],
+    features: ['14 kịch bản mẫu', 'Xem trước trực tiếp', 'Xuất 9:16 & 16:9'],
   },
   {
     key: 'kich_tinh',
     title: 'Kịch Tính & Giấy Cắt 2.5D',
-    tag: `Giấy Cắt 2.5D · ${SCENE_CATALOG.length.toLocaleString('vi-VN')}+ cảnh`,
+    tag: `${TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ vai`,
     color: '#db2777',
     icon: <VideoCameraOutlined style={{ fontSize: 22 }} />,
-    desc: '2 phong cách: Phim Kịch Tính điện ảnh & Hoạt Hình Giấy Cắt 2.5D chibi viền sticker trắng, bóng đổ nắng, diều/giấy bay & chữ vàng ẦM!',
-    features: ['Giấy Cắt 2.5D', `${TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ nhân vật`, `${ILLUSTRATED_SCENES.length} tranh HD`],
+    desc: '2 phong cách: Phim Kịch Tính điện ảnh & Hoạt Hình Giấy Cắt 2.5D chibi viền sticker trắng, bóng đổ nắng & chữ vàng ẦM!',
+    features: ['Giấy Cắt 2.5D', `${SCENE_CATALOG.length.toLocaleString('vi-VN')}+ cảnh`, `${ILLUSTRATED_SCENES.length} tranh HD`],
   },
   {
     key: 'anime',
     title: 'Anime 3D (WebGL2)',
-    tag: '39 cảnh 3D · 14 preset',
+    tag: '39 cảnh 3D',
     color: '#7c3aed',
     icon: <RocketOutlined style={{ fontSize: 22 }} />,
     desc: 'Ghép chuỗi 3–6 cảnh 3D khác nhau có chuyển cảnh mượt, ánh sáng & góc quay riêng từng shot.',
-    features: ['Timeline đa cảnh', '39 bối cảnh 3D', 'Cel-shading GLSL'],
+    features: ['14 preset phim', '39 bối cảnh 3D', 'Cel-shading GLSL'],
   },
 ];
 
@@ -89,10 +87,10 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
 
   return (
     <Space direction="vertical" size={20} style={{ width: '100%' }}>
-      <Card className="studio-hero-card" styles={{ body: { padding: '28px 32px' } }}>
+      <Card className="studio-hero-card">
         <Row gutter={[24, 16]} align="middle">
-          <Col xs={24} md={16}>
-            <Space direction="vertical" size={10}>
+          <Col xs={24} xl={14}>
+            <Space direction="vertical" size={10} style={{ width: '100%' }}>
               <Tag
                 style={{
                   borderRadius: 20,
@@ -100,18 +98,27 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                   background: 'rgba(255,255,255,0.16)',
                   color: '#ffffff',
                   border: '1px solid rgba(255,255,255,0.28)',
+                  width: 'fit-content',
                 }}
               >
                 <Badge status="processing" color="#7dd3fc" /> Cloud Studio · Sản xuất Video Tự Động
               </Tag>
-              <Typography.Title level={2} style={{ color: '#fff', margin: 0 }}>
+              <Typography.Title
+                level={2}
+                style={{
+                  color: '#fff',
+                  margin: 0,
+                  fontSize: 'clamp(20px, 2.6vw, 28px)',
+                  lineHeight: 1.28,
+                }}
+              >
                 Chào mừng đến với {me?.studioName || 'AI Video Studio Pro'}
               </Typography.Title>
               <Typography.Paragraph style={{ color: 'rgba(241,245,249,0.9)', margin: 0, maxWidth: 640 }}>
                 5 Engine sản xuất chuyên nghiệp, 63+ mẫu kịch bản thương mại, {TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ thành phần vẽ tay ({TOTAL_DOMAINS} lĩnh vực),
-                {SCENE_CATALOG.length.toLocaleString('vi-VN')}+ bối cảnh 2D/3D ({ILLUSTRATED_SCENES.length} tranh vẽ tay HD), {TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ nhân vật Việt Nam, 14 nhạc nền & giọng đọc Vina-TTS/VieNeu ổn định.
+                {' '}{SCENE_CATALOG.length.toLocaleString('vi-VN')}+ bối cảnh 2D/3D ({ILLUSTRATED_SCENES.length} tranh vẽ tay HD), {TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ nhân vật Việt Nam, 14 nhạc nền & giọng đọc Vina-TTS/VieNeu ổn định.
               </Typography.Paragraph>
-              <Space wrap style={{ marginTop: 6 }}>
+              <Space wrap style={{ marginTop: 4 }}>
                 <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => onNavigate('ke_chuyen')}>
                   Mở Kể Chuyện 2D
                 </Button>
@@ -121,9 +128,9 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
               </Space>
             </Space>
           </Col>
-          <Col xs={24} md={8}>
+          <Col xs={24} xl={10}>
             <Row gutter={[12, 12]}>
-              <Col span={12}>
+              <Col xs={12} sm={6} xl={12}>
                 <Card size="small" className="hero-stat-card">
                   <Statistic
                     title={<span style={{ color: '#e2e8f0' }}>Mẫu kịch bản</span>}
@@ -133,33 +140,31 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                   />
                 </Card>
               </Col>
-              <Col span={12}>
+              <Col xs={12} sm={6} xl={12}>
                 <Card size="small" className="hero-stat-card">
                   <Statistic
                     title={<span style={{ color: '#e2e8f0' }}>Bối cảnh 2D/3D</span>}
-                    value={450}
+                    value={SCENE_CATALOG.length.toLocaleString('vi-VN')}
                     suffix="+"
                     valueStyle={{ color: '#7dd3fc', fontWeight: 700 }}
                   />
                 </Card>
               </Col>
-              <Col span={12}>
+              <Col xs={12} sm={6} xl={12}>
                 <Card size="small" className="hero-stat-card">
                   <Statistic
                     title={<span style={{ color: '#e2e8f0' }}>Nhân vật</span>}
-                    value={TOTAL_CHARACTERS}
+                    value={TOTAL_CHARACTERS.toLocaleString('vi-VN')}
                     suffix="+"
-                    prefix={<CustomerServiceOutlined />}
                     valueStyle={{ color: '#86efac', fontWeight: 700 }}
                   />
                 </Card>
               </Col>
-              <Col span={12}>
+              <Col xs={12} sm={6} xl={12}>
                 <Card size="small" className="hero-stat-card">
                   <Statistic
                     title={<span style={{ color: '#e2e8f0' }}>Giao diện</span>}
                     value={6}
-                    prefix={<CloudServerOutlined />}
                     valueStyle={{ color: '#fde68a', fontWeight: 700 }}
                   />
                 </Card>
@@ -185,62 +190,64 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
         />
       )}
 
-      <Row gutter={[16, 16]}>
+      <div className="engine-card-grid">
         {ENGINES.map((eng) => (
-          <Col xs={24} md={12} xl={6} key={eng.key}>
-            <Card
-              className="engine-card"
-              style={{ height: '100%' }}
-              onClick={() => onNavigate(eng.key)}
-              styles={{ body: { display: 'flex', flexDirection: 'column', gap: 12, height: '100%' } }}
-            >
-              <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                <div
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 12,
-                    background: `${eng.color}1a`,
-                    color: eng.color,
-                    display: 'grid',
-                    placeItems: 'center',
-                  }}
-                >
-                  {eng.icon}
-                </div>
-                <Tag color={eng.color}>{eng.tag}</Tag>
-              </Space>
-              <Typography.Title level={5} style={{ margin: 0 }}>
-                {eng.title}
-              </Typography.Title>
-              <Typography.Text type="secondary" style={{ fontSize: 13, flex: 1 }}>
-                {eng.desc}
+          <Card
+            key={eng.key}
+            className="engine-card"
+            style={{ height: '100%' }}
+            onClick={() => onNavigate(eng.key)}
+            styles={{ body: { display: 'flex', flexDirection: 'column', gap: 12, height: '100%', padding: 18 } }}
+          >
+            <div className="engine-card-head">
+              <div
+                style={{
+                  width: 44,
+                  height: 44,
+                  flexShrink: 0,
+                  borderRadius: 12,
+                  background: `${eng.color}1a`,
+                  color: eng.color,
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                {eng.icon}
+              </div>
+              <Tag color={eng.color} style={{ margin: 0, fontWeight: 600 }}>
+                {eng.tag}
+              </Tag>
+            </div>
+            <Typography.Title level={5} style={{ margin: 0, lineHeight: 1.35 }}>
+              {eng.title}
+            </Typography.Title>
+            <Typography.Text type="secondary" style={{ fontSize: 13, flex: 1, lineHeight: 1.55 }}>
+              {eng.desc}
+            </Typography.Text>
+            <Space wrap size={[6, 6]}>
+              {eng.features.map((f) => (
+                <Tag key={f} bordered={false} style={{ fontSize: 11, margin: 0 }}>
+                  {f}
+                </Tag>
+              ))}
+            </Space>
+            <div className="studio-kv-row" style={{ marginTop: 4 }}>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {byEngine(eng.key as VideoItem['engine'])} video gần đây
               </Typography.Text>
-              <Space wrap size={[4, 4]}>
-                {eng.features.map((f) => (
-                  <Tag key={f} bordered={false} style={{ fontSize: 11 }}>
-                    {f}
-                  </Tag>
-                ))}
-              </Space>
-              <Space style={{ width: '100%', justifyContent: 'space-between', marginTop: 4 }}>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {byEngine(eng.key as VideoItem['engine'])} video gần đây
-                </Typography.Text>
-                <Typography.Link strong>
-                  Mở Studio <ArrowRightOutlined />
-                </Typography.Link>
-              </Space>
-            </Card>
-          </Col>
+              <Typography.Link strong style={{ whiteSpace: 'nowrap' }}>
+                Mở Studio <ArrowRightOutlined />
+              </Typography.Link>
+            </div>
+          </Card>
         ))}
-      </Row>
+      </div>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={16}>
           <Card
             title="Video mới dựng gần đây"
-            extra={<Button type="link" onClick={() => onNavigate('library')}>Xem thư viện</Button>}
+            extra={<Button type="link" style={{ paddingInline: 4 }} onClick={() => onNavigate('library')}>Xem thư viện</Button>}
           >
             {videos.length === 0 ? (
               <Typography.Text type="secondary">
@@ -250,16 +257,31 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
               <Space direction="vertical" style={{ width: '100%' }} size={10}>
                 {videos.slice(0, 5).map((v) => (
                   <Card size="small" key={`${v.engine}-${v.id}`}>
-                    <Space style={{ width: '100%', justifyContent: 'space-between' }} wrap>
-                      <Space>
-                        <Tag color={ENGINE_TAGS[v.engine]?.color}>{ENGINE_TAGS[v.engine]?.label || v.engine}</Tag>
-                        <Typography.Text strong>{v.title}</Typography.Text>
-                        <Typography.Text type="secondary">{v.seconds}s</Typography.Text>
-                      </Space>
-                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: 8,
+                        width: '100%',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 200px', minWidth: 0 }}>
+                        <Tag color={ENGINE_TAGS[v.engine]?.color} style={{ margin: 0, flexShrink: 0 }}>
+                          {ENGINE_TAGS[v.engine]?.label || v.engine}
+                        </Tag>
+                        <Typography.Text strong ellipsis={{ tooltip: v.title }} style={{ flex: 1, minWidth: 0 }}>
+                          {v.title}
+                        </Typography.Text>
+                        <Typography.Text type="secondary" style={{ flexShrink: 0, fontSize: 12 }}>
+                          {v.seconds}s
+                        </Typography.Text>
+                      </div>
+                      <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
                         {new Date(v.at).toLocaleString('vi-VN')}
                       </Typography.Text>
-                    </Space>
+                    </div>
                   </Card>
                 ))}
               </Space>
@@ -269,26 +291,26 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
         <Col xs={24} lg={8}>
           <Card title="Gói tính năng Studio Pro">
             <Space direction="vertical" size={12} style={{ width: '100%' }}>
-              <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+              <div className="studio-kv-row">
                 <span>Cloud Render</span>
-                <Tag color={me?.hasGitHub ? 'success' : 'warning'}>
+                <Tag color={me?.hasGitHub ? 'success' : 'warning'} style={{ margin: 0 }}>
                   {me?.hasGitHub ? 'Hoạt động' : 'Chờ kích hoạt'}
                 </Tag>
-              </Space>
-              <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+              </div>
+              <div className="studio-kv-row">
                 <span>Giọng đọc Neural Tự nhiên</span>
-                <Tag color="processing">Studio HD</Tag>
-              </Space>
-              <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                <Tag color="processing" style={{ margin: 0 }}>Studio HD</Tag>
+              </div>
+              <div className="studio-kv-row">
                 <span>Đạo diễn AI Sáng tạo</span>
-                <Tag color={me?.capabilities.ai ? 'success' : 'blue'}>
+                <Tag color={me?.capabilities.ai ? 'success' : 'blue'} style={{ margin: 0 }}>
                   {me?.capabilities.ai ? 'Đã kết nối' : 'Hỗ trợ đa AI'}
                 </Tag>
-              </Space>
-              <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+              </div>
+              <div className="studio-kv-row">
                 <span>Giao diện hiện tại</span>
-                <Tag color="purple">{themeName}</Tag>
-              </Space>
+                <Tag color="purple" style={{ margin: 0 }}>{themeName}</Tag>
+              </div>
               <Button icon={<SettingOutlined />} block onClick={() => onNavigate('settings')}>
                 Tùy chỉnh Thương hiệu & Giao diện
               </Button>

@@ -76,7 +76,7 @@ export const SettingsPage: React.FC<Props> = ({ themeId, onChangeTheme }) => {
               />
             </Form.Item>
             <Row gutter={12}>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item label="Model (tùy chọn)">
                   <Input
                     value={aiCfg.model}
@@ -85,7 +85,7 @@ export const SettingsPage: React.FC<Props> = ({ themeId, onChangeTheme }) => {
                   />
                 </Form.Item>
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item label="Base URL (nếu dùng cổng tương thích)">
                   <Input
                     value={aiCfg.baseUrl}

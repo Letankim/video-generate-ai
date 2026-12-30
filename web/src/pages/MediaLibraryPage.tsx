@@ -93,8 +93,8 @@ export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
               { value: 'anime', label: 'Anime 3D' },
             ]}
           />
-          <Space>
-            <Input.Search placeholder="Tìm tiêu đề video..." allowClear onChange={(e) => setQ(e.target.value)} style={{ width: 220 }} />
+          <Space wrap>
+            <Input.Search placeholder="Tìm tiêu đề video..." allowClear onChange={(e) => setQ(e.target.value)} style={{ width: '100%', maxWidth: 220 }} />
             <Button icon={<ReloadOutlined />} onClick={() => onRefresh(false)}>Làm mới</Button>
             <Button onClick={() => onRefresh(true)}>Hiện toàn bộ lịch sử</Button>
           </Space>

@@ -269,7 +269,7 @@ export const DramaStudio: React.FC<Props> = ({
             }}
             onKeyDown={(e) => e.key === 'Enter' && setTemplateStyle('drama_classic')}
           >
-            <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+            <div className="template-pick-row">
               <div
                 style={{
                   width: 96,
@@ -314,7 +314,7 @@ export const DramaStudio: React.FC<Props> = ({
             }}
             onKeyDown={(e) => e.key === 'Enter' && setTemplateStyle('paper_cutout_25d')}
           >
-            <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+            <div className="template-pick-row">
               <div
                 style={{
                   width: 96,
@@ -359,7 +359,7 @@ export const DramaStudio: React.FC<Props> = ({
             <div className="studio-toolbar">
               <Select
                 placeholder={`Chọn 1 trong ${activePresets.length} kịch bản mẫu`}
-                style={{ minWidth: 230, flex: '1 1 230px' }}
+                style={{ minWidth: 180, maxWidth: '100%', flex: '1 1 200px' }}
                 showSearch
                 optionFilterProp="label"
                 onChange={(id) => {
@@ -727,7 +727,7 @@ export const DramaStudio: React.FC<Props> = ({
             />
           </Form.Item>
           <Row gutter={12}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item label="Thể loại">
                 <Select
                   value={genGenre}
@@ -746,7 +746,7 @@ export const DramaStudio: React.FC<Props> = ({
                 />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item label="Kiểu cú twist">
                 <Select
                   value={genTwist}

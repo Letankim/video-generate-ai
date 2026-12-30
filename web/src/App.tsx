@@ -3,6 +3,8 @@ import {
   Badge,
   Button,
   ConfigProvider,
+  Drawer,
+  Grid,
   Layout,
   Menu,
   notification,
@@ -24,6 +26,7 @@ import {
   GlobalOutlined,
   LoadingOutlined,
   LogoutOutlined,
+  MenuOutlined,
   RocketOutlined,
   SettingOutlined,
   VideoCameraOutlined,
@@ -76,7 +79,10 @@ export const App: React.FC = () => {
   const [themeId, setThemeId] = useState<StudioThemeId>(getStudioThemeId);
   const activeTheme = getStudioTheme(themeId);
   const dark = activeTheme.isDark;
+  const screens = Grid.useBreakpoint();
+  const isDesktop = screens.lg !== false;
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const handleChangeTheme = useCallback((nextId: StudioThemeId) => {
     setThemeId(nextId);
@@ -234,6 +240,19 @@ export const App: React.FC = () => {
   };
 
   const runningCount = runs.filter((r) => r.status !== 'completed').length;
+  const navItems = [
+    { key: 'dashboard', icon: <DashboardOutlined />, label: 'Tổng quan' },
+    { type: 'divider' as const },
+    { key: 'vetay', icon: <EditOutlined />, label: 'HD Vẽ Tay' },
+    { key: 'ke_chuyen', icon: <BgColorsOutlined />, label: 'Kể Chuyện 2D' },
+    { key: 'kich_tinh', icon: <VideoCameraOutlined />, label: 'Phim Kịch Tính' },
+    { key: 'ban_tin', icon: <GlobalOutlined />, label: 'Bản Tin & Tài Liệu' },
+    { key: 'anime', icon: <RocketOutlined />, label: 'Anime 3D (WebGL2)' },
+    { type: 'divider' as const },
+    { key: 'library', icon: <FolderOpenOutlined />, label: 'Thư viện Video' },
+    { key: 'assets', icon: <DatabaseOutlined />, label: 'Tài nguyên & Giọng' },
+    { key: 'settings', icon: <SettingOutlined />, label: 'Cài đặt' },
+  ];
 
   return (
     <ConfigProvider
@@ -290,46 +309,68 @@ export const App: React.FC = () => {
         <LoginModal me={me} onSuccess={loadMe} />
       ) : (
         <Layout className="studio-shell">
-          <Sider
-            collapsible
-            collapsed={collapsed}
-            onCollapse={setCollapsed}
-            width={248}
-            theme={dark ? 'dark' : 'light'}
-            style={{
-              background: activeTheme.siderBg,
-              borderRight: dark ? '1px solid rgba(148,163,184,0.12)' : '1px solid #e5e7eb',
-            }}
-          >
-            <div className="studio-logo" style={{ color: activeTheme.colorText }}>
-              <img
-                src="/icon-180.png"
-                alt="AI Video Studio Pro"
-                style={{ width: 34, height: 34, minWidth: 34, borderRadius: 10, boxShadow: '0 6px 18px rgba(37,99,235,0.32)' }}
-              />
-              {!collapsed && <span style={{ color: activeTheme.colorText }}>Studio Pro</span>}
-            </div>
-            <Menu
-              mode="inline"
+          {isDesktop ? (
+            <Sider
+              collapsible
+              collapsed={collapsed}
+              onCollapse={setCollapsed}
+              width={248}
               theme={dark ? 'dark' : 'light'}
-              selectedKeys={[activeKey]}
-              onClick={({ key }) => setActiveKey(key)}
-              items={[
-                { key: 'dashboard', icon: <DashboardOutlined />, label: 'Tổng quan' },
-                { type: 'divider' },
-                { key: 'vetay', icon: <EditOutlined />, label: 'HD Vẽ Tay' },
-                { key: 'ke_chuyen', icon: <BgColorsOutlined />, label: 'Kể Chuyện 2D' },
-                { key: 'kich_tinh', icon: <VideoCameraOutlined />, label: 'Phim Kịch Tính' },
-                { key: 'ban_tin', icon: <GlobalOutlined />, label: 'Bản Tin & Tài Liệu' },
-                { key: 'anime', icon: <RocketOutlined />, label: 'Anime 3D (WebGL2)' },
-                { type: 'divider' },
-                { key: 'library', icon: <FolderOpenOutlined />, label: 'Thư viện Video' },
-                { key: 'assets', icon: <DatabaseOutlined />, label: 'Tài nguyên & Giọng' },
-                { key: 'settings', icon: <SettingOutlined />, label: 'Cài đặt' },
-              ]}
-            />
-          </Sider>
-          <Layout>
+              style={{
+                background: activeTheme.siderBg,
+                borderRight: dark ? '1px solid rgba(148,163,184,0.12)' : '1px solid #e5e7eb',
+              }}
+            >
+              <div className="studio-logo" style={{ color: activeTheme.colorText }}>
+                <img
+                  src="/icon-180.png"
+                  alt="AI Video Studio Pro"
+                  style={{ width: 34, height: 34, minWidth: 34, borderRadius: 10, boxShadow: '0 6px 18px rgba(37,99,235,0.32)' }}
+                />
+                {!collapsed && <span style={{ color: activeTheme.colorText }}>Studio Pro</span>}
+              </div>
+              <Menu
+                mode="inline"
+                theme={dark ? 'dark' : 'light'}
+                selectedKeys={[activeKey]}
+                onClick={({ key }) => setActiveKey(key)}
+                items={navItems}
+              />
+            </Sider>
+          ) : (
+            <Drawer
+              placement="left"
+              width={260}
+              open={mobileNavOpen}
+              onClose={() => setMobileNavOpen(false)}
+              title={
+                <Space size={10}>
+                  <img
+                    src="/icon-180.png"
+                    alt="AI Video Studio Pro"
+                    style={{ width: 28, height: 28, borderRadius: 8 }}
+                  />
+                  <span>Studio Pro</span>
+                </Space>
+              }
+              styles={{
+                body: { padding: 0, background: activeTheme.siderBg },
+                header: { background: activeTheme.siderBg, borderBottom: `1px solid ${activeTheme.colorBorder}` },
+              }}
+            >
+              <Menu
+                mode="inline"
+                theme={dark ? 'dark' : 'light'}
+                selectedKeys={[activeKey]}
+                onClick={({ key }) => {
+                  setActiveKey(key);
+                  setMobileNavOpen(false);
+                }}
+                items={navItems}
+              />
+            </Drawer>
+          )}
+          <Layout className="studio-main-layout">
             <Header
               className="studio-header"
               style={{
@@ -341,23 +382,32 @@ export const App: React.FC = () => {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
-                gap: 12,
+                gap: 10,
                 background: activeTheme.headerBg,
                 borderBottom: `1px solid ${activeTheme.colorBorder}`,
               }}
             >
-              <Space>
-                <Typography.Title level={4} style={{ margin: 0 }}>
+              <Space wrap size={8} style={{ minWidth: 0 }}>
+                {!isDesktop && (
+                  <Button
+                    icon={<MenuOutlined />}
+                    aria-label="Mở menu điều hướng"
+                    onClick={() => setMobileNavOpen(true)}
+                  />
+                )}
+                <Typography.Title level={4} style={{ margin: 0, lineHeight: 1.3 }}>
                   {TITLES[activeKey]}
                 </Typography.Title>
-                <Tag color="gold" style={{ fontWeight: 600 }}>Studio Pro</Tag>
+                {screens.sm !== false && (
+                  <Tag color="gold" style={{ fontWeight: 600, margin: 0 }}>Studio Pro</Tag>
+                )}
               </Space>
-              <Space size={12}>
+              <Space wrap size={8}>
                 <Select
                   size="small"
                   value={themeId}
                   onChange={(v) => handleChangeTheme(v as StudioThemeId)}
-                  style={{ width: 158 }}
+                  style={{ width: 146 }}
                   aria-label="Chọn giao diện Studio"
                   options={STUDIO_THEMES.map((t) => ({
                     value: t.id,
@@ -379,6 +429,7 @@ export const App: React.FC = () => {
                 />
                 <Badge count={runningCount} size="small" color={runningCount > 0 ? activeTheme.colorPrimary : undefined}>
                   <Button
+                    size={isDesktop ? 'middle' : 'small'}
                     icon={runningCount > 0 ? <LoadingOutlined /> : <CloudSyncOutlined />}
                     type={runningCount > 0 ? 'primary' : 'default'}
                     ghost={runningCount > 0}
@@ -387,15 +438,15 @@ export const App: React.FC = () => {
                       setQueueOpen(true);
                     }}
                   >
-                    {runningCount > 0 ? `Đang kết xuất (${runningCount})` : 'Tiến trình'}
+                    {runningCount > 0 ? `Đang dựng (${runningCount})` : 'Tiến trình'}
                   </Button>
                 </Badge>
-                <Button icon={<LogoutOutlined />} onClick={handleLogout}>
-                  Đăng xuất
+                <Button size={isDesktop ? 'middle' : 'small'} icon={<LogoutOutlined />} onClick={handleLogout}>
+                  {screens.sm !== false ? 'Đăng xuất' : ''}
                 </Button>
               </Space>
             </Header>
-            <Content style={{ padding: 24, maxWidth: 1480, width: '100%', margin: '0 auto' }}>
+            <Content className="studio-content">
               <Suspense
                 fallback={
                   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 280 }}>
