@@ -199,6 +199,8 @@ CẢNH: <NHÃN IN HOA> | <Tít phụ nổi bật trên bảng tin> | keyword: <e
   Dòng 1: <Chữ to ngắn gọn dưới 18 ký tự> | <chữ nhỏ bổ sung>
   Dòng 2 trở đi: Lời đọc tiếng Việt tự nhiên, súc tích (1–2 câu).
 - Đánh số "1.", "2.", "3." cho các ý chính.
+- Có sẵn **1.344+ thành phần vẽ tay phủ 24 lĩnh vực** (Tâm lý & Não bộ, Tài chính & Đầu tư, Công nghệ & AI, Kinh doanh & Startup, Marketing, Năng suất, Sức khỏe & Giấc ngủ, Thể thao, Bất động sản, Pháp lý, Giáo dục, Y tế, Ẩm thực, Bán hàng, Du lịch, Gia đình, Khoa học, Môi trường, Giao thông, Thời trang, Truyền thông, An ninh mạng, Lãnh đạo & Nhân sự, Sáng tạo).
+- Hệ thống tự động chọn đúng hình vẽ theo nội dung, hoặc bạn có thể gắn mã gợi ý cuối dòng 1 (ví dụ: \`@tl_tri_hoan_cam_xuc\`, \`@tl_hach_hanh_nhan_bao_dong\`, \`@tc_lai_kep_tang_truong\`, \`@cn_tri_tue_nhan_tao_ai\`, \`@sk_ngu_sau_8_tieng\`, \`@bds_mua_nha_lan_dau\`).
 - Ô cuối cùng thêm "@logo" ở cuối dòng 1 để hiện logo thương hiệu & lời kêu gọi hành động.
 - Kèm dòng gợi ý mã nhạc nền phù hợp ở cuối (CHỈ để tham khảo hoặc ghi chú riêng).
 

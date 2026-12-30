@@ -17,6 +17,7 @@ import {
   message,
 } from 'antd';
 import {
+  AppstoreOutlined,
   CheckCircleOutlined,
   CopyOutlined,
   EditOutlined,
@@ -31,6 +32,7 @@ import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
+import { ComponentBrowserDrawer } from '../components/ComponentBrowserDrawer';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateWhiteboardScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
@@ -114,6 +116,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
+  const [compDrawer, setCompDrawer] = useState(false);
   const [urlInput, setUrlInput] = useState('');
   const [urlLoading, setUrlLoading] = useState(false);
   const taRef = useRef<any>(null);
@@ -332,6 +335,9 @@ export const WhiteboardStudio: React.FC<Props> = ({
               >
                 Chép Prompt AI
               </Button>
+              <Button icon={<AppstoreOutlined />} onClick={() => setCompDrawer(true)}>
+                1.344 Thành phần vẽ
+              </Button>
               <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
                 Đạo diễn AI
               </Button>
@@ -545,6 +551,24 @@ export const WhiteboardStudio: React.FC<Props> = ({
           </Space>
         </Col>
       </Row>
+
+      <ComponentBrowserDrawer
+        open={compDrawer}
+        onClose={() => setCompDrawer(false)}
+        onInsert={(it) => {
+          const token = ` @${it.id}`;
+          const el: HTMLTextAreaElement | undefined = taRef.current?.resizableTextArea?.textArea;
+          if (!el) {
+            setScript((prev) => `${prev.trimEnd()}${token}`);
+          } else {
+            const start = el.selectionStart ?? script.length;
+            const end = el.selectionEnd ?? script.length;
+            setScript(`${script.slice(0, start)}${token}${script.slice(end)}`);
+          }
+          setCompDrawer(false);
+          message.success(`Đã chèn thành phần @${it.id} (${it.name})`);
+        }}
+      />
 
       <AIDirectorModal
         open={aiModal}

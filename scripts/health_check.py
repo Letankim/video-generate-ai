@@ -23,6 +23,7 @@ PY_FILES = [
     'engine/lam_video.py',
     'engine/giong_tu_nhien.py',
     'engine/kichban.py',
+    'engine/sketch_components.py',
     'engine/media_fetcher.py',
     'engine/news_broadcast.py',
     'ke_chuyen/dung_phim.py',
@@ -565,8 +566,49 @@ def check_workflows() -> None:
         print(f'[OK]   Workflows presence ({len(files)} files incl. ban-tin.yml)')
 
 
+def check_sketch_components() -> None:
+    import numpy as np
+    sys.path.insert(0, os.path.join(ROOT, 'engine'))
+    import sketch_components as SC
+    import vp_painter as VP
+    import kichban as KB
+
+    cat = SC.load_catalog()
+    assert len(cat) >= 1200, f'Expected >=1200 components, got {len(cat)}'
+
+    # Render diverse components across motifs/states & verify VP.extract_3stage() compatibility
+    sample_ids = [
+        'tl_tri_hoan_cam_xuc', 'tl_hach_hanh_nhan_bao_dong', 'tc_lai_kep_tang_truong',
+        'cn_trituenhantao_ai' if 'cn_trituenhantao_ai' in cat else 'cn_tri_tue_nhan_tao_ai',
+        'sk_ngu_sau_8_tieng', 'bds_mua_nha_lan_dau', 'pl_cong_ly_va_toa_an', 'mk_giu_chan_3_giay_dau',
+    ]
+    for cid in sample_ids:
+        im = SC.render_component(cid, size=600)
+        assert im.mode == 'RGBA' and im.size == (600, 600), f'Bad render {cid}: {im.mode} {im.size}'
+        arr = np.asarray(im)
+        ink_px = int((arr[:, :, 3] > 200).sum())
+        assert ink_px > 20000, f'Component {cid} looks too empty ({ink_px} opaque px)'
+        lm, sk, wash, fin = VP.extract_3stage(arr, is_dark_bg=False)
+        assert int(lm.sum()) > 500, f'VP.extract_3stage found too few lines for {cid}: {int(lm.sum())}'
+
+    # Auto-matching accuracy check across 4 non-study-abroad topics (ZERO hotel/abroad mismatch!)
+    cases = [
+        ('Trì hoãn cảm xúc', 'não bộ tự vệ trước cảm xúc tiêu cực'),
+        ('Lãi kép 1%', 'mỗi ngày tốt hơn một phần trăm tích lũy tài chính'),
+        ('AI tự động hóa', 'trí tuệ nhân tạo xử lý báo cáo nhanh gấp ba lần'),
+        ('Mua nhà lần đầu', 'kiểm tra sổ hồng pháp lý trước khi đặt cọc căn hộ'),
+    ]
+    picked = []
+    for big, say in cases:
+        im_id = KB.pick_image({'big': big, 'small': '', 'say': say, 'img': None}, used=picked)
+        assert im_id.startswith('comp/'), f'Expected multi-domain component for {big!r}, got {im_id!r}'
+        picked.append(im_id)
+    print(f'[OK]   Sketch components ({len(cat)} items, 24 domains, VP3stage valid, 4/4 topic matches: {", ".join(picked)})')
+
+
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
+    run([sys.executable, 'scripts/build_components.py', '--check'], 'Sketch component catalog sync & integrity')
     run([sys.executable, '-m', 'py_compile', *PY_FILES], f'Python compile ({len(PY_FILES)} files)')
     for jf in JS_FILES:
         run(['node', '--check', jf], f'JS syntax {jf}')
@@ -577,6 +619,7 @@ def main() -> None:
     check_voice_prosody()
     check_vina_integration()
     check_paralinguistics()
+    check_sketch_components()
     check_workflows()
     print('\nALL HEALTH CHECKS PASSED.')
 

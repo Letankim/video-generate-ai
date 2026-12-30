@@ -27,11 +27,11 @@ const ENGINES = [
   {
     key: 'vetay',
     title: 'HD Vẽ Tay & Sketch Cards',
-    tag: '17 mẫu · 2 template',
+    tag: '1.344+ hình · 24 lĩnh vực',
     color: '#2563eb',
     icon: <EditOutlined style={{ fontSize: 22 }} />,
-    desc: 'Bàn tay cầm bút vẽ nét chì & màu nước 3 tầng, kèm mẫu Sketch Cards Explainer giấy kem ấm sắc nét.',
-    features: ['Sketch Cards', '5 chất liệu giấy', 'Giọng cảm xúc'],
+    desc: 'Bàn tay cầm bút vẽ nét chì & màu nước 3 tầng, tự chọn từ 1.344+ thành phần minh họa phủ 24 lĩnh vực & mẫu Sketch Cards Explainer.',
+    features: ['1.344+ hình vẽ', '24 lĩnh vực', 'Sketch Cards'],
   },
   {
     key: 'ban_tin',
@@ -104,8 +104,8 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 Chào mừng đến với {me?.studioName || 'AI Video Studio Pro'}
               </Typography.Title>
               <Typography.Paragraph style={{ color: 'rgba(241,245,249,0.9)', margin: 0, maxWidth: 640 }}>
-                5 Engine sản xuất chuyên nghiệp, 63+ mẫu kịch bản thương mại (kèm Sketch Cards Explainer, TRỰC TIẾP TV & Tài liệu báo chí),
-                450+ bối cảnh 2D/3D (48 tranh vẽ tay HD), 71 nhân vật Việt Nam, 14 nhạc nền & giọng đọc Vina-TTS/VieNeu giàu biểu cảm.
+                5 Engine sản xuất chuyên nghiệp, 63+ mẫu kịch bản thương mại, 1.344+ thành phần vẽ tay (24 lĩnh vực),
+                450+ bối cảnh 2D/3D (48 tranh vẽ tay HD), 71 nhân vật Việt Nam, 14 nhạc nền & giọng đọc Vina-TTS/VieNeu ổn định.
               </Typography.Paragraph>
               <Space wrap style={{ marginTop: 6 }}>
                 <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => onNavigate('ke_chuyen')}>

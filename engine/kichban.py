@@ -15,7 +15,7 @@ Kịch bản (mỗi Ô cách nhau 1 dòng trống):
 Dòng đầu của Ô = chữ viết lên bảng ("chữ to | chữ nhỏ"). Các dòng sau = lời đọc.
 Thêm @ten_hinh để tự chọn hình, @logo cho Ô kết (logo + lời kêu gọi).
 """
-import json, os, re, unicodedata
+import json, os, re, sys, unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KHO = os.path.join(HERE, 'assets', 'kho')
@@ -180,11 +180,32 @@ def school_photos(school):
     return out
 
 
+LEGACY_ABROAD_TOKENS = {
+    'du học', 'hàn quốc', 'đài loan', 'nhật bản', 'trung quốc', 'seoul', 'busan', 'visa',
+    'xuất cảnh', 'tuyển sinh', 'học bổng', 'khách sạn', 'quản trị khách sạn', 'topik', 'tocfl',
+}
+
+
+def _get_sc():
+    try:
+        if HERE not in sys.path:
+            sys.path.insert(0, HERE)
+        import sketch_components as SC
+        return SC
+    except Exception:
+        return None
+
+
 def pick_image(block, used=(), school=None):
     idx = kho_index()
+    sc_mod = _get_sc()
     img = block.get('img')
     if img and '/' in img:
+        if img.startswith('comp/'):
+            return img
         return img if img.startswith('truong/') else 'truong/' + img
+    if img and sc_mod and sc_mod.has_component(img):
+        return 'comp/' + (img[5:] if img.startswith(('comp:', 'comp/')) else img)
     photos = school_photos(school)
     if img and img in photos:
         return photos[img]['file']
@@ -203,7 +224,16 @@ def pick_image(block, used=(), school=None):
             return best
     big = (block['big'] + ' ' + block['small']).lower()
     say = block['say'].lower()
+    full_low = f'{big} {say}'
+    is_abroad_topic = any(t in full_low for t in LEGACY_ABROAD_TOKENS)
     words = [w for w in re.findall(r'\w+', khong_dau(big + ' ' + say)) if w not in STOP and len(w) > 2]
+
+    # 1. Điểm khớp từ kho 1.344 thành phần vẽ tay 24 lĩnh vực
+    comp_id, comp_sc = (None, 0.0)
+    if sc_mod is not None:
+        comp_id, comp_sc = sc_mod.match_component(big, say, used)
+
+    # 2. Điểm khớp kho PNG cũ (chỉ ưu tiên khi thực sự khớp chủ đề, phạt ảnh du học lạc quẻ)
     best, score = None, 0.0
     best_unused, score_unused = None, 0.0
     for name, it in idx.items():
@@ -214,15 +244,31 @@ def pick_image(block, used=(), school=None):
             w = it['w'][kw] * (1 + min(len(kw.split()), 3) * 0.4)
             sc += (4.0 if re.search(r'\b' + re.escape(kw) + r'\b', big) else 1.6) * w
         sc += 0.25 * sum(1 for w in words if w in it['words'])
+        if not is_abroad_topic:
+            name_has_abroad = any(t.replace(' ', '_') in name for t in ('du_hoc', 'han_quoc', 'dai_loan', 'nhat_ban', 'khach_san', 'visa', 'topik', 'tocfl', 'seoul', 'busan'))
+            kw_has_abroad = any(any(t in kw for t in ('du học', 'hàn quốc', 'đài loan', 'nhật bản', 'visa', 'topik', 'tocfl')) for kw in it['kws'])
+            if name_has_abroad or kw_has_abroad:
+                sc *= 0.20
         if name not in used and sc > score_unused:
             best_unused, score_unused = name, sc
         if name in used:
             sc *= 0.001
         if sc > score:
             best, score = name, sc
+
+    # Ưu tiên kho 1.344 thành phần đa lĩnh vực khi có độ khớp rõ ràng (tránh ảnh du học/khách sạn lạc đề)
+    if comp_id is not None and (
+        (not is_abroad_topic and comp_sc >= 4.0)
+        or comp_sc >= score_unused * 1.4
+        or score_unused < 2.2
+    ):
+        return 'comp/' + comp_id
+
     # Ưu tiên tuyệt đối ảnh chưa từng dùng nếu có độ khớp > 0 để tránh lặp hình trong cùng video
     if best_unused is not None and score_unused > 0:
         return best_unused
+    if comp_id is not None:
+        return 'comp/' + comp_id
     if best is None or best in used:
         unused_pool = [n for n in idx.keys() if n not in used]
         if unused_pool:

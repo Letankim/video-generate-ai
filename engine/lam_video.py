@@ -18,6 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import stroke
 import kichban as KB
+import sketch_components as SC
 import vp_painter as VP
 import studio_sfx as SFX
 
@@ -478,7 +479,10 @@ def arrow(x0, y0, x1, y1, color=(70, 66, 62), width=9, bend=0.2):
 
 
 def kho_items(name, box=600, color=False):
-    im = Image.open(A + 'kho/' + name + '.png').convert('RGBA')
+    if name.startswith('comp/') or SC.has_component(name):
+        im = SC.render_component(name, size=int(box)).convert('RGBA')
+    else:
+        im = Image.open(A + 'kho/' + name + '.png').convert('RGBA')
     k = min(box / im.width, (box - 40) / im.height)
     im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
     a = np.asarray(im).copy()
@@ -1300,7 +1304,10 @@ def make_cover(b, title, outpath, brand_label='AI VIDEO STUDIO PRO', show_brand=
         im.alpha_composite(Image.fromarray(sm), ((W - sm.shape[1]) // 2, y)); y += sm.shape[0]
     # hình màu
     if b.get('image') and b['image'] != 'logo' and not b['image'].startswith('@'):
-        pic = Image.open(A + (b['image'] if b['image'].startswith('truong/') else 'kho/' + b['image'] + '.png')).convert('RGBA')
+        if b['image'].startswith('comp/') or SC.has_component(b['image']):
+            pic = SC.render_component(b['image'], size=760).convert('RGBA')
+        else:
+            pic = Image.open(A + (b['image'] if b['image'].startswith('truong/') else 'kho/' + b['image'] + '.png')).convert('RGBA')
         room = 1560 - y - 20
         k = min(900 / pic.width, room / pic.height)
         if k > 0.2:
