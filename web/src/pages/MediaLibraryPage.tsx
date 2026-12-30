@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Button,
   Card,
@@ -34,6 +34,29 @@ export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
   const [filter, setFilter] = useState<string>('all');
   const [q, setQ] = useState('');
   const [playing, setPlaying] = useState<VideoItem | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const stopVideo = () => {
+    const el = videoRef.current;
+    if (el) {
+      el.pause();
+      el.muted = true;
+      el.currentTime = 0;
+      el.removeAttribute('src');
+      el.load();
+    }
+  };
+
+  const handleClose = () => {
+    stopVideo();
+    setPlaying(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      stopVideo();
+    };
+  }, [playing?.engine, playing?.id]);
 
   const list = videos.filter(
     (v) =>
@@ -142,7 +165,9 @@ export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
       <Modal
         open={!!playing}
         title={playing?.title}
-        onCancel={() => setPlaying(null)}
+        onCancel={handleClose}
+        afterClose={stopVideo}
+        destroyOnClose
         width={680}
         footer={
           playing && [
@@ -157,6 +182,8 @@ export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
       >
         {playing && (
           <video
+            key={`${playing.engine}-${playing.id}`}
+            ref={videoRef}
             src={videoUrl(playing.engine, playing.id)}
             controls
             autoPlay

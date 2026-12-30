@@ -852,15 +852,15 @@
     g.fillStyle = sun;
     g.fillRect(0, 0, W, H);
 
-    // 2. Detect scene mood for kites / wind paper / happy confetti
+    // 2. Detect scene mood for outdoor kites & wind paper (no twinkling confetti/stars!)
     const vpMeta = root.VP_SCENES ? root.VP_SCENES.get(s.nen) : null;
     const isDark = vpMeta ? !!vpMeta.dark : false;
+    const isOutdoor = (vpMeta && vpMeta.angle === 'exterior') || /san_vuon|cong_vien|bo_bien|san_truong|pho_|lang_|ruong|hoa_vien|san_hoang_cung/.test(s.nen || '');
     const spE = s.ai && s.P && s.P[s.ai] ? s.P[s.ai].e : '';
     const isWindy = ['ngai', 'lo', 'soc', 'so_hai'].includes(spE) || s.k === 'tat';
-    const isHappy = ['cuoi', 'am_ap'].includes(spE) || s.k === 'ket';
 
-    // Bobbing colorful Vietnamese diamond kites in upper frame for bright daytime scenes
-    if (!isDark) {
+    // Bobbing colorful Vietnamese diamond kites strictly on bright outdoor scenes
+    if (!isDark && isOutdoor) {
       const kiteCols = [['#f43f5e', '#fde047'], ['#38bdf8', '#f97316'], ['#a855f7', '#4ade80'], ['#facc15', '#ec4899']];
       for (let i = 0; i < 4; i++) {
         const kx = W * (0.14 + i * 0.24) + Math.sin(t * (0.55 + i * 0.12) + i * 1.9) * 28;
@@ -892,22 +892,6 @@
         g.strokeRect(-18, -14, 36, 28);
         g.restore();
       }
-    }
-
-    // Warm floating paper confetti triangles (extra festive on happy/ending beats)
-    const nC = isHappy ? 28 : 12;
-    for (let i = 0; i < nC; i++) {
-      const cx = (i * 193.7 + Math.sin(t * (0.7 + (i % 4) * 0.18) + i) * 52) % W;
-      const cy = ((i * 149.3 + t * (isHappy ? 95 : 42) * (0.7 + (i % 3) * 0.25)) % (H + 80)) - 40;
-      g.save();
-      g.translate(cx, cy);
-      g.rotate(t * 2.2 + i * 1.4);
-      g.fillStyle = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
-      g.beginPath();
-      g.moveTo(0, -10); g.lineTo(10, 8); g.lineTo(-9, 6);
-      g.closePath();
-      g.fill();
-      g.restore();
     }
     g.restore();
   }

@@ -871,7 +871,38 @@ kcSb.KC._chongDeKC(tieDS, z => z.s, 140, 2420 - 140);
 if (Math.abs(tieDS[1].st.x - tieDS[0].st.x) < 98 * 1.4 * 2 - 1) {
   throw new Error('KC tie-break failed to separate stacked coordinates');
 }
-console.log('OK: 0 overlap in drama_classic (6 wide roles), paper_cutout_25d (6 wide roles), and ke_chuyen _chongDeKC');
+
+// Lying-patient blanket clearance (nam + 3 standing chars)
+const bedScript = `TÊN: Thử nghiệm phòng bệnh
+NHẠC: kich_tinh
+VAI: bn = Nữ chính nghèo; bs = Bác sĩ; yt = Y tá; nd = Tổng tài
+
+CẢNH: phòng bệnh
+CÓ: bn (lo, nằm); bs (lạnh); yt (lo); nd (giận)
+bs (lạnh, chỉ tay): Để bệnh nhân nghỉ ngơi đi!
+yt (lo, đưa tay): Vâng ạ bác sĩ!
+nd (giận, bước tới): Ai dám hại cô ấy!
+KẾT: Bảo vệ sự thật | Luôn tỉnh táo!`;
+sb.TEMPLATE_STYLE = 'drama_classic';
+sb.PAPER_CUTOUT = null;
+const kbBed = vm.runInContext(`doc(${JSON.stringify(bedScript)})`, sb);
+const tlBed = vm.runInContext(`dung(${JSON.stringify(kbBed)}, ${JSON.stringify(kbBed.loi.map(() => 2.0))})`, sb);
+const resBed = sb._giaiChongDe(tlBed.cu[0], tlBed.cu[0].t0 + 0.5);
+for (const r of Object.values(resBed)) {
+  if (!r.p.nam && (r.x - r.hw < 1009)) {
+    throw new Error(`Standing char ${r.a} overlaps lying patient blanket: left=${(r.x - r.hw).toFixed(1)} < 1010`);
+  }
+}
+
+// Assert zero twinkling star / floating dust mote loops remain & media modal cleans audio
+const maySrc = fs.readFileSync('tong_tai/may.js', 'utf8');
+if (maySrc.includes('Floating ambient warm dust motes')) throw new Error('Dust motes loop still in tong_tai/may.js');
+if (/sp\.e === 'cuoi' \|\| sp\.e === 'vua'/.test(maySrc)) throw new Error('Spinning cuoi/vua stars still in tong_tai/may.js');
+const mlSrc = fs.readFileSync('web/src/pages/MediaLibraryPage.tsx', 'utf8');
+if (!mlSrc.includes('destroyOnClose') || !mlSrc.includes("removeAttribute('src')")) {
+  throw new Error('MediaLibraryPage.tsx missing destroyOnClose or removeAttribute(src) audio cleanup');
+}
+console.log('OK: 0 overlap in drama_classic (6 wide roles + bed clearance), paper_cutout_25d (6 wide roles), ke_chuyen _chongDeKC, 0 sparkles, modal audio cleaned');
 """
     run(['node', '-e', node_code], 'Mathematical anti-overlap regression')
 

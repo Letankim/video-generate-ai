@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Space, Steps, Tag, Typography, message } from 'antd';
 import {
   CheckCircleOutlined,
@@ -22,6 +22,19 @@ export const JobProgressCard: React.FC<Props> = ({ engine, jobId, onDone, onRese
   const [status, setStatus] = useState<JobStatusResponse>({ state: 'cho' });
   const [elapsed, setElapsed] = useState(0);
   const [busy, setBusy] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      const el = videoRef.current;
+      if (el) {
+        el.pause();
+        el.muted = true;
+        el.removeAttribute('src');
+        el.load();
+      }
+    };
+  }, [engine, jobId]);
 
   useEffect(() => {
     let active = true;
@@ -160,6 +173,7 @@ export const JobProgressCard: React.FC<Props> = ({ engine, jobId, onDone, onRese
       {status.state === 'xong' && (
         <Space direction="vertical" style={{ width: '100%' }}>
           <video
+            ref={videoRef}
             src={videoUrl(engine, jobId)}
             controls
             style={{ width: '100%', maxHeight: 360, borderRadius: 10, background: '#000' }}

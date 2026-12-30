@@ -588,8 +588,8 @@ function doc(s) { // kịch bản chữ -> danh sách cảnh
     if (c) for (const o of c.muc) for (const a of [o.ai, o.bi]) if (a && !c.vai[a]) c.vai[a] = vai[a];
   }); kb.canh.forEach((sc, idx) => { if (sc.nenTuChon) { const prev = idx > 0 ? kb.canh[idx - 1].nen : null; const txt = (sc.moRaw || '') + ' ' + sc.muc.filter(o => o.i !== undefined).map(o => kb.loi[o.i].loi).join(' '); sc.nen = doanNen(txt, prev, idx); } delete sc.nenTuChon; delete sc.moRaw; }); for (const c of kb.canh) { const d = {}; for (const [a, m] of Object.entries(c.vai)) if (c.co[a] || c.muc.some(o => o.ai === a || o.bi === a)) { if (d[m]) kb.bao.push(`${a} và ${d[m]} cùng một kiểu nhân vật nên trông giống hệt nhau`); d[m] = a; } } kb.bao = [...new Set(kb.bao)]; return kb;
 }
-// Chiều rộng nửa thân thực tế của nhân vật (tính cả cỡ vai, bụng, nón lá, tai nghe, voan, chồng giấy cầu vồng 2.5D)
-const rongVai = (ma, s, e, isPC) => {
+// Chiều rộng nửa thân thực tế của nhân vật (tính cả cỡ vai, bụng, nón lá, tai nghe, voan, chồng giấy cầu vồng 2.5D và cử chỉ vươn tay)
+const rongVai = (ma, s, e, isPC, cu) => {
   const c = (typeof AI !== 'undefined' && AI[ma]) || {};
   const scale = (s || 0.84) * (c.be || c.to || 1);
   let hw = (isPC ? 168 : 160) * scale * (c.bung ? Math.min(1.18, c.bung === 1 ? 1.12 : 0.5 + 0.5 * c.bung) : 1);
@@ -597,13 +597,14 @@ const rongVai = (ma, s, e, isPC) => {
   if (c.tainghe) hw += 14 * scale;
   if (c.voan) hw += 20 * scale;
   if (isPC && (e === 'vua' || e === 'deu')) hw += 48 * scale;
+  if (Array.isArray(cu) && cu.some(q => ['chỉ tay', 'đưa tay', 'đưa giấy', 'đưa tiền', 'đập bàn', 'cầm quạt'].includes(q))) hw += 18 * scale;
   return hw;
 };
 function xepHangKhongDe(names, vaiMap, cs, V, hasNam, ci) {
   const sl = names.length;
   if (!sl) return { P: {}, giua: (V[0] + V[1]) / 2, csFit: cs };
   const isPC = typeof window !== 'undefined' && window.TEMPLATE_STYLE === 'paper_cutout_25d';
-  const leftSafe = hasNam ? Math.max(760, Math.min(V[0], 780)) : Math.max(240, Math.min(V[0] - 120, 420));
+  const leftSafe = hasNam ? Math.max(1080, V[0]) : Math.max(240, Math.min(V[0] - 120, 420));
   const rightSafe = Math.min(2180, Math.max(V[1] + 120, 2000));
   const availW = Math.max(700, rightSafe - leftSafe);
   const hws = names.map(a => rongVai(vaiMap[a], cs, 'n', isPC));
@@ -823,8 +824,8 @@ function giaiChongDe(s, t) {
     if (noi && !p.cu.filter(q => q !== 'nói').length) d = NOI_TAY[s.dem % NOI_TAY.length](t);
     for (const q of p.cu) if (CU[q]) d = { ...d, ...CU[q](t - p.tg) };
     let di = d.di || 0, entering = 0, exiting = 0;
-    if (s.k === 'vao' && s.ai === a) { const v = mem(u / .85); x = XX(s, a) + (1 - v) * (p.lat ? 520 : -520); di = v < 1 ? 13 : 0; d = {}; entering = v < 1 ? 1 : 0; }
-    if (s.k === 'ra' && s.ai === a) { x = XX(s, a) + mem(u) * (p.x > s.giua ? 700 : -700); di = 13; exiting = 1; }
+    if (s.k === 'vao' && s.ai === a) { const v = mem(u / .85); x = XX(s, a) + (1 - v) * (p.x <= s.giua ? -560 : 560); di = v < 1 ? 13 : 0; d = {}; entering = v < 1 ? 1 : 0; }
+    if (s.k === 'ra' && s.ai === a) { x = XX(s, a) + mem(u) * (p.x <= s.giua ? -700 : 700); di = 13; exiting = 1; }
     if (s.k === 'tat') {
       if (a === s.ai) d = u < .3 ? { tayP: [tron(.3, 2.3, mem(u / .3)), .5], nghieng: -.08 } : { tayP: [tron(2.3, 1.1, mem((u - .3) / .12)), tron(.5, .2, mem((u - .3) / .12))], nghieng: tron(-.08, .16, mem((u - .3) / .12)) };
       else if (a === s.voi && u > .42) { const v = mem((u - .42) / .12); d = { dau: -.42 * v + .2 * mem((u - .9) / .4), nghieng: -.16 * v, tayP: [.5, 2.3 * v] }; }
@@ -832,11 +833,13 @@ function giaiChongDe(s, t) {
     if (d.dx && s.k !== 'vao' && s.k !== 'ra') x += d.dx * (p.lat ? -1 : 1) * cs;
     if (d.dy) y += d.dy * cs;
     if (d.rung) x += S_(t * 50) * 3;
-    const hw = rongVai(p.ma, cs, e, isPC);
+    const hw = rongVai(p.ma, cs, e, isPC, p.cu);
     res[a] = { a, p, x, rawX: p.x, y, cs, hw, d, e, m, di, listenNod, entering, exiting, isPC };
     if (!p.nam && !exiting) standing.push(res[a]);
   }
-  if (standing.length > 1) {
+  const hasNam = Object.values(s.P || {}).some(p => p && p.nam);
+  const minStandingX = hasNam ? 1050 : 160;
+  if (standing.length > 0) {
     standing.sort((u0, v0) => u0.x - v0.x || u0.rawX - v0.rawX);
     for (let pass = 0; pass < 8; pass++) {
       for (let i = 0; i < standing.length - 1; i++) {
@@ -853,8 +856,8 @@ function giaiChongDe(s, t) {
         }
       }
       for (const it of standing) {
-        if (it.entering && (it.x < 160 + it.hw || it.x > BW - 160 - it.hw)) continue;
-        it.x = kep(it.x, 160 + it.hw, BW - 160 - it.hw);
+        if (it.entering && (it.x < minStandingX + it.hw || it.x > BW - 160 - it.hw)) continue;
+        it.x = kep(it.x, minStandingX + it.hw, BW - 160 - it.hw);
       }
     }
   }
@@ -868,7 +871,7 @@ function quay(s, t, resolved) { // chọn khung: 6 kiểu cú máy & 5 hướng 
   const kieu = (window.TEMPLATE_STYLE === 'paper_cutout_25d' && s.k === 'ke') ? 'toan' : (s.kieu === 'nghieng' ? 'trung' : s.kieu);
   if (kieu === 'doi') L = [s.ai, s.voi || L.filter(a => a !== s.ai).sort((a, b) => Math.abs(P[a].x - P[s.ai].x) - Math.abs(P[b].x - P[s.ai].x))[0]].filter(Boolean); if (['trung', 'can'].includes(kieu)) L = [s.ai || L[0]].filter(Boolean);
   if (!L.length) L = Object.keys(P); const RG = NG || VU, x = L.map(a => res[a] ? res[a].x : XX(s, a)), a = Math.min(...x), b = Math.max(...x), ph = P[s.ai] || P[L[0]], cs = s.cs || .84, cao = 470 * cs, le = (NG ? 340 : kieu === 'doi' ? 430 : 345) * cs, vua = W / (b - a + le); let cx = (a + b) / 2;
-  const tl = { toan: RG ? .46 : .32, doi: RG ? .56 : .42, trung: RG ? .66 : .47, can: RG ? .86 : .58 }[kieu] || .5; let z = tl * H / cao, chan = RG ? .86 : .72; if (kieu === 'toan' || kieu === 'doi') z = Math.min(z, vua);
+  const tl = { toan: RG ? .46 : .32, doi: RG ? .56 : .42, trung: RG ? .66 : .47, can: RG ? .86 : .58 }[kieu] || .5; let z = tl * H / cao, chan = RG ? .86 : .70; if (kieu === 'toan' || kieu === 'doi') z = Math.min(z, vua);
   if (kieu === 'toan' && (b - a + le) * Math.max(z, min) > W * 1.02) cx = s.ai && !ph.nam ? tron(res[s.ai] ? res[s.ai].x : XX(s, s.ai), (a + b) / 2, 0.25) : tron(a + W / 2 / min - le / 2, b - W / 2 / min + le / 2, mem(k));
   const cm = s.camMove || 'in';
   z = Math.max(z, min);
@@ -1009,17 +1012,6 @@ function veStageFX(g, s, u, t, q) {
       const bx = (i * 211 + S_(t * .4 + i) * 30) % W, by = (i * 167 + t * 18) % H;
       g.fillStyle = 'rgba(186,230,253,0.08)'; g.beginPath(); g.arc(bx, by, 14 + (i % 4) * 8, 0, TAU); g.fill();
     }
-  } else {
-    // Floating ambient warm dust motes / lantern sparks
-    const nM = isLantern ? 26 : 18;
-    for (let i = 0; i < nM; i++) {
-      const x = (i * 173.1 + S_(t * (0.35 + (i % 5) * 0.08) + i * 2.1) * 44) % W;
-      const y = ((i * 229.7 - t * (isLantern ? 26 : 14) * (0.6 + (i % 4) * 0.2)) % H + H) % H;
-      const r = isLantern ? 2.5 + (i % 4) * 1.4 : 1.8 + (i % 3) * 1.2;
-      const al = (isLantern ? 0.34 : 0.20) * (0.55 + 0.45 * S_(t * 2.2 + i));
-      g.fillStyle = isLantern ? `rgba(255,205,110,${al.toFixed(3)})` : `rgba(255,246,214,${al.toFixed(3)})`;
-      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-    }
   }
   // Comic 8-ray impact burst & ground shockwave ring on slap or shock peak
   const isBurst = (s.k === 'tat' && u > 0.38 && u < 0.72) || ((s.k === 'mat' || (s.k === 'noi' && s.P[s.ai] && s.P[s.ai].e === 'soc')) && u < 0.28);
@@ -1090,9 +1082,6 @@ function veCamXucFX(g, s, u, t, q) {
       const yy = ((t * 48 + i * 17) % 44) - 22;
       g.beginPath(); g.moveTo(i * 14, yy - 16); g.quadraticCurveTo(i * 14 + S_(t * 8 + i) * 7, yy, i * 14, yy + 18); g.stroke();
     }
-  } else if (sp.e === 'deu') {
-    const sz = 16 + 6 * Math.abs(S_(t * 7));
-    duong(g, `M0 ${-sz}L${sz * .3} ${-sz * .3}L${sz} 0L${sz * .3} ${sz * .3}L0 ${sz}L${-sz * .3} ${sz * .3}L${-sz} 0L${-sz * .3} ${-sz * .3}Z`, '#c084fc', 2.5);
   } else if (sp.e === 'so_hai') {
     g.rotate(S_(t * 24) * 0.12);
     g.strokeStyle = '#38bdf8'; g.lineWidth = 5; g.lineCap = 'round';
@@ -1100,17 +1089,6 @@ function veCamXucFX(g, s, u, t, q) {
   } else if (sp.e === 'khinh') {
     g.strokeStyle = '#334155'; g.lineWidth = 5; g.lineCap = 'round';
     g.beginPath(); g.moveTo(-18, -14); g.lineTo(-4, 0); g.moveTo(-18, 12); g.lineTo(0, 8); g.stroke();
-  } else if (sp.e === 'ngai') {
-    for (let i = 0; i < 2; i++) {
-      const sz = 9 + 4 * Math.abs(S_(t * 6 + i));
-      const sx = i ? 18 : -14, sy = i ? -14 : 6;
-      duong(g, `M${sx} ${sy - sz}L${sx + sz * .3} ${sy - sz * .3}L${sx + sz} ${sy}L${sx + sz * .3} ${sy + sz * .3}L${sx} ${sy + sz}L${sx - sz * .3} ${sy + sz * .3}L${sx - sz} ${sy}L${sx - sz * .3} ${sy - sz * .3}Z`, '#fb7185', 2);
-    }
-  } else if (sp.e === 'quyet_tam') {
-    for (let i = 0; i < 3; i++) {
-      const r = 16 + i * 8, ang = -t * 3 + i * 2.1, sx = Math.cos(ang) * r, sy = Math.sin(ang) * r;
-      elip(g, sx, sy, 5, 11, '#fbbf24', 2, ang);
-    }
   } else if (sp.e === 'soc') {
     g.fillStyle = '#fef08a'; g.strokeStyle = '#dc2626'; g.lineWidth = 5;
     g.font = CHU(76); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1122,12 +1100,6 @@ function veCamXucFX(g, s, u, t, q) {
     g.font = CHU(68); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 9; g.strokeStyle = '#1e293b'; g.strokeText('?', 0, 0);
     g.fillStyle = '#38bdf8'; g.fillText('?', 0, 0);
-  } else if (sp.e === 'cuoi' || sp.e === 'vua') {
-    for (let i = 0; i < 3; i++) {
-      const ang = t * 2 + i * 2.1, r = 14 + i * 10, sz = 10 + 5 * Math.abs(S_(t * 6 + i));
-      const sx = Math.cos(ang) * r, sy = Math.sin(ang) * r - 8;
-      duong(g, `M${sx} ${sy - sz}L${sx + sz * .32} ${sy - sz * .32}L${sx + sz} ${sy}L${sx + sz * .32} ${sy + sz * .32}L${sx} ${sy + sz}L${sx - sz * .32} ${sy + sz * .32}L${sx - sz} ${sy}L${sx - sz * .32} ${sy - sz * .32}Z`, '#fde047', 2);
-    }
   } else if (sp.e === 'yeu') {
     for (let i = 0; i < 2; i++) {
       const hy = -((t * 42 + i * 32) % 64), hx = i ? 24 : -10;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -55,6 +55,23 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
   const [samplesRunning, setSamplesRunning] = useState(false);
   const [voiceFilter, setVoiceFilter] = useState<VoiceFilterKey>('all');
   const [actionErr, setActionErr] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const handleAudioPlay = (e: React.SyntheticEvent<HTMLAudioElement>) => {
+    const cur = e.currentTarget;
+    containerRef.current?.querySelectorAll('audio').forEach((a) => {
+      if (a !== cur && !a.paused) a.pause();
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      containerRef.current?.querySelectorAll('audio').forEach((a) => {
+        a.pause();
+        a.currentTime = 0;
+      });
+    };
+  }, []);
 
   const loadDict = async () => {
     try {
@@ -113,6 +130,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
     .map(([key, value]) => ({ key, word: key, reading: value }));
 
   return (
+    <div ref={containerRef}>
     <Card title="Quản lý Tài nguyên, Nhạc nền, Giọng đọc & Từ điển">
       {actionErr && (
         <Alert
@@ -146,7 +164,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
                         <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginBottom: 8 }}>
                           {m.mo_ta} {m.giay ? `(${m.giay}s loop)` : ''}
                         </Typography.Text>
-                        <audio controls src={`/a/nhac/${m.file}`} style={{ width: '100%', height: 32 }} preload="none" />
+                        <audio controls src={`/a/nhac/${m.file}`} onPlay={handleAudioPlay} style={{ width: '100%', height: 32 }} preload="none" />
                       </Card>
                     </Col>
                   ))}
@@ -279,7 +297,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
                                         {s.note}
                                       </Typography.Text>
                                     )}
-                                    <audio controls src={`/a/giong/${s.id}`} style={{ width: '100%', height: 32 }} preload="none" />
+                                    <audio controls src={`/a/giong/${s.id}`} onPlay={handleAudioPlay} style={{ width: '100%', height: 32 }} preload="none" />
                                   </Card>
                                 </Col>
                               );
@@ -372,5 +390,6 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
         ]}
       />
     </Card>
+    </div>
   );
 };
