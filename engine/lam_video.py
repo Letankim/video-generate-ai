@@ -273,6 +273,7 @@ def clean_say(text, keep_vina_tags=False):
             r'thở\s+dài|tho\s+dai|sigh|cười\s+nhẹ|cuoi\s+nhe|cười\s+mỉm|cuoi\s+mim|cười\s+lớn|cuoi\s+lon|'
             r'cười\s+đểu|cuoi\s+deu|cười|cuoi|haha|hihi|chuckle|laugh(?:ter)?|khẩy|khay|'
             r'hắng\s+giọng|hang\s+giong|khụ|khu|ahem|há\s+hốc|ha\s+hoc|giật\s+mình|gasp|'
+            r'thì\s+thầm|thi\s+tham|whispers?|'
             r'hít\s+thở|hit\s+tho|lấy\s+hơi|breath|inhale)\s*\]',
             re.I,
         )

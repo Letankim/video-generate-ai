@@ -64,6 +64,19 @@ NGUYÊN TẮC BẮT BUỘC:
 ${musicSection}
 `;
 
+  const voiceExpressionSection = `=== THẺ BIỂU CẢM & SẮC THÁI GIỌNG ĐỌC (CHÈN TRỰC TIẾP VÀO LỜI THOẠI ĐỂ ĐỌC NHƯ NGƯỜI THẬT) ===
+Mọi thẻ [...] bên dưới được hệ thống ẨN 100% khỏi phụ đề màn hình và dùng để điều khiển diễn xuất giọng đọc (ElevenLabs v3 · Vina-TTS · VieNeu-TTS · Edge):
+- Sắc thái cảm xúc (đổi màu giọng & nhịp): [vui], [buồn], [giận], [ngạc nhiên], [dịu dàng]
+- Âm thanh & hơi thở tự nhiên:
+  • [cười] / [cười nhẹ] — bật cười tự nhiên hoặc cười mỉm trêu đùa
+  • [thở dài] — tiếng thở dài buồn bã, mệt mỏi, tiếc nuối
+  • [há hốc] — giật mình, sốc trước cú twist
+  • [thì thầm] — hạ giọng bí mật, căng thẳng, nói nhỏ sát tai
+  • [hắng giọng] — dọn giọng trước tuyên bố nghiêm túc
+  • [hít thở] — lấy hơi nhẹ trước câu dài hoặc cao trào
+  • [nghỉ 0.4s] / [nghỉ 0.6s] — ngắt nhịp kịch tính trước câu chốt
+- Mẹo diễn xuất: dùng dấu "..." cho nhịp ngập ngừng, đặt 2–4 từ VIẾT HOA ở tiếng quát/cao trào (vd: "DỪNG LẠI NGAY!"), chèn 1 thẻ phù hợp ở khoảng 50–70% câu cao trào/cảm xúc (KHÔNG spam nhiều thẻ liên tiếp và KHÔNG tự bịa thẻ ngoài danh sách trên).`;
+
   if (engine === 'kich_tinh') {
     const roleGroups = DRAMA_CHARACTERS.map(
       (g) => `  • ${g.group}: ${g.items.map((i) => i.label).join(', ')}`
@@ -84,6 +97,8 @@ ${sceneText}
 - Cử chỉ: ${DRAMA_GESTURES.join(', ')}
 - GỢI Ý CẤU TRÚC ĐA DẠNG (chọn 1 kiểu, KHÔNG viết lặp mô-típ cũ): Cold open hành động | Cải trang lật mặt | Đối chất pháp đình | Nhảy thời gian đảo chiều | Hiểu lầm hài hước | Hai góc nhìn đối lập | Điều tra bóc phốt | Chuộc lỗi cảm xúc.
 
+${voiceExpressionSection}
+
 === LỆNH ĐIỆN ẢNH BẮT BUỘC DÙNG ĐỂ PHIM SINH ĐỘNG ===
 - HÌNH: <chén trà | usb | hồ sơ mật | lệnh bài | micro | búa tòa | tiền | điện thoại | thẻ đen | thuốc | hợp đồng> (<chữ ngắn>) — cận cảnh đạo cụ kịch tính
 - THỜI GIAN: <Hai giờ sau... / Ba tháng sau...> — thẻ chuyển cảnh điện ảnh
@@ -99,10 +114,11 @@ VAI: <Tên ngắn 1> = <Tên nhân vật trong kho> (tùy chọn phụ kiện); 
 
 CẢNH: <tên bối cảnh KHỚP nội dung>
 CÓ: <Tên ngắn 1> (<biểu cảm>); <Tên ngắn 2> (<biểu cảm>)
-<Tên ngắn 1> (<biểu cảm>, <cử chỉ mới đa dạng>): <Lời thoại ngắn dưới 25 từ>
+<Tên ngắn 1> (<biểu cảm>, <cử chỉ mới đa dạng>): [thì thầm] <Lời thoại ngắn dưới 25 từ>
+<Tên ngắn 2> (<biểu cảm>, <cử chỉ mới đa dạng>): [ngạc nhiên] <Lời đáp tự nhiên, có nhịp thở>
 HÌNH: <đạo cụ> (<chữ>)
 THỜI GIAN: <mốc thời gian>
-KỂ: <Lời dẫn chuyển cảnh nếu cần>
+KỂ: [thở dài] <Lời dẫn chuyển cảnh tự nhiên nếu cần>
 VÀO: <Tên ngắn 3>
 CẮT ĐÔI: <Tên ngắn 1> | <Tên ngắn 2>
 
@@ -126,13 +142,15 @@ ${STORY_CHARACTER_PRESETS.join(', ')}
 === KHỐI TRỰC QUAN HỖ TRỢ (nên chèn 1–3 khối để video cuốn hút) ===
 ${STORY_BLOCKS.map((b) => `- ${b.label}: dùng cú pháp\n${b.snippet.trim()}`).join('\n')}
 
+${voiceExpressionSection}
+
 === ĐỊNH DẠNG ĐẦU RA BẮT BUỘC (chỉ trả về đúng kịch bản) ===
 TÊN: <Tiêu đề hấp dẫn>
 NHẠC: <mã nhạc trong thư viện>
 
 CẢNH: <tên cảnh khớp nội dung> | <Nhân vật 1>, <Nhân vật 2>
-<Nhân vật 1> (cười/nghiêm/lo/giận/ấm áp/buồn/ngạc nhiên): <Lời thoại tự nhiên>
-KỂ: <Lời dẫn ngắn gọn>
+<Nhân vật 1> (cười/nghiêm/lo/giận/ấm áp/buồn/ngạc nhiên): [cười nhẹ] <Lời thoại tự nhiên>
+KỂ: [ngạc nhiên] <Lời dẫn ngắn gọn>
 
 CẢNH: <cảnh mới khác cảnh trước> | <Nhân vật>
 <Chèn 1 khối BẢNG / SO SÁNH / HÓA ĐƠN / THẺ / ĐÁ RƠI / NGÃ RẼ / BẬC THANG>
@@ -175,9 +193,10 @@ ${sceneLines}
 
   if (engine === 'ban_tin') {
     return `${header}
+${voiceExpressionSection}
+
 === ĐỊNH DẠNG ĐẦU RA BẮT BUỘC — BẢN TIN HIỆN ĐẠI / TÀI LIỆU BÁO CHÍ ===
 - Dùng 4–5 cảnh khác nhau, mỗi cảnh ghi rõ \`keyword:\` (2–4 từ tiếng Anh cụ thể) để AI tự động tìm ảnh tư liệu báo chí thật không trùng lặp.
-- Có thể dùng thẻ cảm xúc giọng đọc: [vui], [buồn], [giận], [ngạc nhiên], [dịu dàng], [cười], [thở dài], [hắng giọng].
 
 TIÊU ĐỀ: <Tiêu đề tin ngắn gọn, sắc nét>
 NGUỒN: <BẢN TIN CÔNG NGHỆ 24H / HỒ SƠ BÁO CHÍ>
@@ -185,11 +204,13 @@ DATELINE: <TP.HCM · 2026>
 TICKER: <Tin chạy 1> | <Tin chạy 2> | <Tin chạy 3>
 
 CẢNH: <NHÃN IN HOA> | <Tít phụ nổi bật trên bảng tin> | keyword: <english photo keyword>
-<Lời dẫn biên tập viên tự nhiên, nhịp chắc, 1–2 câu súc tích>.`;
+[hắng giọng] <Lời dẫn biên tập viên tự nhiên, nhịp chắc, 1–2 câu súc tích>.`;
   }
 
   // vetay
   return `${header}
+${voiceExpressionSection}
+
 === ĐỊNH DẠNG ĐẦU RA BẮT BUỘC — HD VẼ TAY (WHITEBOARD) ===
 - Mở đầu bằng:
   TIÊU ĐỀ: <Tiêu đề video>
@@ -209,13 +230,13 @@ TIÊU ĐỀ: 3 sai lầm khiến bạn luôn thiếu tiền
 NGUỒN: Tài chính cá nhân thực chiến
 
 Lương về là hết | vì sao vậy?
-Bạn có từng tự hỏi vì sao mới giữa tháng mà tài khoản đã gần chạm đáy?
+[thở dài] Bạn có từng tự hỏi vì sao mới giữa tháng mà tài khoản đã gần chạm đáy?
 
 1. Không tách ví | tiêu trước tiết kiệm sau
-Một: hầu hết mọi người chỉ giữ lại phần thừa cuối tháng thay vì trích quỹ ngay khi nhận lương.
+[ngạc nhiên] Một: hầu hết mọi người chỉ giữ lại phần thừa cuối tháng thay vì trích quỹ ngay khi nhận lương.
 
 ...
 
 Lưu video ngay | áp dụng tuần này @logo
-Lưu lại và thử áp dụng từ kỳ lương tới để thấy khác biệt rõ rệt nhé.`;
+[cười nhẹ] Lưu lại và thử áp dụng từ kỳ lương tới để thấy khác biệt rõ rệt nhé.`;
 }

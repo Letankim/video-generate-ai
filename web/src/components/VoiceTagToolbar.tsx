@@ -16,13 +16,15 @@ const QUICK_TAGS: { token: string; label: string; color: string; tip: string }[]
   { token: '[cười nhẹ]', label: '[cười nhẹ]', color: 'cyan', tip: 'VieNeu: tiếng cười neural thật · Vina/Edge: nhịp ngắt nhẹ + chuyển sắc thái vui (ẩn khỏi phụ đề)' },
   { token: '[cười]', label: '[cười]', color: 'lime', tip: 'VieNeu: tiếng cười neural thật · Vina/Edge: nhịp ngắt + chuyển sắc thái vui tươi (ẩn khỏi phụ đề)' },
   { token: '[há hốc]', label: '[há hốc]', color: 'volcano', tip: 'Khoảng ngắt nhanh + chuyển sắc thái ngạc nhiên (ẩn khỏi phụ đề)' },
+  { token: '[thì thầm]', label: '[thì thầm]', color: 'magenta', tip: 'Hạ giọng thì thầm bí mật / căng thẳng (ElevenLabs v3 · Vina · Edge · ẩn khỏi phụ đề)' },
+  { token: '[hắng giọng]', label: '[hắng giọng]', color: 'geekblue', tip: 'Dọn giọng nghiêm túc trước tuyên bố (ElevenLabs v3 · VieNeu · Vina · Edge · ẩn khỏi phụ đề)' },
   { token: '[hít thở]', label: '[hít thở]', color: 'geekblue', tip: 'Chèn khoảng lấy hơi nhẹ tự nhiên khi chuyển ý (ẩn khỏi phụ đề)' },
   { token: '[nghỉ 0.5s]', label: '[nghỉ 0.5s]', color: 'default', tip: 'Chèn khoảng lặng nửa giây (ẩn khỏi phụ đề)' },
 ];
 
 export const VoiceTagToolbar: React.FC<Props> = ({ onInsert }) => (
   <div className="voice-tag-bar">
-    <Tooltip title="Vina-TTS: dùng 5 sắc thái neural gốc giữ cố định 1 giọng + khoảng thở tự nhiên. VieNeu-TTS: có tiếng [cười], [thở dài], [hắng giọng] neural thật. Mọi thẻ [...] đều ẩn 100% khỏi phụ đề.">
+    <Tooltip title="ElevenLabs v3: diễn xuất đầy đủ [cười], [thở dài], [thì thầm], [há hốc]. Vina-TTS: 5 sắc thái neural gốc giữ 1 giọng + hơi thở/cười. VieNeu-TTS: [cười], [thở dài], [hắng giọng] gốc. Mọi thẻ [...] đều ẩn 100% khỏi phụ đề.">
       <Typography.Text type="secondary" style={{ fontSize: 11.5, marginRight: 4, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'help' }}>
         <SoundOutlined /> Sắc thái ngầm:
       </Typography.Text>
