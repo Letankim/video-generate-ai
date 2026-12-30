@@ -11,11 +11,11 @@ export interface VoiceOptionGroup {
 export type VoiceStyleId = 'storyteller_pro' | 'midnight_essay' | 'cinematic_drama' | 'news_anchor' | 'natural';
 
 export const VOICE_STYLE_OPTIONS: VoiceOptionItem[] = [
-  { value: 'storyteller_pro', label: 'Kể chuyện biểu cảm Pro (nhịp nhanh, giàu cảm xúc · Khuyên dùng)' },
-  { value: 'midnight_essay', label: 'Radio Đêm Khuya / Triết Lý Sâu Lắng (giọng trầm ấm, có nhịp lắng)' },
+  { value: 'natural', label: 'Tự nhiên · Truyền cảm chuẩn phòng thu (Khuyên dùng)' },
+  { value: 'storyteller_pro', label: 'Kể chuyện giàu nhịp điệu (nhanh gọn, cuốn hút)' },
+  { value: 'midnight_essay', label: 'Radio Đêm Khuya (trầm ấm, tự nhiên)' },
   { value: 'cinematic_drama', label: 'Điện ảnh kịch tính (tương phản trầm - cao sâu)' },
   { value: 'news_anchor', label: 'Phát thanh viên sắc nét (chuẩn bản tin)' },
-  { value: 'natural', label: 'Tự nhiên chuẩn phòng thu' },
 ];
 
 export const DEFAULT_VIENEU_NORTH: string[] = [
@@ -212,11 +212,11 @@ export function buildVoiceSelectOptions(
       if (c === 'triet_ly_dem_khuya.wav') {
         cloneOpts.push({
           value: `vina:clone:${c}`,
-          label: '🎙 Giọng mẫu Triết Lý Đêm Khuya (Nhân bản từ video gốc · Vina-TTS)',
+          label: '🎙 Giọng mẫu Triết Lý Đêm Khuya (Nam trầm ấm · Vina-TTS)',
         });
         cloneOpts.push({
           value: `clone:${c}`,
-          label: '🎙 Giọng mẫu Triết Lý Đêm Khuya (Nhân bản · VieNeu Python)',
+          label: '🎙 Giọng mẫu Triết Lý Đêm Khuya (Nam trầm ấm · VieNeu)',
         });
       } else {
         cloneOpts.push({ value: `vina:clone:${c}`, label: `Giọng nhân bản (Vina-TTS siêu nhanh): ${c}` });

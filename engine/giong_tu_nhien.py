@@ -107,14 +107,14 @@ _DEFAULT_STYLE_PROFILES = {
         'comp_makeup': 1.20,
     },
     'midnight_essay': {
-        'label': 'Radio Đêm Khuya · Triết Lý Sâu Lắng',
-        'target_max_pause_s': 0.44,
+        'label': 'Radio Đêm Khuya · Trầm Ấm Tự Nhiên',
+        'target_max_pause_s': 0.42,
         'target_pause_s': 0.14,
-        'inter_line_gap_s': 0.36,
-        'speed_bias': 0.97,
-        'pause_scale': 0.96,
-        'clause_split': True,
-        'cue_mix_ratio': 0.44,
+        'inter_line_gap_s': 0.28,
+        'speed_bias': 1.00,
+        'pause_scale': 0.92,
+        'clause_split': False,
+        'cue_mix_ratio': 0.0,
         'eq_low_db': 2.2,
         'eq_pres_db': 1.5,
         'deess_db': -2.0,
@@ -232,8 +232,17 @@ def _render_vocal_cue_pcm(kind: str, sr: int = 44100, female: bool = False, targ
                     return arr.astype(np.float32)
             except Exception:
                 pass
-    import vocal_cues as VC
-    return VC.synth_vocal_cue(k, sr=sr, female=female, target_rms=target_rms, seed=seed)
+    # Không chèn nhiễu tổng hợp (pink noise/biquad) khi thiếu WAV thu thật để tránh tiếng rè/rít giả tạo.
+    # Trả về khoảng nghỉ tự nhiên tương ứng; cảm xúc vẫn được mô hình giọng đọc thể hiện qua mood.
+    natural_pause_s = {
+        'sigh': 0.26,
+        'breath': 0.18,
+        'gasp': 0.16,
+        'chuckle': 0.14,
+        'laugh': 0.14,
+        'throat_clear': 0.20,
+    }.get(k, 0.16)
+    return np.zeros(max(1, int(sr * natural_pause_s)), dtype=np.float32)
 
 
 _CLAUSE_QUOTE_RX = re.compile(r'(["“][^"”\n]{6,180}["”])')
@@ -257,39 +266,58 @@ def split_expressive_clauses(text: str, base_emotion: str = 'neutral'):
     if not raw or len(strip_vina_tags(raw).split()) < 10:
         return [(raw, base_emo, 0.0)]
 
-    # 1. Tách lời thoại trực tiếp trong ngoặc kép
+    # 1. Tách lời thoại trực tiếp trong ngoặc kép (CHỈ khi thực sự là câu thoại, tránh cắt ngoặc kép nhấn mạnh)
     if _CLAUSE_QUOTE_RX.search(raw):
-        parts = _CLAUSE_QUOTE_RX.split(raw)
-        out = []
-        for p in parts:
-            ps = p.strip()
-            if not ps:
-                continue
-            if (ps.startswith('"') and ps.endswith('"')) or (ps.startswith('“') and ps.endswith('”')):
-                inner = ps[1:-1].strip()
-                if len(inner.split()) < 2:
-                    if out:
+        cue_verb_rx = re.compile(r'(?::|nói|hỏi|hét|đáp|gào|thét|nhắn|bảo|kêu)\s*$', re.I)
+        matches = list(_CLAUSE_QUOTE_RX.finditer(raw))
+        qualifying = []
+        for m in matches:
+            inner = m.group(1)[1:-1].strip()
+            iw = len(inner.split())
+            before_ctx = raw[: m.start()].rstrip()
+            is_dialogue = (iw >= 5) or (iw >= 3 and bool(cue_verb_rx.search(before_ctx)))
+            if is_dialogue:
+                qualifying.append(m)
+        if qualifying:
+            parts = []
+            cursor = 0
+            for m in qualifying:
+                if m.start() > cursor:
+                    parts.append((raw[cursor : m.start()].strip(), False))
+                parts.append((m.group(1).strip(), True))
+                cursor = m.end()
+            if cursor < len(raw):
+                parts.append((raw[cursor:].strip(), False))
+            out = []
+            for ps, is_q in parts:
+                if not ps:
+                    continue
+                if is_q:
+                    inner = ps[1:-1].strip()
+                    if '?!' in inner or '!?' in inner:
+                        q_emo = 'surprised'
+                    elif inner.endswith('!') or _CLAUSE_SHOUT_RX.search(inner):
+                        q_emo = 'dramatic' if base_emo in ('dramatic', 'serious', 'menacing') else 'excited'
+                    else:
+                        q_emo = infer_vietnamese_emotion(inner, default=base_emo)
+                        if q_emo == 'neutral' and any(w in inner.lower() for w in ('thương', 'yêu', 'ơi', 'đừng lo', 'cảm ơn', 'nhớ')):
+                            q_emo = 'warm'
+                    out.append((ps, q_emo, 0.09))
+                else:
+                    # Gộp từ nối ngắn (< 3 từ) vào mệnh đề liền kề để tránh gửi request 1-2 từ rời rạc
+                    if len(ps.split()) < 3 and out:
                         t_prev, e_prev, _ = out[-1]
                         out[-1] = (f'{t_prev} {ps}', e_prev, 0.09)
                     else:
                         out.append((ps, base_emo, 0.09))
-                    continue
-                if '?!' in inner or '!?' in inner:
-                    q_emo = 'surprised'
-                elif inner.endswith('!') or _CLAUSE_SHOUT_RX.search(inner):
-                    q_emo = 'dramatic' if base_emo in ('dramatic', 'serious', 'menacing') else 'excited'
-                else:
-                    q_emo = infer_vietnamese_emotion(inner, default=base_emo)
-                    if q_emo == 'neutral' and any(w in inner.lower() for w in ('thương', 'yêu', 'ơi', 'đừng lo', 'cảm ơn', 'nhớ')):
-                        q_emo = 'warm'
-                out.append((ps, q_emo, 0.09))
-            else:
-                out.append((ps, base_emo, 0.09))
-        if len(out) >= 2:
-            out = out[:4]
-            t_last, e_last, _ = out[-1]
-            out[-1] = (t_last, e_last, 0.0)
-            return out
+            # Nếu vẫn vượt quá 4 đoạn: GỘP phần đuôi thay vì cắt bỏ (bảo toàn 100% chữ!)
+            if len(out) > 4:
+                tail_txt = ' '.join(item[0] for item in out[3:])
+                out = out[:3] + [(tail_txt, out[3][1], 0.0)]
+            if len(out) >= 2:
+                t_last, e_last, _ = out[-1]
+                out[-1] = (t_last, e_last, 0.0)
+                return out
 
     # 2. Tách tiếng hô/quát viết hoa >= 2 từ
     sm = _CLAUSE_SHOUT_RX.search(raw)
@@ -2242,13 +2270,19 @@ def doc_vina_batch(
             eff_speed = round(max(0.65, min(1.45, user_speed * vina_speed)), 3)
             # Khóa cố định seed theo TÊN GIỌNG để 100% các câu giữ nguyên âm sắc 1 người đọc
             voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
-            base_temp = max(0.70, min(0.84, vina_temp)) if allow_mood_shift else 0.72
+            # Với giọng clone (`ref_audio`), hạ nhẹ temperature về <= 0.72 để tránh sinh âm thừa cuối câu
+            if ra in clone_map:
+                base_temp = max(0.66, min(0.72, vina_temp))
+            else:
+                base_temp = max(0.70, min(0.84, vina_temp)) if allow_mood_shift else 0.72
 
             segs = VC.parse_paralinguistic_segments(raw_text)
             has_cues = any(sk == 'cue' for sk, _ in segs)
 
             def _call_vina_seg(seg_txt: str, seg_mood: str | None, seg_max_p: float, seg_tgt_p: float):
                 spoken = _clean_text_for_vina(seg_txt, allow_mood_tags=allow_mood_shift)
+                if ra in clone_map and spoken:
+                    spoken = re.sub(r'(?:\.{2,}|…+)\s*$', '.', spoken)
                 if not spoken:
                     return np.zeros(0, dtype=np.float32), sr, 0.0, 0.0
                 pl = {

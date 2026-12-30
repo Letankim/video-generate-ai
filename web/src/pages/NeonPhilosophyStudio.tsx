@@ -98,23 +98,23 @@ NHÂN VẬT: nam_hoodie
 MÀU: amber_cyan
 
 CẢNH: hanh_lang_vo_tan__mua_kinh__amber_cyan | con_lac | trái: giữ lại | phải: buông tay | nhãn: không có hồi kết | pose: dung
-[thở dài] Thực ra đau hơn cả việc kết thúc... là cứ dây dưa không có hồi kết.
-Nói yêu thì không thấy hi vọng, nói buông thì lại nhớ đến cồn cào.
+Thực ra đau hơn cả việc kết thúc là cứ dây dưa không có hồi kết.
+Nói yêu thì không thấy hy vọng, nói buông thì lại nhớ đến cồn cào.
 
 CẢNH: can_phong_trong__suong_khuya__amber_cyan | dau_x | nhãn: câu trả lời đủ rõ để đi; lý do đủ đẹp để ở lại | pose: mo_cua
-[dịu dàng] Cái bẫy lớn nhất không nằm ở người kia, mà ở chỗ bạn tự biến mình thành người giữ cửa cho một căn phòng đã trống rỗng.
+Cái bẫy lớn nhất không nằm ở người kia, mà ở chỗ bạn tự biến mình thành người giữ cửa cho một căn phòng đã trống rỗng.
 
 CẢNH: hanh_lang_guong__phan_chieu__amber_cyan | dong_ho_cat | nhãn: thời gian; sự tỉnh táo | pose: suy_ngam
 Mỗi ngày bạn chờ đợi, chiếc đồng hồ cát bên trong lặng lẽ rút cạn cả thời gian lẫn sự tỉnh táo của bạn từng chút một.
 
 CẢNH: phong_dem_suy_tu__den_don_doc__amber_cyan | tin_nhan_chua_gui | giờ: 0:00 | nhãn: phản xạ thói quen | pose: chi_tay
-[thì thầm] Đừng nhầm lẫn giữa "không đành lòng" và "xứng đáng". Tin nhắn gõ rồi xóa lúc nửa đêm chỉ là thói quen chưa kịp nguội.
+Đừng nhầm lẫn giữa "không đành lòng" và "xứng đáng". Tin nhắn gõ rồi xóa lúc nửa đêm chỉ là thói quen chưa kịp nguội.
 
 CẢNH: cau_sat_qua_song__suong_khuya__amber_cyan | ban_co | nhãn: thu hồi bàn cờ | pose: hai_nguoi
 Rời khỏi một ván cờ bế tắc không phải là thua. Đó là giữ nguyên danh dự sống trước khi bị bào mòn đến cạn kiệt.
 
 CẢNH: con_duong_ngan_sao__bui_sao__amber_cyan | cua_anh_sang | pose: quay_lung
-[ấm áp] Bạn không chậm trễ. Bạn không hỏng. Bạn vẫn đang trở thành phiên bản bình an hơn của chính mình.`,
+Bạn không chậm trễ. Bạn không hỏng. Bạn vẫn đang trở thành phiên bản bình an hơn của chính mình.`,
   },
   {
     id: 'kiet_suc',
@@ -128,19 +128,19 @@ NHÂN VẬT: nam_ao_choang
 MÀU: violet_ice
 
 CẢNH: ban_lam_viec_dem__nguoc_sang__violet_ice | vien_pin | nhãn: cạn dần | pose: suy_ngam
-[thở dài] Có những ngày bạn bận từ sáng tới đêm... nhưng ngồi lại vẫn chẳng thấy mình tiến lên bao nhiêu.
+Có những ngày bạn bận từ sáng tới đêm, nhưng ngồi lại vẫn chẳng thấy mình tiến lên bao nhiêu.
 
 CẢNH: cau_thang_xoan__goc_rong__violet_ice | chiec_long | nhãn: áp lực tự đặt | pose: dung
 Thứ bào mòn bạn nhanh nhất không phải là khối lượng việc, mà là phải gồng lên chứng minh mình ổn mỗi giờ.
 
 CẢNH: cua_so_mua__mua_kinh__violet_ice | can_bang | trái: kỳ vọng người khác | phải: giới hạn bản thân | pose: chi_tay
-[dịu dàng] Khi cán cân luôn nghiêng về phía người khác, phần nhẹ bẫng bị bỏ quên lại chính là bạn.
+Khi cán cân luôn nghiêng về phía người khác, phần nhẹ bẫng bị bỏ quên lại chính là bạn.
 
 CẢNH: vuon_tre_gio__suong_khuya__violet_ice | ngon_nen | nhãn: giữ lửa bình tĩnh | pose: dung
 Nghỉ một nhịp không làm bạn tụt lại. Nó chỉ giúp ngọn nến nhỏ bên trong kịp đứng yên trước gió lớn.
 
 CẢNH: san_khau_anh_sang__binh_minh__violet_ice | cua_anh_sang | pose: quay_lung
-[ấm áp] Đi chậm cũng được, miễn là bạn đang đi về phía khiến lòng mình còn muốn thức dậy mỗi sáng.`,
+Đi chậm cũng được, miễn là bạn đang đi về phía khiến lòng mình còn muốn thức dậy mỗi sáng.`,
   },
   {
     id: 'nua_dem',
@@ -154,7 +154,7 @@ NHÂN VẬT: nu_ao_choang
 MÀU: cobalt_rose
 
 CẢNH: phong_dem_suy_tu__trang_xanh__cobalt_rose | dien_thoai_dem | giờ: 0:00 | nhãn: chưa ngủ | pose: dung
-[thì thầm] Ban ngày ta đóng vai rất giỏi. Chỉ đến đúng 0:00, những điều tưởng đã quên mới khẽ gõ cửa trở lại.
+Ban ngày ta đóng vai rất giỏi. Chỉ đến đúng nửa đêm, những điều tưởng đã quên mới khẽ gõ cửa trở lại.
 
 CẢNH: bo_bien_dem__phan_chieu__cobalt_rose | do_thi_song | nhãn: biên độ cảm xúc | pose: suy_ngam
 Tâm trí con người giống như mặt nước sau mưa. Càng cố lấy tay đè phẳng, sóng lại càng xô mạnh hơn.
@@ -163,10 +163,10 @@ CẢNH: ga_tau_dem__mua_kinh__cobalt_rose | con_duong_re_nhanh | trái: hối ti
 Đau không phải vì chuyến tàu đã chạy, mà vì ta cứ đứng mãi ở sân ga nhìn theo bảng giờ cũ.
 
 CẢNH: ban_cong_thanh_pho__bui_sao__cobalt_rose | ngoi_nha_noi_tam | nhãn: khoảng lặng bình yên | pose: dung
-[dịu dàng] Có những câu trả lời không cần tìm trong đêm. Cứ đặt điện thoại xuống, sáng mai mọi thứ sẽ nhẹ đi một nửa.
+Có những câu trả lời không cần tìm trong đêm. Cứ đặt điện thoại xuống, sáng mai mọi thứ sẽ nhẹ đi một nửa.
 
 CẢNH: con_duong_ngan_sao__binh_minh__cobalt_rose | cua_anh_sang | pose: quay_lung
-[cười nhẹ] Ngủ ngon nhé. Ngày mai vẫn còn rộng lắm để bạn bắt đầu lại.`,
+Ngủ ngon nhé. Ngày mai vẫn còn rộng lắm để bạn bắt đầu lại.`,
   },
   {
     id: 'roi_van_co',
@@ -180,19 +180,19 @@ NHÂN VẬT: nu_len
 MÀU: emerald_mint
 
 CẢNH: quan_ca_phe_khuya__bong_dai__emerald_mint | mat_na | nhãn: buông lớp gồng | pose: hai_nguoi
-[nghiêm] Người trưởng thành không phải người cố thắng mọi ván cờ, mà là người biết ván nào không đáng để tiếp tục.
+Người trưởng thành không phải người cố thắng mọi ván cờ, mà là người biết ván nào không đáng để tiếp tục.
 
 CẢNH: hanh_lang_chung_cu__suong_khuya__emerald_mint | cuon_so_thoi_gian | nhãn: tiếc công sức cũ | pose: dung
-Thứ giữ chân ta lâu nhất chưa bao giờ là tình cảm sâu đậm... mà là nỗi tiếc những trang sổ đã viết dở.
+Thứ giữ chân ta lâu nhất chưa bao giờ là tình cảm sâu đậm, mà là nỗi tiếc những trang sổ đã viết dở.
 
 CẢNH: thu_vien_co__ho_phach__emerald_mint | tam_guong | nhãn: đối thoại thật | pose: chi_tay
-[dịu dàng] Đối diện với tấm gương không dễ, nhưng chỉ khi thôi tự lừa dối mình, bạn mới thôi đánh mất chính mình.
+Đối diện với tấm gương không dễ, nhưng chỉ khi thôi tự lừa dối mình, bạn mới thôi đánh mất chính mình.
 
 CẢNH: dinh_doi_ngam_sao__chan_troi__emerald_mint | la_ban | nhãn: chọn lại hướng đi | pose: dung
 Bước ra khỏi nơi không thuộc về mình, ban đầu hơi lạnh, nhưng gió thật bao giờ cũng giúp ta tỉnh táo hơn.
 
 CẢNH: san_khau_trong__den_don_doc__emerald_mint | cua_anh_sang | pose: quay_lung
-[ấm áp] Chọn dừng đúng lúc cũng là một dạng dũng cảm rất đẹp.`,
+Chọn dừng đúng lúc cũng là một dạng dũng cảm rất đẹp.`,
   },
 ];
 
@@ -246,10 +246,10 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
   const [accentTheme, setAccentTheme] = useState(TEMPLATES[0].theme);
   const [hostStyle, setHostStyle] = useState(TEMPLATES[0].host);
   const [music, setMusic] = useState(DEFAULT_MUSIC_KEY);
-  const [musicVol, setMusicVol] = useState(42);
+  const [musicVol, setMusicVol] = useState(34);
   const [voice, setVoice] = useState(`vina:clone:${DEFAULT_CLONE_FILE}`);
-  const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>('midnight_essay');
-  const [speed, setSpeed] = useState(0.97);
+  const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>('natural');
+  const [speed, setSpeed] = useState(1.0);
   const [showBrand, setShowBrand] = useState(true);
   const [brandText, setBrandText] = useState('GÓC SUY NGẪM');
   const [submitting, setSubmitting] = useState(false);
@@ -431,8 +431,8 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
               type="info"
               showIcon
               style={{ marginBottom: 12 }}
-              message="Âm thanh & bối cảnh chuyên biệt cho Triết Lý Đêm Khuya"
-              description={`Mặc định dùng giọng mẫu khô sạch (${DEFAULT_CLONE_FILE}), nhạc nền gốc Triết Lý Đêm Khuya stereo và không chèn âm thanh chuyển cảnh để giữ mạch cảm xúc liền mạch. Kết xuất từ ${PHILOSOPHY_BASE_COUNT} kiến trúc wireframe × ${PHILOSOPHY_VARIANT_COUNT} biến thể khí quyển × ${PHILOSOPHY_ACCENTS.length} bảng màu = ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} bối cảnh cùng ${PHILOSOPHY_METAPHOR_COUNT} ẩn dụ neon chuyển động.`}
+              message="Giọng đọc tự nhiên, nhạc nền stereo sạch & không âm thanh chuyển cảnh"
+              description={`Đọc tự nhiên theo mạch câu tiếng Việt (không ép thẻ biểu cảm hay gồng theo video mẫu), tự động hạ nhạc nền mượt khi có lời nói. Kết xuất từ ${PHILOSOPHY_BASE_COUNT} kiến trúc wireframe × ${PHILOSOPHY_VARIANT_COUNT} biến thể khí quyển × ${PHILOSOPHY_ACCENTS.length} bảng màu = ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} bối cảnh cùng ${PHILOSOPHY_METAPHOR_COUNT} ẩn dụ neon chuyển động.`}
             />
 
             <Space wrap size={[6, 6]} style={{ marginBottom: 10 }}>
@@ -546,7 +546,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
               />
             </Form.Item>
 
-            <Form.Item label="Giọng đọc (Mặc định giọng mẫu tách từ video gốc)">
+            <Form.Item label="Giọng đọc (Tự do chọn giọng phòng thu hoặc giọng mẫu)">
               <Select
                 value={voice}
                 onChange={setVoice}

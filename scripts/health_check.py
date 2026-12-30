@@ -1216,10 +1216,17 @@ def check_elevenlabs_and_style_calibration() -> None:
                 [{'text': '[cười] Mọi chuyện ổn rồi!', 'out_wav': cue_wav, 'voice': 'Quang Sơn', 'emotion': 'funny', 'speed': 1.0}],
                 sr=sr, base_url=f'http://127.0.0.1:{port_vc}', max_workers=1, acting_style='storyteller_pro',
             )
+            # Đọc trực tiếp WAV thô (trước khi DP.doc_wav cắt khoảng lặng đầu) để xác nhận không chèn nhiễu pink-noise tổng hợp
+            with wave.open(cue_wav, 'rb') as wf_raw:
+                sr_raw = wf_raw.getframerate()
+                raw_cue = np.frombuffer(wf_raw.readframes(wf_raw.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+            head_rms = float(np.sqrt(np.mean(raw_cue[: int(0.10 * sr_raw)] ** 2)))
             arr_cue = DP.doc_wav(cue_wav)
-            # Đầu clip có đoạn cười thật nên năng lượng RMS trong 0.25s đầu > 0.01
-            head_rms = float(np.sqrt(np.mean(arr_cue[: int(0.25 * sr)] ** 2)))
-            assert head_rms > 0.01, f'Expected non-zero vocal cue energy in head, got rms={head_rms:.5f}'
+            assert head_rms < 0.005 and len(arr_cue) > int(0.5 * sr), f'Unexpected synthetic noise in cue head: rms={head_rms:.5f}, len={len(arr_cue)}'
+            # Xác minh không làm mất chữ khi câu chứa nhiều cụm ngoặc kép nhấn mạnh
+            inline_q = 'Đừng nhầm lẫn giữa "không đành lòng" và "xứng đáng". Tin nhắn gõ rồi xóa lúc nửa đêm chỉ là thói quen chưa kịp nguội.'
+            cl_iq = GTN.split_expressive_clauses(inline_q, 'neutral')
+            assert len(cl_iq) == 1 and 'Tin nhắn gõ rồi xóa' in cl_iq[0][0], f'Inline quote split/dropped text: {cl_iq}'
     finally:
         srv_vc.shutdown()
         srv_vc.server_close()

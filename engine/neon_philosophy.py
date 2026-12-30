@@ -378,7 +378,7 @@ def _mix_audio(
             gain = 0.16 * (10.0 ** ((-13.0 + (float(music_vol) - 50.0) * 0.24) / 20.0))
             m_norm = (m_arr / m_rms) * gain
             reps = (n_tot // m_norm.shape[0]) + 1
-            duck = (1.0 - 0.68 * noi)[:, None]
+            duck = (1.0 - 0.74 * noi)[:, None]
             mu = np.tile(m_norm, (reps, 1))[:n_tot] * duck
             fi = min(int(1.2 * SR), n_tot // 4)
             mu[:fi] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)[:, None]
@@ -1253,14 +1253,14 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
 
     has_custom_mus = os.path.isfile(os.path.join(HERE, 'assets', 'nhac', f'{DEFAULT_MUSIC_KEY}.m4a'))
     music_key = str(job.get('nhac') or meta['music'] or (DEFAULT_MUSIC_KEY if has_custom_mus else 'tram_lang')).strip()
-    music_vol = float(job.get('nhac_vol', 42))
+    music_vol = float(job.get('nhac_vol', 34))
 
     has_custom_voice = os.path.isfile(os.path.join(HERE, 'assets', 'giong', DEFAULT_VOICE_CLONE_FILE))
     default_voice = f'vina:clone:{DEFAULT_VOICE_CLONE_FILE}' if has_custom_voice else 'vina:Quang Sơn'
     voice = str(job.get('voice') or default_voice).strip()
-    voice_style = str(job.get('voice_style') or 'midnight_essay').strip()
+    voice_style = str(job.get('voice_style') or 'natural').strip()
     custom_el = str(job.get('elevenlabs_voice_id') or '').strip()
-    speed = float(job.get('toc_do') or 0.97)
+    speed = float(job.get('toc_do') or 1.0)
 
     loi_items = []
     beat_meta = []

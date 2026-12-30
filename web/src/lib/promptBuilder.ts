@@ -64,18 +64,13 @@ NGUYÊN TẮC BẮT BUỘC:
 ${musicSection}
 `;
 
-  const voiceExpressionSection = `=== THẺ BIỂU CẢM & SẮC THÁI GIỌNG ĐỌC (CHÈN TRỰC TIẾP VÀO LỜI THOẠI ĐỂ ĐỌC NHƯ NGƯỜI THẬT) ===
-Mọi thẻ [...] bên dưới được hệ thống ẨN 100% khỏi phụ đề màn hình và dùng để điều khiển diễn xuất giọng đọc (ElevenLabs v3 · Vina-TTS · VieNeu-TTS · Edge):
-- Sắc thái cảm xúc (đổi màu giọng & nhịp): [vui], [buồn], [giận], [ngạc nhiên], [dịu dàng]
-- Âm thanh & hơi thở tự nhiên:
-  • [cười] / [cười nhẹ] — bật cười tự nhiên hoặc cười mỉm trêu đùa
-  • [thở dài] — tiếng thở dài buồn bã, mệt mỏi, tiếc nuối
-  • [há hốc] — giật mình, sốc trước cú twist
-  • [thì thầm] — hạ giọng bí mật, căng thẳng, nói nhỏ sát tai
-  • [hắng giọng] — dọn giọng trước tuyên bố nghiêm túc
-  • [hít thở] — lấy hơi nhẹ trước câu dài hoặc cao trào
-  • [nghỉ 0.4s] / [nghỉ 0.6s] — ngắt nhịp kịch tính trước câu chốt
-- Mẹo diễn xuất: dùng dấu "..." cho nhịp ngập ngừng, đặt 2–4 từ VIẾT HOA ở tiếng quát/cao trào (vd: "DỪNG LẠI NGAY!"), chèn 1 thẻ phù hợp ở khoảng 50–70% câu cao trào/cảm xúc (KHÔNG spam nhiều thẻ liên tiếp và KHÔNG tự bịa thẻ ngoài danh sách trên).`;
+  const voiceExpressionSection = `=== DIỄN ĐẠT GIỌNG ĐỌC TỰ NHIÊN (ƯU TIÊN CÂU CHỮ ĐỜI THƯỜNG, KHÔNG LẠM DỤNG THẺ) ===
+- Ưu tiên viết câu tiếng Việt trôi chảy, dấu phẩy/dấu chấm đúng nhịp thở tự nhiên — hệ thống tự đọc truyền cảm mà không cần gắn thẻ trên mọi câu.
+- Chỉ chèn thẻ [...] RẤT TIẾT CHẾ ở 1–2 điểm nhấn thật sự cần thiết (nhất là khi dùng ElevenLabs v3):
+  • Đổi sắc thái cảm xúc: [vui], [buồn], [giận], [ngạc nhiên], [dịu dàng]
+  • Nhịp nghỉ kịch tính: [nghỉ 0.4s] / [nghỉ 0.6s]
+  • Thẻ tùy chọn cho ElevenLabs v3: [cười], [cười nhẹ], [thở dài], [há hốc], [thì thầm], [hắng giọng], [hít thở]
+- KHÔNG chèn thẻ liên tiếp, KHÔNG ép [thở dài] / [thì thầm] vào câu kể bình thường.`;
 
   if (engine === 'kich_tinh') {
     const roleGroups = DRAMA_CHARACTERS.map(
@@ -114,11 +109,11 @@ VAI: <Tên ngắn 1> = <Tên nhân vật trong kho> (tùy chọn phụ kiện); 
 
 CẢNH: <tên bối cảnh KHỚP nội dung>
 CÓ: <Tên ngắn 1> (<biểu cảm>); <Tên ngắn 2> (<biểu cảm>)
-<Tên ngắn 1> (<biểu cảm>, <cử chỉ mới đa dạng>): [thì thầm] <Lời thoại ngắn dưới 25 từ>
-<Tên ngắn 2> (<biểu cảm>, <cử chỉ mới đa dạng>): [ngạc nhiên] <Lời đáp tự nhiên, có nhịp thở>
+<Tên ngắn 1> (<biểu cảm>, <cử chỉ mới đa dạng>): <Lời thoại ngắn dưới 25 từ>
+<Tên ngắn 2> (<biểu cảm>, <cử chỉ mới đa dạng>): <Lời đáp tự nhiên, có nhịp thở>
 HÌNH: <đạo cụ> (<chữ>)
 THỜI GIAN: <mốc thời gian>
-KỂ: [thở dài] <Lời dẫn chuyển cảnh tự nhiên nếu cần>
+KỂ: <Lời dẫn chuyển cảnh tự nhiên nếu cần>
 VÀO: <Tên ngắn 3>
 CẮT ĐÔI: <Tên ngắn 1> | <Tên ngắn 2>
 
@@ -149,8 +144,8 @@ TÊN: <Tiêu đề hấp dẫn>
 NHẠC: <mã nhạc trong thư viện>
 
 CẢNH: <tên cảnh khớp nội dung> | <Nhân vật 1>, <Nhân vật 2>
-<Nhân vật 1> (cười/nghiêm/lo/giận/ấm áp/buồn/ngạc nhiên): [cười nhẹ] <Lời thoại tự nhiên>
-KỂ: [ngạc nhiên] <Lời dẫn ngắn gọn>
+<Nhân vật 1> (cười/nghiêm/lo/giận/ấm áp/buồn/ngạc nhiên): <Lời thoại tự nhiên>
+KỂ: <Lời dẫn ngắn gọn>
 
 CẢNH: <cảnh mới khác cảnh trước> | <Nhân vật>
 <Chèn 1 khối BẢNG / SO SÁNH / HÓA ĐƠN / THẺ / ĐÁ RƠI / NGÃ RẼ / BẬC THANG>
@@ -212,10 +207,10 @@ NHÂN VẬT: <nam_hoodie | nam_ao_choang | nu_ao_choang | nu_len>
 MÀU: <amber_cyan | violet_ice | crimson_gold | emerald_mint | monochrome_gold | cobalt_rose>
 
 CẢNH: hanh_lang_vo_tan__mua_kinh__amber_cyan | con_lac | trái: giữ lại | phải: buông tay | nhãn: lưng chừng | pose: dung
-[thở dài] Đau hơn cả việc kết thúc... là cứ dây dưa không có hồi kết.
+Đau hơn cả việc kết thúc là cứ dây dưa không có hồi kết.
 
 CẢNH: can_phong_trong__anh_roi__amber_cyan | dau_x | nhãn: câu trả lời rõ ràng; lý do đủ đẹp để ở lại | pose: mo_cua
-[dịu dàng] Cái bẫy lớn nhất không nằm ở người kia, mà ở chỗ bạn tự giữ cửa cho một căn phòng đã trống rỗng.
+Cái bẫy lớn nhất không nằm ở người kia, mà ở chỗ bạn tự giữ cửa cho một căn phòng đã trống rỗng.
 
 (Dùng 5–7 cảnh không trùng bối cảnh liền kề, kết thúc bằng cảnh cua_anh_sang | pose: quay_lung thật đọng lại.)`;
   }
@@ -233,7 +228,7 @@ DATELINE: <TP.HCM · 2026>
 TICKER: <Tin chạy 1> | <Tin chạy 2> | <Tin chạy 3>
 
 CẢNH: <NHÃN IN HOA> | <Tít phụ nổi bật trên bảng tin> | keyword: <english photo keyword>
-[hắng giọng] <Lời dẫn biên tập viên tự nhiên, nhịp chắc, 1–2 câu súc tích>.`;
+<Lời dẫn biên tập viên tự nhiên, nhịp chắc, 1–2 câu súc tích>.`;
   }
 
   // vetay
@@ -259,13 +254,13 @@ TIÊU ĐỀ: 3 sai lầm khiến bạn luôn thiếu tiền
 NGUỒN: Tài chính cá nhân thực chiến
 
 Lương về là hết | vì sao vậy?
-[thở dài] Bạn có từng tự hỏi vì sao mới giữa tháng mà tài khoản đã gần chạm đáy?
+Bạn có từng tự hỏi vì sao mới giữa tháng mà tài khoản đã gần chạm đáy?
 
 1. Không tách ví | tiêu trước tiết kiệm sau
-[ngạc nhiên] Một: hầu hết mọi người chỉ giữ lại phần thừa cuối tháng thay vì trích quỹ ngay khi nhận lương.
+Một: hầu hết mọi người chỉ giữ lại phần thừa cuối tháng thay vì trích quỹ ngay khi nhận lương.
 
 ...
 
 Lưu video ngay | áp dụng tuần này @logo
-[cười nhẹ] Lưu lại và thử áp dụng từ kỳ lương tới để thấy khác biệt rõ rệt nhé.`;
+Lưu lại và thử áp dụng từ kỳ lương tới để thấy khác biệt rõ rệt nhé.`;
 }

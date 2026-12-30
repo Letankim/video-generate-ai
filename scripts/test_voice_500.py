@@ -363,6 +363,18 @@ def test_05_clause_acting_splitter(tr: TestRunner) -> None:
         cl = GTN.split_expressive_clauses(s, base_emotion=base_e)
         tr.check(cat, f'pivot_{i:02d}:split_2', len(cl) == 2 and cl[1][1] != base_e, str(cl))
 
+    # Inline emphasis quotes must NOT split or drop trailing sentence words
+    inline_q = 'Đừng nhầm lẫn giữa "không đành lòng" và "xứng đáng". Tin nhắn gõ rồi xóa lúc nửa đêm chỉ là thói quen chưa kịp nguội.'
+    cl_iq = GTN.split_expressive_clauses(inline_q, base_emotion='neutral')
+    tr.check(cat, 'guard:inline_quote_no_split', len(cl_iq) == 1, str(cl_iq))
+    tr.check(cat, 'guard:inline_quote_preserves_tail', 'Tin nhắn gõ rồi xóa' in ' '.join(c[0] for c in cl_iq), str(cl_iq))
+
+    # >4 dialogue clauses must NEVER silently truncate words
+    many_q = 'Anh hỏi: "Sao em không trả lời tin nhắn?" Cô đáp: "Em đang bận lắm rồi anh ơi." Anh lại nói: "Thế khi nào mới rảnh gặp nhau?" và cuối cùng cô khẽ bảo: "Để cuối tuần này em báo anh nhé."'
+    cl_mq = GTN.split_expressive_clauses(many_q, base_emotion='neutral')
+    joined_mq = ' '.join(c[0] for c in cl_mq)
+    tr.check(cat, 'guard:many_quotes_zero_loss', 'Để cuối tuần này em báo anh nhé' in joined_mq, joined_mq)
+
     # Acronym guard & short-line guard
     acro = GTN.split_expressive_clauses('Chúng tôi đang triển khai hệ thống AI CEO USB VIP mới nhất trong quý này.', base_emotion='neutral')
     tr.check(cat, 'guard:acronym_no_shout_split', len(acro) == 1, str(acro))
@@ -616,10 +628,13 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             tr.check(cat, 'seed_lock:QuangSon', len(seeds_by_voice.get('Quang Sơn', set())) == 1, str(seeds_by_voice))
             tr.check(cat, 'seed_lock:NgocTran', len(seeds_by_voice.get('Ngọc Trân', set())) == 1, str(seeds_by_voice))
 
-            # Cue energy check on vx_00 ([cười])
+            # Clean zero-hiss silence pause on cue (read raw WAV BEFORE DP.doc_wav trims leading silence)
+            with wave.open(items[16]['out_wav'], 'rb') as wf_raw:
+                sr_raw = wf_raw.getframerate()
+                raw_laugh = np.frombuffer(wf_raw.readframes(wf_raw.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+            head_rms = float(np.sqrt(np.mean(raw_laugh[: int(0.10 * sr_raw)] ** 2)))
             arr_laugh = DP.doc_wav(items[16]['out_wav'])
-            head_rms = float(np.sqrt(np.mean(arr_laugh[: int(0.25 * SR)] ** 2)))
-            tr.check(cat, 'cue:laugh_nonzero_energy', head_rms > 0.01, f'head_rms={head_rms:.4f}')
+            tr.check(cat, 'cue:laugh_clean_no_hiss', head_rms < 0.005 and len(arr_laugh) > int(0.5 * SR), f'head_rms={head_rms:.5f}, len={len(arr_laugh)}')
             # Southern combo cue + quote clause split produced >1 request
             tr.check(cat, 'cue+clause:split_active', len(seen['payloads']) > len(items), f'calls={len(seen["payloads"])} > items={len(items)}')
     finally:
