@@ -56,6 +56,8 @@ jobs:
           ~/venv/bin/pip install vieneu==3.8.7 tokenizers==0.22.2 huggingface-hub==1.33.0 --extra-index-url https://download.pytorch.org/whl/cpu
       - env:
           JOB: ${{ inputs.job }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          VIENEU_BACKBONE_REPO: ${{ secrets.VIENEU_BACKBONE_REPO }}
         run: |
           printf '%s' "$JOB" > job.json
           ~/venv/bin/python engine/lam_video.py job.json out

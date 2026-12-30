@@ -37,6 +37,266 @@ FFMPEG_FILTER_STUDIO = (
     'alimiter=limit=0.94'
 )
 
+# ==============================================================================
+# Voice Style Profiles (calibrated via scripts/train_voice_style.py)
+# ==============================================================================
+
+_DEFAULT_STYLE_PROFILES = {
+    'storyteller_pro': {
+        'label': 'Kể chuyện biểu cảm Pro',
+        'target_max_pause_s': 0.28,
+        'target_pause_s': 0.12,
+        'inter_line_gap_s': 0.13,
+        'speed_bias': 1.03,
+        'pause_scale': 0.78,
+        'clause_split': True,
+        'cue_mix_ratio': 0.48,
+        'eq_low_db': 2.2,
+        'eq_pres_db': 1.8,
+        'deess_db': -2.0,
+        'comp_threshold_db': -18.0,
+        'comp_ratio': 2.8,
+        'comp_makeup': 1.55,
+    },
+    'cinematic_drama': {
+        'label': 'Điện ảnh kịch tính',
+        'target_max_pause_s': 0.36,
+        'target_pause_s': 0.17,
+        'inter_line_gap_s': 0.19,
+        'speed_bias': 1.00,
+        'pause_scale': 0.90,
+        'clause_split': True,
+        'cue_mix_ratio': 0.52,
+        'eq_low_db': 2.5,
+        'eq_pres_db': 2.0,
+        'deess_db': -2.2,
+        'comp_threshold_db': -19.0,
+        'comp_ratio': 2.6,
+        'comp_makeup': 1.48,
+    },
+    'news_anchor': {
+        'label': 'Phát thanh viên sắc nét',
+        'target_max_pause_s': 0.30,
+        'target_pause_s': 0.14,
+        'inter_line_gap_s': 0.20,
+        'speed_bias': 1.02,
+        'pause_scale': 0.85,
+        'clause_split': False,
+        'cue_mix_ratio': 0.25,
+        'eq_low_db': 1.4,
+        'eq_pres_db': 2.2,
+        'deess_db': -2.4,
+        'comp_threshold_db': -17.0,
+        'comp_ratio': 3.0,
+        'comp_makeup': 1.50,
+    },
+    'natural': {
+        'label': 'Tự nhiên chuẩn phòng thu',
+        'target_max_pause_s': 0.42,
+        'target_pause_s': 0.18,
+        'inter_line_gap_s': 0.22,
+        'speed_bias': 1.00,
+        'pause_scale': 1.00,
+        'clause_split': False,
+        'cue_mix_ratio': 0.42,
+        'eq_low_db': 1.2,
+        'eq_pres_db': 1.2,
+        'deess_db': -1.8,
+        'comp_threshold_db': -18.0,
+        'comp_ratio': 2.0,
+        'comp_makeup': 1.20,
+    },
+}
+
+_STYLE_PROFILES_CACHE = None
+
+
+def _load_voice_style_profiles() -> dict:
+    global _STYLE_PROFILES_CACHE
+    if _STYLE_PROFILES_CACHE is not None:
+        return _STYLE_PROFILES_CACHE
+    merged = {k: dict(v) for k, v in _DEFAULT_STYLE_PROFILES.items()}
+    cfg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'voice_style_profiles.json')
+    if os.path.isfile(cfg_path):
+        try:
+            with open(cfg_path, 'r', encoding='utf-8') as fh:
+                loaded = json.load(fh)
+            if isinstance(loaded, dict):
+                for k, v in loaded.items():
+                    if isinstance(v, dict):
+                        base = dict(merged.get(k, _DEFAULT_STYLE_PROFILES['natural']))
+                        base.update(v)
+                        merged[k] = base
+        except Exception:
+            pass
+    _STYLE_PROFILES_CACHE = merged
+    return merged
+
+
+def get_voice_style_profile(style_name: str = 'natural') -> dict:
+    profiles = _load_voice_style_profiles()
+    key = str(style_name or 'natural').strip().lower()
+    if key in profiles:
+        return dict(profiles[key])
+    return dict(profiles.get('natural', _DEFAULT_STYLE_PROFILES['natural']))
+
+
+def build_style_ffmpeg_filter(style_name: str = 'natural') -> str:
+    key = str(style_name or 'natural').strip().lower()
+    if key == 'natural' or not key:
+        return FFMPEG_FILTER_STUDIO
+    p = get_voice_style_profile(key)
+    eq_low = float(p.get('eq_low_db', 2.2))
+    eq_pres = float(p.get('eq_pres_db', 1.8))
+    deess = float(p.get('deess_db', -2.0))
+    thr = float(p.get('comp_threshold_db', -18.0))
+    ratio = float(p.get('comp_ratio', 2.8))
+    makeup = float(p.get('comp_makeup', 1.55))
+    return (
+        f'highpass=f=75,'
+        f'equalizer=f=205:width_type=o:width=1.4:g={eq_low:.2f},'
+        f'equalizer=f=3100:width_type=o:width=1.5:g={eq_pres:.2f},'
+        f'equalizer=f=6600:width_type=o:width=1.2:g={deess:.2f},'
+        f'acompressor=threshold={thr:.1f}dB:ratio={ratio:.2f}:attack=6:release=95:makeup={makeup:.2f},'
+        f'alimiter=limit=0.94'
+    )
+
+
+def _concat_crossfade(chunks, sr: int = 44100, fade_ms: float = 18.0) -> np.ndarray:
+    """Nối các đoạn PCM mượt bằng cosine crossfade ngắn (tránh tiếng tách/khựng giữa hơi thở và lời)."""
+    valid = [np.asarray(c, dtype=np.float32).flatten() for c in chunks if c is not None and len(c) > 0]
+    if not valid:
+        return np.zeros(0, dtype=np.float32)
+    out = valid[0].copy()
+    xf = max(8, int(sr * (fade_ms / 1000.0)))
+    for nxt in valid[1:]:
+        n = min(xf, len(out) // 3, len(nxt) // 3)
+        if n >= 8:
+            w = np.sin(np.linspace(0.0, math.pi * 0.5, n, dtype=np.float32)) ** 2
+            overlap = out[-n:] * (1.0 - w) + nxt[:n] * w
+            out = np.concatenate([out[:-n], overlap, nxt[n:]])
+        else:
+            out = np.concatenate([out, nxt])
+    return out
+
+
+def _render_vocal_cue_pcm(kind: str, sr: int = 44100, female: bool = False, target_rms: float = 0.08, seed: int = 0) -> np.ndarray:
+    """Ưu tiên WAV thu thật tại `engine/assets/cues/{kind}_{f|m}.wav` nếu có, không thì tổng hợp formant thanh quản mượt."""
+    k = str(kind or 'breath').strip().lower()
+    suffix = 'f' if female else 'm'
+    cues_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', 'cues')
+    for fname in (f'{k}_{suffix}.wav', f'{k}.wav'):
+        cand = os.path.join(cues_dir, fname)
+        if os.path.isfile(cand):
+            try:
+                with open(cand, 'rb') as fh:
+                    arr, c_sr = _decode_wav_bytes(fh.read())
+                if c_sr != sr and arr.size > 0:
+                    from scipy.signal import resample_poly
+                    g = math.gcd(int(c_sr), int(sr))
+                    arr = resample_poly(arr, int(sr) // g, int(c_sr) // g).astype(np.float32)
+                if arr.size > int(sr * 0.06):
+                    rms = float(np.sqrt(np.mean(arr * arr) + 1e-12))
+                    if rms > 1e-5:
+                        arr = arr * (float(target_rms) / rms)
+                    pk = float(np.max(np.abs(arr)))
+                    if pk > 0.88:
+                        arr = arr * (0.88 / pk)
+                    return arr.astype(np.float32)
+            except Exception:
+                pass
+    import vocal_cues as VC
+    return VC.synth_vocal_cue(k, sr=sr, female=female, target_rms=target_rms, seed=seed)
+
+
+_CLAUSE_QUOTE_RX = re.compile(r'(["“][^"”\n]{6,180}["”])')
+_CLAUSE_PIVOT_RX = re.compile(
+    r'([,.!?;:]\s+)(?=(?:Thì ra|Nhưng mà|Nhưng rồi|Ai ngờ|Không ngờ|Bỗng nhiên|Hóa ra|Nào ngờ|Đột nhiên)\b)',
+    re.I,
+)
+_CLAUSE_SHOUT_RX = re.compile(r'\b([A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]{2,}(?:\s+[A-ZÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]{2,}){1,}[!?]*)\b')
+
+
+def split_expressive_clauses(text: str, base_emotion: str = 'neutral'):
+    """Tách câu kể giàu tương phản thành [(clause_text, clause_emotion, pause_after_s)].
+    Chỉ tách khi thực sự có:
+    1) Lời thoại trực tiếp trong ngoặc kép ("..." / “...”) lồng trong lời kể.
+    2) Tiếng hô/nhấn mạnh VIẾT HOA >= 2 từ (vd: BA THƯƠNG CON!).
+    3) Bước ngoặt cảm xúc giữa câu (Thì ra / Nhưng mà / Ai ngờ / Không ngờ / Bỗng nhiên / Hóa ra).
+    Câu ngắn (< 10 từ) hoặc đồng nhất giữ nguyên 1 đoạn để tránh ngắt vụn.
+    """
+    raw = str(text or '').strip()
+    base_emo = chuan_cam_xuc(base_emotion)
+    if not raw or len(strip_vina_tags(raw).split()) < 10:
+        return [(raw, base_emo, 0.0)]
+
+    # 1. Tách lời thoại trực tiếp trong ngoặc kép
+    if _CLAUSE_QUOTE_RX.search(raw):
+        parts = _CLAUSE_QUOTE_RX.split(raw)
+        out = []
+        for p in parts:
+            ps = p.strip()
+            if not ps:
+                continue
+            if (ps.startswith('"') and ps.endswith('"')) or (ps.startswith('“') and ps.endswith('”')):
+                inner = ps[1:-1].strip()
+                if len(inner.split()) < 2:
+                    if out:
+                        t_prev, e_prev, _ = out[-1]
+                        out[-1] = (f'{t_prev} {ps}', e_prev, 0.09)
+                    else:
+                        out.append((ps, base_emo, 0.09))
+                    continue
+                if '?!' in inner or '!?' in inner:
+                    q_emo = 'surprised'
+                elif inner.endswith('!') or _CLAUSE_SHOUT_RX.search(inner):
+                    q_emo = 'dramatic' if base_emo in ('dramatic', 'serious', 'menacing') else 'excited'
+                else:
+                    q_emo = infer_vietnamese_emotion(inner, default=base_emo)
+                    if q_emo == 'neutral' and any(w in inner.lower() for w in ('thương', 'yêu', 'ơi', 'đừng lo', 'cảm ơn', 'nhớ')):
+                        q_emo = 'warm'
+                out.append((ps, q_emo, 0.09))
+            else:
+                out.append((ps, base_emo, 0.09))
+        if len(out) >= 2:
+            out = out[:4]
+            t_last, e_last, _ = out[-1]
+            out[-1] = (t_last, e_last, 0.0)
+            return out
+
+    # 2. Tách tiếng hô/quát viết hoa >= 2 từ
+    sm = _CLAUSE_SHOUT_RX.search(raw)
+    if sm and sm.start() > 0:
+        before = raw[:sm.start()].strip(' ,;:')
+        shout = raw[sm.start():sm.end()].strip()
+        after = raw[sm.end():].strip(' ,;:')
+        if len(before.split()) >= 2 and len(shout.split()) >= 2:
+            # Tránh nhận nhầm viết tắt kỹ thuật như AI CEO USB
+            if not re.fullmatch(r'(?:AI|CEO|USB|VIP|TV|GDP|KPI|ROI|USD|VND|VNĐ|\s)+', shout):
+                shout_emo = 'dramatic' if '!' in shout or len(shout.split()) >= 2 else 'excited'
+                out = [(before, base_emo, 0.10), (shout, shout_emo, 0.10 if after else 0.0)]
+                if after:
+                    out.append((after, infer_vietnamese_emotion(after, default=base_emo), 0.0))
+                return out
+
+    # 3. Tách bước ngoặt cảm xúc giữa câu (Thì ra / Nhưng mà / Ai ngờ / Hóa ra / Bỗng nhiên)
+    pm = _CLAUSE_PIVOT_RX.search(raw)
+    if pm:
+        left = raw[:pm.start() + 1].strip()
+        right = raw[pm.end():].strip()
+        if len(strip_vina_tags(left).split()) >= 4 and len(strip_vina_tags(right).split()) >= 4:
+            r_low = right.lower()
+            if r_low.startswith(('thì ra', 'nhưng mà')):
+                r_emo = infer_vietnamese_emotion(right, default='warm')
+            elif r_low.startswith(('bỗng nhiên', 'đột nhiên', 'ai ngờ', 'không ngờ', 'nào ngờ')):
+                r_emo = 'surprised'
+            else:
+                r_emo = infer_vietnamese_emotion(right, default='dramatic')
+            if r_emo != base_emo:
+                return [(left, base_emo, 0.12), (right, r_emo, 0.0)]
+
+    return [(raw, base_emo, 0.0)]
+
 FEMALE_HINTS = (
     'mẹ', 'me', 'cô', 'co', 'chị', 'chi', 'bà', 'ba', 'nữ', 'nu', 'em gái', 'vợ',
     'lan', 'mai', 'linh', 'vy', 'hà', 'ha', 'hạ', 'an', 'nga', 'hoa', 'trang', 'nhung',
@@ -604,6 +864,7 @@ def master_voice_wav(
     emotion: str = '',
     apply_pitch: bool = True,
     engine_mode: str = 'vieneu',
+    acting_style: str = 'natural',
 ) -> str:
     """Áp dụng chuỗi diễn xuất + xử lý âm thanh phòng thu theo cảm xúc (pitch shift, EQ sắc thái, rung giọng, limiter)."""
     emo_key = chuan_cam_xuc(emotion) if emotion else ''
@@ -632,7 +893,11 @@ def master_voice_wav(
         parts.append(at.rstrip(','))
     if abs(float(gain_db or 0.0)) >= 0.1:
         parts.append(f'volume={float(gain_db):+.2f}dB')
-    parts.append(_EQ_PRESETS.get(eq_mode, FFMPEG_FILTER_STUDIO))
+    style_key = str(acting_style or 'natural').strip().lower()
+    if style_key != 'natural' and eq_mode in ('studio', 'warm', 'bright'):
+        parts.append(build_style_ffmpeg_filter(style_key))
+    else:
+        parts.append(_EQ_PRESETS.get(eq_mode, FFMPEG_FILTER_STUDIO))
     if tremolo_hz > 0:
         parts.append(f'tremolo=f={tremolo_hz:.1f}:d=0.14')
     parts.append('alimiter=limit=0.94')
@@ -877,7 +1142,7 @@ def doc_edge_tts(
     return out_wav
 
 
-def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int = 8):
+def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int = 8, acting_style: str = 'natural'):
     """Tổng hợp song song hàng loạt câu/cụm thoại chuẩn nhịp người kể chuyện thật:
     - Tách cả thẻ phi ngôn ngữ ([thở dài], [cười], [cười nhẹ], [hắng giọng], [há hốc], [hít thở]) và [nghỉ Xs].
     - Tự suy luận cảm xúc tiếng Việt cho câu không gắn thẻ để lên xuống vui/buồn/bất ngờ/ấm áp rõ rệt.
@@ -886,6 +1151,10 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
     if not items:
         return []
     import vocal_cues as VC
+    profile = get_voice_style_profile(acting_style)
+    pause_scale = float(profile.get('pause_scale', 1.0))
+    use_clause_split = bool(profile.get('clause_split', False))
+    cue_mix_ratio = float(profile.get('cue_mix_ratio', 0.42))
     workers = max(1, min(10, int(concurrency or 8)))
     flat_chunks = []  # (item_pos, seg_pos, clean, mp3_tmp, v_id, r_str, p_str, pre_p, post_p, gain_db)
     item_timelines = [[] for _ in items]  # list of ('cue', kind) | ('pause', sec) | ('mp3', entry)
@@ -911,7 +1180,7 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
         active_emo = eff_emo
         for s_idx, (stype, sval) in enumerate(segs):
             if stype == 'pause':
-                item_timelines[pos].append(('pause', float(sval)))
+                item_timelines[pos].append(('pause', float(sval) * pause_scale))
                 continue
             if stype == 'cue':
                 ck = str(sval)
@@ -923,22 +1192,26 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
             seg_text = str(sval or '').strip()
             if not seg_text:
                 continue
-            units = _plan_speaking_units(
-                seg_text,
-                emotion=active_emo,
-                idx=idx if s_idx == 0 else idx + s_idx,
-                total=max(total, len(segs)),
-                base_pitch_hz=_parse_int(it.get('pitch', '+0Hz'), 'Hz'),
-                base_rate_pct=_parse_int(it.get('rate', '+0%'), '%'),
-                speed=float(it.get('speed', 1.0) or 1.0),
-            )
-            for clean, pre_p, post_p, r_str, p_str, gain_db in units:
-                gains_acc.append(gain_db)
-                fd, mp3_tmp = tempfile.mkstemp(suffix='.mp3')
-                os.close(fd)
-                entry = (pos, len(flat_chunks), clean, mp3_tmp, v_id, r_str, p_str, pre_p, post_p, gain_db)
-                flat_chunks.append(entry)
-                item_timelines[pos].append(('mp3', entry))
+            clauses = split_expressive_clauses(seg_text, active_emo) if use_clause_split else [(seg_text, active_emo, 0.0)]
+            for c_idx, (c_text, c_emo, c_pause) in enumerate(clauses):
+                units = _plan_speaking_units(
+                    c_text,
+                    emotion=c_emo,
+                    idx=idx if (s_idx == 0 and c_idx == 0) else idx + s_idx + c_idx,
+                    total=max(total, len(segs) + len(clauses) - 1),
+                    base_pitch_hz=_parse_int(it.get('pitch', '+0Hz'), 'Hz'),
+                    base_rate_pct=_parse_int(it.get('rate', '+0%'), '%'),
+                    speed=float(it.get('speed', 1.0) or 1.0),
+                )
+                for clean, pre_p, post_p, r_str, p_str, gain_db in units:
+                    gains_acc.append(gain_db)
+                    fd, mp3_tmp = tempfile.mkstemp(suffix='.mp3')
+                    os.close(fd)
+                    entry = (pos, len(flat_chunks), clean, mp3_tmp, v_id, r_str, p_str, pre_p * pause_scale, post_p * pause_scale, gain_db)
+                    flat_chunks.append(entry)
+                    item_timelines[pos].append(('mp3', entry))
+                if c_pause > 0.01:
+                    item_timelines[pos].append(('pause', c_pause))
         if gains_acc:
             item_gains[pos] = sum(gains_acc) / len(gains_acc)
 
@@ -958,22 +1231,17 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
         timeline = item_timelines[pos]
         out_wav = items[pos]['out_wav']
         is_fem = ('HoaiMy' in item_voices[pos])
+        emo_key = chuan_cam_xuc(items[pos].get('emotion', ''))
+        cue_rms = emotion_target_rms(emo_key) * cue_mix_ratio
         pieces = []
         cue_n = 0
         for kind, val in timeline:
             if kind == 'pause':
                 pieces.append(np.zeros(int(float(val) * sr), dtype=np.float32))
             elif kind == 'cue':
-                # Chuyển sang khoảng thở tự nhiên khớp ngữ cảnh cảm xúc (không chèn tiếng nhiễu DSP giả!)
-                cue_pause = {
-                    'sigh': 0.38,
-                    'chuckle': 0.16,
-                    'laugh': 0.22,
-                    'gasp': 0.20,
-                    'throat_clear': 0.28,
-                    'breath': 0.30,
-                }.get(str(val), 0.24)
-                pieces.append(np.zeros(int(cue_pause * sr), dtype=np.float32))
+                ck = str(val)
+                cue_wav = _render_vocal_cue_pcm(ck, sr=sr, female=is_fem, target_rms=cue_rms, seed=pos * 31 + cue_n)
+                pieces.append(cue_wav)
                 cue_n += 1
             else:
                 _, _, _, mp3_tmp, _, _, _, pre_p, post_p, gain_db = val
@@ -985,7 +1253,9 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
                 pieces.append(pcm)
                 if post_p > 0.005:
                     pieces.append(np.zeros(int(post_p * sr), dtype=np.float32))
-        joined = np.concatenate(pieces) if pieces else np.zeros(int(0.5 * sr), dtype=np.float32)
+        joined = _concat_crossfade(pieces, sr=sr, fade_ms=16.0) if pieces else np.zeros(int(0.5 * sr), dtype=np.float32)
+        if joined.size == 0:
+            joined = np.zeros(int(0.5 * sr), dtype=np.float32)
         fd, raw_wav = tempfile.mkstemp(suffix='.wav')
         os.close(fd)
         try:
@@ -994,7 +1264,11 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
                 wf.setsampwidth(2)
                 wf.setframerate(sr)
                 wf.writeframes((np.clip(joined, -1.0, 1.0) * 32767.0).astype(np.int16).tobytes())
-            master_voice_wav(raw_wav, out_wav, speed=1.0, gain_db=item_gains[pos], ff=ff_bin, sr=sr, emotion=items[pos].get('emotion', ''), apply_pitch=False)
+            master_voice_wav(
+                raw_wav, out_wav, speed=1.0, gain_db=item_gains[pos],
+                ff=ff_bin, sr=sr, emotion=items[pos].get('emotion', ''),
+                apply_pitch=False, acting_style=acting_style,
+            )
         finally:
             if os.path.exists(raw_wav):
                 try:
@@ -1305,6 +1579,17 @@ def _load_vieneu_engine(threads: int = 2):
     env_p = (os.environ.get('VIENEU_PRECISION') or '').strip().lower()
     prec = env_p if env_p in ('fp32', 'int8') else ('int8' if _cpu_supports_vnni() else 'fp32')
     th = max(1, int(threads or 2))
+    custom_backbone = (os.environ.get('VIENEU_BACKBONE_REPO') or '').strip()
+    custom_codec = (os.environ.get('VIENEU_CODEC_REPO') or '').strip()
+    if custom_backbone:
+        try:
+            kw = {'backbone_repo': custom_backbone}
+            if custom_codec:
+                kw['codec_repo'] = custom_codec
+            print(f'  [VieNeu] đang nạp checkpoint fine-tuned: {custom_backbone}', flush=True)
+            return Vieneu(**kw)
+        except Exception as e:
+            print(f'  [VieNeu] không nạp được checkpoint tùy chỉnh ({e}), chuyển về mặc định.', flush=True)
     try:
         return Vieneu(mode='v3turbo', precision=prec, threads=th)
     except Exception:
@@ -1368,6 +1653,9 @@ def _vieneu_synth_one(tts, it: dict, default_sr: int = 48000):
     _, _, _, max_pause_s, target_pause_s, _, _ = VIENEU_EMOTION_ACTING.get(
         emo_key, (1.0, 0.0, 'studio', 0.30, 0.14, 0.0, 0.0)
     )
+    p_scale = float(it.get('pause_scale', 1.0) or 1.0)
+    max_pause_s = max(0.18, max_pause_s * p_scale)
+    target_pause_s = max(0.08, target_pause_s * p_scale)
     temp = max(0.64, min(0.88, 0.76 + dt))
     top_k = max(16, min(38, int(round(26 + dk))))
     top_p = max(0.86, min(0.97, 0.93 + dp))
@@ -1428,7 +1716,7 @@ def _vieneu_worker_chunk(args):
     return results
 
 
-def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = None, progress_cb=None):
+def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = None, progress_cb=None, acting_style: str = 'natural'):
     """Tổng hợp hàng loạt bằng VieNeu-TTS v3-Turbo chuẩn VideoPaint Studio:
     - Pass 1: Chạy 2 tiến trình song song khi có >= 6 câu và >= 4 lõi CPU (mỗi tiến trình 2 threads).
     - Nén khoảng lặng chết/lê thê (>0.30s → 0.14s) + retry 1 lần nếu outlier tốc độ (<3.3 hoặc >6.5 syl/s).
@@ -1439,6 +1727,8 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
     if not items:
         return []
     ff_bin = _ff(ff)
+    profile = get_voice_style_profile(acting_style)
+    p_scale = float(profile.get('pause_scale', 1.0))
     tmp_files = []
     work_items = []
     for pos, it in enumerate(items):
@@ -1454,6 +1744,7 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
             'ref_audio': it.get('ref_audio'),
             'emotion': it.get('emotion', ''),
             'speed': float(it.get('speed', 1.0) or 1.0),
+            'pause_scale': p_scale,
         })
 
     cpu_n = os.cpu_count() or 2
@@ -1506,7 +1797,7 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
             )
             base_tempo = compute_human_cadence_tempo(sps, anchor_sps=anchor_sps, syllables=syl, user_speed=it['speed']) if ok else 1.0
             tempo = max(0.75, min(1.38, base_tempo * tempo_mul)) if ok else 1.0
-            master_voice_wav(raw_wav, out_wav, speed=tempo, gain_db=emo_gain, ff=ff_bin, sr=sr, emotion=emo_key)
+            master_voice_wav(raw_wav, out_wav, speed=tempo, gain_db=emo_gain, ff=ff_bin, sr=sr, emotion=emo_key, acting_style=acting_style)
             return {'out_wav': out_wav, 'ok': ok, 'syl': syl, 'raw_sps': round(sps, 2), 'tempo': round(tempo, 3)}
 
         with ThreadPoolExecutor(max_workers=max(2, min(6, cpu_n))) as ex:
@@ -1774,17 +2065,22 @@ def doc_vina_batch(
     max_workers: int = 4,
     progress_cb=None,
     allow_mood_shift: bool = True,
+    acting_style: str = 'natural',
 ):
     """Tổng hợp hàng loạt giọng đọc bằng vina-tts (vina-tts-micro Rust, siêu nhanh ~13x + 5 sắc thái gốc):
     - Nếu không truyền `base_url`, tự khởi chạy 1 tiến trình `vina-tts serve` cục bộ trên cổng động localhost.
     - Đồng bộ từ điển phát âm (`phat_am_map`) qua POST /v1/words.
     - Đăng ký giọng nhân bản (`ref_audio`) qua POST /v1/voices?name=... và tự xóa ở finally:.
     - Chạy song song tối đa 4 request qua POST /v1/audio/speech (loudness=None để giữ tương phản RMS động!).
-    - Áp dụng nén khoảng lặng theo cảm xúc + master_voice_wav(..., engine_mode='vina').
+    - Áp dụng nén khoảng lặng theo cảm xúc + master_voice_wav(..., engine_mode='vina', acting_style=acting_style).
     """
     if not items:
         return []
     ff_bin = _ff(ff)
+    profile = get_voice_style_profile(acting_style)
+    p_scale = float(profile.get('pause_scale', 1.0))
+    use_clause_split = bool(profile.get('clause_split', False))
+    cue_mix_ratio = float(profile.get('cue_mix_ratio', 0.42))
     proc = None
     srv_url = (base_url or '').rstrip('/')
     clone_ids = []
@@ -1872,6 +2168,8 @@ def doc_vina_batch(
             vina_mood, vina_speed, vina_temp, _, _, max_pause_s, target_pause_s, _, emo_gain = (
                 VINA_EMOTION_ACTING.get(emo_key, VINA_EMOTION_ACTING['neutral'])
             )
+            max_pause_s = max(0.18, max_pause_s * p_scale)
+            target_pause_s = max(0.08, target_pause_s * p_scale)
 
             ra = str(it.get('ref_audio') or '').strip()
             voice_name = clone_map[ra] if ra in clone_map else (str(it.get('voice') or '').strip() or 'Hải Đăng')
@@ -1934,19 +2232,13 @@ def doc_vina_batch(
                 cue_idx = 0
                 for sk, sv in segs:
                     if sk == 'pause':
-                        pieces.append(np.zeros(int(float(sv) * out_sr), dtype=np.float32))
+                        pieces.append(np.zeros(int(float(sv) * out_sr * p_scale), dtype=np.float32))
                     elif sk == 'cue':
-                        # Dùng khoảng nghỉ tự nhiên + chuyển mood neural gốc Vina cho đoạn sau (không chèn tiếng nhiễu DSP giả!)
-                        cue_pause = {
-                            'sigh': 0.38,
-                            'chuckle': 0.16,
-                            'laugh': 0.22,
-                            'gasp': 0.20,
-                            'throat_clear': 0.28,
-                            'breath': 0.30,
-                        }.get(str(sv), 0.24)
-                        pieces.append(np.zeros(int(cue_pause * out_sr), dtype=np.float32))
-                        hint = VC.cue_mood_hint(str(sv))
+                        ck = str(sv)
+                        cue_rms = emotion_target_rms(emo_key) * cue_mix_ratio
+                        cue_wav = _render_vocal_cue_pcm(ck, sr=out_sr, female=is_fem, target_rms=cue_rms, seed=pos * 31 + cue_idx)
+                        pieces.append(cue_wav)
+                        hint = VC.cue_mood_hint(ck)
                         if hint:
                             active_mood = VINA_EMOTION_ACTING.get(hint, VINA_EMOTION_ACTING['neutral'])[0]
                         cue_idx += 1
@@ -1957,13 +2249,56 @@ def doc_vina_batch(
                                 out_sr = a_sr
                             pieces.append(a_seg)
                             total_syl += syl_s
-                arr = np.concatenate(pieces) if pieces else np.zeros(int(0.4 * out_sr), dtype=np.float32)
+                arr = _concat_crossfade(pieces, sr=out_sr, fade_ms=18.0) if pieces else np.zeros(int(0.4 * out_sr), dtype=np.float32)
+                if arr.size == 0:
+                    arr = np.zeros(int(0.4 * out_sr), dtype=np.float32)
                 src_sr = out_sr
                 syl = total_syl
                 act_all = _measure_active_speech_sec(arr, src_sr)
                 sps = syl / max(act_all, 0.05)
                 used_mood = vina_mood or 'cue+auto'
                 cadence_tempo = 1.0
+            elif use_clause_split:
+                clauses = split_expressive_clauses(raw_text, emo_key)
+                if len(clauses) >= 2:
+                    pieces = []
+                    total_syl = 0.0
+                    out_sr = 48000
+                    for c_txt, c_emo, c_pause in clauses:
+                        c_mood = VINA_EMOTION_ACTING.get(c_emo, VINA_EMOTION_ACTING['neutral'])[0]
+                        a_seg, a_sr, syl_s, _ = _call_vina_seg(c_txt, c_mood, max_pause_s, target_pause_s)
+                        if a_seg.size:
+                            if a_sr != out_sr:
+                                out_sr = a_sr
+                            pieces.append(a_seg)
+                            total_syl += syl_s
+                        if c_pause > 0.01:
+                            pieces.append(np.zeros(int(c_pause * out_sr), dtype=np.float32))
+                    arr = _concat_crossfade(pieces, sr=out_sr, fade_ms=16.0) if pieces else np.zeros(int(0.4 * out_sr), dtype=np.float32)
+                    src_sr = out_sr
+                    syl = total_syl
+                    act_all = _measure_active_speech_sec(arr, src_sr)
+                    sps = syl / max(act_all, 0.05)
+                    used_mood = f'{vina_mood or "auto"}+clause'
+                    cadence_tempo = 1.0
+                else:
+                    target_sps = max(4.45, min(5.45, 4.70 * vina_speed * user_speed))
+                    arr, src_sr, syl, sps = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s)
+                    if arr.size == 0:
+                        arr = np.zeros(int(0.4 * sr), dtype=np.float32)
+                        src_sr = sr
+                    if syl >= 6.0 and (sps < 3.6 or sps > 6.4):
+                        try:
+                            arr2, sr2, _, sps2 = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s)
+                            if abs(sps2 - target_sps) < abs(sps - target_sps):
+                                arr, src_sr, sps = arr2, sr2, sps2
+                        except Exception:
+                            pass
+                    cadence_tempo = compute_human_cadence_tempo(
+                        sps, anchor_sps=target_sps, syllables=syl,
+                        user_speed=1.0, deadband=0.18, max_shift=0.10,
+                    )
+                    used_mood = vina_mood if (allow_mood_shift and vina_mood) else 'normal'
             else:
                 target_sps = max(4.45, min(5.45, 4.70 * vina_speed * user_speed))
                 arr, src_sr, syl, sps = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s)
@@ -1990,6 +2325,7 @@ def doc_vina_batch(
             master_voice_wav(
                 raw_wav, out_wav, speed=cadence_tempo, gain_db=emo_gain,
                 ff=ff_bin, sr=sr, emotion=emo_key, engine_mode='vina',
+                acting_style=acting_style,
             )
             return {
                 'out_wav': out_wav,
@@ -2028,6 +2364,260 @@ def doc_vina_batch(
                     proc.kill()
                 except Exception:
                     pass
+        for p in tmp_files:
+            if os.path.exists(p):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+
+
+# ==============================================================================
+# ElevenLabs Expressive Engine (eleven_v3 + eleven_multilingual_v2 fallback)
+# ==============================================================================
+
+ELEVENLABS_PRESETS = {
+    'storyteller': 'pNInz6obpgDQGcFmaJgB',  # Adam — kể chuyện ấm, chắc, giàu biểu cảm
+    'narrator_f':  'EXAVITQu4vr4xnSDxMaL',  # Sarah — nữ kể chuyện ấm áp
+    'drama_m':     'TxGEqnHWrfWFTfGW9XjX',  # Josh — nam kịch tính, năng động
+    'drama_f':     '21m00Tcm4TlvDq8ikWAM',  # Rachel — nữ sắc sảo điện ảnh
+    'deep_m':      'VR6AewLTigWG4xSOukaG',  # Arnold — nam trầm quyền lực
+    'warm_f':      'MF3mGyEYCl7XYWbV9V6O',  # Elli — nữ dịu dàng giàu cảm xúc
+}
+
+# Đủ 16 sắc thái trong EMOTIONS: (v3_prefix_tag, stability, similarity_boost, style, speed_mul)
+ELEVENLABS_EMOTION_SETTINGS = {
+    'neutral':    ('',           0.50, 0.80, 0.35, 1.02),
+    'funny':      ('[chuckles]', 0.34, 0.78, 0.65, 1.06),
+    'excited':    ('[excited]',  0.30, 0.80, 0.72, 1.08),
+    'curious':    ('',           0.42, 0.80, 0.48, 1.04),
+    'serious':    ('',           0.52, 0.82, 0.42, 1.00),
+    'warm':       ('',           0.45, 0.82, 0.52, 0.98),
+    'surprised':  ('[gasps]',    0.28, 0.80, 0.75, 1.08),
+    'sad':        ('[sad]',      0.36, 0.82, 0.68, 0.93),
+    'calm':       ('',           0.54, 0.80, 0.30, 0.96),
+    'dramatic':   ('[angry]',    0.28, 0.82, 0.78, 1.07),
+    'whisper':    ('[whispers]', 0.35, 0.80, 0.60, 0.95),
+    'fear':       ('[gasps]',    0.30, 0.80, 0.68, 1.05),
+    'smug':       ('[chuckles]', 0.38, 0.80, 0.58, 1.02),
+    'menacing':   ('[whispers]', 0.34, 0.82, 0.66, 0.94),
+    'shy':        ('',           0.44, 0.80, 0.46, 0.96),
+    'determined': ('[angry]',    0.34, 0.82, 0.70, 1.05),
+}
+
+_EL_VN_TO_V3_TAG = {
+    'cười': '[laughs]', 'cuoi': '[laughs]', 'cười lớn': '[laughs]', 'cuoi lon': '[laughs]',
+    'haha': '[laughs]', 'laugh': '[laughs]', 'laughter': '[laughs]',
+    'cười nhẹ': '[chuckles]', 'cuoi nhe': '[chuckles]', 'cười mỉm': '[chuckles]', 'cuoi mim': '[chuckles]',
+    'cười đểu': '[chuckles]', 'cuoi deu': '[chuckles]', 'khẩy': '[chuckles]', 'hihi': '[chuckles]', 'chuckle': '[chuckles]',
+    'thở dài': '[sighs]', 'tho dai': '[sighs]', 'haizz': '[sighs]', 'sigh': '[sighs]', 'sighs': '[sighs]',
+    'há hốc': '[gasps]', 'ha hoc': '[gasps]', 'giật mình': '[gasps]', 'giat minh': '[gasps]', 'gasp': '[gasps]', 'gasps': '[gasps]',
+    'hắng giọng': '[clears throat]', 'hang giong': '[clears throat]', 'khụ': '[clears throat]', 'khu': '[clears throat]', 'ahem': '[clears throat]',
+    'thì thầm': '[whispers]', 'thi tham': '[whispers]', 'whisper': '[whispers]', 'whispers': '[whispers]',
+    'hào hứng': '[excited]', 'excited': '[excited]',
+    'buồn': '[sad]', 'buồn bã': '[sad]', 'sad': '[sad]',
+    'giận': '[angry]', 'giận dữ': '[angry]', 'tức giận': '[angry]', 'angry': '[angry]',
+}
+
+_EL_ALLOWED_V3_TAGS = {'[laughs]', '[chuckles]', '[sighs]', '[gasps]', '[clears throat]', '[whispers]', '[excited]', '[sad]', '[angry]'}
+
+
+def resolve_elevenlabs_voice_id(voice_or_preset: str = '', default_preset: str = 'storyteller') -> str:
+    raw = str(voice_or_preset or '').strip()
+    if raw.startswith('elevenlabs:'):
+        raw = raw[11:].strip()
+    if not raw or raw.lower() in ('auto', 'auto:nam'):
+        return ELEVENLABS_PRESETS[default_preset]
+    if raw.lower() == 'auto:nu':
+        return ELEVENLABS_PRESETS['narrator_f']
+    if raw.lower() in ELEVENLABS_PRESETS:
+        return ELEVENLABS_PRESETS[raw.lower()]
+    return raw
+
+
+def _format_text_for_elevenlabs(text: str, emotion: str = 'neutral', use_v3_tags: bool = True) -> str:
+    s = str(text or '').strip()
+    if not s:
+        return ''
+    saved_v3 = []
+
+    def _replace_tag(m):
+        inner = re.sub(r'\s+', ' ', m.group(1).strip().lower().replace('_', ' '))
+        if re.match(r'^(?:nghỉ|nghi|ngắt|ngat|pause)(?:\s|$)', inner):
+            return '... '
+        mapped = _EL_VN_TO_V3_TAG.get(inner)
+        if not mapped and f'[{inner}]' in _EL_ALLOWED_V3_TAGS:
+            mapped = f'[{inner}]'
+        if use_v3_tags and mapped:
+            saved_v3.append(mapped)
+            return f' \x03{len(saved_v3) - 1}\x04 '
+        return ' '
+
+    s = re.sub(r'\[([^\[\]\n]{1,48})\]', _replace_tag, s)
+    s = re.sub(r'\s+', ' ', s).strip()
+    if use_v3_tags:
+        for i_t, tg in enumerate(saved_v3):
+            s = s.replace(f'\x03{i_t}\x04', tg)
+        s = re.sub(r'\s+', ' ', s).strip()
+        emo_key = chuan_cam_xuc(emotion)
+        prefix_tag = ELEVENLABS_EMOTION_SETTINGS.get(emo_key, ELEVENLABS_EMOTION_SETTINGS['neutral'])[0]
+        if prefix_tag and len(strip_vina_tags(s)) >= 12 and not s.startswith('['):
+            s = f'{prefix_tag} {s}'
+    else:
+        s = strip_vina_tags(s)
+    return s
+
+
+def doc_elevenlabs_batch(
+    items,
+    ff: str = None,
+    sr: int = 44100,
+    api_key: str = None,
+    model_id: str = None,
+    max_workers: int = 4,
+    acting_style: str = 'storyteller_pro',
+    base_url: str = None,
+    progress_cb=None,
+):
+    """Tổng hợp hàng loạt giọng đọc biểu cảm bằng ElevenLabs API (`eleven_v3`, tự rơi về `eleven_multilingual_v2` khi cần)."""
+    if not items:
+        return []
+    key = str(api_key or os.environ.get('ELEVENLABS_API_KEY') or '').strip()
+    if not key:
+        raise RuntimeError('Chưa cấu hình ELEVENLABS_API_KEY')
+
+    ff_bin = _ff(ff)
+    api_root = (base_url or os.environ.get('ELEVENLABS_BASE_URL') or 'https://api.elevenlabs.io').rstrip('/')
+    primary_model = str(model_id or os.environ.get('ELEVENLABS_MODEL_ID') or 'eleven_v3').strip()
+    fallback_state = {'use_v2': primary_model == 'eleven_multilingual_v2'}
+    profile = get_voice_style_profile(acting_style)
+    p_scale = float(profile.get('pause_scale', 0.85))
+    tmp_files = []
+
+    def _call_el(voice_id: str, raw_text: str, emo_key: str, speed: float, active_model: str):
+        use_v3 = active_model == 'eleven_v3'
+        payload_text = _format_text_for_elevenlabs(raw_text, emotion=emo_key, use_v3_tags=use_v3)
+        if not payload_text:
+            return None, active_model
+        _, stab, sim, style_v, spd_mul = ELEVENLABS_EMOTION_SETTINGS.get(
+            emo_key, ELEVENLABS_EMOTION_SETTINGS['neutral']
+        )
+        eff_spd = max(0.75, min(1.20, float(speed or 1.0) * spd_mul))
+        body = json.dumps({
+            'text': payload_text,
+            'model_id': active_model,
+            'voice_settings': {
+                'stability': round(stab, 2),
+                'similarity_boost': round(sim, 2),
+                'style': round(style_v, 2),
+                'use_speaker_boost': True,
+                'speed': round(eff_spd, 2),
+            },
+        }, ensure_ascii=False).encode('utf-8')
+        url = f'{api_root}/v1/text-to-speech/{urllib.parse.quote(voice_id, safe="")}?output_format=mp3_44100_128'
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                'xi-api-key': key,
+                'Accept': 'audio/mpeg',
+                'Content-Type': 'application/json',
+            },
+            method='POST',
+        )
+        with urllib.request.urlopen(req, timeout=90.0) as resp:
+            return resp.read(), active_model
+
+    def _synth_one(pos: int):
+        it = items[pos]
+        out_wav = it['out_wav']
+        raw_text = str(it.get('text') or '').strip()
+        inline_emo = extract_bracket_emotion(raw_text)
+        raw_emo = str(it.get('emotion') or '').strip()
+        eff_emo_in = inline_emo if (inline_emo and (not raw_emo or raw_emo.lower() in ('neutral', 'bình thường', 'thuong'))) else (
+            raw_emo if (raw_emo and raw_emo.lower() not in ('neutral', 'bình thường', 'thuong')) else
+            infer_vietnamese_emotion(raw_text, idx=pos, total=len(items), default='neutral')
+        )
+        emo_key = chuan_cam_xuc(eff_emo_in)
+        voice_id = resolve_elevenlabs_voice_id(it.get('voice', 'storyteller'))
+        speed = float(it.get('speed', 1.0) or 1.0)
+
+        active_model = 'eleven_multilingual_v2' if fallback_state['use_v2'] else primary_model
+        audio_bytes = None
+        used_model = active_model
+        last_err = None
+        for attempt in range(3):
+            try:
+                audio_bytes, used_model = _call_el(voice_id, raw_text, emo_key, speed, active_model)
+                break
+            except urllib.error.HTTPError as he:
+                last_err = he
+                if active_model == 'eleven_v3' and he.code in (400, 403, 404, 422):
+                    fallback_state['use_v2'] = True
+                    active_model = 'eleven_multilingual_v2'
+                    try:
+                        audio_bytes, used_model = _call_el(voice_id, raw_text, emo_key, speed, active_model)
+                        break
+                    except Exception as e2:
+                        last_err = e2
+                        time.sleep(0.6 * (attempt + 1))
+                elif he.code in (429, 500, 502, 503):
+                    time.sleep(0.8 * (2 ** attempt))
+                else:
+                    raise
+            except Exception as ex:
+                last_err = ex
+                if attempt < 2:
+                    time.sleep(0.6 * (attempt + 1))
+
+        if audio_bytes is None:
+            if not strip_vina_tags(raw_text):
+                audio_bytes = b''
+            else:
+                raise RuntimeError(f'ElevenLabs lỗi ở câu {pos + 1}: {last_err}')
+
+        if not audio_bytes:
+            _write_pcm16_wav(out_wav, np.zeros(int(0.4 * sr), dtype=np.float32), sr)
+            return {'out_wav': out_wav, 'ok': True, 'engine': 'elevenlabs', 'model': used_model, 'voice_id': voice_id}
+
+        fd_in, tmp_in = tempfile.mkstemp(prefix='el_in_', suffix='.bin')
+        os.close(fd_in)
+        fd_raw, tmp_raw = tempfile.mkstemp(prefix='el_raw_', suffix='.wav')
+        os.close(fd_raw)
+        tmp_files.extend([tmp_in, tmp_raw])
+        with open(tmp_in, 'wb') as fh:
+            fh.write(audio_bytes)
+        subprocess.run(
+            [ff_bin, '-v', 'error', '-y', '-i', tmp_in, '-ac', '1', '-ar', str(sr), '-sample_fmt', 's16', tmp_raw],
+            check=True,
+        )
+        with open(tmp_raw, 'rb') as fh:
+            arr, a_sr = _decode_wav_bytes(fh.read())
+        max_p = max(0.20, float(profile.get('target_max_pause_s', 0.30)) * (1.0 if acting_style == 'storyteller_pro' else p_scale))
+        tgt_p = max(0.10, float(profile.get('target_pause_s', 0.14)))
+        arr = compress_long_internal_pauses(arr, a_sr, max_pause_s=max_p, target_pause_s=tgt_p)
+        _write_pcm16_wav(tmp_raw, arr, a_sr)
+        master_voice_wav(
+            tmp_raw, out_wav, speed=1.0, gain_db=0.0,
+            ff=ff_bin, sr=sr, emotion=emo_key, apply_pitch=False,
+            acting_style=acting_style,
+        )
+        return {'out_wav': out_wav, 'ok': True, 'engine': 'elevenlabs', 'model': used_model, 'voice_id': voice_id}
+
+    try:
+        workers = min(max(1, int(max_workers or 4)), max(1, len(items)))
+        results = [None] * len(items)
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = {ex.submit(_synth_one, pos): pos for pos in range(len(items))}
+            done_n = 0
+            for fut in futs:
+                pos = futs[fut]
+                results[pos] = fut.result()
+                done_n += 1
+                if progress_cb:
+                    progress_cb(done_n, len(items), items[pos])
+        return results
+    finally:
         for p in tmp_files:
             if os.path.exists(p):
                 try:

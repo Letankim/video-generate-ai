@@ -47,6 +47,7 @@ export interface Env {
   GEMINI_KEY?: string;
   OPENAI_KEY?: string;
   SUPADATA_KEY?: string;
+  ELEVENLABS_API_KEY?: string;
   STUDIO_DB: DurableObjectNamespace<StudioSqlite>;
   ASSETS: { fetch: (request: Request) => Promise<Response> };
   AIPROXY?: {
@@ -584,6 +585,7 @@ export default {
           gemini: !!env.GEMINI_KEY,
           openai: !!env.OPENAI_KEY,
           link: !!env.SUPADATA_KEY,
+          elevenlabs: !!env.ELEVENLABS_API_KEY,
         },
       });
     }
@@ -1218,6 +1220,8 @@ export default {
           nhac: String(d.nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
+          voice_style: ['storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'storyteller_pro',
+          elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
           tu_nhien: d.tu_nhien !== false,
           mau: d.mau === 'it' ? 'it' : 'het',
           paper_style: ['paper', 'whiteboard', 'kraft', 'notebook', 'chalkboard', 'sketch_cream'].includes(d.paper_style) ? d.paper_style : 'paper',
@@ -1339,8 +1343,10 @@ export default {
           script,
           nhac: String(d.nhac || 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
-          voice_engine: d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : d.voice_engine === 'vina' || String(d.voice || '').startsWith('vina:') ? 'vina' : 'vieneu',
+          voice_engine: String(d.voice || '').startsWith('elevenlabs:') || d.voice_engine === 'elevenlabs' ? 'elevenlabs' : d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : d.voice_engine === 'vina' || String(d.voice || '').startsWith('vina:') ? 'vina' : 'vieneu',
           voice: String(d.voice || '').slice(0, 80),
+          voice_style: ['storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'storyteller_pro',
+          elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
           transition: ['auto', 'paper_flip', 'whip_pan', 'cinema_fade', 'shutter_wipe', 'iris_focus'].includes(d.transition) ? d.transition : 'auto',
@@ -1431,8 +1437,10 @@ export default {
           nhac: String(d.nhac || 'kich_tinh').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
           template_style: d.template_style === 'paper_cutout_25d' ? 'paper_cutout_25d' : 'drama_classic',
-          voice_engine: d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : d.voice_engine === 'vina' || String(d.voice || '').startsWith('vina:') ? 'vina' : 'vieneu',
+          voice_engine: String(d.voice || '').startsWith('elevenlabs:') || d.voice_engine === 'elevenlabs' ? 'elevenlabs' : d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : d.voice_engine === 'vina' || String(d.voice || '').startsWith('vina:') ? 'vina' : 'vieneu',
           voice: String(d.voice || '').slice(0, 80),
+          voice_style: ['storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'storyteller_pro',
+          elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
           transition: ['auto', 'paper_flip', 'whip_pan', 'cinema_fade', 'shutter_wipe', 'iris_focus'].includes(d.transition) ? d.transition : 'auto',
@@ -1500,6 +1508,8 @@ export default {
           nhac: String(d.nhac || 'tin_tuc').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 45) || 0)),
           voice: String(d.voice || 'vina:Hải Đăng').slice(0, 80),
+          voice_style: ['storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'news_anchor',
+          elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
           auto_media: d.auto_media !== false,
           show_brand: d.show_brand !== false,
@@ -1805,6 +1815,79 @@ export default {
         const r = await gh(env, `/actions/workflows/${WF_VOICE}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main' }) });
         if (!r.ok) return ghDispatchError(r, WF_VOICE);
         return jsonRes({ ok: true });
+      }
+      if (p === '/api/voice/elevenlabs/preview' && req.method === 'POST') {
+        const body = (await req.json().catch(() => ({}))) as {
+          text?: string;
+          voiceId?: string;
+          emotion?: string;
+          apiKey?: string;
+          modelId?: string;
+        };
+        const apiKey = String(body.apiKey || env.ELEVENLABS_API_KEY || '').trim();
+        if (!apiKey) {
+          return errRes('Chưa có khóa ElevenLabs API. Hãy nhập khóa ở Cài đặt hoặc cấu hình secret ELEVENLABS_API_KEY trên máy chủ.', 400);
+        }
+        const rawText = String(body.text || '').trim().slice(0, 600);
+        if (!rawText) return errRes('Vui lòng nhập câu thoại mẫu để nghe thử.', 400);
+        const EL_PRESETS: Record<string, string> = {
+          storyteller: 'pNInz6obpgDQGcFmaJgB',
+          narrator_f: 'EXAVITQu4vr4xnSDxMaL',
+          drama_m: 'TxGEqnHWrfWFTfGW9XjX',
+          drama_f: '21m00Tcm4TlvDq8ikWAM',
+          deep_m: 'VR6AewLTigWG4xSOukaG',
+          warm_f: 'MF3mGyEYCl7XYWbV9V6O',
+        };
+        const rawVid = String(body.voiceId || 'storyteller').replace(/^elevenlabs:/i, '').trim();
+        const vid = EL_PRESETS[rawVid.toLowerCase()] || rawVid.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || EL_PRESETS.storyteller;
+        const emo = String(body.emotion || 'neutral').toLowerCase();
+        const EMO_MAP: Record<string, [string, number, number, number, number]> = {
+          neutral: ['', 0.5, 0.8, 0.35, 1.02],
+          funny: ['[chuckles]', 0.34, 0.78, 0.65, 1.06],
+          excited: ['[excited]', 0.3, 0.8, 0.72, 1.08],
+          dramatic: ['[angry]', 0.28, 0.82, 0.78, 1.07],
+          surprised: ['[gasps]', 0.28, 0.8, 0.75, 1.08],
+          sad: ['[sad]', 0.36, 0.82, 0.68, 0.93],
+          whisper: ['[whispers]', 0.35, 0.8, 0.6, 0.95],
+          warm: ['', 0.45, 0.82, 0.52, 0.98],
+        };
+        const [prefix, stability, similarity_boost, style, speed] = EMO_MAP[emo] || EMO_MAP.neutral;
+        const callEl = async (model: string) => {
+          const useV3 = model === 'eleven_v3';
+          const cleaned = useV3
+            ? rawText
+            : rawText.replace(/\[[^\]\n]{1,48}\]/g, ' ').replace(/\s+/g, ' ').trim();
+          const finalText = useV3 && prefix && !cleaned.startsWith('[') ? `${prefix} ${cleaned}` : cleaned;
+          return fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(vid)}?output_format=mp3_44100_128`, {
+            method: 'POST',
+            headers: {
+              'xi-api-key': apiKey,
+              Accept: 'audio/mpeg',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              text: finalText,
+              model_id: model,
+              voice_settings: { stability, similarity_boost, style, use_speaker_boost: true, speed },
+            }),
+          });
+        };
+        const primaryModel = String(body.modelId || 'eleven_v3').trim();
+        let elRes = await callEl(primaryModel);
+        if (!elRes.ok && primaryModel === 'eleven_v3' && [400, 403, 404, 422].includes(elRes.status)) {
+          elRes = await callEl('eleven_multilingual_v2');
+        }
+        if (!elRes.ok) {
+          const detail = (await elRes.text().catch(() => '')).slice(0, 240);
+          return errRes(`ElevenLabs trả lỗi (${elRes.status}): ${detail || 'Kiểm tra lại khóa API hoặc Voice ID.'}`, elRes.status >= 400 && elRes.status < 500 ? elRes.status : 502);
+        }
+        return new Response(elRes.body, {
+          status: 200,
+          headers: {
+            'content-type': 'audio/mpeg',
+            'cache-control': 'no-store',
+          },
+        });
       }
       m = p.match(/^\/a\/giong\/(\d+)$/);
       if (m) {

@@ -1076,6 +1076,157 @@ console.log('OK: Drama nens=' + JSON.stringify(nensD) + ' | KC nens=' + JSON.str
     print(f'[OK]   Whiteboard 8-block motif deduplication ({len(set(picked_motifs))}/8 distinct motifs)')
 
 
+def check_elevenlabs_and_style_calibration() -> None:
+    import http.server
+    import io
+    import json
+    import tempfile
+    import threading
+    import wave
+    import numpy as np
+    sys.path.insert(0, os.path.join(ROOT, 'engine'))
+    sys.path.insert(0, os.path.join(ROOT, 'ke_chuyen'))
+    import giong_tu_nhien as GTN
+    import dung_phim as DP
+
+    # 1. Voice style profiles JSON integrity
+    prof_path = os.path.join(ROOT, 'engine', 'voice_style_profiles.json')
+    assert os.path.isfile(prof_path), 'Missing engine/voice_style_profiles.json'
+    profiles = json.load(open(prof_path, encoding='utf-8'))
+    for pname in ('storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'):
+        assert pname in profiles, f'Missing style profile: {pname}'
+        pr = profiles[pname]
+        assert 0.18 <= float(pr['target_max_pause_s']) <= 0.45, f'Invalid target_max_pause_s for {pname}: {pr}'
+        assert 0.08 <= float(pr['target_pause_s']) <= 0.22, f'Invalid target_pause_s for {pname}: {pr}'
+    assert GTN.build_style_ffmpeg_filter('natural') == GTN.FFMPEG_FILTER_STUDIO
+    assert 'equalizer=f=205' in GTN.build_style_ffmpeg_filter('storyteller_pro')
+
+    # 2. train_voice_style.py CLI on synthetic audio with 0.14s pauses
+    sr = 44100
+    t_b = np.arange(int(0.45 * sr), dtype=np.float32) / sr
+    burst = (0.35 * np.sin(2 * np.pi * 220 * t_b) + 0.10 * np.sin(2 * np.pi * 440 * t_b)).astype(np.float32)
+    sil = np.zeros(int(0.14 * sr), dtype=np.float32)
+    synth = np.concatenate([burst, sil] * 5 + [burst])
+    with tempfile.TemporaryDirectory() as td:
+        in_wav = os.path.join(td, 'sample.wav')
+        out_json = os.path.join(td, 'profiles.json')
+        with wave.open(in_wav, 'wb') as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sr)
+            wf.writeframes((synth * 32767).astype(np.int16).tobytes())
+        run([sys.executable, 'scripts/train_voice_style.py', '--input', in_wav, '--profile', 'test_style', '--out', out_json], 'Voice style calibration CLI')
+        cal = json.load(open(out_json, encoding='utf-8'))
+        assert 'test_style' in cal and cal['test_style']['measured']['pause_count'] >= 3, f'Calibration missed pauses: {cal}'
+
+    # 3. Expressive clause splitting
+    q_clauses = GTN.split_expressive_clauses('Thằng bạn bước lại hỏi: "Sao hôm nay mày vui dữ vậy?!" rồi cười phá lên.', base_emotion='neutral')
+    assert len(q_clauses) >= 2 and any('Sao hôm nay' in c[0] for c in q_clauses), f'Quote split failed: {q_clauses}'
+    s_clauses = GTN.split_expressive_clauses('Ông ấy hét lên giữa sân trường rộng lớn BA THƯƠNG CON! khiến ai cũng lặng người.', base_emotion='neutral')
+    assert len(s_clauses) >= 2 and any('BA THƯƠNG CON' in c[0] for c in s_clauses), f'Shout split failed: {s_clauses}'
+    p_clauses = GTN.split_expressive_clauses('Tôi cứ tưởng mình bị bỏ rơi hoàn toàn. Thì ra mọi người đang chuẩn bị bất ngờ cho tôi.', base_emotion='sad')
+    assert len(p_clauses) == 2 and p_clauses[1][1] != 'sad', f'Pivot split failed: {p_clauses}'
+    short_c = GTN.split_expressive_clauses('Xin chào mọi người nhé.', base_emotion='neutral')
+    assert len(short_c) == 1, f'Short sentence should stay unsplit: {short_c}'
+
+    # 4. Southern voice preservation in dung_phim.py
+    assert DP.giong_bac('Quang Sơn', allow_south=True) == 'Quang Sơn'
+    assert DP.giong_bac('Ngọc Trân', allow_south=True) == 'Ngọc Trân'
+    assert DP.giong_bac('Quang Sơn', allow_south=False) == 'Phạm Tuyên'
+
+    # 5. Mock ElevenLabs HTTP server: xi-api-key + eleven_v3 audio tags + fallback to eleven_multilingual_v2
+    t44 = np.arange(int(0.8 * sr), dtype=np.float32) / sr
+    pcm44 = ((0.30 * np.sin(2 * np.pi * 240 * t44)) * 32767).astype(np.int16).tobytes()
+    buf = io.BytesIO()
+    with wave.open(buf, 'wb') as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(pcm44)
+    wav_bytes = buf.getvalue()
+    seen_el = {'keys': [], 'payloads': [], 'v3_failed_once': False}
+
+    class MockElHandler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            ln = int(self.headers.get('Content-Length', 0))
+            pl = json.loads(self.rfile.read(ln).decode('utf-8'))
+            seen_el['keys'].append(self.headers.get('xi-api-key'))
+            seen_el['payloads'].append(pl)
+            if pl.get('model_id') == 'eleven_v3' and not seen_el['v3_failed_once'] and 'fallback' in pl.get('text', '').lower():
+                seen_el['v3_failed_once'] = True
+                self.send_response(400)
+                self.end_headers()
+                self.wfile.write(b'{"error":"v3 unsupported"}')
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', 'audio/mpeg')
+            self.send_header('Content-Length', str(len(wav_bytes)))
+            self.end_headers()
+            self.wfile.write(wav_bytes)
+
+    srv_el = http.server.ThreadingHTTPServer(('127.0.0.1', 0), MockElHandler)
+    port_el = srv_el.server_address[1]
+    th_el = threading.Thread(target=srv_el.serve_forever, daemon=True)
+    th_el.start()
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            el_items = [
+                {'text': '[cười] Chuyện này buồn cười lắm luôn đó!', 'out_wav': os.path.join(td, 'el0.wav'), 'voice': 'storyteller', 'emotion': 'funny', 'speed': 1.0},
+                {'text': '[thở dài] Thử fallback sang bản cũ nào.', 'out_wav': os.path.join(td, 'el1.wav'), 'voice': 'narrator_f', 'emotion': 'sad', 'speed': 1.0},
+            ]
+            meta_el = GTN.doc_elevenlabs_batch(
+                el_items, sr=sr, api_key='test_el_key', base_url=f'http://127.0.0.1:{port_el}', max_workers=1, acting_style='storyteller_pro',
+            )
+            assert len(meta_el) == 2 and all(m['ok'] for m in meta_el), f'Bad ElevenLabs meta: {meta_el}'
+            assert all(k == 'test_el_key' for k in seen_el['keys']), f'Missing xi-api-key: {seen_el["keys"]}'
+            assert '[laughs]' in seen_el['payloads'][0]['text'], f'Expected [laughs] v3 tag: {seen_el["payloads"][0]}'
+            assert meta_el[1]['model'] == 'eleven_multilingual_v2', f'Expected v2 fallback: {meta_el[1]}'
+            last_v2 = [p for p in seen_el['payloads'] if p.get('model_id') == 'eleven_multilingual_v2'][-1]
+            assert '[' not in last_v2['text'] and ']' not in last_v2['text'], f'v2 payload leaked brackets: {last_v2}'
+    finally:
+        srv_el.shutdown()
+        srv_el.server_close()
+
+    # 6. Verify Vina vocal cues emit real non-zero waveform (not dead silence)
+    class MockVinaCueHandler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            ln = int(self.headers.get('Content-Length', 0))
+            _ = self.rfile.read(ln)
+            self.send_response(200)
+            self.send_header('Content-Type', 'audio/wav')
+            self.send_header('Content-Length', str(len(wav_bytes)))
+            self.end_headers()
+            self.wfile.write(wav_bytes)
+
+    srv_vc = http.server.ThreadingHTTPServer(('127.0.0.1', 0), MockVinaCueHandler)
+    port_vc = srv_vc.server_address[1]
+    th_vc = threading.Thread(target=srv_vc.serve_forever, daemon=True)
+    th_vc.start()
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            cue_wav = os.path.join(td, 'cue_test.wav')
+            GTN.doc_vina_batch(
+                [{'text': '[cười] Mọi chuyện ổn rồi!', 'out_wav': cue_wav, 'voice': 'Quang Sơn', 'emotion': 'funny', 'speed': 1.0}],
+                sr=sr, base_url=f'http://127.0.0.1:{port_vc}', max_workers=1, acting_style='storyteller_pro',
+            )
+            arr_cue = DP.doc_wav(cue_wav)
+            # Đầu clip có đoạn cười thật nên năng lượng RMS trong 0.25s đầu > 0.01
+            head_rms = float(np.sqrt(np.mean(arr_cue[: int(0.25 * sr)] ** 2)))
+            assert head_rms > 0.01, f'Expected non-zero vocal cue energy in head, got rms={head_rms:.5f}'
+    finally:
+        srv_vc.shutdown()
+        srv_vc.server_close()
+
+    run([sys.executable, '-m', 'py_compile', 'scripts/train_voice_style.py', 'scripts/train_vieneu_lora.py'], 'Voice training scripts compile')
+    print('[OK]   ElevenLabs v3/v2 + voice style profiles + clause acting + real vocal cues + Southern voice lock')
+
+
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
     run(['node', 'scripts/build_characters.mjs', '--check'], 'Character catalog sync & integrity (1,200+ chars)')
@@ -1091,6 +1242,7 @@ def main() -> None:
     check_voice_prosody()
     check_vina_integration()
     check_paralinguistics()
+    check_elevenlabs_and_style_calibration()
     check_sketch_components()
     check_long_scene_motion()
     check_templates_sync()

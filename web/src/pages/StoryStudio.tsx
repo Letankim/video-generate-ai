@@ -30,7 +30,7 @@ import {
   ThunderboltOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
-import { apiFetch, getBrandSettings, MeResponse, MusicTrack } from '../lib/api';
+import { apiFetch, getBrandSettings, getVoiceSettings, MeResponse, MusicTrack } from '../lib/api';
 import {
   generateCreativeStoryScript,
   MUSIC_OPTIONS_FALLBACK,
@@ -47,7 +47,7 @@ import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateStoryScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
-import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
+import { buildVoiceSelectOptions, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
 
 interface Props {
   me: MeResponse | null;
@@ -97,6 +97,8 @@ export const StoryStudio: React.FC<Props> = ({
   const [music, setMusic] = useState(STORY_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
   const [voice, setVoice] = useState('vina:auto');
+  const voiceDefaults = getVoiceSettings();
+  const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>(voiceDefaults.defaultVoiceStyle || 'storyteller_pro');
   const [speed, setSpeed] = useState(1.0);
   const [aiModal, setAiModal] = useState(false);
   const [showBrand, setShowBrand] = useState(true);
@@ -216,8 +218,10 @@ export const StoryStudio: React.FC<Props> = ({
           script,
           nhac: music,
           nhac_vol: musicVol,
-          voice_engine: voice.startsWith('edge:') ? 'edge' : voice.startsWith('vina:') ? 'vina' : 'vieneu',
+          voice_engine: voice.startsWith('elevenlabs:') ? 'elevenlabs' : voice.startsWith('edge:') ? 'edge' : voice.startsWith('vina:') ? 'vina' : 'vieneu',
           voice,
+          voice_style: voiceStyle,
+          elevenlabs_voice_id: getVoiceSettings().elevenlabsVoiceId || undefined,
           toc_do: speed,
           show_brand: showBrand,
           kenh: showBrand ? channel : '',
@@ -253,8 +257,8 @@ export const StoryStudio: React.FC<Props> = ({
   }));
 
   const voiceOptions = useMemo(
-    () => buildVoiceSelectOptions(voices, clones, { multiRole: true, vieneuPrefix: 'vieneu:' }),
-    [voices, clones]
+    () => buildVoiceSelectOptions(voices, clones, { multiRole: true, vieneuPrefix: 'vieneu:', customElevenLabsId: voiceDefaults.elevenlabsVoiceId }),
+    [voices, clones, voiceDefaults.elevenlabsVoiceId]
   );
 
   const storyReport = useMemo(() => validateStoryScript(script, music), [script, music]);
@@ -442,6 +446,9 @@ export const StoryStudio: React.FC<Props> = ({
                     </Form.Item>
                   </Col>
                 </Row>
+                <Form.Item label="Phong cách diễn xuất">
+                  <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} />
+                </Form.Item>
                 <Form.Item
                   style={{ marginBottom: showBrand ? 10 : 12 }}
                   extra="Tắt để ẩn tên kênh và dòng ghi chú cuối khung hình."

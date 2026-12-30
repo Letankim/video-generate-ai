@@ -26,7 +26,7 @@ import {
   ThunderboltOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
-import { apiFetch, getBrandSettings, MeResponse, MusicTrack } from '../lib/api';
+import { apiFetch, getBrandSettings, getVoiceSettings, MeResponse, MusicTrack } from '../lib/api';
 import { MUSIC_OPTIONS_FALLBACK, WHITEBOARD_TEMPLATES } from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
@@ -40,7 +40,7 @@ const ComponentBrowserDrawer = lazy(() =>
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateWhiteboardScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
-import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
+import { buildVoiceSelectOptions, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
 
 interface Props {
   me: MeResponse | null;
@@ -105,6 +105,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
   const brandDefaults = getBrandSettings();
   const [script, setScript] = useState(WHITEBOARD_TEMPLATES[0].script);
   const [voice, setVoice] = useState('vina:Hải Đăng');
+  const voiceDefaults = getVoiceSettings();
+  const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>(voiceDefaults.defaultVoiceStyle || 'storyteller_pro');
   const [speed, setSpeed] = useState(1.0);
   const [music, setMusic] = useState(WHITEBOARD_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
@@ -154,8 +156,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
   }
 
   const voiceOptions = useMemo(
-    () => buildVoiceSelectOptions(voices, clones, { multiRole: false, vieneuPrefix: 'vieneu:' }),
-    [voices, clones]
+    () => buildVoiceSelectOptions(voices, clones, { multiRole: false, vieneuPrefix: 'vieneu:', customElevenLabsId: voiceDefaults.elevenlabsVoiceId }),
+    [voices, clones, voiceDefaults.elevenlabsVoiceId]
   );
 
   const handleRender = async () => {
@@ -171,6 +173,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
         body: JSON.stringify({
           script,
           voice,
+          voice_style: voiceStyle,
+          elevenlabs_voice_id: getVoiceSettings().elevenlabsVoiceId || undefined,
           toc_do: speed,
           tu_nhien: true,
           show_brand: showBrand,
@@ -467,6 +471,9 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 </Row>
                 <Form.Item label={`Âm lượng nhạc nền: ${musicVol}%`}>
                   <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
+                </Form.Item>
+                <Form.Item label="Phong cách diễn xuất">
+                  <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} />
                 </Form.Item>
                 <Form.Item label="Nhịp đọc giọng nói">
                   <Select

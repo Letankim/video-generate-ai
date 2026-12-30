@@ -325,10 +325,9 @@ def trim(a, sr=44100):
 VOICES, USED_VOICE = [], ['']
 
 
-def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None):
-    """Đọc từng ô bằng Edge Neural TTS (giọng tự nhiên như người thật) hoặc VieNeu-TTS.
-    Nếu voice bắt đầu bằng `edge:` thì ưu tiên Microsoft Neural (Hoài My / Nam Minh) kèm lọc ấm phòng thu;
-    nếu lỗi mạng tự rơi về VieNeu-TTS. FAKE_TTS=1: tạo sóng thử."""
+def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None, acting_style='storyteller_pro', custom_elevenlabs_id=''):
+    """Đọc từng ô bằng ElevenLabs v3, Vina-TTS, Edge Neural TTS, hoặc VieNeu-TTS.
+    FAKE_TTS=1: tạo sóng thử."""
     outs = [os.path.join(work, f'say_{i:03d}.wav') for i in range(len(texts))]
     if os.environ.get('FAKE_TTS'):
         for t, o in zip(texts, outs):
@@ -338,11 +337,33 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None):
                 tone = (np.sin(np.arange(n) / 44100 * 2 * np.pi * 180) * 600).astype(np.int16)
                 w.writeframes(tone.tobytes())
         return outs
+    if voice and voice.startswith('elevenlabs:'):
+        try:
+            import giong_tu_nhien as GTN
+            v_inner = voice[11:].strip()
+            el_v = custom_elevenlabs_id.strip() if (custom_elevenlabs_id and v_inner in ('', 'auto')) else (v_inner or 'storyteller')
+            items = [
+                {
+                    'text': t,
+                    'out_wav': o,
+                    'voice': el_v,
+                    'speed': float(speed or 1.0),
+                    'emotion': (emotions[i] if emotions and i < len(emotions) else '') or '',
+                }
+                for i, (t, o) in enumerate(zip(texts, outs))
+            ]
+            log(f'Đọc song song bằng ElevenLabs Expressive ({el_v} · {acting_style})')
+            res = GTN.doc_elevenlabs_batch(items, ff=FF, sr=44100, acting_style=acting_style)
+            USED_VOICE[0] = f'elevenlabs:{res[0].get("model", "eleven_v3") if res else "eleven_v3"}'
+            return outs
+        except Exception as e:
+            log('ElevenLabs lỗi/chưa có key, tự chuyển sang Vina-TTS:', e)
+            voice = 'vina:auto:nam'
     if voice and voice.startswith('edge:'):
         try:
             import giong_tu_nhien as GTN
             edge_v = voice[5:].strip() or 'vi-VN-HoaiMyNeural'
-            log(f'Đọc song song bằng Edge Neural TTS (giọng hội thoại tự nhiên): {edge_v} (tốc độ {speed}×)')
+            log(f'Đọc song song bằng Edge Neural TTS (giọng hội thoại tự nhiên): {edge_v} (tốc độ {speed}× · {acting_style})')
             items = [
                 {
                     'text': t,
@@ -355,7 +376,7 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None):
                 }
                 for i, (t, o) in enumerate(zip(texts, outs))
             ]
-            GTN.doc_edge_tts_batch(items, ff=FF, sr=44100, concurrency=8)
+            GTN.doc_edge_tts_batch(items, ff=FF, sr=44100, concurrency=8, acting_style=acting_style)
             log(f'  giọng xong {len(texts)}/{len(texts)}')
             USED_VOICE[0] = f'edge:{edge_v}'
             return outs
@@ -376,6 +397,8 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None):
                 subprocess.run([FF, '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', '24000', '-t', '15', ref], check=True)
                 ref_audio = ref
                 chosen_v = None
+            elif v_inner == 'auto:nam_bo':
+                chosen_v = 'Quang Sơn'
             elif v_inner == 'auto:nu':
                 chosen_v = 'Ngọc Huyền'
             elif v_inner in ('', 'auto', 'auto:nam'):
@@ -396,8 +419,8 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None):
                     'emotion': emo,
                     'speed': float(speed or 1.0),
                 })
-            log(f'Đọc song song bằng Vina-TTS (Rust siêu nhanh 13×): {chosen_v or "clone"} (tốc độ {speed}×)')
-            GTN.doc_vina_batch(items, ff=FF, sr=44100, phat_am_map=pa_map, max_workers=4)
+            log(f'Đọc song song bằng Vina-TTS (Rust siêu nhanh 13×): {chosen_v or "clone"} (tốc độ {speed}× · {acting_style})')
+            GTN.doc_vina_batch(items, ff=FF, sr=44100, phat_am_map=pa_map, max_workers=4, acting_style=acting_style)
             log(f'  giọng Vina-TTS xong {len(texts)}/{len(texts)}')
             USED_VOICE[0] = f'vina:{chosen_v or "clone"}'
             return outs
@@ -430,7 +453,7 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None):
             import giong_tu_nhien as GTN
             for o in outs:
                 tmp_m = o + '.m.wav'
-                GTN.master_voice_wav(o, tmp_m, speed=float(speed or 1.0), ff=FF)
+                GTN.master_voice_wav(o, tmp_m, speed=float(speed or 1.0), ff=FF, acting_style=acting_style)
                 os.replace(tmp_m, o)
         except Exception as e:
             log('Bỏ qua bước làm ấm giọng:', e)
@@ -1716,8 +1739,10 @@ def make(job, outdir):
             last['say'] = last['say'].rstrip() + ' Thả tim, lưu video và theo dõi kênh để biết thêm nhiều thông tin hữu ích nhé.'
     import giong_tu_nhien as GTN
     chosen_voice = (job.get('voice') or '').strip() or d.get('voice') or 'vina:Hải Đăng'
+    acting_style = str(job.get('voice_style') or 'storyteller_pro').strip()
+    custom_el = str(job.get('elevenlabs_voice_id') or '').strip()
     emo_list = [GTN.infer_vietnamese_emotion(b['say'], idx=i, total=len(blocks)) for i, b in enumerate(blocks)]
-    keep_tags = str(chosen_voice).startswith(('vina:', 'edge:'))
+    keep_tags = str(chosen_voice).startswith(('vina:', 'edge:', 'elevenlabs:'))
     say_txt = [clean_say(b['say'], keep_vina_tags=keep_tags) for b in blocks]
     wavs = tts_all(
         say_txt,
@@ -1726,6 +1751,8 @@ def make(job, outdir):
         speed=float(job.get('toc_do') or 1.0),
         natural_master=job.get('tu_nhien', True),
         emotions=emo_list,
+        acting_style=acting_style,
+        custom_elevenlabs_id=custom_el,
     )
     clips = [trim(read_wav(w)) for w in wavs]
     # ---- chia chương
@@ -1760,7 +1787,8 @@ def make(job, outdir):
             times.append((t, t + len(clip) / sr))
             timeline.append((bi, t, t + len(clip) / sr))
             audio.append(clip); t += len(clip) / sr
-            audio.append(np.zeros(int(GAP * sr), np.float32)); t += GAP
+            eff_gap = 0.16 if acting_style == 'storyteller_pro' else GAP
+            audio.append(np.zeros(int(eff_gap * sr), np.float32)); t += eff_gap
             bi += 1
         if not ch.last:
             sfx.append(t)                                          # lùi máy ra

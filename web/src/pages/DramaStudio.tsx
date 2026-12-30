@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Col, Drawer, Form, Input, Modal, Pagination, Row, Segmented, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
 import { CheckCircleOutlined, CopyOutlined, EyeOutlined, PictureOutlined, RocketOutlined, SearchOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
-import { apiFetch, MeResponse, MusicTrack } from '../lib/api';
+import { apiFetch, getVoiceSettings, MeResponse, MusicTrack } from '../lib/api';
 import {
   DRAMA_SCENES,
   DRAMA_TEMPLATES,
@@ -20,7 +20,7 @@ import {
 } from '../data/characterCatalog';
 import { validateDramaScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
-import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
+import { buildVoiceSelectOptions, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
@@ -54,7 +54,9 @@ export const DramaStudio: React.FC<Props> = ({
   const [script, setScript] = useState(DRAMA_TEMPLATES[0].script);
   const [music, setMusic] = useState(DRAMA_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
+  const voiceDefaults = getVoiceSettings();
   const [voice, setVoice] = useState('vina:auto');
+  const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>(voiceDefaults.defaultVoiceStyle || 'storyteller_pro');
   const [speed, setSpeed] = useState(1.0);
   const [showBrand, setShowBrand] = useState(true);
   const [studioStyle, setStudioStyle] = useState<StudioStyleState>(DEFAULT_STUDIO_STYLE);
@@ -122,8 +124,8 @@ export const DramaStudio: React.FC<Props> = ({
   }));
 
   const voiceOptions = useMemo(
-    () => buildVoiceSelectOptions(voices, clones, { multiRole: true, vieneuPrefix: 'vieneu:' }),
-    [voices, clones]
+    () => buildVoiceSelectOptions(voices, clones, { multiRole: true, vieneuPrefix: 'vieneu:', customElevenLabsId: voiceDefaults.elevenlabsVoiceId }),
+    [voices, clones, voiceDefaults.elevenlabsVoiceId]
   );
 
   const handleCopyPrompt = () => {
@@ -226,8 +228,10 @@ export const DramaStudio: React.FC<Props> = ({
           nhac: music,
           nhac_vol: musicVol,
           khung: aspect,
-          voice_engine: voice.startsWith('edge:') ? 'edge' : voice.startsWith('vina:') ? 'vina' : 'vieneu',
+          voice_engine: voice.startsWith('elevenlabs:') ? 'elevenlabs' : voice.startsWith('edge:') ? 'edge' : voice.startsWith('vina:') ? 'vina' : 'vieneu',
           voice,
+          voice_style: voiceStyle,
+          elevenlabs_voice_id: getVoiceSettings().elevenlabsVoiceId || undefined,
           toc_do: speed,
           show_brand: showBrand,
           look: studioStyle.look,
@@ -495,6 +499,9 @@ export const DramaStudio: React.FC<Props> = ({
                     optionFilterProp="label"
                     popupMatchSelectWidth={false}
                   />
+                </Form.Item>
+                <Form.Item label="Phong cách diễn xuất">
+                  <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} />
                 </Form.Item>
                 <Form.Item label="Nhịp đọc">
                   <Select

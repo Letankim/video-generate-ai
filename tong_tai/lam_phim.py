@@ -44,7 +44,7 @@ def lam(job, out, gd=None, che='ca'):
         br, pg, loi, kb = mo(p, job['script']); pg.evaluate('([v,st])=>{window.SHOW_BRAND=v;window.TEMPLATE_STYLE=st.template_style||"drama_classic";window.STUDIO_LOOK=st.look;window.STUDIO_TRANS=st.transition;window.SUB_STYLE=st.sub_style;window.STUDIO_FX=st.studio_fx}', [show_brand, studio_cfg]); D.log('Phim:', kb['ten'], len(kb['loi']), 'câu | Style:', studio_cfg['template_style'], '| Look:', studio_cfg['look'], '| Trans:', studio_cfg['transition'], '| Sub:', studio_cfg['sub_style'], '| Hiện kênh:', show_brand, 'Lưu ý:', kb['bao'], loi)
         if not kb['loi']: raise RuntimeError('Kịch bản chưa có câu thoại nào đúng dạng "Tên (nét mặt): lời". Hãy xem kịch bản mẫu.')
         if gd: giong = [D.doc_wav(f'{gd}/{i:02d}.wav') for i in range(len(kb['loi']))]
-        else: giong, kt = D.doc_giong(kb['loi'], tam, engine=job.get('voice_engine', 'vieneu'), speed=float(job.get('toc_do') or 1.0), voice=job.get('voice', ''))
+        else: giong, kt = D.doc_giong(kb['loi'], tam, engine=job.get('voice_engine', 'vieneu'), speed=float(job.get('toc_do') or 1.0), voice=job.get('voice', ''), acting_style=str(job.get('voice_style') or 'storyteller_pro'), custom_elevenlabs_id=str(job.get('elevenlabs_voice_id') or ''))
         if kb['kieu'] == 'ke': giong = [nhanh(x, 1.1) for x in giong]
         D.log(f'Giọng xong sau {time.time() - t0:.0f}s'); dai = [round(len(x) / D.SR, 3) for x in giong]; tl = pg.evaluate('d=>dung(kb,d)', dai)
         w, env = D.tron_tieng(tl, giong, job.get('nhac') or kb['nhac'], float(job.get('nhac_vol', 50)), tam); json.dump({'script': job['script'], 'dai': dai, 'env': env, 'show_brand': show_brand, 'studio': studio_cfg}, open(f'{tam}/du_lieu.json', 'w', encoding='utf-8'), ensure_ascii=False)

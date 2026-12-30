@@ -8,6 +8,15 @@ export interface VoiceOptionGroup {
   options: VoiceOptionItem[];
 }
 
+export type VoiceStyleId = 'storyteller_pro' | 'cinematic_drama' | 'news_anchor' | 'natural';
+
+export const VOICE_STYLE_OPTIONS: VoiceOptionItem[] = [
+  { value: 'storyteller_pro', label: 'Kể chuyện biểu cảm Pro (nhịp nhanh, giàu cảm xúc · Khuyên dùng)' },
+  { value: 'cinematic_drama', label: 'Điện ảnh kịch tính (tương phản trầm - cao sâu)' },
+  { value: 'news_anchor', label: 'Phát thanh viên sắc nét (chuẩn bản tin)' },
+  { value: 'natural', label: 'Tự nhiên chuẩn phòng thu' },
+];
+
 export const DEFAULT_VIENEU_NORTH: string[] = [
   'Hải Đăng',
   'Xuân Vĩnh',
@@ -68,9 +77,30 @@ function formatVieneuLabel(name: string, region: 'Bắc' | 'Nam/Trung'): string 
 export function buildVoiceSelectOptions(
   voices: string[] = [],
   clones: string[] = [],
-  opts: { multiRole?: boolean; vieneuPrefix?: string } = {}
+  opts: { multiRole?: boolean; vieneuPrefix?: string; customElevenLabsId?: string } = {}
 ): VoiceOptionGroup[] {
-  const { multiRole = false, vieneuPrefix = 'vieneu:' } = opts;
+  const { multiRole = false, vieneuPrefix = 'vieneu:', customElevenLabsId = '' } = opts;
+
+  const elOpts: VoiceOptionItem[] = [];
+  if (multiRole) {
+    elOpts.push({
+      value: 'elevenlabs:auto',
+      label: '★ Tự động phân vai Nam/Nữ — ElevenLabs v3',
+    });
+  }
+  elOpts.push(
+    { value: 'elevenlabs:storyteller', label: 'ElevenLabs · Nam Kể Chuyện Biểu Cảm' },
+    { value: 'elevenlabs:narrator_f', label: 'ElevenLabs · Nữ Kể Chuyện Ấm Áp' },
+    { value: 'elevenlabs:drama_m', label: 'ElevenLabs · Nam Kịch Tính Năng Động' },
+    { value: 'elevenlabs:drama_f', label: 'ElevenLabs · Nữ Sắc Sảo Điện Ảnh' }
+  );
+  const cleanCustomEl = String(customElevenLabsId || '').trim();
+  if (cleanCustomEl) {
+    elOpts.push({
+      value: `elevenlabs:${cleanCustomEl}`,
+      label: `ElevenLabs · Giọng riêng của bạn (${cleanCustomEl.slice(0, 10)})`,
+    });
+  }
 
   const neuralOpts: VoiceOptionItem[] = [];
   if (multiRole) {
@@ -96,9 +126,9 @@ export function buildVoiceSelectOptions(
   const extras: string[] = [];
   for (const raw of voices || []) {
     const v = String(raw || '').trim();
-    if (!v || v.startsWith('edge:') || v.startsWith('clone:') || v.startsWith('vina:')) continue;
+    if (!v || v.startsWith('edge:') || v.startsWith('clone:') || v.startsWith('vina:') || v.startsWith('elevenlabs:')) continue;
     const clean = v.startsWith('vieneu:') ? v.slice(7).trim() : v;
-    if (!clean || clean === 'auto' || clean === 'auto:nam' || clean === 'auto:nu') continue;
+    if (!clean || clean === 'auto' || clean === 'auto:nam' || clean === 'auto:nu' || clean === 'auto:nam_bo') continue;
     if (!northSet.has(clean) && !southSet.has(clean) && !extras.includes(clean)) {
       extras.push(clean);
     }
@@ -107,14 +137,21 @@ export function buildVoiceSelectOptions(
   // Nhóm hàng đầu: Vina-TTS (Rust · Siêu nhanh 13× · 5 sắc thái gốc + 16 biểu cảm drama)
   const vinaOpts: VoiceOptionItem[] = [];
   if (multiRole) {
-    vinaOpts.push({
-      value: 'vina:auto',
-      label: '★ Tự động phân vai Nam/Nữ — Vina-TTS Cảm Xúc (Khuyên dùng · 13×)',
-    });
+    vinaOpts.push(
+      {
+        value: 'vina:auto',
+        label: '★ Tự động phân vai Nam/Nữ — Vina-TTS Cảm Xúc (Khuyên dùng · 13×)',
+      },
+      {
+        value: 'vina:auto:nam_bo',
+        label: '★ Tự động Kể Chuyện Miền Nam — Vina-TTS Biểu Cảm',
+      }
+    );
   } else {
     vinaOpts.push(
       { value: 'vina:auto:nam', label: '★ Tự động Nam Bắc — Vina-TTS Cảm Xúc (Khuyên dùng · 13×)' },
-      { value: 'vina:auto:nu', label: '★ Tự động Nữ Bắc — Vina-TTS Cảm Xúc (13×)' }
+      { value: 'vina:auto:nu', label: '★ Tự động Nữ Bắc — Vina-TTS Cảm Xúc (13×)' },
+      { value: 'vina:auto:nam_bo', label: '★ Tự động Kể Chuyện Miền Nam — Vina-TTS Biểu Cảm' }
     );
   }
   for (const name of DEFAULT_VIENEU_NORTH) {
@@ -161,6 +198,7 @@ export function buildVoiceSelectOptions(
   }
 
   const groups: VoiceOptionGroup[] = [
+    { label: '✨ Giọng ElevenLabs Biểu Cảm (v3 · Cười / Thở / Quát như người thật)', options: elOpts },
     { label: '🔥 Giọng Vina-TTS Cảm Xúc (Rust · Siêu nhanh 13× · 5 sắc thái gốc + 16 biểu cảm)', options: vinaOpts },
     { label: '★ Giọng người thật VieNeu v3-Turbo Python (chuẩn VideoPaint)', options: northOpts },
     { label: `🎙 Giọng VieNeu Miền Nam & Trung (${southOpts.length} giọng)`, options: southOpts },

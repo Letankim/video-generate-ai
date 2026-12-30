@@ -15,7 +15,7 @@ export interface MeResponse {
   repo: string;
   studioName: string;
   user?: AuthUser | null;
-  capabilities: { ai: boolean; link: boolean };
+  capabilities: { ai: boolean; link: boolean; elevenlabs?: boolean };
 }
 
 export interface VideoItem {
@@ -205,6 +205,35 @@ export function getAISettings(): AISettings {
 
 export function saveAISettings(s: AISettings) {
   localStorage.setItem('aivs_ai', JSON.stringify(s));
+}
+
+export interface VoiceStudioSettings {
+  elevenlabsKey: string;
+  elevenlabsVoiceId: string;
+  defaultVoiceStyle: 'storyteller_pro' | 'cinematic_drama' | 'news_anchor' | 'natural';
+}
+
+export function getVoiceSettings(): VoiceStudioSettings {
+  try {
+    const raw = localStorage.getItem('aivs_voice_settings');
+    if (raw) {
+      return {
+        elevenlabsKey: '',
+        elevenlabsVoiceId: '',
+        defaultVoiceStyle: 'storyteller_pro',
+        ...JSON.parse(raw),
+      };
+    }
+  } catch {}
+  return {
+    elevenlabsKey: '',
+    elevenlabsVoiceId: '',
+    defaultVoiceStyle: 'storyteller_pro',
+  };
+}
+
+export function saveVoiceSettings(s: VoiceStudioSettings) {
+  localStorage.setItem('aivs_voice_settings', JSON.stringify(s));
 }
 
 export function getUsedHistory(): { titles: string[]; scenes: string[] } {

@@ -63,6 +63,8 @@ jobs:
           fi
       - env:
           JOB: ${{ inputs.job }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          VIENEU_BACKBONE_REPO: ${{ secrets.VIENEU_BACKBONE_REPO }}
         run: |
           printf '%s' "$JOB" > job.json
           ~/venv/bin/python -u engine/news_broadcast.py job.json out

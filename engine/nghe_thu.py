@@ -98,6 +98,14 @@ VINA_MOOD_DEMOS = [
         'mood': 'đa cảm xúc',
         'text': '[vui] Mẹ ơi, con đỗ thủ khoa rồi! [ngạc nhiên] Con nói thật không đấy? [dịu dàng] Mẹ ngồi xuống nghe con kể nhé.',
     },
+    {
+        'file': 'v_mood_06',
+        'label': 'Vina-TTS · Kể chuyện Miền Nam Biểu Cảm Pro (Quang Sơn)',
+        'voice': 'Quang Sơn',
+        'emotion': 'funny',
+        'mood': 'storyteller_pro',
+        'text': 'Ở cái xóm nhỏ này [cười nhẹ] ai mắc cỡ là đỏ mặt liền. Thằng bạn hỏi: "Sao mày cười hoài vậy?" Thì ra, niềm vui đôi khi giản dị lắm!',
+    },
 ]
 
 VIENEU_COMPARE_VOICES = [
@@ -264,7 +272,7 @@ def main(out):
         try:
             n_mood = len(VINA_MOOD_DEMOS)
             print(f'Tạo {len(items_v)} mẫu Vina-TTS ({n_mood} demo sắc thái + 25 giọng + {c_idx} clone)...', flush=True)
-            GTN.doc_vina_batch(items_v[:n_mood], ff=FF, sr=44100, max_workers=4, allow_mood_shift=True)
+            GTN.doc_vina_batch(items_v[:n_mood], ff=FF, sr=44100, max_workers=4, allow_mood_shift=True, acting_style='storyteller_pro')
             GTN.doc_vina_batch(items_v[n_mood:], ff=FF, sr=44100, max_workers=4, allow_mood_shift=False)
             meta = []
             for sp in meta_specs:
@@ -285,6 +293,36 @@ def main(out):
                 meta.extend(_gen_vieneu_fallback_or_compare(out, GTN, voices_only=VIENEU_COMPARE_VOICES))
             except Exception as e_vn:
                 print('Bỏ qua nhóm so sánh VieNeu-TTS:', e_vn, flush=True)
+
+            # Nhóm 5: 2 mẫu nghe thử ElevenLabs v3 nếu có ELEVENLABS_API_KEY
+            if os.environ.get('ELEVENLABS_API_KEY', '').strip():
+                try:
+                    el_samples = [
+                        ('el_00', 'storyteller', 'ElevenLabs v3 · Nam Kể Chuyện Biểu Cảm', 'funny',
+                         '[chuckles] Ở cái xóm này, ai cũng tưởng ảnh lạnh lùng lắm... nhưng hóa ra ảnh thương cả nhà nhất đó!'),
+                        ('el_01', 'narrator_f', 'ElevenLabs v3 · Nữ Kể Chuyện Ấm Áp', 'warm',
+                         '[sighs] Có những ngày mệt nhoài, chỉ cần một câu hỏi thăm nhẹ nhàng thôi cũng đủ ấm lòng rồi.'),
+                    ]
+                    el_items = [
+                        {'text': txt, 'out_wav': os.path.join(out, f'{fid}.wav'), 'voice': vp, 'emotion': em, 'speed': 1.0}
+                        for fid, vp, _, em, txt in el_samples
+                    ]
+                    GTN.doc_elevenlabs_batch(el_items, ff=FF, sr=44100, acting_style='storyteller_pro')
+                    for fid, vp, lbl, em, txt in el_samples:
+                        wav_p = os.path.join(out, f'{fid}.wav')
+                        m4a_p = os.path.join(out, f'{fid}.m4a')
+                        _encode_m4a(wav_p, m4a_p)
+                        meta.append({
+                            'label': lbl,
+                            'file': os.path.basename(m4a_p),
+                            'engine': 'elevenlabs',
+                            'group': 'elevenlabs',
+                            'mood': em,
+                            'note': GTN.strip_vina_tags(txt),
+                        })
+                        print('OK [ElevenLabs]', lbl, flush=True)
+                except Exception as e_el:
+                    print('Bỏ qua nghe thử ElevenLabs:', e_el, flush=True)
 
             json.dump(meta, open(os.path.join(out, 'giong.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
             print(f'HOÀN TẤT: {len(meta)} mẫu nghe thử.', flush=True)

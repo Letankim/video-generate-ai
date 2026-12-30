@@ -24,13 +24,13 @@ import {
   RocketOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
-import { apiFetch, getBrandSettings, MeResponse, MusicTrack } from '../lib/api';
+import { apiFetch, getBrandSettings, getVoiceSettings, MeResponse, MusicTrack } from '../lib/api';
 import {
   BROADCAST_COLOR_THEMES,
   MUSIC_OPTIONS_FALLBACK,
   NEWS_TEMPLATES,
 } from '../data/templates';
-import { buildVoiceSelectOptions } from '../lib/voiceCatalog';
+import { buildVoiceSelectOptions, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
@@ -83,7 +83,9 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
   const [script, setScript] = useState(NEWS_TEMPLATES[0].script);
   const [music, setMusic] = useState(NEWS_TEMPLATES[0].music || 'tin_tuc');
   const [musicVol, setMusicVol] = useState(35);
+  const voiceDefaults = getVoiceSettings();
   const [voice, setVoice] = useState('vina:Ngọc Huyền');
+  const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>('news_anchor');
   const [speed, setSpeed] = useState(1.02);
   const [aspect, setAspect] = useState<'doc' | 'ngang'>('doc');
   const [showBrand, setShowBrand] = useState(true);
@@ -102,8 +104,8 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
   }));
 
   const voiceOptions = useMemo(
-    () => buildVoiceSelectOptions(voices, clones, { multiRole: false, vieneuPrefix: 'vieneu:' }),
-    [voices, clones]
+    () => buildVoiceSelectOptions(voices, clones, { multiRole: false, vieneuPrefix: 'vieneu:', customElevenLabsId: voiceDefaults.elevenlabsVoiceId }),
+    [voices, clones, voiceDefaults.elevenlabsVoiceId]
   );
 
   const handleInsertTag = (tag: string) => {
@@ -139,7 +141,9 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
           nhac: music,
           nhac_vol: musicVol,
           voice,
-          voice_engine: voice.startsWith('edge:') ? 'edge' : voice.startsWith('vina:') ? 'vina' : 'vieneu',
+          voice_style: voiceStyle,
+          elevenlabs_voice_id: getVoiceSettings().elevenlabsVoiceId || undefined,
+          voice_engine: voice.startsWith('elevenlabs:') ? 'elevenlabs' : voice.startsWith('edge:') ? 'edge' : voice.startsWith('vina:') ? 'vina' : 'vieneu',
           toc_do: speed,
           khung: aspect,
           show_brand: showBrand,
@@ -450,6 +454,10 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
                   </Form.Item>
                 </Col>
               </Row>
+
+              <Form.Item label="Phong cách diễn xuất">
+                <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} />
+              </Form.Item>
 
               <Form.Item label={`Âm lượng nhạc nền: ${musicVol}%`}>
                 <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />

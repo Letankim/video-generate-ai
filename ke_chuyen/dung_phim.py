@@ -73,20 +73,77 @@ def tron(s):
 _SO = {'một': '1', 'hai': '2', 'ba': '3', 'bốn': '4', 'năm': '5', 'sáu': '6', 'bảy': '7', 'tám': '8', 'chín': '9', 'mười': '10'}
 def so_chu(s): return ' '.join(_SO.get(w, w) for w in s.split())
 
-# Chỉ dùng giọng miền Bắc: giọng Nam/Trung đổi sang giọng Bắc cùng giới
+# Danh sách giọng miền Bắc & miền Nam/Trung (không ép đổi miền khi người dùng chọn giọng cụ thể)
 GIONG_BAC = ['Xuân Vĩnh', 'Hải Đăng', 'Quốc Tuấn', 'Phạm Tuyên', 'Thiện Minh', 'Thanh Bình', 'Minh Đức', 'Thiền Tâm Đức', 'Adam bựa',
              'Ngọc Huyền', 'Trúc Ly', 'Quỳnh Anh', 'Mai Anh', 'Ngọc Linh', 'Đoan Trang']
 GIONG_NU_BAC = ['Ngọc Huyền', 'Trúc Ly', 'Quỳnh Anh', 'Mai Anh', 'Ngọc Linh', 'Đoan Trang']
+GIONG_NAM_BO_NAM = ['Quang Sơn', 'Minh Triết', 'Thái Sơn', 'Đức Trí', 'Adam']
+GIONG_NAM_BO_NU = ['Ngọc Trân', 'Thùy Dung', 'Thục Đoan', 'Mỹ Duyên', 'Kim Thanh']
 DOI_BAC = {'Quang Sơn': 'Phạm Tuyên', 'Thái Sơn': 'Thiện Minh', 'Minh Triết': 'Minh Đức', 'Đức Trí': 'Thanh Bình', 'Adam': 'Hải Đăng',
            'Ngọc Trân': 'Trúc Ly', 'Thùy Dung': 'Mai Anh', 'Thục Đoan': 'Ngọc Linh', 'Mỹ Duyên': 'Quỳnh Anh', 'Kim Thanh': 'Đoan Trang'}
-def giong_bac(g):
+def giong_bac(g, allow_south=False):
     g = (g or '').strip()
+    if allow_south and (g in GIONG_NAM_BO_NAM or g in GIONG_NAM_BO_NU):
+        return g
     if g in GIONG_BAC: return g
     for k, v in DOI_BAC.items():
-        if k.lower() == g.lower(): return v
+        if k.lower() == g.lower():
+            return k if allow_south else v
     return g if any(b.lower() in g.lower() for b in GIONG_BAC) else 'Xuân Vĩnh'
 
-def doc_giong_edge(loi, work, speed=1.0, voice=''):
+def doc_giong_elevenlabs(loi, work, speed=1.0, voice='', acting_style='storyteller_pro', custom_voice_id=''):
+    """Đọc song song bằng ElevenLabs v3 (tự fallback eleven_multilingual_v2 nếu cần) có đầy đủ biểu cảm."""
+    sys.path.insert(0, os.path.join(GOC, 'engine'))
+    import giong_tu_nhien as GTN
+    rx, mp = phat_am()
+    v_inner = voice[11:].strip() if voice.startswith('elevenlabs:') else voice.strip()
+    forced_el = ''
+    if v_inner and v_inner.lower() != 'auto':
+        forced_el = GTN.resolve_elevenlabs_voice_id(v_inner)
+    elif custom_voice_id:
+        forced_el = custom_voice_id.strip()
+    male_pool = ['storyteller', 'drama_m', 'deep_m']
+    female_pool = ['narrator_f', 'drama_f', 'warm_f']
+    role_map = {}
+    items = []
+    meta = []
+    for i, l in enumerate(loi):
+        role = (l.get('ai') or l.get('giong') or 'ke').strip()
+        if forced_el:
+            vid = forced_el
+        else:
+            if role not in role_map:
+                if l.get('nu'):
+                    role_map[role] = female_pool[len([x for x in role_map.values() if x in female_pool]) % len(female_pool)]
+                elif role.lower() in ('', 'ke', 'kể', 'nguoi_ke', 'người kể', 'narrator'):
+                    role_map[role] = 'storyteller'
+                else:
+                    role_map[role] = male_pool[len([x for x in role_map.values() if x in male_pool]) % len(male_pool)]
+            vid = role_map[role]
+        inline_emo = GTN.extract_bracket_emotion(l['loi'])
+        chu = sach(l['loi'], rx, mp, keep_vina_tags=True)
+        p = os.path.join(work, f'el_{i:03d}.wav')
+        emo = l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi))
+        items.append({
+            'text': chu,
+            'out_wav': p,
+            'voice': vid,
+            'speed': float(speed or 1.0),
+            'emotion': emo,
+        })
+        meta.append((l['loi'], chu, vid, role, emo, p))
+    log(f'  tổng hợp {len(items)} câu bằng ElevenLabs Expressive ({acting_style})...')
+    res = GTN.doc_elevenlabs_batch(items, ff=FF, sr=SR, acting_style=acting_style)
+    ra, kt = [], []
+    for i, (raw_l, chu, vid, role, emo, p) in enumerate(meta):
+        ra.append(doc_wav(p, target_rms=GTN.emotion_target_rms(emo)))
+        kt.append({'cau': raw_l, 'nghe': GTN.strip_vina_tags(chu), 'diem': 1.0, 'mat_tieng': False, 'chua_kiem': False})
+        if (i + 1) % 10 == 0 or i + 1 == len(meta):
+            m_used = res[i].get('model', 'eleven_v3') if i < len(res) else 'eleven_v3'
+            log(f'  [ElevenLabs/{m_used}] {i + 1}/{len(meta)} {vid} ({role}/{emo or "bt"}): {GTN.strip_vina_tags(chu)[:44]}')
+    return ra, kt
+
+def doc_giong_edge(loi, work, speed=1.0, voice='', acting_style='natural'):
     """Đọc song song từng câu bằng Microsoft Edge Neural TTS có cảm xúc & ngữ điệu tự nhiên như người thật.
     Nếu voice chỉ định rõ (vd: edge:vi-VN-HoaiMyNeural / edge:vi-VN-NamMinhNeural) thì dùng đúng giọng đó;
     nếu là '' hoặc 'edge:auto' thì tự phân vai Nam/Nữ kèm biến tấu nhẹ pitch/rate."""
@@ -126,8 +183,8 @@ def doc_giong_edge(loi, work, speed=1.0, voice=''):
             'total': len(loi),
         })
         meta.append((l['loi'], chu, v_id, role, emo, p))
-    log(f'  tổng hợp song song {len(items)} câu bằng Edge Neural TTS (chuẩn nhịp VideoPaint)...')
-    GTN.doc_edge_tts_batch(items, ff=FF, sr=SR, concurrency=8)
+    log(f'  tổng hợp song song {len(items)} câu bằng Edge Neural TTS ({acting_style})...')
+    GTN.doc_edge_tts_batch(items, ff=FF, sr=SR, concurrency=8, acting_style=acting_style)
     ra = []
     kt = []
     for i, (raw_l, chu, v_id, role, emo, p) in enumerate(meta):
@@ -138,8 +195,8 @@ def doc_giong_edge(loi, work, speed=1.0, voice=''):
     return ra, kt
 
 
-def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
-    """Đọc mỗi câu bằng vina-tts (Rust, siêu nhanh 13× + 5 sắc thái gốc),
+def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='storyteller_pro', custom_elevenlabs_id=''):
+    """Đọc mỗi câu bằng ElevenLabs v3 (`elevenlabs:...`), vina-tts (Rust, siêu nhanh 13× + 5 sắc thái gốc),
     VieNeu-TTS v3-Turbo Python (chuẩn VideoPaint Studio), hoặc Edge Neural TTS (`edge:...`)."""
     rx, mp = phat_am(); ra = []
     if os.environ.get('FAKE_TTS'):
@@ -148,10 +205,19 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
             ra.append((np.sin(2 * np.pi * 170 * t) * .12 * np.abs(np.sin(t * 13))).astype(np.float32))
         return ra, []
     v_str = (voice or '').strip()
+    use_el = v_str.startswith('elevenlabs:') or (not v_str and engine == 'elevenlabs')
+    if use_el:
+        try:
+            return doc_giong_elevenlabs(loi, work, speed=speed, voice=v_str, acting_style=acting_style, custom_voice_id=custom_elevenlabs_id)
+        except Exception as e:
+            log('ElevenLabs chưa sẵn sàng/lỗi, tự chuyển sang Vina-TTS:', e)
+            v_str = 'vina:auto'
+            engine = 'vina'
+
     use_edge = v_str.startswith('edge:') or (not v_str and engine == 'edge')
     if use_edge:
         try:
-            return doc_giong_edge(loi, work, speed=speed, voice=v_str)
+            return doc_giong_edge(loi, work, speed=speed, voice=v_str, acting_style=acting_style)
         except Exception as e:
             log('Edge-TTS lỗi, tự chuyển sang VieNeu-TTS:', e)
 
@@ -163,6 +229,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
             v_inner = v_str[5:].strip() if v_str.startswith('vina:') else v_str
             forced_vina = ''
             ref_audio_v = ''
+            south_auto_v = False
             if v_inner.startswith('clone:'):
                 cand = os.path.join(GOC, 'engine', 'assets', 'giong', v_inner[6:].strip())
                 if os.path.exists(cand):
@@ -172,6 +239,8 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
                     log('  [Vina-TTS] dùng giọng nhân bản:', os.path.basename(cand))
                 else:
                     log('  [Vina-TTS] không tìm thấy file giọng nhân bản:', v_inner[6:])
+            elif v_inner == 'auto:nam_bo':
+                south_auto_v = True
             elif v_inner == 'auto:nu':
                 forced_vina = 'Ngọc Huyền'
             elif v_inner == 'auto:nam':
@@ -180,6 +249,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
                 forced_vina = v_inner
 
             nu_role_map_v = {}
+            nam_role_map_v = {}
             v_items = []
             v_clean = []
             v_labels = []
@@ -193,6 +263,17 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
                 elif forced_vina:
                     gv = forced_vina
                     gv_lbl = forced_vina
+                elif south_auto_v:
+                    role_k = (l.get('ai') or '').strip().lower() or f'r_{i}'
+                    if l.get('nu'):
+                        if role_k not in nu_role_map_v:
+                            nu_role_map_v[role_k] = GIONG_NAM_BO_NU[len(nu_role_map_v) % len(GIONG_NAM_BO_NU)]
+                        gv = nu_role_map_v[role_k]
+                    else:
+                        if role_k not in nam_role_map_v:
+                            nam_role_map_v[role_k] = GIONG_NAM_BO_NAM[len(nam_role_map_v) % len(GIONG_NAM_BO_NAM)]
+                        gv = nam_role_map_v[role_k]
+                    gv_lbl = gv
                 else:
                     gb = giong_bac(l.get('giong') or 'Xuân Vĩnh')
                     if l.get('nu') and gb not in GIONG_NU_BAC:
@@ -213,8 +294,8 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
                     'speed': float(speed or 1.0),
                 })
                 v_labels.append(gv_lbl)
-            log(f'  tổng hợp {len(v_items)} câu bằng Vina-TTS (Rust siêu nhanh 13× + 5 sắc thái gốc)...')
-            meta_v = GTN.doc_vina_batch(v_items, ff=FF, sr=SR, phat_am_map=mp)
+            log(f'  tổng hợp {len(v_items)} câu bằng Vina-TTS (Rust 13× · {acting_style})...')
+            meta_v = GTN.doc_vina_batch(v_items, ff=FF, sr=SR, phat_am_map=mp, acting_style=acting_style)
             ra_v, kt_v = [], []
             for i, (it, mi) in enumerate(zip(v_items, meta_v)):
                 emo_i = it.get('emotion', '')
@@ -236,6 +317,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
 
     forced_vieneu = ''
     ref_audio = ''
+    south_auto = False
     if v_str.startswith('clone:'):
         cand = os.path.join(GOC, 'engine', 'assets', 'giong', v_str[6:].strip())
         if os.path.exists(cand):
@@ -247,12 +329,16 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
             log('  không tìm thấy file giọng nhân bản, rơi về giọng mặc định:', v_str[6:])
     elif v_str.startswith('vieneu:'):
         nm = v_str[7:].strip()
-        if nm == 'auto:nu':
+        if nm == 'auto:nam_bo':
+            south_auto = True
+        elif nm == 'auto:nu':
             forced_vieneu = 'Ngọc Huyền'
         elif nm == 'auto:nam':
             forced_vieneu = 'Hải Đăng'
         elif nm and nm.lower() != 'auto':
             forced_vieneu = nm
+    elif v_str == 'auto:nam_bo':
+        south_auto = True
     elif v_str == 'auto:nu':
         forced_vieneu = 'Ngọc Huyền'
     elif v_str == 'auto:nam':
@@ -261,6 +347,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
         forced_vieneu = v_str
 
     nu_role_map = {}
+    nam_role_map = {}
     items = []
     texts_clean = []
     giong_cua = []
@@ -274,6 +361,17 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
         elif forced_vieneu:
             g = forced_vieneu
             g_lbl = forced_vieneu
+        elif south_auto:
+            role_k = (l.get('ai') or '').strip().lower() or f'r_{i}'
+            if l.get('nu'):
+                if role_k not in nu_role_map:
+                    nu_role_map[role_k] = GIONG_NAM_BO_NU[len(nu_role_map) % len(GIONG_NAM_BO_NU)]
+                g = nu_role_map[role_k]
+            else:
+                if role_k not in nam_role_map:
+                    nam_role_map[role_k] = GIONG_NAM_BO_NAM[len(nam_role_map) % len(GIONG_NAM_BO_NAM)]
+                g = nam_role_map[role_k]
+            g_lbl = g
         else:
             gb = giong_bac(l.get('giong') or 'Xuân Vĩnh')
             # Bảo vệ giới tính: nếu dòng đánh dấu nữ mà giọng đang là nam thì đổi sang giọng nữ Bắc ổn định
@@ -296,8 +394,8 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
         })
         giong_cua.append(g_lbl)
 
-    log(f'  tổng hợp {len(items)} câu bằng VieNeu v3-Turbo (chuẩn giọng người thật VideoPaint)...')
-    meta_res = GTN.doc_vieneu_batch(items, ff=FF, sr=SR)
+    log(f'  tổng hợp {len(items)} câu bằng VieNeu v3-Turbo ({acting_style})...')
+    meta_res = GTN.doc_vieneu_batch(items, ff=FF, sr=SR, acting_style=acting_style)
     cam = []
     kt = []
     for i, (it, m_info) in enumerate(zip(items, meta_res)):
@@ -518,7 +616,16 @@ def dung(job, out):
         kb = pg.evaluate('s=>{window.kb=KC.parse(s);return {ten:kb.ten,nhac:kb.nhac,bao:kb.bao,loi:KC.loiCua(kb)}}', job['script'])
         if not kb['loi']: raise RuntimeError('Kịch bản chưa có câu nào để đọc. Hãy xem lại kịch bản mẫu.')
         log(f"Phim: {kb['ten']} – {len(kb['loi'])} câu | Hiện kênh: {show_brand}")
-        giong, kt = doc_giong(kb['loi'], work, engine=job.get('voice_engine', 'vieneu'), speed=float(job.get('toc_do') or 1.0), voice=job.get('voice', ''))
+        acting_style = str(job.get('voice_style') or 'storyteller_pro').strip()
+        custom_el = str(job.get('elevenlabs_voice_id') or '').strip()
+        giong, kt = doc_giong(
+            kb['loi'], work,
+            engine=job.get('voice_engine', 'vieneu'),
+            speed=float(job.get('toc_do') or 1.0),
+            voice=job.get('voice', ''),
+            acting_style=acting_style,
+            custom_elevenlabs_id=custom_el,
+        )
         log(f'Giọng xong sau {time.time() - t0:.0f}s')
         dai = [round(len(x) / SR, 3) for x in giong]
         nhip = [nhip_cau(x) for x in giong]

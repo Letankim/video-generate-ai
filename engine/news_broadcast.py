@@ -1127,6 +1127,8 @@ def make(job: dict, outdir: str) -> dict:
     import dung_phim as DP
     voice = str(job.get('voice') or 'vina:Hải Đăng').strip()
     speed = float(job.get('toc_do') or 1.0)
+    voice_style = str(job.get('voice_style') or 'news_anchor').strip()
+    custom_el = str(job.get('elevenlabs_voice_id') or '').strip()
     loi = [
         {
             'loi': sc['say'] or sc['heading'],
@@ -1140,7 +1142,9 @@ def make(job: dict, outdir: str) -> dict:
         }
         for i, sc in enumerate(scenes)
     ]
-    giong, _ = DP.doc_giong(loi, work, engine='vina' if voice.startswith('vina:') else ('edge' if voice.startswith('edge:') else 'vieneu'), speed=speed, voice=voice)
+    v_eng = 'elevenlabs' if voice.startswith('elevenlabs:') else ('vina' if voice.startswith('vina:') else ('edge' if voice.startswith('edge:') else 'vieneu'))
+    giong, _ = DP.doc_giong(loi, work, engine=v_eng, speed=speed, voice=voice, acting_style=voice_style, custom_elevenlabs_id=custom_el)
+    scene_gap = 0.20 if voice_style == 'storyteller_pro' else 0.34
     wavs = []
     t_cur = 0.0
     for i, (sc, arr) in enumerate(zip(scenes, giong)):
@@ -1151,7 +1155,7 @@ def make(job: dict, outdir: str) -> dict:
         sc['idx'] = i
         sc['t0'] = round(t_cur, 3)
         sc['dur'] = round(dur, 3)
-        sc['t1'] = round(t_cur + dur + 0.34, 3)
+        sc['t1'] = round(t_cur + dur + scene_gap, 3)
         sc['clean_say'] = GTN.strip_vina_tags(sc['say'] or sc['heading'])
         beats = _split_scene_beats(sc['clean_say'], dur)
         # Dùng chung used_motifs toàn video để không lặp hình minh họa giữa các cảnh & nhịp

@@ -64,6 +64,8 @@ jobs:
       - env:
           JOB: ${{ inputs.job }}
           SO_LUOT: "1"
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          VIENEU_BACKBONE_REPO: ${{ secrets.VIENEU_BACKBONE_REPO }}
         run: |
           printf '%s' "$JOB" > job.json
           ~/venv/bin/python -u tong_tai/lam_phim.py job.json out
