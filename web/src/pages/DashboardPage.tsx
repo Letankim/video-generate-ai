@@ -30,7 +30,7 @@ const ENGINES = [
     tag: '17 mẫu · 2 template',
     color: '#2563eb',
     icon: <EditOutlined style={{ fontSize: 22 }} />,
-    desc: 'Bàn tay cầm bút vẽ nét chì & màu nước 3 tầng, kèm mẫu Sketch Cards Explainer giấy kem ấm chuẩn TikTok Viral.',
+    desc: 'Bàn tay cầm bút vẽ nét chì & màu nước 3 tầng, kèm mẫu Sketch Cards Explainer giấy kem ấm sắc nét.',
     features: ['Sketch Cards', '5 chất liệu giấy', 'Giọng cảm xúc'],
   },
   {

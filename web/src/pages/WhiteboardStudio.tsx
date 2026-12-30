@@ -278,7 +278,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
               </div>
               <div>
                 <Space size={6} wrap>
-                  <Typography.Text strong>Sketch Cards Explainer (TikTok Viral)</Typography.Text>
+                  <Typography.Text strong>Sketch Cards Explainer</Typography.Text>
                   <Tag color="volcano" style={{ margin: 0, fontSize: 10 }}>creative/sketch-cards-explainer</Tag>
                 </Space>
                 <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
@@ -367,7 +367,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
             <Space.Compact style={{ width: '100%' }}>
               <Input
                 prefix={<LinkOutlined />}
-                placeholder="Dán link TikTok / YouTube / Reels để trích xuất lời thoại nhanh"
+                placeholder="Dán link video để trích xuất lời thoại nhanh"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
               />

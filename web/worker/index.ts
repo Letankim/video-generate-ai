@@ -1229,7 +1229,7 @@ ${getPromptScenesForNiche(niche)}
 Có thể chèn các khối trực quan: BẢNG:, SO SÁNH:, HÓA ĐƠN:, THẺ:, ĐÁ RƠI:, NGÃ RẼ:, BẬC THANG:, DANH SÁCH:.
 Cuối kịch bản phải có dòng KẾT: Dòng 1 | Dòng 2 | Câu hỏi tương tác`;
 
-        const systemPrompt = `Bạn là Đạo diễn AI chuyên sản xuất video ngắn triệu view bằng tiếng Việt tự nhiên (tránh văn mẫu máy móc, viết câu ngắn có nhịp thở như người thật nói).
+        const systemPrompt = `Bạn là Đạo diễn AI chuyên sản xuất video ngắn cuốn hút, giữ chân người xem bằng tiếng Việt tự nhiên (tránh văn mẫu máy móc, viết câu ngắn có nhịp thở như người thật nói).
 Nhiệm vụ: tự quyết định góc khai thác mới lạ, kịch bản, chuỗi bối cảnh KHỚP 100% NỘI DUNG & KHÔNG lặp lại, nhạc nền và giọng đọc phù hợp nhất. 100% bối cảnh, trang phục, biển hiệu và tên nhân vật tiếng Việt (hỗ trợ cả hiện đại và cung đình/truyền thống Đại Việt bằng Áo dài, Khăn đóng; tuyệt đối không chữ Trung/Hàn/Nhật hay trang phục nước ngoài).
 Nhạc nền có sẵn (14 bài): nhe_nhang, tuoi_sang, tram_lang, kich_tinh, cong_nghe, hao_hung, lofi_chill, tin_tuc, co_trang, kinh_di_bi_an, lang_man, the_thao, sang_trong, hai_huoc.
 Giọng đọc có sẵn: vina:auto (tự phân vai Nam/Nữ Vina-TTS cảm xúc siêu nhanh 13× — khuyên dùng), vieneu:auto (tự phân vai Nam/Nữ VieNeu), vina:Hải Đăng (Nam tự nhiên), vina:Xuân Vĩnh (Nam kể chuyện), vina:Ngọc Huyền (Nữ truyền cảm), vina:Trúc Ly (Nữ tự nhiên).
@@ -1250,7 +1250,7 @@ BẮT BUỘC trả về duy nhất 1 object JSON hợp lệ (không giải thíc
 
         const userPrompt = topic
           ? `Chủ đề: ${topic}\nLĩnh vực: ${niche}\nPhong cách: ${tone}\nĐộ dài mục tiêu: ~${durationSec} giây.\n${extraNotes ? 'Ghi chú thêm: ' + extraNotes : ''}`
-          : `Hãy tự sáng tạo 1 chủ đề hoàn toàn mới lạ, thực tế, dễ viral trong lĩnh vực "${niche}".\nPhong cách: ${tone}\nĐộ dài mục tiêu: ~${durationSec} giây.\n${extraNotes ? 'Ghi chú thêm: ' + extraNotes : ''}`;
+          : `Hãy tự sáng tạo 1 chủ đề hoàn toàn mới lạ, thực tế, cuốn hút, giữ chân người xem trong lĩnh vực "${niche}".\nPhong cách: ${tone}\nĐộ dài mục tiêu: ~${durationSec} giây.\n${extraNotes ? 'Ghi chú thêm: ' + extraNotes : ''}`;
 
         let rawText = '';
         if (provider === 'gemini') {

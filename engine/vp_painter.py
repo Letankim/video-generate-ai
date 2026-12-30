@@ -86,7 +86,7 @@ THEMES: dict[str, dict] = {
         'dark': True,
     },
     'sketch_cream': {
-        'label': 'Sketch Cards Kem Ấm (TikTok Viral)',
+        'label': 'Giấy Kem Ấm (Sketch Cards)',
         'style': 'paper',
         'bg': (244, 240, 226),
         'ink': (30, 27, 24),

@@ -382,7 +382,7 @@ def check_vina_integration() -> None:
     assert set(GTN.VINA_EMOTION_ACTING.keys()) == set(GTN.EMOTIONS.keys()), 'VINA_EMOTION_ACTING key mismatch'
     for ek, cfg in GTN.VINA_EMOTION_ACTING.items():
         assert len(cfg) == 9 and cfg[0] in valid_moods, f'Invalid vina acting entry {ek}: {cfg}'
-        assert cfg[1] >= 0.98, f'Vina speed too slow for {ek}: {cfg[1]}'
+        assert 0.95 <= cfg[1] <= 1.12, f'Vina speed out of natural range for {ek}: {cfg[1]}'
         assert cfg[3] == 0.0 and cfg[7] == 0.0, f'Vina should avoid DSP pitch/tremolo distortion for {ek}: {cfg}'
 
     # 2. Xác minh giữ thẻ cảm xúc / nghỉ người dùng gõ và đổi "..." giữa câu -> ", " liền mạch
@@ -525,7 +525,13 @@ def check_paralinguistics() -> None:
     # Subtitles strip all tags
     sub = GTN.strip_vina_tags('[vui] [cười] Tuyệt vời! [thở dài] [nghỉ 0.5s] Xong.')
     assert '[' not in sub and ']' not in sub and 'Tuyệt vời!' in sub, f'Strip failed: {sub}'
-    print('[OK]   Paralinguistics (Vina interjections + VieNeu native tokens + subtitle stripping)')
+    # Regression: lam_video.clean_say MUST preserve [thở dài] and [cười] brackets (never read literally)
+    import lam_video as LV
+    cs_vina = LV.clean_say('[thở dài] Dù bạn đang nghỉ — tâm trí vẫn căng. [cười] Xong!', keep_vina_tags=True)
+    assert '[thở dài]' in cs_vina and '[cười]' in cs_vina and '—' not in cs_vina and ', tâm trí' in cs_vina, f'clean_say(vina) bad: {cs_vina}'
+    cs_neu = LV.clean_say('[thở dài] Test [cười]', keep_vina_tags=False)
+    assert '[thở dài]' in cs_neu and '[cười]' in cs_neu, f'clean_say(vieneu) bad: {cs_neu}'
+    print('[OK]   Paralinguistics (Vina interjections + VieNeu native tokens + lam_video.clean_say + subtitle stripping)')
 
 
 def check_workflows() -> None:

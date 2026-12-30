@@ -47,7 +47,7 @@ export function buildExternalAIPrompt(opts: PromptBuilderOptions): string {
   const header = `Bạn là Đạo diễn biên kịch chuyên sản xuất video ngắn tiếng Việt chuẩn thương mại cho hệ thống AI Video Studio Pro.
 YÊU CẦU ĐẦU VÀO:
 - Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (WebGL2 Timeline đa cảnh)' : engine === 'ban_tin' ? 'Bản Tin Truyền Hình & Tài Liệu Báo Chí (Ảnh/Video Thực Tế)' : 'HD Vẽ Tay (Whiteboard)'}
-- Chủ đề: ${topic?.trim() || '(Hãy tự nghĩ 1 ý tưởng mới lạ, dễ viral, không sáo rỗng)'}
+- Chủ đề: ${topic?.trim() || '(Hãy tự nghĩ 1 ý tưởng mới lạ, cuốn hút, giữ chân người xem)'}
 - Lĩnh vực: ${niche}
 - Phong cách: ${tone}
 - Thời lượng mục tiêu: khoảng ${durationSec} giây

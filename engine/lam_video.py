@@ -125,7 +125,7 @@ def configure_viewport(show_brand=True):
     SCY = (SAFE_TOP + SAFE_BOT) // 2
 PER_CHAPTER = 8                           # tối đa số ô nội dung trên một bảng
 DEFAULT_PHONE = ''
-GAP = 0.22                                # nghỉ giữa các ô (nhanh gọn tự nhiên)
+GAP = 0.36                                # nghỉ tự nhiên giữa các ô
 OVERVIEW = 1.15                           # lùi máy xem toàn cảnh cuối chương (ngắn + có tiếng vút để không bị hẫng)
 LEAD = 0.25
 HANDF = A + 'PatrickHand-Regular.ttf'
@@ -173,26 +173,45 @@ def clean_say(text, keep_vina_tags=False):
     t = re.sub(r'\b(\d{1,2})/(\d{4})\b', r'tháng \1 năm \2', t)
     t = re.sub(r'(\d)\s*[–-]\s*(\d)', r'\1 đến \2', t)
     t = re.sub(r'(\d)\s*%', r'\1 phần trăm', t)
-    t = t.replace('–', ', ').replace('&', ' và ').replace('*', '')
+    t = t.replace('—', ', ').replace('–', ', ').replace('&', ' và ').replace('*', '')
     t = t.replace('→', ' sang ').replace('=', ' là ').replace('+', ' cộng ')
+    para_rx = re.compile(
+        r'\[\s*(?:cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|'
+        r'cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|'
+        r'thở\s+dài|tho\s+dai|sigh|haizz|breath|inhale|exhale|'
+        r'hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|khụ|khu|'
+        r'há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]',
+        re.I,
+    )
     if keep_vina_tags:
         saved = []
         tag_rx = re.compile(
             r'\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
             r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
-            r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?)\s*\]',
+            r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?|'
+            r'cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|'
+            r'cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|'
+            r'thở\s+dài|tho\s+dai|sigh|haizz|breath|inhale|exhale|'
+            r'hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|khụ|khu|'
+            r'há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]',
             re.I,
         )
         t = tag_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
         t = re.sub(r'[\[\]{}<>#|_~^@]', ' ', t)
+        t = re.sub(r'\s*,\s*,+', ', ', t)
         t = re.sub(r'\s+', ' ', t).strip()
         for i_s, tg in enumerate(saved):
             t = t.replace(f'\x01{i_s}\x02', tg)
         return t
+    saved_p = []
+    t = para_rx.sub(lambda m: (saved_p.append(m.group(0)), f'\x01{len(saved_p) - 1}\x02')[1], t)
     t = t.replace('…', ', ').replace('...', ', ')
     t = re.sub(r'[\[\]{}<>#|_~^@]', ' ', t)
     t = re.sub(r'\s*,\s*,+', ', ', t)
-    return re.sub(r'\s+', ' ', t).strip()
+    t = re.sub(r'\s+', ' ', t).strip()
+    for i_s, tg in enumerate(saved_p):
+        t = t.replace(f'\x01{i_s}\x02', tg)
+    return t
 
 
 # =========================================================== giọng đọc
@@ -215,7 +234,7 @@ def trim(a, sr=44100):
     idx = np.nonzero(env > thr)[0]
     if len(idx) == 0:
         return a
-    s, e = max(0, idx[0] - int(0.03 * sr)), min(len(a), idx[-1] + int(0.04 * sr))
+    s, e = max(0, idx[0] - int(0.05 * sr)), min(len(a), idx[-1] + int(0.08 * sr))
     return a[s:e]
 
 
@@ -275,7 +294,8 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True):
             _, pa_map = phat_am()
             items = []
             for i, (t, o) in enumerate(zip(texts, outs)):
-                emo = 'excited' if i == 0 else ('warm' if i == len(texts) - 1 else ('curious' if '?' in t else 'neutral'))
+                has_inline = bool(GTN.VINA_INLINE_TAG_RE.search(t))
+                emo = 'neutral' if has_inline else ('curious' if '?' in t else 'neutral')
                 items.append({
                     'text': t,
                     'out_wav': o,
@@ -1497,7 +1517,7 @@ def make(job, outdir):
         ch.t_begin = t - (LEAD if ci == 0 else 0.0)
         times = []
         for k, b in enumerate(ch.blocks):
-            if b['cta']:
+            if b['cta'] and not is_sketch_cards:
                 sfx.append(t)
                 pad = np.zeros(int(OVERVIEW * sr), np.float32); audio.append(pad); t += OVERVIEW
             elif PAINTER_MODE[0] == 'vp3stage' and b['big']:

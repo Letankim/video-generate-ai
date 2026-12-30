@@ -1439,22 +1439,22 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
 # Đặt dsp_semitones = 0.0 & tremolo_hz = 0.0 để giữ 100% giọng người thật trong trẻo từ vina-tts,
 # tốc độ nền hội thoại tự nhiên (0.98–1.15), không bị chậm rề hay rung giả!
 VINA_EMOTION_ACTING = {
-    'dramatic':   ('giận',       1.14, 0.85, 0.0, 'shout',   0.22, 0.09, 0.0, +1.5),
-    'surprised':  ('ngạc nhiên', 1.15, 0.85, 0.0, 'bright',  0.22, 0.09, 0.0, +1.0),
-    'sad':        ('buồn',       0.98, 0.72, 0.0, 'soft',    0.36, 0.16, 0.0, -1.2),
-    'fear':       ('ngạc nhiên', 1.12, 0.82, 0.0, 'soft',    0.24, 0.10, 0.0, -0.6),
-    'menacing':   ('giận',       0.98, 0.72, 0.0, 'dark',    0.34, 0.15, 0.0, +0.5),
-    'smug':       ('vui',        1.04, 0.80, 0.0, 'bright',  0.28, 0.12, 0.0, +0.4),
-    'funny':      ('vui',        1.12, 0.85, 0.0, 'bright',  0.22, 0.09, 0.0, +0.6),
-    'excited':    ('vui',        1.14, 0.85, 0.0, 'bright',  0.22, 0.09, 0.0, +0.8),
-    'determined': ('giận',       1.10, 0.80, 0.0, 'shout',   0.22, 0.09, 0.0, +1.1),
-    'warm':       ('dịu dàng',   1.02, 0.75, 0.0, 'warm',    0.34, 0.15, 0.0, -0.5),
-    'shy':        ('dịu dàng',   1.03, 0.76, 0.0, 'warm',    0.34, 0.15, 0.0, -0.8),
-    'whisper':    ('dịu dàng',   1.00, 0.70, 0.0, 'whisper', 0.34, 0.15, 0.0, -2.0),
-    'curious':    ('ngạc nhiên', 1.08, 0.80, 0.0, 'bright',  0.26, 0.11, 0.0, +0.2),
-    'serious':    (None,         1.04, 0.74, 0.0, 'dark',    0.28, 0.12, 0.0, +0.3),
-    'calm':       ('dịu dàng',   1.00, 0.72, 0.0, 'warm',    0.34, 0.15, 0.0, -0.4),
-    'neutral':    (None,         1.08, 0.76, 0.0, 'studio',  0.26, 0.11, 0.0,  0.0),
+    'dramatic':   ('giận',       1.06, 0.82, 0.0, 'shout',   0.28, 0.12, 0.0, +1.5),
+    'surprised':  ('ngạc nhiên', 1.06, 0.82, 0.0, 'bright',  0.28, 0.12, 0.0, +1.0),
+    'sad':        ('buồn',       0.96, 0.72, 0.0, 'soft',    0.42, 0.20, 0.0, -1.2),
+    'fear':       ('ngạc nhiên', 1.05, 0.80, 0.0, 'soft',    0.30, 0.13, 0.0, -0.6),
+    'menacing':   ('giận',       0.96, 0.72, 0.0, 'dark',    0.40, 0.18, 0.0, +0.5),
+    'smug':       ('vui',        1.01, 0.78, 0.0, 'bright',  0.34, 0.15, 0.0, +0.4),
+    'funny':      ('vui',        1.04, 0.82, 0.0, 'bright',  0.30, 0.13, 0.0, +0.6),
+    'excited':    ('vui',        1.05, 0.82, 0.0, 'bright',  0.30, 0.13, 0.0, +0.8),
+    'determined': ('giận',       1.04, 0.78, 0.0, 'shout',   0.30, 0.13, 0.0, +1.1),
+    'warm':       ('dịu dàng',   0.98, 0.75, 0.0, 'warm',    0.40, 0.18, 0.0, -0.5),
+    'shy':        ('dịu dàng',   0.98, 0.76, 0.0, 'warm',    0.40, 0.18, 0.0, -0.8),
+    'whisper':    ('dịu dàng',   0.96, 0.70, 0.0, 'whisper', 0.40, 0.18, 0.0, -2.0),
+    'curious':    ('ngạc nhiên', 1.02, 0.78, 0.0, 'bright',  0.34, 0.15, 0.0, +0.2),
+    'serious':    (None,         1.00, 0.74, 0.0, 'dark',    0.36, 0.16, 0.0, +0.3),
+    'calm':       ('dịu dàng',   0.98, 0.72, 0.0, 'warm',    0.40, 0.18, 0.0, -0.4),
+    'neutral':    (None,         1.00, 0.76, 0.0, 'studio',  0.36, 0.16, 0.0,  0.0),
 }
 
 PARALINGUISTIC_VIENEU = {
@@ -1762,7 +1762,7 @@ def doc_vina_batch(
                 payload['mood'] = vina_mood
 
             syl = _estimate_spoken_syllables(strip_vina_tags(spoken))
-            target_sps = max(4.5, min(6.0, 5.25 * vina_speed * user_speed))
+            target_sps = max(4.2, min(5.4, 4.75 * vina_speed * user_speed))
 
             def _call_vina(seed_val: int, temp_val: float):
                 pl = dict(payload)
@@ -1785,7 +1785,7 @@ def doc_vina_batch(
 
             arr, src_sr, sps = _call_vina(100 + pos, vina_temp)
             # 1-shot retry nếu câu dài bị đọc chậm/nhanh ngoại lai
-            if syl >= 6.0 and (sps < 4.1 or sps > 7.2):
+            if syl >= 6.0 and (sps < 3.6 or sps > 6.6):
                 try:
                     arr2, sr2, sps2 = _call_vina(1000 + pos, max(0.66, vina_temp - 0.08))
                     if abs(sps2 - target_sps) < abs(sps - target_sps):
@@ -1795,7 +1795,7 @@ def doc_vina_batch(
 
             cadence_tempo = compute_human_cadence_tempo(
                 sps, anchor_sps=target_sps, syllables=syl,
-                user_speed=1.0, deadband=0.08, max_shift=0.18,
+                user_speed=1.0, deadband=0.16, max_shift=0.10,
             )
 
             fd, raw_wav = tempfile.mkstemp(prefix='vina_raw_', suffix='.wav')

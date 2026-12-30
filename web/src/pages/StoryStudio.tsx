@@ -401,8 +401,8 @@ export const StoryStudio: React.FC<Props> = ({
                         value={aspect}
                         onChange={setAspect}
                         options={[
-                          { value: 'doc', label: 'Dọc 9:16 (TikTok/Reels)' },
-                          { value: 'ngang', label: 'Ngang 16:9 (YouTube)' },
+                          { value: 'doc', label: 'Dọc 9:16 (Video dọc)' },
+                          { value: 'ngang', label: 'Ngang 16:9 (Màn hình ngang)' },
                           { value: 'ca_hai', label: 'Xuất cả 2 bản' },
                         ]}
                       />

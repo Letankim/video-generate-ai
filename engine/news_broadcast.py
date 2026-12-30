@@ -631,7 +631,7 @@ def make(job: dict, outdir: str) -> dict:
     voice = str(job.get('voice') or 'vina:Hải Đăng').strip()
     speed = float(job.get('toc_do') or 1.0)
     loi = [
-        {'loi': sc['say'] or sc['heading'], 'ai': 'mc', 'cam': 'serious' if meta['template_id'] == 'news/editorial-press-doc' else 'excited'}
+        {'loi': sc['say'] or sc['heading'], 'ai': 'mc', 'cam': 'serious' if meta['template_id'] == 'news/editorial-press-doc' else 'neutral'}
         for sc in scenes
     ]
     giong, _ = DP.doc_giong(loi, work, engine='vina' if voice.startswith('vina:') else ('edge' if voice.startswith('edge:') else 'vieneu'), speed=speed, voice=voice)

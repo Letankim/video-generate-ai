@@ -265,8 +265,8 @@ export const DramaStudio: React.FC<Props> = ({
                     value={aspect}
                     onChange={setAspect}
                     options={[
-                      { value: 'doc', label: 'Dọc 9:16 (TikTok / Shorts)' },
-                      { value: 'ngang', label: 'Ngang 16:9 (YouTube)' },
+                      { value: 'doc', label: 'Dọc 9:16 (Video dọc)' },
+                      { value: 'ngang', label: 'Ngang 16:9 (Màn hình ngang)' },
                       { value: 'ca', label: 'Cả hai bản dọc & ngang' },
                     ]}
                   />
@@ -316,7 +316,7 @@ export const DramaStudio: React.FC<Props> = ({
                   <br />• Phụ kiện riêng: <code>VAI: An = Kỹ sư AI (tai nghe, kính đen, khăn)</code>
                   <br />• Đổi cảnh: <code>CẢNH: khoang máy bay</code> / <code>CẢNH: tòa án</code>
                   <br />• Biểu cảm (15 sắc thái): <code>(cười) (lạnh) (giận) (sốc) (khóc) (lo) (vênh) (ấm áp)</code>
-                  <br />• Drama viral mới: <code>(cười đểu) (ám ảnh) (sợ hãi) (khinh bỉ) (đỏ mặt) (quyết tâm)</code>
+                  <br />• Biểu cảm kịch tính mới: <code>(cười đểu) (ám ảnh) (sợ hãi) (khinh bỉ) (đỏ mặt) (quyết tâm)</code>
                   <br />• Thẻ nội tuyến Vina-TTS: <code>[vui] [buồn] [giận] [ngạc nhiên] [dịu dàng] [bình thường] [nghỉ 0.5s]</code>
                   <br />• Cử chỉ mới: <code>bước tới, lùi lại, đập bàn, vỗ tay, nhảy lên, quay lưng, cười lớn, gật đầu, lắc đầu, nhún vai, lau nước mắt, chắp tay, bái lạy</code>
                   <br />• Đạo cụ cầm tay: <code>gọi điện, uống trà, nâng ly, đưa giấy, đưa tiền, cầm thuốc, cầm usb, cầm mic, cầm quạt</code>

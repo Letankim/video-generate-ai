@@ -114,7 +114,7 @@ Lưu video này lại để áp dụng hôm nay và theo dõi kênh để cập 
     category: 'Marketing & Content',
     engine: 'vetay',
     music: 'hao_hung',
-    description: 'Tăng tỉ lệ xem hết cho TikTok / Reels / Shorts',
+    description: 'Tăng tỉ lệ xem hết cho video ngắn',
     script: `TIÊU ĐỀ: Công thức 3 giây giữ chân người xem
 NGUỒN: Phân tích video ngắn hiệu suất cao
 
@@ -447,12 +447,12 @@ Chia sẻ góc nhìn của bạn ở phần bình luận nhé.`,
   // === 3 MẪU SKETCH CARDS EXPLAINER (creative/sketch-cards-explainer) ===
   {
     id: 'sk_brain_dopamine',
-    name: 'Sketch Cards: Giải mã Dopamine rẻ tiền',
-    category: 'Tâm lý & Năng suất (Sketch Cards)',
+    name: 'Giải mã Dopamine rẻ tiền',
+    category: 'Sketch Cards · Tâm lý',
     engine: 'vetay',
     template_id: 'creative/sketch-cards-explainer',
     music: 'nhe_nhang',
-    description: 'Thẻ vẽ tay giấy kem ấm, nhãn vàng kem & chấm tiến độ kiểu kênh giải thích triệu view',
+    description: 'Thẻ vẽ tay giấy kem ấm, nhãn vàng kem & chấm tiến độ trực quan',
     script: `TIÊU ĐỀ: Giải mã Dopamine rẻ tiền
 NGUỒN: Tâm lý học hành vi hiện đại
 
@@ -473,8 +473,8 @@ Bạn đang tốn mấy giờ mỗi ngày? | Lưu ngay @logo
   },
   {
     id: 'sk_money_compound',
-    name: 'Sketch Cards: Quy luật lãi kép 1% mỗi ngày',
-    category: 'Tài chính & Phát triển (Sketch Cards)',
+    name: 'Quy luật lãi kép 1% mỗi ngày',
+    category: 'Sketch Cards · Tài chính',
     engine: 'vetay',
     template_id: 'creative/sketch-cards-explainer',
     music: 'tuoi_sang',
@@ -499,8 +499,8 @@ Hôm nay bạn nâng cấp 1% gì? | Theo dõi kênh @logo
   },
   {
     id: 'sk_sleep_hack',
-    name: 'Sketch Cards: 3 thói quen giúp ngủ sâu sau 10 phút',
-    category: 'Sức khỏe & Lối sống (Sketch Cards)',
+    name: '3 thói quen giúp ngủ sâu sau 10 phút',
+    category: 'Sketch Cards · Sức khỏe',
     engine: 'vetay',
     template_id: 'creative/sketch-cards-explainer',
     music: 'lofi_chill',

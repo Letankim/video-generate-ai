@@ -399,8 +399,8 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
                       value={aspect}
                       onChange={setAspect}
                       options={[
-                        { value: 'doc', label: 'Dọc 9:16 (TikTok/Shorts)' },
-                        { value: 'ngang', label: 'Ngang 16:9 (YouTube/TV)' },
+                        { value: 'doc', label: 'Dọc 9:16 (Video dọc)' },
+                        { value: 'ngang', label: 'Ngang 16:9 (Màn hình ngang)' },
                       ]}
                     />
                   </Form.Item>

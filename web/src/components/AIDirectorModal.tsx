@@ -140,7 +140,7 @@ export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, mu
 
         <div>
           <Typography.Text strong style={{ display: 'block', marginBottom: 6, fontSize: 12 }}>
-            Kho ý tưởng Viral (bấm để chọn nhanh)
+            Kho ý tưởng gợi ý (bấm để chọn nhanh)
           </Typography.Text>
           <Space wrap size={[6, 6]}>
             {VIRAL_IDEA_CHIPS.map((chip) => (
