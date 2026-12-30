@@ -790,13 +790,15 @@
 
     const s = (o.s || 1) * 0.94;
     const flip = o.lat ? -1 : 1;
+    const popU = typeof o.popU === 'number' ? o.popU : 99;
+    const popMul = (popU >= 0 && popU < 0.22 && !o.bay) ? (1 + 0.042 * Math.sin((popU / 0.22) * Math.PI) * Math.exp(-popU * 4.2)) : 1;
 
     // 1. Real angled sunlit ground cast shadow projected onto the floor plane
     if (!o.bay) {
       g.save();
       g.translate(o.x, o.y + 4 * s);
       g.transform(1, 0, -0.58, 0.28, 0, 0);
-      g.scale(flip * s, s);
+      g.scale(flip * s * popMul, s * (2 - popMul));
       g.drawImage(_sh, -FX, -FY);
       g.restore();
     }
@@ -804,7 +806,7 @@
     // 2. White die-cut paper sticker + crisp tactile lift shadow + chibi character sprite
     g.save();
     g.translate(o.x, o.y);
-    g.scale(flip * s, s);
+    g.scale(flip * s * (1 - (popMul - 1) * 0.35), s * popMul);
     g.shadowColor = 'rgba(24, 14, 6, 0.24)';
     g.shadowBlur = 12;
     g.shadowOffsetX = 4;

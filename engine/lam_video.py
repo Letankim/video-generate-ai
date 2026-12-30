@@ -1384,14 +1384,26 @@ class Chapter:
         k = max(i for i, s in enumerate(self.starts) if s <= t + 1e-6)
         dur = max(0.5, self.ends[k] - self.starts[k])
         u = min(1.0, max(0.0, (t - self.starts[k]) / dur))
-        p0 = self._cell_base(k, 0.93)
-        p1 = self._cell_base(k, 0.985)
-        c_base = lerp(p0, p1, ease(u))
-        dx = 26.0 * math.sin(u * math.pi * 2.0)
-        dy = 16.0 * math.sin(u * math.pi * 1.5)
+        # Subtle cubic micro-push during cell draw/hold for living studio framing
+        eu = u * u * (3.0 - 2.0 * u)
+        p0 = self._cell_base(k, 0.935)
+        p1 = self._cell_base(k, 0.950)
+        c_base = lerp(p0, p1, eu)
+        dx = 18.0 * math.sin(u * math.pi * 2.0)
+        dy = 12.0 * math.sin(u * math.pi * 1.5)
         c = self._safe_camera(k, c_base[0] + dx, c_base[1] + dy, c_base[2])
-        if k > 0 and t < self.starts[k] + 0.5:
-            return lerp(self._cell_base(k - 1, 0.985), c, ease((t - self.starts[k]) / 0.5))
+        travel_dur = 0.55
+        if k > 0 and t < self.starts[k] + travel_dur:
+            # Parabolic zoom-out-then-zoom-in glide arc with quintic smoothstep
+            tu = min(1.0, max(0.0, (t - self.starts[k]) / travel_dur))
+            qs = tu * tu * tu * (tu * (tu * 6.0 - 15.0) + 10.0)
+            prev_c = self._cell_base(k - 1, 0.950)
+            gx = prev_c[0] + (c[0] - prev_c[0]) * qs
+            gy = prev_c[1] + (c[1] - prev_c[1]) * qs
+            base_z = prev_c[2] + (c[2] - prev_c[2]) * qs
+            arc_dip = 0.095 * math.sin(tu * math.pi)
+            gz = max(self.s_full * 0.95, base_z * (1.0 - arc_dip))
+            return (gx, gy, gz)
         fe = self.fev.get(k)
         if fe:
             f0, f1, fx, fy, fs = fe
@@ -1674,9 +1686,10 @@ def make(job, outdir):
         blocks = [b for b in blocks if not b['cta']] + [cta]       # ô kết luôn ở cuối
     blocks = _expand_long_blocks(blocks)
     used = []
+    used_motifs = set()
     school = d.get('school') or job.get('school') or ''
     for b in blocks:
-        b['image'] = 'logo' if b['cta'] else ('@' + b['kind'] if b.get('kind') else KB.pick_image(b, used, school))
+        b['image'] = 'logo' if b['cta'] else ('@' + b['kind'] if b.get('kind') else KB.pick_image(b, used, school, used_motifs=used_motifs))
         used.append(b['image'])
     if school:                                                     # ảnh thật chưa dùng: đặt vào các ô chưa có ảnh trường
         rest = [p['file'] for p in KB.school_photos(school).values() if p['file'] not in used and not p['logo']]
@@ -1833,21 +1846,53 @@ def make(job, outdir):
         ci = max(i for i, ch in enumerate(chapters) if ch.t_begin <= tm + 1e-6)
         ch = chapters[ci]
         fr, hand = ch.frame(tm)
-        if ci + 1 < len(chapters) and tm > ch.t_end - 0.55:        # chuyển bảng chuẩn VideoPaint
-            u = ease((tm - (ch.t_end - 0.55)) / 0.55)
+        if ci + 1 < len(chapters) and tm > ch.t_end - 0.55:        # chuyển bảng chuẩn VideoPaint (xoay 4 kiểu mượt, không lặp)
+            u_raw = min(1.0, max(0.0, (tm - (ch.t_end - 0.55)) / 0.55))
+            u = ease(u_raw)
+            mid_g = math.sin(math.pi * u_raw)
             nx_, _ = chapters[ci + 1].frame(chapters[ci + 1].t_begin)
-            tkind = 'paper_flip' if transition in ('auto', 'paper_flip', 'shutter_wipe', 'iris_focus') else transition
+            auto_pool = ('paper_flip', 'whip_pan', 'shutter_wipe', 'cinema_fade')
+            tkind = auto_pool[ci % len(auto_pool)] if transition == 'auto' else transition
             if tkind == 'cinema_fade':
+                sc_in = 1.0 + (1.0 - u) * 0.025
+                if sc_in > 1.001:
+                    nw, nh = int(W * sc_in), int(H * sc_in)
+                    nz = cv2.resize(nx_, (nw, nh), interpolation=cv2.INTER_LINEAR)
+                    ox, oy = (nw - W) // 2, (nh - H) // 2
+                    nx_ = nz[oy:oy + H, ox:ox + W]
                 fr = cv2.addWeighted(fr, 1.0 - u, nx_, u, 0.0)
+            elif tkind == 'shutter_wipe':
+                yy, xx = np.ogrid[:H, :W]
+                edge = (xx * 0.92 + yy * 0.14) / (W * 0.92 + H * 0.14)
+                mask = np.clip((u * 1.16 - 0.08 - edge) / 0.08 + 0.5, 0.0, 1.0).astype(np.float32)
+                fr = (fr.astype(np.float32) * (1.0 - mask[:, :, None]) + nx_.astype(np.float32) * mask[:, :, None]).astype(np.uint8)
+            elif tkind == 'whip_pan':
+                off = int(W * u)
+                if 0 < off < W:
+                    base = np.concatenate([fr[:, off:], nx_[:, :off]], axis=1)
+                    kw = max(3, int(25 * mid_g) | 1)
+                    k_h = np.zeros((1, kw), dtype=np.float32); k_h[0, :] = 1.0 / kw
+                    fr = cv2.filter2D(base, -1, k_h)
             else:
+                # paper_flip với bóng đổ cong mềm + ánh highlight mép giấy
                 off = int(W * u)
                 if 0 < off < W:
                     fr = np.concatenate([fr[:, off:], nx_[:, :off]], axis=1)
-                    if tkind == 'paper_flip':
-                        seam = W - off
-                        sw0, sw1 = max(0, seam - 34), min(W, seam + 10)
-                        grad_s = np.linspace(0.0, 0.34, max(1, sw1 - sw0), dtype=np.float32)[None, :, None]
-                        fr[:, sw0:sw1] = (fr[:, sw0:sw1].astype(np.float32) * (1.0 - grad_s)).astype(np.uint8)
+                    seam = W - off
+                    sw0, sw1 = max(0, seam - 60), min(W, seam)
+                    if sw1 > sw0:
+                        t_l = np.linspace(0.0, 1.0, sw1 - sw0, dtype=np.float32)
+                        dark = (0.36 * mid_g * (t_l ** 1.6))[None, :, None]
+                        fr[:, sw0:sw1] = (fr[:, sw0:sw1].astype(np.float32) * (1.0 - dark)).astype(np.uint8)
+                    hl0, hl1 = max(0, seam - 10), min(W, seam + 4)
+                    if hl1 > hl0:
+                        t_h = np.sin(np.linspace(0.0, math.pi, hl1 - hl0, dtype=np.float32))[None, :, None]
+                        fr[:, hl0:hl1] = np.clip(fr[:, hl0:hl1].astype(np.float32) + 64.0 * mid_g * t_h, 0, 255).astype(np.uint8)
+                    cs0, cs1 = seam, min(W, seam + 48)
+                    if cs1 > cs0:
+                        t_r = np.linspace(1.0, 0.0, cs1 - cs0, dtype=np.float32)
+                        cast = (0.28 * mid_g * (t_r ** 1.4))[None, :, None]
+                        fr[:, cs0:cs1] = (fr[:, cs0:cs1].astype(np.float32) * (1.0 - cast)).astype(np.uint8)
             hand = None
         if hand and studio_fx:
             VP.draw_contact_spark(fr, hand[1], hand[2], tm, color=OR if hand[0] == 'color' else (235, 195, 120))

@@ -480,40 +480,81 @@ function parse(src) {
   if (!kb.ten) kb.ten = 'AI Video Studio';
   if (!kb.nhac) kb.nhac = /buồn|khóc|mẹ|nhớ|nợ/i.test(tatCa) ? 'tram_lang' : 'nhe_nhang';
   let truoc = null;
-  const NEN_2D_XOAY = ['van_phong_hien_dai', 'van_phong_open_space', 'phong_hop_kinh', 'quan_ca_phe_hien_dai', 'chung_cu_hien_dai', 'van_phong_pantry', 'phong_khach', 'pho_viet', 'studio_quay_phim', 'phong_hop_lon', 'van_phong_dem'];
+  const NEN_2D_XOAY = [
+    'van_phong_hien_dai', 'van_phong_open_space', 'phong_hop_kinh', 'quan_ca_phe_hien_dai',
+    'chung_cu_hien_dai', 'van_phong_pantry', 'phong_khach', 'pho_viet', 'studio_quay_phim',
+    'phong_hop_lon', 'van_phong_dem', 'cafe_cua_so_mua', 'cafe_san_vuon', 'nha_hang_sang',
+    'toa_an', 'truong_quay_thoi_su', 'phong_lab_ai', 'can_ho_penthouse', 'san_giao_dich',
+    'nha_sach_hien_dai', 'san_khau_dien_thuyet', 'cong_vien', 'hem_nho_dem', 'trong_xe_hoi',
+  ];
   const NEN_NHOM_2D = {
-    van_phong: ['van_phong_hien_dai', 'van_phong_open_space', 'van_phong_hanh_lang', 'van_phong_le_tan', 'van_phong_pantry', 'van_phong_ban_cong', 'van_phong_dem', 'van_phong'],
-    phong_hop: ['phong_hop_lon', 'phong_hop_kinh', 'phong_hop_hoi_dong', 'phong_hop_nho'],
-    cafe: ['quan_ca_phe_hien_dai', 'cafe_cua_so_mua', 'cafe_san_vuon', 'cafe_quay_bar'],
-    benh_vien: ['benh_vien', 'hanh_lang_benh_vien_dem', 'phong_kham_bac_si', 'phong_kham_nha_khoa'],
-    nha_o: ['phong_khach', 'chung_cu_hien_dai', 'can_ho_penthouse', 'phong_bep_hien_dai', 'phong_lam_viec_tai_nha'],
+    van_phong: ['van_phong_hien_dai', 'van_phong_open_space', 'van_phong_hanh_lang', 'van_phong_le_tan', 'van_phong_pantry', 'van_phong_ban_cong', 'van_phong_dem', 'van_phong', 'vp_open_space', 'vp_tang_ca_dem', 'vp_hanh_lang', 'vp_pantry', 'vp_le_tan', 'vp_ban_cong'],
+    phong_hop: ['phong_hop_lon', 'phong_hop_kinh', 'phong_hop_hoi_dong', 'phong_hop_nho', 'vp_hop_kinh', 'vp_hop_hd_dem'],
+    cafe: ['quan_ca_phe_hien_dai', 'cafe_cua_so_mua', 'cafe_san_vuon', 'cafe_quay_bar', 'quan_tra_sua', 'cafe_mua_dem'],
+    nha_hang: ['nha_hang_sang', 'quan_an', 'quan_an_dai', 'quan_pho_viet', 'bep_quan', 'can_tin'],
+    benh_vien: ['benh_vien', 'hanh_lang_benh_vien_dem', 'phong_kham_bac_si', 'phong_kham_nha_khoa', 'hanh_lang_bv_dem', 'phong_kham_bs', 'phong_cap_cuu', 'nha_thuoc_spa'],
+    nha_o: ['phong_khach', 'chung_cu_hien_dai', 'can_ho_penthouse', 'phong_bep_hien_dai', 'phong_lam_viec_tai_nha', 'phong_ngu', 'ky_tuc_xa', 'xom_tro', 'nha_que', 'chung_cu_sang', 'penthouse_dem', 'bep_hien_dai', 'home_office', 'phong_ngu_hien_dai', 'ban_cong_cc_dem', 'hanh_lang_cc'],
+    toa_an: ['toa_an', 'phong_tham_van', 'ngan_hang', 'so_di_dan', 'dai_su_quan', 'buu_dien'],
+    truong_hoc: ['lop_hoc', 'lop_hoc_hien_dai', 'thu_vien', 'thu_vien_sach', 'san_truong', 'san_truong_vn', 'cong_dai_hoc', 'truong_cap3', 'lop_tieng_viet', 'nha_sach_hien_dai', 'ky_tuc_xa_sv'],
+    duong_pho: ['pho_viet', 'pho_dai', 'pho_dai_ngay', 'ngo_dai', 'cho_dem', 'pho_mua_bao', 'hem_nho_dem', 'cho', 'tra_da', 'ben_xe', 'tram_xe_buyt', 'trong_xe_hoi'],
+    cong_vien: ['cong_vien', 'bai_bien_hoang_hon', 'bien_dai', 'bo_song', 'khu_du_lich_nui', 'doi_che', 'nong_trai', 'ruong_lua', 'lang_que', 'san_thuong', 'cau_vuot'],
+    cung_dinh: ['dai_dien', 'ngu_hoa_vien', 'khue_phong', 'san_hoang_cung', 'nha_lao_co', 'pho_co', 'dao_quan', 'hieu_thuoc_nam', 'den_dai'],
+    nha_kho: ['nha_kho', 'kho_dong_hang', 'xuong_dai_loan', 'xuong_nhat', 'xuong_thuc_pham', 'cong_truong'],
+    khach_san: ['can_ho_penthouse', 'penthouse_dem', 'nha_hang_sang', 'san_bay', 'ga_dai_bac', 'san_ga', 'tau_dien', 'showroom_oto'],
+    san_khau: ['san_khau_dien_thuyet', 'san_khau', 'truong_quay_thoi_su', 'studio_quay_phim', 'phong_livestream', 'phong_nhac', 'san_bong_da'],
+    cong_nghe: ['phong_lab_ai', 'khu_cong_nghe_cao', 'san_giao_dich', 'studio_quay_phim', 'van_phong_hien_dai', 'phong_lam_viec_tai_nha', 'phong_hop_kinh'],
     ...(window.VP_SCENES ? window.VP_SCENES.nichePools() : {}),
   };
-  const used2D = [];
-  const xoay2D = q => {
-    if (!used2D.includes(q)) return q;
+  const baseNen2D = id => String(id || '').split('__')[0];
+  const used2D = [], usedBases2D = [];
+  const xoay2D = (q, hintText) => {
+    const prev = used2D.length ? used2D[used2D.length - 1] : '';
+    const prevBase = usedBases2D.length ? usedBases2D[usedBases2D.length - 1] : '';
+    const qb = baseNen2D(q);
+    if (q && !used2D.includes(q) && qb !== prevBase) return q;
+    const candSet = new Set();
     for (const pool of Object.values(NEN_NHOM_2D)) {
-      if (!pool.includes(q)) continue;
-      const fresh = pool.find(item => !used2D.includes(item));
-      if (fresh) return fresh;
-      let best = pool[0], bestIdx = Infinity;
-      for (const item of pool) {
-        const li = used2D.lastIndexOf(item);
-        if (li < bestIdx) { bestIdx = li; best = item; }
+      if (!pool.some(it => it === q || baseNen2D(it) === qb)) continue;
+      pool.forEach(it => { if (NEN[it]) candSet.add(it); });
+    }
+    const cands = [...candSet];
+    const t1 = cands.find(it => !used2D.includes(it) && !usedBases2D.includes(baseNen2D(it)));
+    if (t1) return t1;
+    const t2 = cands.find(it => !used2D.includes(it) && baseNen2D(it) !== prevBase);
+    if (t2) return t2;
+    if (window.VP_SCENES && hintText) {
+      const vp = window.VP_SCENES.match(hintText, used2D);
+      if (vp && NEN[vp.id] && !used2D.includes(vp.id) && baseNen2D(vp.id) !== prevBase) return vp.id;
+    }
+    const t3 = cands.filter(it => it !== prev);
+    if (t3.length) {
+      let best = t3[0], bestIdx = Infinity;
+      for (const it of t3) {
+        const li = used2D.lastIndexOf(it);
+        if (li < bestIdx) { bestIdx = li; best = it; }
       }
       return best;
     }
-    return q;
+    const fb = NEN_2D_XOAY.find(it => NEN[it] && !used2D.includes(it) && baseNen2D(it) !== prevBase)
+      || NEN_2D_XOAY.find(it => NEN[it] && it !== prev);
+    return fb || q || 'van_phong_hien_dai';
   };
   kb.canh.forEach((c, i) => {
+    const hintText = [c.mo, c.tieu, c.y.map(y => y.loi).join(' ')].filter(Boolean).join(' ');
     if (!c.nen) {
       const hit = timNen(c.tieu) || timNen(c.y.map(y => y.loi).join(' '));
-      if (hit) c.nen = xoay2D(hit);
-      else c.nen = NEN_2D_XOAY[(i + (NEN_2D_XOAY[i % NEN_2D_XOAY.length] === truoc ? 1 : 0)) % NEN_2D_XOAY.length];
+      if (hit) c.nen = xoay2D(hit, hintText);
+      else {
+        const fresh = NEN_2D_XOAY.find(it => NEN[it] && !used2D.includes(it) && baseNen2D(it) !== (usedBases2D[usedBases2D.length - 1] || ''));
+        c.nen = fresh || NEN_2D_XOAY[(i + (NEN_2D_XOAY[i % NEN_2D_XOAY.length] === truoc ? 1 : 0)) % NEN_2D_XOAY.length];
+      }
     } else {
-      c.nen = xoay2D(c.nen);
+      c.nen = xoay2D(c.nen, hintText);
     }
+    const rawLbl = String(c.mo || c.tieu || (NEN[c.nen] && NEN[c.nen].ten) || '').replace(/\s+/g, ' ').trim();
+    c.locLabel = rawLbl ? rawLbl.toUpperCase() : '';
     used2D.push(c.nen);
+    usedBases2D.push(baseNen2D(c.nen));
     truoc = c.nen;
     c.y.forEach(y => { if (y.loai === 'ke') { const t = tenTrong(y.loi); if (!coCanh) t.slice(0, 3).forEach(n => { if (!c.co.includes(n) && c.co.length < 3) c.co.push(n); }); y.chu = t[0] || ((/(^|\s)(tôi|em|mình)(\s|,|$)/i.test(y.loi)) ? chinh : null); if (y.chu === chinh && !c.co.includes(chinh) && c.co.length < 3 && !coCanh) c.co.push(chinh); } });
     if (!c.co.length) c.co.push(chinh);
@@ -578,9 +619,16 @@ function build(kb, dai, nhip) { let vatCu = null;
   const Q = kb.kieu !== 'tranh', Pm = kb.kieu === 'phim', tl = { kb, pk: [], shots: [], phu: [], bong: [], nguoi: [], am: [], noi: [], canh: [], phan: [], T: 0 }; let t = .25, n = 0;
   const am = (ten, luc, to) => tl.am.push({ ten, t: +luc.toFixed(3), to: to == null ? 1 : to });
   const khongKe = !kb.canh.some(c => c.y.some(y => y.loai === 'ke')); // kịch bản toàn lời thoại (như hai con chó): lời thoại cũng lên phụ đề
+  const transPoolKC = ['whip_pan', 'shutter_wipe', 'paper_flip', 'cinema_fade'];
+  let prevTransKC = '';
   kb.canh.forEach((c, ci) => {
     const N = NEN[c.nen], t0 = ci ? t : 0, k = c.co.length, kc = (k === 1 ? 0 : Pm ? (k === 2 ? 390 : k === 3 ? 320 : 285) : Q ? (k === 2 ? 600 : k === 3 ? 470 : 400) : k === 2 ? 490 : 380) * (c.co.some(x => DANG[kb.vai[x].dang].cho) ? 1.3 : 1);
-    const cs = { i: ci, nhan: c.nhan, nen: c.nen, gio: c.gio, mua: c.mua, tuyet: c.tuyet, ban: c.ban, den: c.den, cat: c.cat, doi: Q && k > 1 ? c.doi : null, t0, t1: 0, amb: c.mua ? 'mua' : c.gio === 'dem' && N.amb === 'que' ? 'dem' : N.amb };
+    let transType = '';
+    if (ci > 0 && !c.cat) {
+      transType = transPoolKC.find((tr, idx) => idx === (ci % transPoolKC.length) && tr !== prevTransKC) || transPoolKC.find(tr => tr !== prevTransKC) || 'paper_flip';
+      prevTransKC = transType;
+    }
+    const cs = { i: ci, nhan: c.nhan, nen: c.nen, locLabel: c.locLabel || '', transType, gio: c.gio, mua: c.mua, tuyet: c.tuyet, ban: c.ban, den: c.den, cat: c.cat, doi: Q && k > 1 ? c.doi : null, t0, t1: 0, amb: c.mua ? 'mua' : c.gio === 'dem' && N.amb === 'que' ? 'dem' : N.amb };
     const A = c.co.map((ten, q) => ({ ten, dang: kb.vai[ten].dang, x: Pm && c.doi && k > 1 ? NEN[q ? c.doi : c.nen].fx : (Q && !Pm ? QX : N.fx) + (q - (k - 1) / 2) * kc, f: k === 1 ? 1 : q < k / 2 ? 1 : -1, ci, ev: [{ t: t0 - 9, hanh: 'dung', cam: 'thuong' }] }));
     if (Pm && k > 2) { const mo = A.filter(a => c.y.some((y, i) => i < 1 && (y.truoc || []).some(d => d.mo === 1 && d.ai === a.ten))); mo.forEach(a => { a.x += (a.x < N.fx ? -1 : 1) * 95; }); if (mo.length) { const lech = A.reduce((z, a) => z + a.x, 0) / k - N.fx; A.forEach(a => { a.x -= lech; }); } } // người bị quên đứng tách ra
     cs.A = A; tl.canh.push(cs); const tim_ = x => A.find(a => a.ten === x); if (ci && !c.cat) { am('vut', t0 - .2, .8); t += .3; }
@@ -604,7 +652,14 @@ function build(kb, dai, nhip) { let vatCu = null;
       if (!co) { if (y.loai === 'chu') co = 'chu'; else if (Q && !Pm) co = manh && y.loai === 'noi' && ['khoc', 'buon', 'am'].includes(y.d.cam) && !c.doi && !y.nghi && !y.the ? 'trung' : 'toan'; else if (yi === 0 || ng) co = 'toan'; else if (y.loai === 'noi') co = manh ? 'can' : 'trung'; else co = dich ? (manh ? 'can' : 'trung') : 'toan'; if ((!Q || Pm) && truocShot && truocShot.co === co && truocShot.dich === dich) co = co === 'can' ? 'trung' : co === 'trung' ? (manh ? 'can' : 'toan') : dich ? 'trung' : 'toan'; }
       if (Pm && c.doi && y.loai === 'noi' && co === 'toan') co = 'trung';
       if (c.nen === 'may_bay' && co !== 'chu' && co !== 'vat') co = 'toan'; if (y.loai === 'ket') co = 'ket'; if (y.khung) co = 'khung'; if (Q && !Pm && c.doi && (co === 'can' || co === 'trung')) co = 'toan';
-      const S = { t0: yi === 0 ? t0 : s0 - .06, t1: 0, co, dich: dich || A[0].ten, ci, vat: y.d.vat, khung: y.khung, ket: y.ket, ...(() => { const w = x => x.split(/\s+/).filter(Boolean).length, db = y.cta ? d * (1 - w(y.cta) / w(y.loi)) : d; return { hoi: s0 + db * .6, moi: y.cta ? s0 + db : null }; })(), chu: y.chu, phan: y.phan, tb: s0, te: e0, lat: n % 2 }; if (y.phan) tl.phan.push({ t: +Math.max(0, S.t0).toFixed(2), so: y.phan, ten: y.chu });
+      let latDir = n % 2;
+      if (truocShot && truocShot.ci === ci && !['chu', 'ket', 'khung', 'vat'].includes(co)) {
+        if (truocShot.lat === latDir) latDir = truocShot.lat ? 0 : 1;
+        if (truocShot.co === co && truocShot.lat === latDir) {
+          co = co === 'can' ? 'trung' : co === 'trung' ? 'toan' : (dich ? 'trung' : 'toan');
+        }
+      }
+      const S = { t0: yi === 0 ? t0 : s0 - .06, t1: 0, co, dich: dich || A[0].ten, ci, isNewScene: yi === 0, locLabel: yi === 0 ? (c.locLabel || '') : '', transType: yi === 0 ? (c.transType || '') : '', vat: y.d.vat, khung: y.khung, ket: y.ket, ...(() => { const w = x => x.split(/\s+/).filter(Boolean).length, db = y.cta ? d * (1 - w(y.cta) / w(y.loi)) : d; return { hoi: s0 + db * .6, moi: y.cta ? s0 + db : null }; })(), chu: y.chu, phan: y.phan, tb: s0, te: e0, lat: latDir }; if (y.phan) tl.phan.push({ t: +Math.max(0, S.t0).toFixed(2), so: y.phan, ten: y.chu });
       if (y.hai) {
         S.hai = y.hai;
         if (y.hai.sau.some((a,i) => a.tien !== y.hai.truoc[i].tien)) am(y.hai.phi ? 'dau' : 'tien', s0, .55);
@@ -1074,36 +1129,114 @@ function veGradeKC(w, h, t) {
     g.fillStyle = vg; g.fillRect(0, 0, w, h);
   }
 }
-function veTransKC(w, h, u, idx) {
+let _KC_PREV = null, _KC_CUR = null, _IN_KC_TRANS = 0;
+function _ensureKCBuf(cv, w, h) {
+  if (!cv) cv = document.createElement('canvas');
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return cv;
+}
+function veTransKC(w, h, u, idx, prevCv, curCv, kindOverride) {
   if (u <= 0 || u >= 1) return;
-  const kind = TRANS === 'auto' ? ['paper_flip', 'shutter_wipe', 'cinema_fade', 'whip_pan', 'iris_focus'][Math.abs(idx || 0) % 5] : TRANS;
-  const s = Math.sin(Math.PI * u);
-  g.save();
-  if (kind === 'paper_flip') {
-    const x = w * (1 - u);
-    const sh = g.createLinearGradient(x - 44, 0, x + 28, 0);
-    sh.addColorStop(0, 'rgba(18,14,24,0)'); sh.addColorStop(0.55, `rgba(18,14,24,${(0.42 * s).toFixed(3)})`);
-    sh.addColorStop(0.75, `rgba(248,242,226,${(0.88 * s).toFixed(3)})`); sh.addColorStop(1, 'rgba(248,242,226,0)');
-    g.fillStyle = sh; g.fillRect(x - 44, 0, 72, h);
-    g.fillStyle = `rgba(248,242,226,${(0.28 * s).toFixed(3)})`; g.fillRect(0, 0, w, h);
-  } else if (kind === 'shutter_wipe') {
-    const slant = 140, x = -slant + u * (w + slant * 2);
-    g.fillStyle = `rgba(15,23,42,${(0.72 * s).toFixed(3)})`;
-    g.beginPath(); g.moveTo(x - 90 + slant, 0); g.lineTo(x + 90 + slant, 0); g.lineTo(x + 90 - slant, h); g.lineTo(x - 90 - slant, h); g.closePath(); g.fill();
-    g.strokeStyle = `rgba(250,204,21,${(0.95 * s).toFixed(3)})`; g.lineWidth = 10;
-    g.beginPath(); g.moveTo(x + slant, 0); g.lineTo(x - slant, h); g.stroke();
-  } else if (kind === 'whip_pan') {
-    g.fillStyle = `rgba(254,243,199,${(0.32 * s).toFixed(3)})`; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(255,255,255,${(0.42 * s).toFixed(3)})`; g.fillRect(0, (i * 197 + 60) % h, w, 12 + (i % 3) * 8); }
-  } else if (kind === 'iris_focus') {
-    const r = Math.hypot(w, h) * 0.62 * Math.abs(1 - u * 2);
-    g.fillStyle = `rgba(12,14,22,${(0.88 * Math.min(1, s * 1.4)).toFixed(3)})`;
-    g.beginPath(); g.rect(0, 0, w, h); g.arc(w / 2, h * 0.45, Math.max(12, r), 0, 7, true); g.fill('evenodd');
-  } else {
-    g.save(); g.globalCompositeOperation = 'screen';
-    g.fillStyle = `rgba(255,190,95,${(0.45 * s).toFixed(3)})`; g.fillRect(0, 0, w, h); g.restore();
-    g.fillStyle = `rgba(18,14,24,${(0.28 * s).toFixed(3)})`; g.fillRect(0, 0, w, h);
+  const kind = kindOverride || (TRANS === 'auto' ? ['whip_pan', 'shutter_wipe', 'paper_flip', 'cinema_fade'][Math.abs(idx || 0) % 4] : TRANS);
+  const e = u * u * (3 - 2 * u);
+  const eo = 1 - Math.pow(1 - u, 3);
+  const mid = Math.sin(Math.PI * u);
+  if (prevCv && curCv) {
+    g.save();
+    g.globalAlpha = 1;
+    if (kind === 'whip_pan') {
+      const off = w * eo;
+      const smear = 48 * mid;
+      FR(0, 0, w, h, '#090c14');
+      for (let i = 4; i >= 0; i--) {
+        const f = i / 4;
+        g.globalAlpha = i === 0 ? 1 : (0.18 * (1 - f) * mid);
+        g.drawImage(prevCv, -off - f * smear, 0, w, h);
+        g.drawImage(curCv, w - off + f * smear, 0, w, h);
+      }
+      g.globalAlpha = 1;
+      const gl = g.createLinearGradient(0, 0, w, 0);
+      gl.addColorStop(0, 'rgba(255,255,255,0)');
+      gl.addColorStop(0.5, `rgba(255,250,235,${(0.18 * mid).toFixed(3)})`);
+      gl.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gl; g.fillRect(0, 0, w, h);
+    } else if (kind === 'shutter_wipe') {
+      g.drawImage(prevCv, 0, 0, w, h);
+      const slant = 150, x = -slant + eo * (w + slant * 2);
+      const sc = 1 + (1 - eo) * 0.022;
+      g.save();
+      g.beginPath(); g.moveTo(-20, -20); g.lineTo(x + slant, -20); g.lineTo(x - slant, h + 20); g.lineTo(-20, h + 20); g.closePath(); g.clip();
+      g.drawImage(curCv, w * (1 - sc) / 2, h * (1 - sc) / 2, w * sc, h * sc);
+      g.restore();
+      const nx = x + slant, mx = x - slant, dx = mx - nx, dy = h + 40, ln = Math.hypot(dx, dy) || 1;
+      const px = -dy / ln, py = dx / ln;
+      const gleam = g.createLinearGradient(x - px * 56, h / 2 - py * 56, x + px * 56, h / 2 + py * 56);
+      gleam.addColorStop(0, 'rgba(186,230,253,0)');
+      gleam.addColorStop(0.5, `rgba(255,255,255,${(0.68 * mid).toFixed(3)})`);
+      gleam.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gleam;
+      g.beginPath(); g.moveTo(nx - px * 56, -20 - py * 56); g.lineTo(nx + px * 56, -20 + py * 56); g.lineTo(mx + px * 56, h + 20 + py * 56); g.lineTo(mx - px * 56, h + 20 - py * 56); g.closePath(); g.fill();
+    } else if (kind === 'paper_flip') {
+      const sc = 1 + (1 - eo) * 0.02;
+      g.drawImage(curCv, w * (1 - sc) / 2, h * (1 - sc) / 2, w * sc, h * sc);
+      const cutX = w * (1 - eo);
+      if (cutX > 2) {
+        const cast = g.createLinearGradient(cutX, 0, cutX + 82, 0);
+        cast.addColorStop(0, 'rgba(12,10,20,0.42)'); cast.addColorStop(1, 'rgba(12,10,20,0)');
+        g.fillStyle = cast; g.fillRect(cutX, 0, 82, h);
+        g.save(); g.beginPath(); g.rect(0, 0, cutX, h); g.clip();
+        g.drawImage(prevCv, 0, 0, w, h);
+        const fold = g.createLinearGradient(cutX - 64, 0, cutX, 0);
+        fold.addColorStop(0, 'rgba(255,250,235,0)'); fold.addColorStop(0.8, `rgba(15,12,24,${(0.20 * mid).toFixed(3)})`); fold.addColorStop(1, `rgba(255,252,240,${(0.55 * mid).toFixed(3)})`);
+        g.fillStyle = fold; g.fillRect(cutX - 64, 0, 64, h);
+        g.restore();
+      }
+    } else {
+      const scOut = 1 + e * 0.022, scIn = 1.028 - e * 0.028;
+      g.drawImage(prevCv, w * (1 - scOut) / 2, h * (1 - scOut) / 2, w * scOut, h * scOut);
+      g.globalAlpha = e;
+      g.drawImage(curCv, w * (1 - scIn) / 2, h * (1 - scIn) / 2, w * scIn, h * scIn);
+      g.globalAlpha = 1;
+      g.fillStyle = `rgba(12,14,22,${(0.16 * mid).toFixed(3)})`; g.fillRect(0, 0, w, h);
+    }
+    g.restore();
+    return;
   }
+  // Fallback overlay if offscreen buffers unavailable
+  g.save();
+  g.fillStyle = `rgba(18,14,24,${(0.28 * mid).toFixed(3)})`; g.fillRect(0, 0, w, h);
+  g.restore();
+}
+function veLocPillKC(label, u, x, y, wMax) {
+  if (!label || u < 0 || u >= 2.4) return;
+  const pIn = ez(cl(u / 0.28));
+  const pOut = u > 1.98 ? cl((2.4 - u) / 0.42) : 1;
+  const al = cl(pIn * pOut);
+  if (al < 0.02) return;
+  g.save();
+  g.globalAlpha = al;
+  const fs = NG ? 22 : 24;
+  g.font = `800 ${fs}px ${FTT}`;
+  let s = String(label);
+  while (g.measureText(s).width + 46 > wMax && s.length > 8) s = s.slice(0, -2) + '…';
+  const pw = Math.min(wMax, g.measureText(s).width + 48);
+  const ph = fs * 1.9;
+  const lx = x - (1 - pIn) * 32;
+  g.fillStyle = 'rgba(12,16,28,0.80)'; g.beginPath(); g.roundRect(lx, y, pw, ph, 12); g.fill();
+  g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,0.18)'; g.stroke();
+  g.fillStyle = '#38bdf8'; g.beginPath(); g.roundRect(lx + 10, y + 9, 5, ph - 18, 3); g.fill();
+  g.fillStyle = '#f8fafc'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillText(s, lx + 26, y + ph / 2 + 1);
+  g.restore();
+}
+function veProgressKC(w, h, t, Ttot) {
+  if (!Ttot || Ttot <= 0) return;
+  const prog = cl(t / Ttot);
+  g.save();
+  g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(0, h - 4, w, 4);
+  const pg = g.createLinearGradient(0, 0, w, 0);
+  pg.addColorStop(0, '#38bdf8'); pg.addColorStop(0.55, '#facc15'); pg.addColorStop(1, '#f97316');
+  g.fillStyle = pg; g.fillRect(0, h - 4, w * prog, 4);
   g.restore();
 }
 function veReactFX(vtri, cs, t) {
@@ -1584,7 +1717,7 @@ function ketQ(S, t, tl) { const u = t - S.t0; FR(0, 0, QW, QH, YEL); g.fillStyle
   if (!['cu', 'tren'].includes(NHAN)) ketThuongHieu(S, t, tl); }
 
 /* ---------- dựng khung hình ---------- */
-function quayQ(S, cs, t, x0, w, z0) { const u = cl((t - S.t0) / Math.max(1.2, S.t1 - S.t0)), a = cs.A.find(q => q.ten === S.dich) || cs.A[0], st = tinh(a, t, 0), d = dauO(st.p, st.f), be = DANG[a.dang].be || 1; let z, cx, cy; if (S.co === 'can') { z = 1.22 + .08 * ez(u); cx = a.x + a.f * 60; cy = QG + d[1] * QS * be + .1 * QH / z; } else if (S.co === 'chot') { const q = Math.max(0, T - S.t0), k = 1 - Math.exp(-q * 14), r = Math.exp(-q * 5); z = (NG ? 1.25 : 1.3) + .3 * k; cx = a.x + a.f * 30 + Math.sin(q * 61) * 16 * r; cy = QG + d[1] * QS * be + .04 * QH / z + Math.sin(q * 47 + 1) * 12 * r; } else if (S.co === 'trung') { z = (NG ? .9 : .92) + .05 * ez(u); cx = (a.x + QX) / 2; cy = QG + d[1] * QS * be + .13 * QH / z; } else { z = (NG ? .83 : .76) + .045 * ez(u); cx = QX; cy = NG ? 1262 - QH / 2 / z : 675 + 40 * ez(u); } if (!NG) z *= ZQ; const hh = QH / 2 / z, theo = a.dc && a.dc.length ? a.dc.filter(q => t >= q.t0).pop() : null, xa = theo ? xaDi({ ten: theo.ai, dc: a.dc }, t) : 0; return { z, cx: cl(cx, QM / z, WW - QM / z) + xa, cy: cl(cy, hh, WH - hh) }; }
+function quayQ(S, cs, t, x0, w, z0) { const uRaw = Math.max(0, t - S.t0), u = cl(uRaw / Math.max(1.2, S.t1 - S.t0)), eu = ez(u), settle = 1 - Math.pow(1 - cl(uRaw / 0.22), 3), a = cs.A.find(q => q.ten === S.dich) || cs.A[0], st = tinh(a, t, 0), d = dauO(st.p, st.f), be = DANG[a.dang].be || 1; let z, cx, cy; if (S.co === 'can') { z = 1.22 + .08 * eu; cx = a.x + a.f * 60 + (S.lat ? -1 : 1) * (16 - 32 * eu); cy = QG + d[1] * QS * be + .1 * QH / z; } else if (S.co === 'chot') { const q = Math.max(0, T - S.t0), k = 1 - Math.exp(-q * 14), r = Math.exp(-q * 5); z = (NG ? 1.25 : 1.3) + .3 * k; cx = a.x + a.f * 30 + Math.sin(q * 61) * 16 * r; cy = QG + d[1] * QS * be + .04 * QH / z + Math.sin(q * 47 + 1) * 12 * r; } else if (S.co === 'trung') { z = (NG ? .9 : .92) + .05 * eu; cx = (a.x + QX) / 2 + (S.lat ? -1 : 1) * (18 - 36 * eu); cy = QG + d[1] * QS * be + .13 * QH / z; } else { z = (NG ? .83 : .76) + .045 * eu; cx = QX + (S.lat ? -1 : 1) * (20 - 40 * eu); cy = NG ? 1262 - QH / 2 / z : 675 + 40 * eu; } z *= 1 + (1 - settle) * 0.022; if (!NG) z *= ZQ; const hh = QH / 2 / z, theo = a.dc && a.dc.length ? a.dc.filter(q => t >= q.t0).pop() : null, xa = theo ? xaDi({ ten: theo.ai, dc: a.dc }, t) : 0; return { z, cx: cl(cx + Math.sin(t * 0.8) * 2.0, QM / z, WW - QM / z) + xa, cy: cl(cy + Math.cos(t * 0.65) * 1.4, hh, WH - hh) }; }
 const NEN_TOI = '#15121b';
 function nhanDau(s, x, y, u) { const k = back(u / .35); if (k <= 0) return; const z = s.length > 12 ? 34 : 40; g.save(); g.translate(x, y); g.scale(k, k); if (SK) TX(s, 0, 0, z, { w: 900, col: '#fff', vien: 13, vm: '#0d0b12' }); else { g.font = `900 ${z}px ${FT}`; const w = g.measureText(s).width / 2 + 24; R(-w, -z * .78, w * 2, z * 1.56, '#fffdf6', 6); TX(s, 0, 2, z, { w: 900 }); } g.restore(); } // nhãn chữ trên đầu người
 function canhQ(tl, S, cs, nen, A, cam, t, bien, ox) { const K = KHO[khoaQ(nen, cs.gio)]; g.save(); g.translate(ox, QH / 2); g.scale(cam.z, cam.z); g.translate(-cam.cx, -cam.cy); if (K) for (let q = Math.floor((cam.cx - 1300) / WW); q <= Math.floor((cam.cx + 1300) / WW); q++) if (q === 0 || A.some(a => a.dc && a.dc.length)) g.drawImage(K.c, q * WW, 0); if (nen === 'may_bay') { MAYBAY(t, cs.t0); g.restore(); return; }
@@ -1627,11 +1760,36 @@ function drawQ(ctx, tl, t, env, ngang) {
     if (cs.nhan) cs.A.forEach(a => { const v = vtri[a.ten], s = nhanCua(cs.nhan, a.ten); if (v && s && !tinh(a, t, 0).an) nhanDau(s, v[0], v[1] - 44 * (v[3] || 1), t - cs.t0); }); // nhãn chữ trên đầu
     tl.bong.filter(b => b.ci === S.ci && t >= b.t0 && t < b.t1).forEach(b => { const v = vtri[b.ai]; if (v) bongQ(b, t, v[0], v[1] - (nhanCua(cs.nhan, b.ai) ? 58 * (v[3] || 1) : 0), v[2]); }); phuKienQ(tl, S, t, ai => vtri[ai] || [QM, 420]); }
   if (S.co !== 'ket') veGradeKC(QW, QH, t);
-  tl.canh.slice(1).forEach((c, ci) => { if (c.cat) return; const u = (t - c.t0 + .20) / .40; if (u > 0 && u < 1) veTransKC(QW, QH, u, ci + 1); });
+  if (!_IN_KC_TRANS) {
+    const trC = tl.canh.slice(1).find(c => !c.cat && t >= c.t0 && t < c.t0 + 0.42);
+    if (trC) {
+      const u = cl((t - trC.t0) / 0.42);
+      _KC_PREV = _ensureKCBuf(_KC_PREV, QW, QF);
+      _KC_CUR = _ensureKCBuf(_KC_CUR, QW, QF);
+      const savedG = g;
+      _IN_KC_TRANS = 1;
+      try {
+        drawQ(_KC_PREV.getContext('2d'), tl, Math.max(0, trC.t0 - 0.02), env, ngang);
+        drawQ(_KC_CUR.getContext('2d'), tl, t, env, ngang);
+      } finally {
+        _IN_KC_TRANS = 0;
+        g = savedG;
+      }
+      g.restore();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      veTransKC(QW, QF, u, trC.i, _KC_PREV, _KC_CUR, trC.transType);
+      veProgressKC(QW, QF, t, tl.T);
+      return;
+    }
+  }
   g.restore(); sd = 9000; P([[-10, QY], [QW + 10, QY]], { w: 8 }); P([[-10, QY + QH], [QW + 10, QY + QH]], { w: 8 });
+  if (S.isNewScene && S.locLabel && S.co !== 'ket' && S.co !== 'chu') {
+    veLocPillKC(S.locLabel, t - cs.t0, NG ? 42 : 42, NG ? 116 : QY + 24, Math.min(QW - 120, 520));
+  }
   const ph = tl.phu.find(p => t >= p.t0 && t < p.t1); if (ph) { if (NG) phuDe(ph, t, QM, 994, 56, 1640, { cao: 70, trang: SK }); else phuDe(ph, t, QM, QY + QH + 64, 64, 740, { mot: 1, trang: SK }); } else if (S.co === 'ket') { TX(tl.kb.con ? 'Theo dõi để xem phần tiếp theo' : 'Theo dõi để nghe chuyện sau', QM, NG ? 998 : QY + QH + 76, 52, { w: 800, col: SK ? '#f7efdc' : INK }); }
   if (!NG && NHAN !== 'cu') nhanKenh(tl, S); else { if (CH) TT(CH, NG ? 1876 : 540, NG ? 34 : 1690, NG ? 28 : 36, { col: '#4b4542', al: NG ? 'right' : 'center' }); if (GC) TX(GC === GC0 && tl.kb.that ? 'Dựa trên chuyện thật, tên nhân vật đã thay đổi' : GC, NG ? 1876 : 540, NG ? 68 : 1738, NG ? 22 : 26, { al: NG ? 'right' : 'center', w: 500, col: '#857c73' }); }
   if (t > tl.T - .4) { g.globalAlpha = ez((t - tl.T + .4) / .4); FR(0, QY, QW, QH, SK ? NEN_TOI : PAPER); g.globalAlpha = 1; }
+  veProgressKC(QW, QF, t, tl.T);
 }
 
 function anhBac(cx, cy, r) { // hình đại diện người kể: người que đeo balo trên nền vàng tròn
@@ -1957,10 +2115,10 @@ function banNho(DS, s0, hoc) { DS = DS.filter(z => !z.st.rieng); const n = DS.fi
 /* ---------- máy quay ---------- */
 const DEM_SAN = ['ky_tuc_xa', 'phong_ngu', 'bo_song', 'pho_dai', 'quan_an', 'nha_kho', 'may_bay', 'xuong_dai_loan', 'xuong_nhat', 'cho_dem', 'san_thuong', 'phong_khach', 'benh_vien', 'cau_vuot', 'tiem_giat', 'kho_dong_hang', 'hanh_lang_ktx', 'lop_tieng_viet', 'tau_dem', 'thap_phan', 'han_pho_dem', 'han_phong_tro', 'han_san_thuong', 'han_cua_hang', 'han_leu_an_dem', 'han_kho_hang', 'han_pho_tuyet', 'han_tiem_giat'];
 const demSan = (cs, id) => DEM_SAN.includes(id) || cs.gio === 'dem' && NEN[id].hinhDem && (KHO[KP(id, 'dem')] || {}).that; // hình vốn đã là ban đêm
-function quayP(S, cs, A, id, t, F, giua) { const N = NEN[id], a = A.find(z => z.ten === S.dich) || A[0], be = DANG[a.dang].be || 1, st = tinhP(a, t, 0, id, cs, giua), S2 = N.s * be * st.r, d = dauO(st.p, st.f), hx = (st.p.dx && A.length > 1 ? A.reduce((q, b) => q + tinhP(b, t, 0, id, cs, giua).x, 0) / A.length : st.x + d[0] * S2 * .6), hy = st.y + d[1] * S2, u = cl((t - S.t0) / Math.max(1.4, S.t1 - S.t0)), day = Math.max(F / WH, (giua ? QW * .52 : QW) / WW); let z, cx, cy;
-  const V = NG ? { toan: [.9, .05], trung: [1.32, .08], can: [1.95, .15] } : { toan: [1.43, .07], trung: [1.86, .1], can: [2.62, .2] }, co = V[S.co] ? S.co : S.co === 'chot' ? 'can' : 'toan', [z0, dz] = V[co]; z = Math.max(day, z0 + dz * ez(u)); const nr = co === 'toan' ? neoR(cs, id, giua) : st.r; if (nr < 1) z = Math.max(z, Math.min(z * Math.pow(nr, co === 'toan' ? -.7 : -.9), NG ? 3 : 4)); if (S.co === 'chot') { const q = Math.max(0, T - S.t0); z *= 1 + .16 * (1 - Math.exp(-q * 14)); }
-  if (co === 'toan') { { const co_ = A.map(b => tinhP(b, t, 0, id, cs, giua)).filter((q, i) => !q.an && !(A[i].ra != null && t > A[i].ra + .9)), hien = co_.length ? co_ : [st]; cx = hien.reduce((q, b) => q + b.x, 0) / hien.length + (S.lat ? 1 : -1) * (14 - 28 * u); } { const xs = A.map(b => tinhP(b, t, 0, id, cs, giua)).filter((q, i) => !q.an && !(A[i].ra != null && t > A[i].ra + .9)).map(q => q.x); if (!giua && !cs.ban && xs.length > 1 && Math.max(...xs) - Math.min(...xs) > QM / z * 1.35) cx = st.x; if (st.rieng && !st.p.nam) cx += NG ? 60 : 150; } cy = neoY(cs, id, giua) + 60 * nr - (NG ? .40 : .43) * F / z; } else if (co === 'trung') { cx = hx + (st.huong ? 0 : st.rieng ? (st.p.nam ? 0 : 130) : a.f * (A.length > 1 ? (NG ? 70 : -75) : 20) * st.r); cy = hy + (NG ? .09 : .02) * F / z; } else { cx = hx + (st.huong ? 0 : a.f * 12); cy = hy + (NG ? .02 : -.01) * F / z; }
-  if (S.co === 'chot') { const q = Math.max(0, T - S.t0), r = Math.exp(-q * 5); cx += Math.sin(q * 61) * 9 * r; cy += Math.sin(q * 47 + 1) * 7 * r; } const hw = (giua ? QW * .26 : QM) / z, hh = F / 2 / z; return { z, cx: cl(cx + Math.sin(t * .7) * 2, hw + 1, WW - hw - 1), cy: cl(cy + Math.sin(t * .9) * 1.5, hh, WH - hh), co }; }
+function quayP(S, cs, A, id, t, F, giua) { const N = NEN[id], a = A.find(z => z.ten === S.dich) || A[0], be = DANG[a.dang].be || 1, st = tinhP(a, t, 0, id, cs, giua), S2 = N.s * be * st.r, d = dauO(st.p, st.f), hx = (st.p.dx && A.length > 1 ? A.reduce((q, b) => q + tinhP(b, t, 0, id, cs, giua).x, 0) / A.length : st.x + d[0] * S2 * .6), hy = st.y + d[1] * S2, uRaw = Math.max(0, t - S.t0), u = cl(uRaw / Math.max(1.4, S.t1 - S.t0)), eu = ez(u), settle = 1 - Math.pow(1 - cl(uRaw / 0.22), 3), day = Math.max(F / WH, (giua ? QW * .52 : QW) / WW); let z, cx, cy;
+  const V = NG ? { toan: [.9, .05], trung: [1.32, .08], can: [1.95, .15] } : { toan: [1.43, .07], trung: [1.86, .1], can: [2.62, .2] }, co = V[S.co] ? S.co : S.co === 'chot' ? 'can' : 'toan', [z0, dz] = V[co]; z = Math.max(day, z0 + dz * eu) * (1 + (1 - settle) * 0.022); const nr = co === 'toan' ? neoR(cs, id, giua) : st.r; if (nr < 1) z = Math.max(z, Math.min(z * Math.pow(nr, co === 'toan' ? -.7 : -.9), NG ? 3 : 4)); if (S.co === 'chot') { const q = Math.max(0, T - S.t0); z *= 1 + .16 * (1 - Math.exp(-q * 14)); }
+  if (co === 'toan') { { const co_ = A.map(b => tinhP(b, t, 0, id, cs, giua)).filter((q, i) => !q.an && !(A[i].ra != null && t > A[i].ra + .9)), hien = co_.length ? co_ : [st]; cx = hien.reduce((q, b) => q + b.x, 0) / hien.length + (S.lat ? 1 : -1) * (18 - 36 * eu); } { const xs = A.map(b => tinhP(b, t, 0, id, cs, giua)).filter((q, i) => !q.an && !(A[i].ra != null && t > A[i].ra + .9)).map(q => q.x); if (!giua && !cs.ban && xs.length > 1 && Math.max(...xs) - Math.min(...xs) > QM / z * 1.35) cx = st.x; if (st.rieng && !st.p.nam) cx += NG ? 60 : 150; } cy = neoY(cs, id, giua) + 60 * nr - (NG ? .40 : .43) * F / z; } else if (co === 'trung') { cx = hx + (st.huong ? 0 : st.rieng ? (st.p.nam ? 0 : 130) : a.f * (A.length > 1 ? (NG ? 70 : -75) : 20) * st.r) + (S.lat ? 1 : -1) * (12 - 24 * eu); cy = hy + (NG ? .09 : .02) * F / z; } else { cx = hx + (st.huong ? 0 : a.f * 12); cy = hy + (NG ? .02 : -.01) * F / z; }
+  if (S.co === 'chot') { const q = Math.max(0, T - S.t0), r = Math.exp(-q * 5); cx += Math.sin(q * 61) * 9 * r; cy += Math.sin(q * 47 + 1) * 7 * r; } const hw = (giua ? QW * .26 : QM) / z, hh = F / 2 / z; return { z, cx: cl(cx + Math.sin(t * .75) * 2.0, hw + 1, WW - hw - 1), cy: cl(cy + Math.cos(t * .9) * 1.4, hh, WH - hh), co }; }
 let lopP = null, lopM = null; const lop2 = (w, h) => { if (!lopM || lopM.width !== w || lopM.height !== h) { lopM = document.createElement('canvas'); lopM.width = w; lopM.height = h; } const x = lopM.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, h); return x; };
 /* ánh đèn đêm trong nhà: một ngọn đèn treo, chùm sáng, bụi bay, góc phòng tối dần */
 const coDen = (cs, id) => cs.den || cs.ban || cs.gio === 'dem' && ['phong', 'bep'].includes(NEN[id].amb) && !demSan(cs, id);
@@ -2015,7 +2173,32 @@ function drawP(ctx, tl, t, env, ngang) { datKhung(ngang); const F = QF, oy = NG 
     if (!['chu', 'ket', 'khung'].includes(S.co)) chuThoai(tl, t, F);
     const ph = tl.phu.find(p => t >= p.t0 && t < p.t1); if (ph && !(tl.bong.some(b => t >= b.t0 && t < b.t1) && S.co !== 'khung')) phuDe(ph, t, QM, NG ? 972 : S.co === 'ket' ? 1560 : 1470, NG ? 58 : 66, NG ? 1500 : 820, { mot: 1, trang: S.co !== 'ket' });
     if (S.co !== 'ket') { const o = { al: NG ? 'right' : 'center', col: 'rgba(255,248,230,.92)', vm: 'rgba(24,10,20,.6)' }, x = NG ? 1880 : 540; if (CH) TX(CH, x, NG ? 40 : 1590, NG ? 27 : 32, { ...o, w: 800, vien: 6 }); if (GC) TX(GC === GC0 && tl.kb.that ? 'Dựa trên chuyện thật, tên nhân vật đã thay đổi' : GC, x, NG ? 72 : 1628, 21, { ...o, w: 500, vien: 4 }); }
-    tl.canh.slice(1).forEach((c, ci) => { const u = (t - c.t0 + .18) / (c.cat ? .001 : .36); if (u > 0 && u < 1) veTransKC(QW, F, u, ci + 1); }); if (t > tl.T - .4) { g.globalAlpha = ez((t - tl.T + .4) / .4); FR(0, 0, QW, F, '#1a1018'); g.globalAlpha = 1; }
+    if (!_IN_KC_TRANS) {
+      const trC = tl.canh.slice(1).find(c => !c.cat && t >= c.t0 && t < c.t0 + 0.42);
+      if (trC) {
+        const u = cl((t - trC.t0) / 0.42);
+        _KC_PREV = _ensureKCBuf(_KC_PREV, QW, F);
+        _KC_CUR = _ensureKCBuf(_KC_CUR, QW, F);
+        const savedG = g;
+        _IN_KC_TRANS = 1;
+        try {
+          drawP(_KC_PREV.getContext('2d'), tl, Math.max(0, trC.t0 - 0.02), env, ngang);
+          drawP(_KC_CUR.getContext('2d'), tl, t, env, ngang);
+        } finally {
+          _IN_KC_TRANS = 0;
+          g = savedG;
+        }
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        veTransKC(QW, F, u, trC.i, _KC_PREV, _KC_CUR, trC.transType);
+        veProgressKC(QW, F, t, tl.T);
+        return;
+      }
+    }
+    if (S.isNewScene && S.locLabel && S.co !== 'ket' && S.co !== 'chu') {
+      veLocPillKC(S.locLabel, t - cs.t0, NG ? 42 : 42, NG ? 42 : 124, Math.min(QW - 120, 520));
+    }
+    if (t > tl.T - .4) { g.globalAlpha = ez((t - tl.T + .4) / .4); FR(0, 0, QW, F, '#1a1018'); g.globalAlpha = 1; }
+    veProgressKC(QW, F, t, tl.T);
   } finally { VN = null; HALO = 0; HC = HC0; } }
 
 /* ---------- hình có khớp lời không: bảng để soát ---------- */

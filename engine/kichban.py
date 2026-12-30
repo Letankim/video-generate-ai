@@ -196,16 +196,22 @@ def _get_sc():
         return None
 
 
-def pick_image(block, used=(), school=None):
+def pick_image(block, used=(), school=None, used_motifs=None):
     idx = kho_index()
     sc_mod = _get_sc()
+    def _record_comp(cid):
+        if sc_mod is not None and used_motifs is not None and hasattr(used_motifs, 'add'):
+            m = sc_mod.get_component_motif(cid)
+            if m:
+                used_motifs.add(m)
+        return 'comp/' + (cid[5:] if cid.startswith(('comp:', 'comp/')) else cid)
     img = block.get('img')
     if img and '/' in img:
         if img.startswith('comp/'):
-            return img
+            return _record_comp(img)
         return img if img.startswith('truong/') else 'truong/' + img
     if img and sc_mod and sc_mod.has_component(img):
-        return 'comp/' + (img[5:] if img.startswith(('comp:', 'comp/')) else img)
+        return _record_comp(img)
     photos = school_photos(school)
     if img and img in photos:
         return photos[img]['file']
@@ -228,10 +234,10 @@ def pick_image(block, used=(), school=None):
     is_abroad_topic = any(t in full_low for t in LEGACY_ABROAD_TOKENS)
     words = [w for w in re.findall(r'\w+', khong_dau(big + ' ' + say)) if w not in STOP and len(w) > 2]
 
-    # 1. Điểm khớp từ kho 1.344 thành phần vẽ tay 24 lĩnh vực
+    # 1. Điểm khớp từ kho thành phần vẽ tay đa lĩnh vực (chống lặp motif)
     comp_id, comp_sc = (None, 0.0)
     if sc_mod is not None:
-        comp_id, comp_sc = sc_mod.match_component(big, say, used)
+        comp_id, comp_sc = sc_mod.match_component(big, say, used, used_motifs=used_motifs or ())
 
     # 2. Điểm khớp kho PNG cũ (chỉ ưu tiên khi thực sự khớp chủ đề, phạt ảnh du học lạc quẻ)
     best, score = None, 0.0
@@ -262,13 +268,13 @@ def pick_image(block, used=(), school=None):
         or comp_sc >= score_unused * 1.4
         or score_unused < 2.2
     ):
-        return 'comp/' + comp_id
+        return _record_comp(comp_id)
 
     # Ưu tiên tuyệt đối ảnh chưa từng dùng nếu có độ khớp > 0 để tránh lặp hình trong cùng video
     if best_unused is not None and score_unused > 0:
         return best_unused
     if comp_id is not None:
-        return 'comp/' + comp_id
+        return _record_comp(comp_id)
     if best is None or best in used:
         unused_pool = [n for n in idx.keys() if n not in used]
         if unused_pool:
@@ -287,8 +293,9 @@ if __name__ == '__main__':
     import sys
     d = parse(open(sys.argv[1], encoding='utf-8').read())
     used = []
+    used_motifs = set()
     for b in d['blocks']:
-        im = 'logo' if b['cta'] else pick_image(b, used, d['school'])
+        im = 'logo' if b['cta'] else pick_image(b, used, d['school'], used_motifs=used_motifs)
         used.append(im)
         print(f"[{im}] {b['num'] or ''} {b['big']} | {b['small']}  ->  {b['say'][:60]}")
     print('Ước lượng', estimate_seconds(d['blocks']), 'giây'); print('\n'.join(d['warnings']))

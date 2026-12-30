@@ -355,21 +355,75 @@ const NEN_NHOM = {
   lop_hoc: ['proc/lop_hoc_hien_dai', 'proc/nha_sach_hien_dai', 'cu/san_truong', 'cu/truong_cap3'],
   cung_dinh: ['dai_dien', 'ngu_hoa_vien', 'khue_phong', 'san_hoang_cung', 'nha_lao_co', 'pho_co', 'dao_quan', 'hieu_thuoc_nam'],
 };
-function xoayNenTrung(q, usedList) {
-  if (!usedList.includes(q)) return q;
+function canonicalNen(id) {
+  const k = String(id || '').trim();
+  return (typeof LEGACY_REDIRECT !== 'undefined' && LEGACY_REDIRECT[k]) ? LEGACY_REDIRECT[k] : k;
+}
+function baseFamilyNen(id) {
+  return canonicalNen(id).split('__')[0];
+}
+function makeLocLabel(raw, chosenKey) {
+  const cleaned = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (cleaned) return cleaned.toUpperCase();
+  if (typeof window !== 'undefined' && window.VP_SCENES) {
+    const vp = window.VP_SCENES.get(chosenKey);
+    if (vp && vp.ten) return String(vp.ten).toUpperCase();
+  }
+  const arr = NOI[chosenKey];
+  return arr && arr[0] ? String(arr[0]).toUpperCase() : '';
+}
+function xoayNenTrung(q, usedList, usedBases) {
+  const cq = canonicalNen(q);
+  const usedRaw = Array.isArray(usedList) ? usedList : [];
+  const usedCanonArr = usedRaw.map(canonicalNen);
+  const usedCanonSet = new Set(usedCanonArr);
+  const basesArr = Array.isArray(usedBases) ? usedBases : usedCanonArr.map(baseFamilyNen);
+  const usedBaseSet = new Set(basesArr);
+  const prevCanon = usedCanonArr.length ? usedCanonArr[usedCanonArr.length - 1] : '';
+  const prevBase = basesArr.length ? basesArr[basesArr.length - 1] : '';
+  const qBase = baseFamilyNen(cq);
+  if (!usedCanonSet.has(cq) && qBase !== prevBase) return cq;
+
+  const candSet = new Set();
   for (const pool of Object.values(NEN_NHOM)) {
-    if (!pool.includes(q)) continue;
-    const fresh = pool.find(item => !usedList.includes(item));
-    if (fresh) return fresh;
-    // Nếu đã dùng hết mọi góc trong nhóm, chọn góc ít dùng gần đây nhất
-    let best = pool[0], bestIdx = Infinity;
-    for (const item of pool) {
-      const li = usedList.lastIndexOf(item);
-      if (li < bestIdx) { bestIdx = li; best = item; }
+    const has = pool.some(it => it === q || canonicalNen(it) === cq || baseFamilyNen(it) === qBase);
+    if (!has) continue;
+    pool.forEach(it => candSet.add(it));
+  }
+  if (typeof window !== 'undefined' && window.VP_SCENES) {
+    const meta = window.VP_SCENES.get(q) || window.VP_SCENES.get(cq);
+    const cat = meta && (meta.niche || meta.category);
+    if (cat && typeof window.VP_SCENES.byCategory === 'function') {
+      const sibs = window.VP_SCENES.byCategory(cat) || [];
+      sibs.forEach(it => candSet.add(typeof it === 'string' ? (it.startsWith('proc/') ? it : 'proc/' + it) : 'proc/' + it.id));
+    } else if (cat && Array.isArray(window.VP_SCENE_CATALOG)) {
+      window.VP_SCENE_CATALOG.filter(sc => sc.niche === cat).forEach(sc => candSet.add('proc/' + sc.id));
+    }
+  }
+  const cands = [...candSet].map(canonicalNen);
+  const pool = cands.length ? cands : NEN_XOAY.map(canonicalNen);
+  const uniq = [...new Set(pool)];
+
+  // Tier 1: chưa dùng cả canonical lẫn base family
+  const t1 = uniq.find(c => !usedCanonSet.has(c) && !usedBaseSet.has(baseFamilyNen(c)));
+  if (t1) return t1;
+  // Tier 2: chưa dùng canonical và khác base family liền trước
+  const t2 = uniq.find(c => !usedCanonSet.has(c) && baseFamilyNen(c) !== prevBase);
+  if (t2) return t2;
+  // Tier 3: khác canonical liền trước và ít dùng gần đây nhất
+  const t3Pool = uniq.filter(c => c !== prevCanon);
+  if (t3Pool.length) {
+    let best = t3Pool[0], bestIdx = Infinity;
+    for (const c of t3Pool) {
+      const li = usedCanonArr.lastIndexOf(c);
+      if (li < bestIdx) { bestIdx = li; best = c; }
     }
     return best;
   }
-  return q;
+  // Fallback cuối: lấy từ NEN_XOAY toàn cục khác liền trước
+  const fb = NEN_XOAY.map(canonicalNen).find(c => c !== prevCanon && !usedCanonSet.has(c))
+    || NEN_XOAY.map(canonicalNen).find(c => c !== prevCanon);
+  return fb || cq;
 }
 const DOAN_NEN_MAP = [
   [/đại điện|hoàng cung|triều đình|ngai vàng|cung điện/, 'dai_dien'],
@@ -411,20 +465,37 @@ const DOAN_NEN_MAP = [
   [/biển|du lịch|nghỉ dưỡng|resort/, 'proc/bo_bien_hoang_hon'],
   [/đà lạt|rừng thông|núi|đồi chè/, 'cu/doi_che'],
 ];
-const doanNen = (text, prev, idx = 0) => {
+const doanNen = (text, prev, idx = 0, usedList = []) => {
   const s = bo(text || '');
-  if (window.VP_SCENES) {
-    const vp = window.VP_SCENES.match(text, prev ? [prev] : []);
-    if (vp) return 'proc/' + vp.id;
+  const usedCanonArr = [...new Set([...(usedList || []), ...(prev ? [prev] : [])].map(canonicalNen).filter(Boolean))];
+  const usedCanonSet = new Set(usedCanonArr);
+  const usedBases = usedCanonArr.map(baseFamilyNen);
+  const prevCanon = prev ? canonicalNen(prev) : (usedCanonArr[usedCanonArr.length - 1] || '');
+  const prevBase = prevCanon ? baseFamilyNen(prevCanon) : '';
+  if (typeof window !== 'undefined' && window.VP_SCENES) {
+    const vp = window.VP_SCENES.match(text, usedCanonArr);
+    if (vp) {
+      const cand = canonicalNen('proc/' + vp.id);
+      if (!usedCanonSet.has(cand) && baseFamilyNen(cand) !== prevBase) return cand;
+    }
   }
   for (const [rx, target] of DOAN_NEN_MAP) {
-    if (rx.test(s) && target !== prev) return target;
+    if (!rx.test(s)) continue;
+    const ct = canonicalNen(target);
+    if (!usedCanonSet.has(ct) && baseFamilyNen(ct) !== prevBase) return ct;
+    const rot = xoayNenTrung(target, usedCanonArr, usedBases);
+    if (rot !== prevCanon) return rot;
   }
-  for (let i = 0; i < NEN_XOAY.length; i++) {
-    const pick = NEN_XOAY[(idx + i) % NEN_XOAY.length];
-    if (pick !== prev) return pick;
+  const xoayCanon = NEN_XOAY.map(canonicalNen);
+  for (let i = 0; i < xoayCanon.length; i++) {
+    const pick = xoayCanon[(idx + i) % xoayCanon.length];
+    if (!usedCanonSet.has(pick) && baseFamilyNen(pick) !== prevBase) return pick;
   }
-  return 'proc/van_phong_hien_dai';
+  for (let i = 0; i < xoayCanon.length; i++) {
+    const pick = xoayCanon[(idx + i) % xoayCanon.length];
+    if (pick !== prevCanon) return pick;
+  }
+  return xoayCanon[idx % xoayCanon.length] || 'proc/van_phong_hien_dai';
 };
 // Tự động nạp toàn bộ 28 bối cảnh tranh vẽ tay HD mới trong tong_tai/nen/ + nâng cấp proc/... tương ứng
 const NEW_ART_SCENES = [
@@ -552,9 +623,9 @@ function isTenNu(ten, ma) {
 function doc(s) { // kịch bản chữ -> danh sách cảnh
   s = s.normalize('NFC').replace(/\*\*|__|`{3}\w*|`/g, '').replace(/[“”]/g, '"'); const bd = s.search(/^\s*BÀI ĐĂNG\s*:/im); let bai = ''; if (bd >= 0) { bai = s.slice(bd).replace(/^\s*BÀI ĐĂNG\s*:\s*/i, '').trim(); s = s.slice(0, bd); }
   const giongCua = (ten, ma) => { if (giong[ten]) return giong[ten]; const nuFlag = isTenNu(ten, ma); const rawG = GIONG[ma] || (nuFlag ? 'Ngọc Huyền' : 'Xuân Vĩnh'); const g = (nuFlag && !NU_.includes(rawG)) ? NU_[0] : (!nuFlag && NU_.includes(rawG)) ? NAM_[0] : rawG; const da = new Set(Object.values(giong)); return giong[ten] = da.has(g) ? (nuFlag ? NU_ : NAM_).find(x => !da.has(x)) || g : g; }; // mỗi vai một giọng đúng giới tính, đổi áo vẫn giữ giọng
-  const kb = { bai, kieu: /^\s*KIỂU\s*:.*(một|1)\s*người/im.test(s) ? 'ke' : 'thoai', khung: null,  ten: 'Phim', nhac: 'tram_lang', canh: [], loi: [], bao: [] }; let vai = {}, giong = {}, c = null, cho = [], nguoiKe = null, giongKe = null; // cho: dòng CHỮ, XOÁY viết trước CẢNH đầu tiên, để dành cho cảnh đó
+  const kb = { bai, kieu: /^\s*KIỂU\s*:.*(một|1)\s*người/im.test(s) ? 'ke' : 'thoai', khung: null,  ten: 'Phim', nhac: 'tram_lang', canh: [], loi: [], bao: [] }; let vai = {}, giong = {}, c = null, cho = [], nguoiKe = null, giongKe = null; const usedCanon = [], usedBases = []; // cho: dòng CHỮ, XOÁY viết trước CẢNH đầu tiên, để dành cho cảnh đó
   const tim = ten => { ten = ten.trim(); if (!vai[ten]) { const m = maVai(ten); if (!m) { kb.bao.push(`Chưa biết vai "${ten}", tạm dùng vai phù hợp giới tính`); } vai[ten] = m || maVai(ten, true); } return ten; };
-  const them = o => { if (!c && ['chu', 'xoay', 'ke1'].includes(o.k)) { cho.push(o); return; } if (!c) { kb.bao.push('Có câu nằm trước dòng CẢNH'); c = { nen: doanNen(s, null, 0), muc: [], vai: { ...vai }, co: {} }; kb.canh.push(c); } c.muc.push(o); };
+  const them = o => { if (!c && ['chu', 'xoay', 'ke1'].includes(o.k)) { cho.push(o); return; } if (!c) { kb.bao.push('Có câu nằm trước dòng CẢNH'); const dn = doanNen(s, null, 0, usedCanon); usedCanon.push(canonicalNen(dn)); usedBases.push(baseFamilyNen(dn)); c = { nen: dn, locLabel: makeLocLabel('', dn), muc: [], vai: { ...vai }, co: {} }; kb.canh.push(c); } c.muc.push(o); };
   const noi = (o, loi) => { o.i = kb.loi.length; const camRole = o.e || (o.ai && AI[vai[o.ai]] ? AI[vai[o.ai]].e : ''); const isNu = o.ai ? isTenNu(o.ai, vai[o.ai]) : 0; kb.loi.push({ ai: o.ai || 'ke', ke: o.k === 'ke' ? 1 : 0, nu: isNu, e: camRole || '', giong: o.ai ? giongCua(o.ai, vai[o.ai]) : 'Xuân Vĩnh', loi: loi.replace(/^\s*,/, '').trim(), hien: loi }); them(o); };
   s.split(/\r?\n/).forEach((l, n) => {
     l = l.trim().replace(/^(?:[-•–]|\d+[.)])\s+/, ''); if (!l || l.startsWith('#') || /^[-=_]{3,}$/.test(l)) return; let m;
@@ -572,7 +643,7 @@ function doc(s) { // kịch bản chữ -> danh sách cảnh
       if (o.nguoi && o.nguoi.length > 3) kb.bao.push(`Dòng ${n + 1}: ${o.nguoi.length} người trong một hình, chỉ nên tối đa 3`);
       them(o); }
     else if (m = l.match(/^VAI\s*:\s*(.+)/i)) m[1].split(';').forEach(p => { const [a, b = a] = p.split('=').map(x => x.trim()); if (!a) return; const gi = b.match(/giọng\s+([^,()]+)/i), pk = b.match(/\(([^)]+)\)/); const baseRole = b.replace(/\(.*?\)/g, '').replace(/,?\s*giọng.*/i, '').trim(); const k = maVai(baseRole); if (!k) kb.bao.push(`Chưa có kiểu nhân vật "${b}", tự khớp vai phù hợp`); let finalKey = k || maVai(baseRole + ' ' + a, true); if (pk) { const ov = parsePhuKien(pk[1]); if (Object.keys(ov).length) { finalKey = `${finalKey}__${boDau(a).replace(/[^a-z0-9]+/g, '_')}`; AI[finalKey] = { ...AI[k || maVai(baseRole + ' ' + a, true)], ...ov }; GIONG[finalKey] = GIONG[k || maVai(baseRole + ' ' + a, true)]; } } vai[a] = finalKey; if (gi) giong[a] = gi[1].trim(); });
-    else if (m = l.match(/^CẢNH\s*:\s*(.+)/i)) { const prev = kb.canh.length ? kb.canh[kb.canh.length - 1].nen : null; const q = maNoi(m[1]); if (!q) kb.bao.push(`Dòng ${n + 1}: chưa có bối cảnh "${m[1]}", máy tự chọn bối cảnh gần chủ đề`); const usedList = kb.canh.map(x => x.nen); const picked = q ? xoayNenTrung(q, usedList) : doanNen(m[1], prev, kb.canh.length); c = { nen: picked, nenTuChon: !q, moRaw: m[1], muc: cho, vai: { ...vai }, co: {} }; cho = []; kb.canh.push(c); }
+    else if (m = l.match(/^CẢNH\s*:\s*(.+)/i)) { const prev = usedCanon.length ? usedCanon[usedCanon.length - 1] : null; const q = maNoi(m[1]); if (!q) kb.bao.push(`Dòng ${n + 1}: chưa có bối cảnh "${m[1]}", máy tự chọn bối cảnh gần chủ đề`); const picked = q ? xoayNenTrung(q, usedCanon, usedBases) : doanNen(m[1], prev, kb.canh.length, usedCanon); const cp = canonicalNen(picked); usedCanon.push(cp); usedBases.push(baseFamilyNen(cp)); c = { nen: cp, nenTuChon: !q, moRaw: m[1], locLabel: makeLocLabel(m[1], cp), muc: cho, vai: { ...vai }, co: {} }; cho = []; kb.canh.push(c); }
     else if (m = l.match(/^CÓ\s*:\s*(.+)/i)) m[1].split(/;|,(?![^(]*\))/).forEach(p => { const z = p.match(/^\s*([^(]+?)\s*(?:\((.+)\))?\s*$/); if (z && c) { c.co[tim(z[1])] = ngoac(z[2]); c.vai[z[1].trim()] = vai[z[1].trim()]; } });
     else if (m = l.match(/^(VÀO|RA)\s*:\s*(.+)/i)) m[2].split(',').forEach(p => them({ k: bo(m[1]) === 'ra' ? 'ra' : 'vao', ai: tim(p) }));
     else if (m = l.match(/^KỂ\s*(?:\(([^)]+)\))?\s*:\s*(.+)/i)) noi({ k: 'ke', ai: m[1] ? tim(m[1]) : null }, m[2]);
@@ -586,7 +657,7 @@ function doc(s) { // kịch bản chữ -> danh sách cảnh
     else if (m = l.match(/^([^:(]{1,30}?)\s*(?:\(([^)]*)\))?\s*:\s*(.+)$/)) { const g = ngoac(m[2]); if (g.la) kb.bao.push(`Dòng ${n + 1}: chưa hiểu "${g.la}"`); if (m[3].split(/\s+/).length > 32) kb.bao.push(`Dòng ${n + 1}: câu dài quá, nên tách làm hai`); noi({ k: 'noi', ai: tim(m[1]), ...g }, m[3].replace(/^"|"$/g, '')); }
     else if (m = l.match(/^([^:(]{1,30}?)\s*\(([^)]*)\)$/)) them({ k: 'mat', ai: tim(m[1]), ...ngoac(m[2]) }); else kb.bao.push(`Dòng ${n + 1}: không hiểu "${l.slice(0, 40)}"`);
     if (c) for (const o of c.muc) for (const a of [o.ai, o.bi]) if (a && !c.vai[a]) c.vai[a] = vai[a];
-  }); kb.canh.forEach((sc, idx) => { if (sc.nenTuChon) { const prev = idx > 0 ? kb.canh[idx - 1].nen : null; const txt = (sc.moRaw || '') + ' ' + sc.muc.filter(o => o.i !== undefined).map(o => kb.loi[o.i].loi).join(' '); sc.nen = doanNen(txt, prev, idx); } delete sc.nenTuChon; delete sc.moRaw; }); for (const c of kb.canh) { const d = {}; for (const [a, m] of Object.entries(c.vai)) if (c.co[a] || c.muc.some(o => o.ai === a || o.bi === a)) { if (d[m]) kb.bao.push(`${a} và ${d[m]} cùng một kiểu nhân vật nên trông giống hệt nhau`); d[m] = a; } } kb.bao = [...new Set(kb.bao)]; return kb;
+  }); const postCanon = [], postBases = []; kb.canh.forEach((sc, idx) => { const prev = postCanon.length ? postCanon[postCanon.length - 1] : null; if (sc.nenTuChon) { const txt = (sc.moRaw || '') + ' ' + sc.muc.filter(o => o.i !== undefined).map(o => kb.loi[o.i].loi).join(' '); sc.nen = doanNen(txt, prev, idx, postCanon); } else { sc.nen = xoayNenTrung(sc.nen, postCanon, postBases); } sc.nen = canonicalNen(sc.nen); if (!sc.locLabel) sc.locLabel = makeLocLabel(sc.moRaw || '', sc.nen); postCanon.push(sc.nen); postBases.push(baseFamilyNen(sc.nen)); delete sc.nenTuChon; delete sc.moRaw; }); for (const c of kb.canh) { const d = {}; for (const [a, m] of Object.entries(c.vai)) if (c.co[a] || c.muc.some(o => o.ai === a || o.bi === a)) { if (d[m]) kb.bao.push(`${a} và ${d[m]} cùng một kiểu nhân vật nên trông giống hệt nhau`); d[m] = a; } } kb.bao = [...new Set(kb.bao)]; return kb;
 }
 // Chiều rộng nửa thân thực tế của nhân vật (tính cả cỡ vai, bụng, nón lá, tai nghe, voan, chồng giấy cầu vồng 2.5D và cử chỉ vươn tay)
 const rongVai = (ma, s, e, isPC, cu) => {
@@ -629,6 +700,8 @@ function xepHangKhongDe(names, vaiMap, cs, V, hasNam, ci) {
 let KB, TL, ENV = [];
 function dung(kb, dai) { // danh sách cú máy với giờ
   if (kb.kieu === 'ke') return dungKe(kb, dai); KB = kb; let t = 0; const tl = { canh: [], noi: [], am: [], shots: [], cu: [], phude: [] }, am = (t, ten, to = 1) => tl.am.push({ t, ten, to });
+  const transPool = ['paper_flip', 'whip_pan', 'cinema_fade', 'shutter_wipe', 'iris_focus'];
+  let prevTrans = '';
   kb.canh.forEach((c, ci) => {
     const t0 = t, vao = c.muc.filter(o => o.k === 'vao').map(o => o.ai), ten = [...new Set([...Object.keys(c.co), ...c.muc.flatMap(o => [o.ai, o.bi]).filter(Boolean)])];
     // chỗ đứng: tính theo chiều rộng thực từng vai + co đều khi đông người để tuyệt đối không đè hình
@@ -637,12 +710,24 @@ function dung(kb, dai) { // danh sách cú máy với giờ
     const P = lay.P, giua = lay.giua, csFit = lay.csFit;
     nam.forEach((a, idx) => P[a] = { x: 450 + idx * 360, y: 1000, s: .8, nam: 1 });
     ten.forEach(a => { const d = AI[c.vai[a]].e; P[a] = { ...P[a], ma: c.vai[a], e: c.co[a]?.e || (['khoc', 'cuoi', 'soc', 'gian', 'yeu'].includes(d) ? 'n' : d), cu: c.co[a]?.cu || [], vao: vao.includes(a) ? 1e9 : -9, ra: 1e9, tg: 0 }; if (nam.includes(a)) P[a].e = c.co[a].e || 'thuong'; });
-    let truoc = null, dem = 0, moi = 1, lastSplit = -9, prevE = null; const lastCuBy = {};
+    let truoc = null, dem = 0, moi = 1, lastSplit = -9, prevE = null, prevKieu = '', prevCamMove = '', prevSpeaker = ''; const lastCuBy = {};
+    let sceneTrans = '';
+    if (ci > 0) {
+      sceneTrans = transPool.find((tr, ti) => ti === (ci % transPool.length) && tr !== prevTrans) || transPool.find(tr => tr !== prevTrans) || 'paper_flip';
+      prevTrans = sceneTrans;
+    }
     const moves = ['in', 'out', 'panL', 'panR', 'punch'];
     const conDay = a => P[a] && P[a].vao < t && P[a].ra > t, ban = a => truoc && truoc !== a && conDay(truoc) ? truoc : ten.find(b => b !== a && conDay(b)); // người còn trong phòng để nói chuyện cùng
     const chup = nn => { const o = {}; for (const a of ten) { const p = P[a]; let nhin = nn && nn !== a ? nn : ban(a); const bx = nhin ? P[nhin].x : giua; o[a] = { ...p, lat: p.nam ? 0 : bx < p.x ? 1 : 0 }; } return o; };
-    const them = (d, o) => { tl.cu.push({ t0: t, t1: t + d, c, nen: c.nen, P: chup(o.ai), giua, cs: csFit, sanY: V[2], moi, camMove: o.camMove || moves[(ci * 3 + dem) % moves.length], ...o }); moi = 0; t += d; };
-    if (ci) am(t, ci % 3 === 0 ? 'paper_flip' : ci % 3 === 1 ? 'shutter' : 'vut', .82);
+    const them = (d, o) => {
+      const isFirst = !!moi;
+      const cm = o.camMove || moves[(ci * 3 + dem) % moves.length];
+      tl.cu.push({ t0: t, t1: t + d, c, nen: c.nen, P: chup(o.ai), giua, cs: csFit, sanY: V[2], moi, isNewScene: isFirst, locLabel: isFirst ? (c.locLabel || '') : '', trans: isFirst ? sceneTrans : '', camMove: cm, ...o });
+      if (o.kieu) prevKieu = o.kieu;
+      prevCamMove = cm;
+      moi = 0; t += d;
+    };
+    if (ci) am(t, sceneTrans === 'paper_flip' ? 'paper_flip' : sceneTrans === 'shutter_wipe' ? 'shutter' : 'vut', .78);
     if (c.nen === 'proc/toa_an') am(t + .12, 'bua_toa', .95);
     else if (c.nen === 'proc/truong_quay_thoi_su') am(t + .05, 'tin_tuc', .85);
     else if (c.nen === 'proc/san_khau_dien_thuyet') am(t + .15, 'vo_tay', .65);
@@ -671,10 +756,29 @@ function dung(kb, dai) { // danh sách cú máy với giờ
         else if (p.cu.includes('đập bàn')) am(t + .26, 'dau', .95);
         else if (p.cu.includes('chỉ tay') || p.cu.includes('bước tới')) am(t, 'vut_nhe', 1.15);
         else if (p.cu.includes('vỗ tay')) am(t, 'vo_tay', .65);
+        // Smart shot/reverse-shot camera move & framing alternation (zero consecutive identical (kieu, camMove))
+        let cm = kieu === 'nghieng' ? 'punch' : moves[(ci * 2 + dem) % moves.length];
+        if (prevSpeaker && prevSpeaker !== o.ai) {
+          if (prevCamMove === 'panL') cm = 'panR';
+          else if (prevCamMove === 'panR') cm = 'panL';
+          else if (prevCamMove === 'in' && kieu !== 'nghieng') cm = 'out';
+          else if (prevCamMove === 'out' && kieu !== 'nghieng') cm = 'in';
+          if (kieu === prevKieu && !moi) {
+            const altPool = ['can', 'trung', 'doi', 'toan'].filter(k => k !== prevKieu);
+            kieu = altPool[dem % altPool.length];
+          }
+        }
+        if (kieu === prevKieu && cm === prevCamMove) {
+          cm = moves.find(m => m !== prevCamMove) || 'out';
+          if (kieu !== 'nghieng' && kieu === prevKieu) {
+            const alt = ['can', 'trung', 'doi', 'toan'].find(k => k !== prevKieu);
+            if (alt) kieu = alt;
+          }
+        }
         const gap = ['gian', 'vua', 'cuoi', 'deu', 'quyet_tam'].includes(p.e) ? 0.04 : ['soc', 'am_anh', 'so_hai'].includes(p.e) ? 0.14 : ['khoc', 'yeu', 'thuong', 'ngai'].includes(p.e) ? 0.12 : 0.07;
         tl.noi.push({ i: o.i, t: t + .03 });
-        them(d + gap, { k: 'noi', ai: o.ai, voi: ban(o.ai), i: o.i, kieu, dem, ci, camMove: kieu === 'nghieng' ? 'punch' : moves[(ci * 2 + dem) % moves.length] });
-        truoc = o.ai; prevE = p.e;
+        them(d + gap, { k: 'noi', ai: o.ai, voi: ban(o.ai), i: o.i, kieu, dem, ci, camMove: cm, reframe: (d >= 4.2 ? 1 : 0) });
+        truoc = o.ai; prevSpeaker = o.ai; prevE = p.e;
       } else if (o.k === 'ke') { tl.noi.push({ i: o.i, t: t + .03 }); them(d + .10, { k: 'ke', ai: o.ai, i: o.i, kieu: moi ? 'toan' : (dem % 2 ? 'trung' : 'toan'), dem: ++dem, ci }); }
       else if (o.k === 'mat') { if (o.e) p.e = o.e; p.cu = o.cu; p.tg = t; am(t, 'dau', 1.0); them(.72, { k: 'mat', ai: o.ai, kieu: p.e === 'soc' || p.e === 'gian' ? 'nghieng' : 'can', dem: ++dem, ci, camMove: 'punch' }); }
       else if (o.k === 'vao') { p.vao = t; [0, .22, .44, .66].forEach(z => am(t + z, 'buoc', 1.4)); them(.80, { k: 'vao', ai: o.ai, voi: ban(o.ai), kieu: 'doi', dem: ++dem, ci }); }
@@ -874,18 +978,27 @@ function quay(s, t, resolved) { // chọn khung: 6 kiểu cú máy & 5 hướng 
   const tl = { toan: RG ? .46 : .32, doi: RG ? .56 : .42, trung: RG ? .66 : .47, can: RG ? .86 : .58 }[kieu] || .5; let z = tl * H / cao, chan = RG ? .86 : .70; if (kieu === 'toan' || kieu === 'doi') z = Math.min(z, vua);
   if (kieu === 'toan' && (b - a + le) * Math.max(z, min) > W * 1.02) cx = s.ai && !ph.nam ? tron(res[s.ai] ? res[s.ai].x : XX(s, s.ai), (a + b) / 2, 0.25) : tron(a + W / 2 / min - le / 2, b - W / 2 / min + le / 2, mem(k));
   const cm = s.camMove || 'in';
+  const eMove = mem(k);
+  const settle = 1 - Math.pow(1 - kep(u / 0.22), 3);
   z = Math.max(z, min);
-  if (cm === 'out') z *= tron(1.09, 1.0, mem(k));
+  // Subtle shot-entry push-in settle so every cut lands with editorial momentum
+  z *= 1 + (1 - settle) * 0.022;
+  if (cm === 'out') z *= tron(1.09, 1.0, eMove);
   else if (cm === 'punch') z *= tron(1.13, 1.01, mem(u / .22));
-  else if (cm === 'panL') { z *= 1.04; cx += tron(38, -38, mem(k)); }
-  else if (cm === 'panR') { z *= 1.04; cx += tron(-38, 38, mem(k)); }
-  else z *= 1 + (kieu === 'toan' ? .05 : .065) * k;
+  else if (cm === 'panL') { z *= 1.045; cx += tron(42, -42, eMove); }
+  else if (cm === 'panR') { z *= 1.045; cx += tron(-42, 42, eMove); }
+  else z *= 1 + (kieu === 'toan' ? .052 : .068) * eMove;
+  if (s.reframe && k > 0.45) {
+    z *= 1 + 0.055 * mem((k - 0.45) / 0.55);
+  }
   if (kieu === 'trung' && NG && !s.tia) cx += (ph.lat ? -1 : 1) * 110;
+  else if ((kieu === 'can' || kieu === 'trung') && s.ai && !ph.nam) cx += (ph.lat ? -1 : 1) * 26;
   if (s.k === 'mat' || (s.k === 'noi' && ph.e === 'soc' && kieu === 'can')) z *= tron(1.12, 1, mem(u / .18));
-  let cy = (ph.nam ? 1010 : cap(s) ? s.sanY : kieu === 'toan' ? Math.max(...L.map(a => P[a].y)) : ph.y) - (chan - .5) * H / z; if (kieu === 'can') cy = (ph.nam ? 740 : ph.y - 326 * ph.s) + (RG ? .06 : .06) * H / z; if (ph.nam && kieu !== 'toan') { cx = RG ? 600 : 540; if (!RG) { z = min * (1.12 + .05 * k); cy = 800; } }
+  let cy = (ph.nam ? 1010 : cap(s) ? s.sanY : kieu === 'toan' ? Math.max(...L.map(a => P[a].y)) : ph.y) - (chan - .5) * H / z; if (kieu === 'can') cy = (ph.nam ? 740 : ph.y - 326 * ph.s) + (RG ? .06 : .06) * H / z; if (ph.nam && kieu !== 'toan') { cx = RG ? 600 : 540; if (!RG) { z = min * (1.12 + .05 * eMove); cy = 800; } }
   let rung = 0; if (s.k === 'tat' && u > .42 && u < .8) rung = 16 * (1 - (u - .42) / .38); if (s.k === 'mat' && u < .3) rung = 10 * (1 - u / .3); if (s.k === 'noi' && ph.cu && ph.cu.includes('đập bàn') && u > .25 && u < .55) rung = 12 * (1 - (u - .25) / .3);
-  const driftX = window.STUDIO_FX !== false ? S_(t * 0.8) * 2.5 : 0;
-  const driftY = window.STUDIO_FX !== false ? Math.cos(t * 0.6) * 1.8 : 0;
+  const driftAmp = kieu === 'can' ? 0.55 : 1.0;
+  const driftX = window.STUDIO_FX !== false ? Math.sin(t * 0.85) * 1.6 * driftAmp : 0;
+  const driftY = window.STUDIO_FX !== false ? Math.cos(t * 0.65) * 1.1 * driftAmp : 0;
   const rot = s.kieu === 'nghieng' ? (s.dem % 2 ? -0.055 : 0.055) : 0;
   z = Math.max(z, min); const hx = W / 2 / z, hy = H / 2 / z;
   return { z, rot, cx: kep(cx, hx, BW - hx) + (S_(t * 91) * rung + driftX) / z, cy: kep(cy, hy, BH - hy) + (S_(t * 113) * rung + driftY) / z };
@@ -896,7 +1009,20 @@ function ngvai(g, s, a, t, resolved) { // một người trong cú máy (dùng k
   const { p, x, y, cs, d, e, m, di, listenNod, isPC } = r;
   const lat = d.flip ? (p.lat ? 0 : 1) : p.lat;
   const cam = d.camKey && typeof CAM_DO !== 'undefined' ? CAM_DO[d.camKey] : undefined;
-  const o = { x, y, s: cs, e, m, t: t + p.x * .013, lat, di, ...d, dau: (d.dau || 0) + listenNod, cam };
+  const isSpeakerStart = s.k === 'noi' && s.ai === a;
+  const popU = isSpeakerStart ? Math.max(0, t - s.t0) : 99;
+  const o = { x, y, s: cs, e, m, t: t + p.x * .013, lat, di, ...d, dau: (d.dau || 0) + listenNod, cam, popU };
+  if (!p.nam) {
+    // Grounded ambient-occlusion contact shadow under standing character
+    g.save();
+    const ao = g.createRadialGradient(x, y + 4 * cs, 8 * cs, x, y + 4 * cs, 108 * cs);
+    ao.addColorStop(0, 'rgba(12,16,28,0.34)');
+    ao.addColorStop(0.55, 'rgba(12,16,28,0.16)');
+    ao.addColorStop(1, 'rgba(12,16,28,0)');
+    g.fillStyle = ao;
+    g.beginPath(); g.ellipse(x, y + 4 * cs, 108 * cs, 24 * cs, 0, 0, TAU); g.fill();
+    g.restore();
+  }
   if (p.nam) {
     g.save(); g.translate(x - 10, 700); g.rotate(-1.3); g.translate(0, 326 * .8);
     if (isPC) window.PAPER_CUTOUT.drawChar(g, p.ma, { ...o, x: 0, y: 0, s: .8, bay: 1, lat: 0, tayP: [.2, .1], tayT: [.2, .1] });
@@ -1260,43 +1386,102 @@ function pickTransKind(ci) {
 function drawTransition(outG, prevC, curC, u, kind) {
   const e = u * u * (3 - 2 * u);
   const eo = 1 - Math.pow(1 - u, 3);
+  const midGlow = Math.sin(Math.PI * u);
   outG.resetTransform(); outG.globalAlpha = 1;
   if (kind === 'whip_pan') {
     const off = W * eo;
-    outG.drawImage(prevC, -off, 0, W, H);
-    outG.drawImage(curC, W - off, 0, W, H);
-    outG.save(); outG.globalAlpha = Math.sin(Math.PI * u) * 0.25; outG.fillStyle = '#fef3c7';
-    for (let i = 0; i < 6; i++) outG.fillRect(0, (i * 297 + 80) % H, W, 10 + (i % 3) * 10);
-    outG.restore();
+    const smear = 62 * midGlow;
+    outG.fillStyle = '#090c14'; outG.fillRect(0, 0, W, H);
+    // 5-step directional alpha motion-blur smear trail
+    for (let i = 4; i >= 0; i--) {
+      const f = i / 4;
+      outG.save();
+      outG.globalAlpha = i === 0 ? 1 : (0.18 * (1 - f) * midGlow);
+      const sx = 1 + 0.045 * midGlow;
+      outG.drawImage(prevC, -off - f * smear, 0, W * sx, H);
+      outG.drawImage(curC, W - off + f * smear, 0, W * sx, H);
+      outG.restore();
+    }
+    const gStreaks = outG.createLinearGradient(0, 0, W, 0);
+    gStreaks.addColorStop(0, 'rgba(255,255,255,0)');
+    gStreaks.addColorStop(0.5, `rgba(255,250,235,${(0.18 * midGlow).toFixed(3)})`);
+    gStreaks.addColorStop(1, 'rgba(255,255,255,0)');
+    outG.fillStyle = gStreaks; outG.fillRect(0, 0, W, H);
   } else if (kind === 'shutter_wipe') {
     outG.drawImage(prevC, 0, 0, W, H);
-    const slant = 160, x = -slant + eo * (W + slant * 2);
-    outG.save(); outG.beginPath(); outG.moveTo(-20, -20); outG.lineTo(x + slant, -20); outG.lineTo(x - slant, H + 20); outG.lineTo(-20, H + 20); outG.closePath(); outG.clip();
-    outG.drawImage(curC, 0, 0, W, H); outG.restore();
-    outG.save(); outG.strokeStyle = '#fbbf24'; outG.lineWidth = 10; outG.beginPath(); outG.moveTo(x + slant, -20); outG.lineTo(x - slant, H + 20); outG.stroke(); outG.restore();
+    const slant = 180, x = -slant + eo * (W + slant * 2);
+    const sc = 1 + (1 - eo) * 0.024;
+    outG.save();
+    outG.beginPath();
+    outG.moveTo(-20, -20); outG.lineTo(x + slant, -20); outG.lineTo(x - slant, H + 20); outG.lineTo(-20, H + 20);
+    outG.closePath(); outG.clip();
+    outG.drawImage(curC, W * (1 - sc) / 2, H * (1 - sc) / 2, W * sc, H * sc);
+    outG.restore();
+    // Feathered glowing cinema edge gleam (zero harsh yellow bar)
+    const nx = x + slant, ny = 0, mx = x - slant, my = H;
+    const dx = mx - nx, dy = my - ny, len = Math.hypot(dx, dy) || 1;
+    const px = -dy / len, py = dx / len;
+    const cxE = x, cyE = H / 2;
+    outG.save();
+    const gleam = outG.createLinearGradient(cxE - px * 64, cyE - py * 64, cxE + px * 64, cyE + py * 64);
+    gleam.addColorStop(0, 'rgba(186,230,253,0)');
+    gleam.addColorStop(0.45, `rgba(224,242,254,${(0.42 * midGlow).toFixed(3)})`);
+    gleam.addColorStop(0.5, `rgba(255,255,255,${(0.75 * midGlow).toFixed(3)})`);
+    gleam.addColorStop(0.55, `rgba(253,230,138,${(0.32 * midGlow).toFixed(3)})`);
+    gleam.addColorStop(1, 'rgba(255,255,255,0)');
+    outG.fillStyle = gleam;
+    outG.beginPath();
+    outG.moveTo(nx - px * 64, ny - py * 64); outG.lineTo(nx + px * 64, ny + py * 64);
+    outG.lineTo(mx + px * 64, my + py * 64); outG.lineTo(mx - px * 64, my - py * 64);
+    outG.closePath(); outG.fill();
+    outG.restore();
   } else if (kind === 'paper_flip') {
-    outG.drawImage(curC, 0, 0, W, H);
+    const sc = 1 + (1 - eo) * 0.02;
+    outG.drawImage(curC, W * (1 - sc) / 2, H * (1 - sc) / 2, W * sc, H * sc);
     const cutX = W * (1 - eo);
     if (cutX > 2) {
-      outG.save(); outG.beginPath(); outG.rect(0, 0, cutX, H); outG.clip(); outG.drawImage(prevC, 0, 0, W, H); outG.restore();
-      const sh = outG.createLinearGradient(cutX - 42, 0, cutX + 12, 0);
-      sh.addColorStop(0, 'rgba(15,12,24,0)'); sh.addColorStop(0.75, 'rgba(15,12,24,0.42)'); sh.addColorStop(1, 'rgba(250,245,232,0.55)');
-      outG.fillStyle = sh; outG.fillRect(cutX - 42, 0, 54, H);
+      // Soft drop shadow cast by turning page onto incoming scene
+      const cast = outG.createLinearGradient(cutX, 0, cutX + 95, 0);
+      cast.addColorStop(0, 'rgba(12,10,20,0.44)');
+      cast.addColorStop(0.5, 'rgba(12,10,20,0.16)');
+      cast.addColorStop(1, 'rgba(12,10,20,0)');
+      outG.fillStyle = cast; outG.fillRect(cutX, 0, 95, H);
+      outG.save(); outG.beginPath(); outG.rect(0, 0, cutX, H); outG.clip();
+      outG.drawImage(prevC, 0, 0, W, H);
+      // Warm specular crease highlight along fold edge
+      const fold = outG.createLinearGradient(cutX - 72, 0, cutX, 0);
+      fold.addColorStop(0, 'rgba(255,250,235,0)');
+      fold.addColorStop(0.7, `rgba(15,12,24,${(0.22 * midGlow).toFixed(3)})`);
+      fold.addColorStop(0.92, `rgba(255,252,240,${(0.58 * midGlow).toFixed(3)})`);
+      fold.addColorStop(1, 'rgba(255,255,255,0.22)');
+      outG.fillStyle = fold; outG.fillRect(cutX - 72, 0, 72, H);
+      outG.restore();
     }
   } else if (kind === 'iris_focus') {
-    if (u < 0.5) outG.drawImage(prevC, 0, 0, W, H);
-    else outG.drawImage(curC, 0, 0, W, H);
-    const r = Math.hypot(W, H) * 0.62 * Math.abs(1 - u * 2);
-    outG.save(); outG.fillStyle = '#090b12';
-    outG.beginPath(); outG.rect(0, 0, W, H); outG.arc(W / 2, H * 0.45, Math.max(8, r), 0, TAU, true); outG.fill('evenodd');
-    outG.restore();
-  } else {
-    // cinema_fade with warm golden film-burn veil
+    const sc = 1 + (1 - eo) * 0.025;
     outG.drawImage(prevC, 0, 0, W, H);
-    outG.save(); outG.globalAlpha = e; outG.drawImage(curC, 0, 0, W, H); outG.restore();
-    outG.save(); outG.globalCompositeOperation = 'screen';
-    outG.fillStyle = `rgba(255,180,85,${(Math.sin(Math.PI * u) * 0.28).toFixed(3)})`;
-    outG.fillRect(0, 0, W, H); outG.restore();
+    const maxR = Math.hypot(W, H) * 0.65;
+    const r = Math.max(8, maxR * eo);
+    const feather = Math.max(40, r * 0.36);
+    outG.save();
+    outG.beginPath(); outG.arc(W / 2, H * 0.46, r, 0, TAU); outG.clip();
+    outG.drawImage(curC, W * (1 - sc) / 2, H * (1 - sc) / 2, W * sc, H * sc);
+    outG.restore();
+    const ring = outG.createRadialGradient(W / 2, H * 0.46, Math.max(1, r - feather), W / 2, H * 0.46, r + feather * 0.35);
+    ring.addColorStop(0, 'rgba(255,250,238,0)');
+    ring.addColorStop(0.72, `rgba(255,244,214,${(0.32 * midGlow).toFixed(3)})`);
+    ring.addColorStop(1, 'rgba(12,16,28,0)');
+    outG.fillStyle = ring; outG.fillRect(0, 0, W, H);
+  } else {
+    // cinema_fade: smooth scale crossfade with gentle 0.18 exposure dip
+    const scOut = 1 + e * 0.025;
+    const scIn = 1.03 - e * 0.03;
+    outG.drawImage(prevC, W * (1 - scOut) / 2, H * (1 - scOut) / 2, W * scOut, H * scOut);
+    outG.save(); outG.globalAlpha = e;
+    outG.drawImage(curC, W * (1 - scIn) / 2, H * (1 - scIn) / 2, W * scIn, H * scIn);
+    outG.restore();
+    outG.fillStyle = `rgba(10,12,20,${(midGlow * 0.18).toFixed(3)})`;
+    outG.fillRect(0, 0, W, H);
   }
 }
 function veSceneCore(targetG, s, t) {
@@ -1327,7 +1512,15 @@ function veSceneCore(targetG, s, t) {
     targetG.restore(); T(targetG);
   } else {
     const useDof = window.STUDIO_FX !== false && ANH_BLUR[s.nen] && !(window.TEMPLATE_STYLE === 'paper_cutout_25d' && s.k === 'ke') && ['can', 'trung'].includes(s.kieu);
-    targetG.drawImage(useDof ? ANH_BLUR[s.nen] : ANH[s.nen], 0, 0, BW, BH);
+    if (useDof) {
+      targetG.save();
+      targetG.filter = s.kieu === 'can' ? 'blur(2px) brightness(0.95)' : 'blur(1px) brightness(0.97)';
+      targetG.drawImage(ANH_BLUR[s.nen], 0, 0, BW, BH);
+      targetG.filter = 'none';
+      targetG.restore();
+    } else {
+      targetG.drawImage(ANH[s.nen], 0, 0, BW, BH);
+    }
   }
   const A = Object.keys(s.P).sort((a, b) => s.P[a].y - s.P[b].y || (a === s.ai) - (b === s.ai)), toi = TOI[s.nen];
   if (toi) {
@@ -1362,7 +1555,7 @@ function ve_(t, ng) {
     const prevS = TL.cu[idx - 1];
     veSceneCore(_PREV_C.getContext('2d'), prevS, Math.max(prevS.t0, prevS.t1 - 0.01));
     veSceneCore(_CUR_C.getContext('2d'), s, t);
-    drawTransition(G, _PREV_C, _CUR_C, kep(u / transDur), pickTransKind(s.ci || idx));
+    drawTransition(G, _PREV_C, _CUR_C, kep(u / transDur), s.trans || pickTransKind(s.ci || idx));
   } else {
     veSceneCore(G, s, t);
   }
@@ -1420,7 +1613,44 @@ function ve_(t, ng) {
     lines.forEach((ln, li) => G.fillText(ln, x - w / 2 + 46, y + (li - (lines.length - 1) / 2) * lh + 1));
     G.restore();
   }
+  // Minimalist Scene Location Lower-Third Pill (first 2.4s of every new CẢNH)
+  if (s.isNewScene && s.locLabel && u < 2.4 && s.k !== 'ket' && s.k !== 'xoay') {
+    const pIn = mem(u / 0.28);
+    const pOut = u > 1.98 ? kep((2.4 - u) / 0.42) : 1;
+    const al = kep(pIn * pOut);
+    if (al > 0.02) {
+      G.save();
+      G.globalAlpha = al;
+      const fs = NG ? 22 : 24;
+      G.font = CHU(fs);
+      const maxLw = Math.min(W - 96, 560);
+      let lbl = s.locLabel;
+      while (G.measureText(lbl).width + 44 > maxLw && lbl.length > 8) lbl = lbl.slice(0, -2) + '…';
+      const pw = Math.min(maxLw, G.measureText(lbl).width + 48);
+      const ph = fs * 1.9;
+      const lx = (NG ? 42 : 46) - (1 - pIn) * 34;
+      const ly = NG ? (window.SHOW_BRAND !== false && !VU ? 128 : 44) : (VU ? 48 : 268);
+      G.fillStyle = 'rgba(10,14,26,0.78)';
+      G.beginPath(); G.roundRect(lx, ly, pw, ph, 12); G.fill();
+      G.lineWidth = 1.5; G.strokeStyle = 'rgba(255,255,255,0.16)'; G.stroke();
+      G.fillStyle = '#38bdf8';
+      G.beginPath(); G.roundRect(lx + 10, ly + 9, 5, ph - 18, 3); G.fill();
+      G.fillStyle = '#f8fafc'; G.textAlign = 'left'; G.textBaseline = 'middle';
+      G.fillText(lbl, lx + 26, ly + ph / 2 + 1);
+      G.restore();
+    }
+  }
   if (s.k !== 'xoay' || KB.kieu === 'ke') phude(t);
+  // Sleek 4px cinema progress bar along bottom edge
+  if (TL && TL.T > 0) {
+    const prog = kep(t / TL.T);
+    G.save();
+    G.fillStyle = 'rgba(255,255,255,0.18)'; G.fillRect(0, H - 4, W, 4);
+    const pg = G.createLinearGradient(0, 0, W, 0);
+    pg.addColorStop(0, '#38bdf8'); pg.addColorStop(0.55, '#facc15'); pg.addColorStop(1, '#f97316');
+    G.fillStyle = pg; G.fillRect(0, H - 4, W * prog, 4);
+    G.restore();
+  }
 }
 let DUONG = n => n.startsWith('cu/') ? `../ke_chuyen/nen/${n.slice(3)}.jpg` : `nen/${n}.jpg`;
 function bia(ng) { const s = TL.cu.find(s => s.k === 'tat') || TL.cu.find(s => s.k === 'mat') || TL.cu.find(s => s.k === 'noi' && s.P[s.ai].e === 'soc' && s.t0 > 3) || TL.cu.find(s => s.P) || TL.cu[0], pd = TL.phude, ten = KB.ten; TL.phude = []; KB.ten = ' '; ve(s.t0 + Math.min(.62, (s.t1 - s.t0) * .5), ng); TL.phude = pd; KB.ten = ten; if (KB.kieu === 'ke' && !ng) return; const q = G.createLinearGradient(0, H * .55, 0, H); q.addColorStop(0, 'rgba(10,8,20,0)'); q.addColorStop(1, 'rgba(10,8,20,.9)'); G.fillStyle = q; G.fillRect(0, 0, W, H); let co_ = ng ? 124 : 116; const tu = ten.trim().toUpperCase().split(/\s+/); let D = []; for (; co_ >= 58; co_ -= 6) { G.font = CHU(co_); D = []; for (const w of tu) { const d = D[D.length - 1]; if (d && G.measureText([...d, w].join(' ')).width < W * .88) d.push(w); else D.push([w]); } if (D.length <= 3 && Math.max(...D.map(d => G.measureText(d.join(' ')).width)) <= W * .90) break; } D.forEach((d, i) => vien(G, d.join(' '), W / 2, H * (ng ? .9 : .84) - (D.length - 1 - i) * co_ * 1.15, co_, i % 2 ? '#fff' : '#ffd93b', Math.max(14, co_ * .24))); }

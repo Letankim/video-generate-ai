@@ -1632,6 +1632,13 @@ def has_component(comp_id: str) -> bool:
     return _strip_prefix(comp_id) in load_catalog()
 
 
+def get_component_motif(comp_id: str) -> str:
+    """Trả về motif gốc của thành phần để tránh vẽ lặp cùng một hình minh họa."""
+    cid = _strip_prefix(comp_id)
+    it = load_catalog().get(cid)
+    return str(it.get('motif') or '') if it else ''
+
+
 @lru_cache(maxsize=256)
 def _render_cached(comp_id: str, size: int) -> Image.Image:
     cat = load_catalog()
@@ -1687,12 +1694,17 @@ _GENERIC_VAR_KWS = {
 }
 
 
-def match_component(text_big: str, text_say: str, used=()) -> tuple[str | None, float]:
+def match_component(text_big: str, text_say: str, used=(), used_motifs=()) -> tuple[str | None, float]:
     """Khớp ngữ nghĩa siêu nhanh (<2ms) trên 10.240+ thành phần nhờ inverted token index."""
-    load_catalog()
+    cat = load_catalog()
     if not _NORM_LIST or not _TOKEN_INDEX:
         return None, 0.0
     used_set = {_strip_prefix(u) for u in used if u}
+    used_motif_set = {str(m).strip() for m in (used_motifs or ()) if m}
+    for uid in used_set:
+        um = cat.get(uid, {}).get('motif')
+        if um:
+            used_motif_set.add(um)
     big_n = _norm(text_big)
     say_n = _norm(text_say)
     full_n = f'{big_n} {say_n}'.strip()
@@ -1722,10 +1734,11 @@ def match_component(text_big: str, text_say: str, used=()) -> tuple[str | None, 
     if not hits:
         return None, 0.0
 
-    cand_indices = sorted(hits, key=hits.__getitem__, reverse=True)[:180]
+    cand_indices = sorted(hits, key=hits.__getitem__, reverse=True)[:320]
     best_id, best_sc = None, 0.0
     for idx in cand_indices:
         cid, name_n, toks, kws = _NORM_LIST[idx]
+        motif = cat.get(cid, {}).get('motif', '')
         base_name = name_n.split('  ')[0].strip()
         sc = 0.0
         for kw in kws:
@@ -1744,7 +1757,17 @@ def match_component(text_big: str, text_say: str, used=()) -> tuple[str | None, 
         if not any(cid.endswith(suf) for suf in ('_so_sanh', '_vong_lap', '_rao_can', '_dung_luc', '_trong_tam', '_suy_giam')):
             sc += 0.35
         if cid in used_set:
-            sc *= 0.08
+            sc *= 0.04
+        elif motif and motif in used_motif_set:
+            sc *= 0.07
         if sc > best_sc:
             best_id, best_sc = cid, sc
+    # Nếu tất cả top ứng viên đều trùng motif đã vẽ, ưu tiên thêm motif chưa dùng trong toàn kho
+    if best_id and best_id not in used_set and cat.get(best_id, {}).get('motif') in used_motif_set:
+        for cid, it in cat.items():
+            if cid in used_set:
+                continue
+            m = it.get('motif', '')
+            if m and m not in used_motif_set:
+                return cid, best_sc
     return best_id, best_sc

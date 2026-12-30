@@ -907,6 +907,175 @@ console.log('OK: 0 overlap in drama_classic (6 wide roles + bed clearance), pape
     run(['node', '-e', node_code], 'Mathematical anti-overlap regression')
 
 
+def check_anti_repetition_and_pro_editing() -> None:
+    """Chặn tái phát lặp cảnh/bố cục/motif & xác minh chuyển cảnh chuyên nghiệp trên cả 5 engine."""
+    node_code = r"""
+const fs = require('fs');
+const vm = require('vm');
+const fakeCtx = () => new Proxy({}, { get: (_, k) => k === 'measureText' ? () => ({ width: 80 }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : k === 'createImageData' ? () => ({ data: new Uint8ClampedArray(256 * 256 * 4) }) : () => {} });
+const fakeEl = { width: 1080, height: 1920, getContext: fakeCtx, style: {} };
+
+// 1. Drama (tong_tai/may.js): 6 cảnh lặp lại + hội thoại 10 câu
+const dSb = {
+  console, Math, Date, Set, Map, Object, Array, String, Number, RegExp, JSON,
+  Image: function () {},
+  Path2D: function () {},
+  document: { getElementById: () => fakeEl, createElement: () => ({ ...fakeEl }) },
+};
+dSb.window = dSb;
+dSb.globalThis = dSb;
+vm.createContext(dSb);
+for (const f of ['shared/scene_data.js', 'shared/scene_engine.js', 'tong_tai/nhan_vat.js', 'tong_tai/kho.js', 'shared/character_data.js', 'tong_tai/do_vat.js', 'tong_tai/may.js']) {
+  vm.runInContext(fs.readFileSync(f, 'utf8'), dSb, { filename: f });
+}
+
+const repeatDrama = `TÊN: Kiểm thử chống lặp cảnh Drama
+NHẠC: kich_tinh
+VAI: An = Nữ tổng tài; Bảo = Tổng tài; Linh = MC Bản tin
+
+CẢNH: phòng họp
+CÓ: An (lạnh); Bảo (giận)
+An (lạnh): Bắt đầu cuộc họp thôi.
+Bảo (giận): Cô không có quyền!
+An (lạnh): Hãy nhìn báo cáo quý này đi.
+Bảo (sốc): Tại sao con số lại tăng mạnh?
+An (cười): Vì tôi đã thay đổi chiến lược.
+Bảo (khinh): Cô tưởng vậy là xong sao?
+An (quyết tâm): Cuộc chơi mới bắt đầu thôi.
+Bảo (lạnh): Tôi sẽ theo dõi sát.
+An (vênh): Cứ tự nhiên đi.
+Bảo (lo): Chuyện này không ổn rồi...
+
+CẢNH: văn phòng
+CÓ: An (lạnh); Linh (cười)
+Linh (cười): Xin chào chị An!
+
+CẢNH: phòng họp
+CÓ: An (nghiêm); Bảo (lo)
+Bảo (lo): Ta phải nói chuyện lại.
+
+CẢNH: văn phòng
+CÓ: An (cười); Linh (bình thường)
+An (cười): Chuẩn bị họp báo nhé.
+
+CẢNH: quán cà phê
+CÓ: An (nghiêm); Bảo (buồn)
+Bảo (buồn): Tôi đã sai rồi.
+
+CẢNH: phòng họp
+CÓ: An (cười); Bảo (nghiêm)
+An (cười): Mọi thứ đã rõ ràng!
+
+KẾT: Không lặp cảnh | Dựng phim chuẩn studio`;
+
+const kbD = vm.runInContext(`doc(${JSON.stringify(repeatDrama)})`, dSb);
+const nensD = kbD.canh.map(c => c.nen);
+for (let i = 1; i < nensD.length; i++) {
+  if (nensD[i] === nensD[i - 1]) throw new Error('Drama consecutive duplicate scene: ' + JSON.stringify(nensD));
+}
+for (let i = 2; i < nensD.length; i++) {
+  if (nensD[i] === nensD[i - 2]) throw new Error('Drama A->B->A ping-pong scene: ' + JSON.stringify(nensD));
+}
+const tlD = vm.runInContext(`dung(${JSON.stringify(kbD)}, ${JSON.stringify(kbD.loi.map(() => 2.5))})`, dSb);
+const diag0 = tlD.cu.filter(c => c.ci === 0 && c.k === 'noi');
+if (diag0.length < 8) throw new Error('Expected >=8 dialogue shots in scene 0, got ' + diag0.length);
+for (let i = 1; i < diag0.length; i++) {
+  if (diag0[i].kieu === diag0[i - 1].kieu && diag0[i].camMove === diag0[i - 1].camMove) {
+    throw new Error(`Drama consecutive identical (kieu,camMove) at ${i}: ${diag0[i].kieu}/${diag0[i].camMove}`);
+  }
+}
+const transListD = tlD.cu.filter(c => c.isNewScene && c.trans).map(c => c.trans);
+if (transListD.length < 4) throw new Error('Expected >=4 scene transitions in Drama, got ' + transListD.length);
+for (let i = 1; i < transListD.length; i++) {
+  if (transListD[i] === transListD[i - 1]) throw new Error('Drama consecutive duplicate transition: ' + JSON.stringify(transListD));
+}
+if (!tlD.cu.some(c => c.isNewScene && c.locLabel)) throw new Error('Drama missing locLabel on new scene shots');
+
+// 2. Story 2D (ke_chuyen/may_dien.js): 6 cảnh lặp lại
+const kSb = {
+  console, Math, Date, Set, Map, Object, Array, String, Number, RegExp, JSON,
+  Image: function () {},
+  Path2D: function () {},
+  document: { getElementById: () => fakeEl, createElement: () => ({ ...fakeEl }) },
+};
+kSb.window = kSb;
+kSb.globalThis = kSb;
+vm.createContext(kSb);
+for (const f of ['shared/scene_data.js', 'shared/scene_engine.js', 'ke_chuyen/may_dien.js']) {
+  vm.runInContext(fs.readFileSync(f, 'utf8'), kSb, { filename: f });
+}
+
+const repeatKC = `TÊN: Kiểm thử chống lặp Kể Chuyện 2D
+CẢNH: văn phòng
+KỂ: Buổi sáng ở văn phòng bắt đầu bận rộn.
+CẢNH: phòng họp
+KỂ: Cả nhóm bước vào phòng họp lớn.
+CẢNH: tòa án
+KỂ: Sự việc được đưa ra trước tòa án.
+CẢNH: nhà hàng
+KỂ: Tối đến họ hẹn gặp nhau tại nhà hàng.
+CẢNH: văn phòng
+KỂ: Hôm sau lại quay về văn phòng làm việc.
+CẢNH: tòa án
+KỂ: Phiên tòa cuối cùng khép lại câu chuyện.
+KẾT: Bài học hay | Mỗi cảnh một góc mới`;
+
+const kbK = kSb.KC.parse(repeatKC);
+const nensK = kbK.canh.map(c => c.nen);
+for (let i = 1; i < nensK.length; i++) {
+  if (nensK[i] === nensK[i - 1]) throw new Error('Story 2D consecutive duplicate scene: ' + JSON.stringify(nensK));
+}
+for (let i = 2; i < nensK.length; i++) {
+  if (nensK[i] === nensK[i - 2]) throw new Error('Story 2D A->B->A ping-pong scene: ' + JSON.stringify(nensK));
+}
+const kcSrc = fs.readFileSync('ke_chuyen/may_dien.js', 'utf8');
+if (!kcSrc.includes('_KC_PREV') || !kcSrc.includes('_KC_CUR')) {
+  throw new Error('Story 2D missing dual-canvas composited transition buffers');
+}
+
+// 3. News & Anime 3D structural assertions
+const nbSrc = fs.readFileSync('engine/news_broadcast.py', 'utf8');
+if (!nbSrc.includes('_PREV_CV') || !nbSrc.includes('_CUR_CV') || !nbSrc.includes('prev_layout')) {
+  throw new Error('news_broadcast.py missing composited transition or prev_layout guard');
+}
+const axSrc = fs.readFileSync('anime/xem.html', 'utf8');
+if (!axSrc.includes('_PREV3D') || !axSrc.includes('camPool') || !axSrc.includes('e=u*u*(3-2*u)')) {
+  throw new Error('anime/xem.html missing cross-dissolve, camera diversification or cubic easing');
+}
+console.log('OK: Drama nens=' + JSON.stringify(nensD) + ' | KC nens=' + JSON.stringify(nensK));
+"""
+    run(['node', '-e', node_code], 'Anti-repetition & pro editing (Drama/KC/News/Anime)')
+
+    # 4. Whiteboard motif deduplication across 8 overlapping blocks
+    sys.path.insert(0, os.path.join(ROOT, 'engine'))
+    import kichban as KB
+    import sketch_components as SC
+    overlapping_blocks = [
+        {'big': 'Tăng trưởng tài chính', 'small': 'Lợi nhuận cao', 'say': 'Đầu tư chứng khoán tài chính tăng trưởng mạnh mẽ.'},
+        {'big': 'Quản lý tài chính', 'small': 'Tiết kiệm tiền', 'say': 'Phân bổ tiền bạc tài chính cá nhân thông minh.'},
+        {'big': 'Bí quyết đầu tư', 'small': 'Tài chính dài hạn', 'say': 'Kiến thức đầu tư tài chính và tiền tệ bền vững.'},
+        {'big': 'Trí tuệ nhân tạo AI', 'small': 'Tự động hóa', 'say': 'Ứng dụng AI và công nghệ tự động hóa doanh nghiệp.'},
+        {'big': 'Công nghệ AI mới', 'small': 'Sáng tạo nội dung', 'say': 'Công nghệ AI giúp tăng năng suất làm việc gấp ba.'},
+        {'big': 'Tối ưu năng suất', 'small': 'Làm việc thông minh', 'say': 'Cách làm việc thông minh và tăng năng suất mỗi ngày.'},
+        {'big': 'Kế hoạch tài chính', 'small': 'Tự do tài chính', 'say': 'Lập kế hoạch tài chính tiết kiệm và đầu tư sớm.'},
+        {'big': 'Năng suất AI', 'small': 'Công cụ hiện đại', 'say': 'Dùng công cụ AI nâng cao hiệu suất công việc.'},
+    ]
+    used = []
+    used_motifs = set()
+    picked_motifs = []
+    for b in overlapping_blocks:
+        im = KB.pick_image(b, used, used_motifs=used_motifs)
+        used.append(im)
+        if im.startswith('comp/'):
+            picked_motifs.append(SC.get_component_motif(im))
+        else:
+            picked_motifs.append('img:' + im)
+    assert len(set(picked_motifs)) == len(picked_motifs), (
+        f'Whiteboard repeated motifs across 8 blocks: {picked_motifs} ({used})'
+    )
+    print(f'[OK]   Whiteboard 8-block motif deduplication ({len(set(picked_motifs))}/8 distinct motifs)')
+
+
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
     run(['node', 'scripts/build_characters.mjs', '--check'], 'Character catalog sync & integrity (1,200+ chars)')
@@ -926,6 +1095,7 @@ def main() -> None:
     check_long_scene_motion()
     check_templates_sync()
     check_title_no_clip()
+    check_anti_repetition_and_pro_editing()
     check_playwright_file_uris()
     check_workflows()
     print('\nALL HEALTH CHECKS PASSED.')

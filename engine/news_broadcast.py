@@ -404,7 +404,12 @@ def _build_html_doc(template_id: str, meta: dict, scenes_data: list[dict], W: in
 {font_css}
 *{{box-sizing:border-box;margin:0;padding:0;}}
 html,body{{width:{W}px;height:{H}px;overflow:hidden;font-family:'BN','Be Vietnam Pro',system-ui,sans-serif;background:#040c24;}}
-#stage{{position:relative;width:{W}px;height:{H}px;overflow:hidden;}}
+#stage{{position:relative;width:{W}px;height:{H}px;overflow:hidden;background:#040c24;}}
+.nb-layer{{position:absolute;inset:0;width:{W}px;height:{H}px;overflow:hidden;transform:translateZ(0);will-change:transform,opacity,clip-path;}}
+.nb-stinger{{position:absolute;top:-15%;bottom:-15%;width:120px;pointer-events:none;z-index:200;transform:skewX(-18deg);}}
+.nb-vignette{{position:absolute;inset:0;pointer-events:none;z-index:180;background:radial-gradient(ellipse at 50% 48%,rgba(0,0,0,0) 58%,rgba(4,6,14,0.30) 100%);}}
+.nb-global-prog{{position:absolute;left:0;right:0;bottom:0;height:4px;z-index:210;background:rgba(255,255,255,0.16);pointer-events:none;}}
+.nb-global-prog>i{{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#facc15,#ef4444);}}
 .esc-sub{{position:fixed;left:50%;transform:translateX(-50%);max-width:{int(W * 0.90)}px;padding:12px 26px;border-radius:18px;font-weight:800;font-size:{40 if H > W else 34}px;line-height:1.25;text-align:center;z-index:80;box-shadow:0 12px 32px rgba(0,0,0,0.45);}}
 .hl-word{{color:#facc15;}}
 @keyframes pulseDot{{0%,100%{{opacity:1;}}50%{{opacity:.35;}}}}
@@ -414,7 +419,7 @@ html,body{{width:{W}px;height:{H}px;overflow:hidden;font-family:'BN','Be Vietnam
 </style>
 </head>
 <body>
-<div id="stage"></div>
+<div id="stage"><div id="nb-prev" class="nb-layer" style="display:none;z-index:1;"></div><div id="nb-cur" class="nb-layer" style="z-index:2;"></div><div id="nb-stinger" class="nb-stinger" style="display:none;"></div><div class="nb-vignette"></div><div class="nb-global-prog"><i id="nb-prog-bar" style="width:0%"></i></div></div>
 <script>
 const DATA = {payload};
 const W = DATA.W, H = DATA.H, PORT = H > W;
@@ -857,15 +862,92 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
   return `${{content}}${{edOverlay}}${{subHtml(sc, tRel, 'rgba(12,15,22,0.92)', 'rgba(255,255,255,0.20)', '#f8fafc', '#facc15', PORT ? 120 : 42)}}`;
 }}
 
+const _PREV_CV = document.getElementById('nb-prev');
+const _CUR_CV = document.getElementById('nb-cur');
+const _STINGER = document.getElementById('nb-stinger');
+const _PROG_BAR = document.getElementById('nb-prog-bar');
+const TRANS_DUR = 0.38;
+
+function _renderSceneHtml(sc, idx, tRel, tAbs) {{
+  return DATA.template_id === 'news/editorial-press-doc'
+    ? renderEditorial(sc, idx, tRel, tAbs)
+    : renderBroadcast(sc, idx, tRel, tAbs);
+}}
+
 window.renderAt = function(t) {{
   let idx = DATA.scenes.findIndex(s => t >= s.t0 && t < s.t1);
   if (idx < 0) idx = DATA.scenes.length - 1;
   const sc = DATA.scenes[idx];
   const tRel = Math.max(0, t - sc.t0);
-  const st = document.getElementById('stage');
-  st.innerHTML = DATA.template_id === 'news/editorial-press-doc'
-    ? renderEditorial(sc, idx, tRel, t)
-    : renderBroadcast(sc, idx, tRel, t);
+  const totDur = Math.max(0.1, (DATA.scenes[DATA.scenes.length - 1]?.t1 || 1));
+  if (_PROG_BAR) _PROG_BAR.style.width = `${{Math.min(100, Math.max(0, (t / totDur) * 100)).toFixed(2)}}%`;
+
+  if (idx > 0 && tRel < TRANS_DUR) {{
+    const prevSc = DATA.scenes[idx - 1];
+    const u = Math.max(0, Math.min(1, tRel / TRANS_DUR));
+    const eo = 1 - Math.pow(1 - u, 3);
+    const e = u * u * (3 - 2 * u);
+    const mid = Math.sin(Math.PI * u);
+    _PREV_CV.style.display = 'block';
+    _PREV_CV.innerHTML = _renderSceneHtml(prevSc, idx - 1, Math.max(0, prevSc.dur), Math.max(prevSc.t0, prevSc.t1 - 0.01));
+    _CUR_CV.innerHTML = _renderSceneHtml(sc, idx, tRel, t);
+
+    if (DATA.template_id === 'news/broadcast-modern') {{
+      // Broadcast Stinger Wipe: smooth cubic diagonal reveal + accent light-sweep bar
+      const pct = (-18 + eo * 136).toFixed(2);
+      _PREV_CV.style.transform = `translate3d(${{(-eo * 3.5).toFixed(2)}}%,0,0) scale(1)`;
+      _PREV_CV.style.opacity = '1';
+      _PREV_CV.style.clipPath = 'none';
+      _CUR_CV.style.clipPath = `polygon(-10% 0, ${{pct}}% 0, ${{(parseFloat(pct) - 14).toFixed(2)}}% 100%, -25% 100%)`;
+      _CUR_CV.style.transform = `translate3d(0,0,0) scale(${{(1 + (1 - eo) * 0.024).toFixed(4)}})`;
+      _CUR_CV.style.opacity = '1';
+      if (_STINGER) {{
+        _STINGER.style.display = 'block';
+        _STINGER.style.left = `calc(${{pct}}% - 60px)`;
+        _STINGER.style.background = `linear-gradient(90deg,transparent,${{DATA.pal.accent}},${{DATA.pal.gold}},#ffffff,transparent)`;
+        _STINGER.style.opacity = (0.9 * mid).toFixed(3);
+      }}
+    }} else {{
+      // Editorial Press Doc: rotating Slide-Push / Feathered Shutter Reveal / Cross-Dissolve
+      const mode = idx % 3;
+      if (_STINGER) _STINGER.style.display = 'none';
+      if (mode === 0) {{
+        _PREV_CV.style.clipPath = 'none';
+        _PREV_CV.style.opacity = (1 - e * 0.35).toFixed(3);
+        _PREV_CV.style.transform = `translate3d(${{(-eo * 28).toFixed(2)}}%,0,0) scale(1)`;
+        _CUR_CV.style.clipPath = 'none';
+        _CUR_CV.style.opacity = '1';
+        _CUR_CV.style.transform = `translate3d(${{((1 - eo) * 100).toFixed(2)}}%,0,0) scale(1)`;
+        _CUR_CV.style.boxShadow = '-28px 0 64px rgba(0,0,0,0.48)';
+      }} else if (mode === 1) {{
+        const pct = (-12 + eo * 124).toFixed(2);
+        _PREV_CV.style.clipPath = 'none';
+        _PREV_CV.style.opacity = '1';
+        _PREV_CV.style.transform = 'translate3d(0,0,0) scale(1)';
+        _CUR_CV.style.clipPath = `polygon(-10% 0, ${{pct}}% 0, ${{(parseFloat(pct) - 10).toFixed(2)}}% 100%, -20% 100%)`;
+        _CUR_CV.style.transform = `translate3d(0,0,0) scale(${{(1 + (1 - eo) * 0.025).toFixed(4)}})`;
+        _CUR_CV.style.opacity = '1';
+        _CUR_CV.style.boxShadow = 'none';
+      }} else {{
+        _PREV_CV.style.clipPath = 'none';
+        _PREV_CV.style.opacity = '1';
+        _PREV_CV.style.transform = `translate3d(0,0,0) scale(${{(1 + e * 0.022).toFixed(4)}})`;
+        _CUR_CV.style.clipPath = 'none';
+        _CUR_CV.style.opacity = e.toFixed(3);
+        _CUR_CV.style.transform = `translate3d(0,0,0) scale(${{(1.03 - e * 0.03).toFixed(4)}})`;
+        _CUR_CV.style.boxShadow = 'none';
+      }}
+    }}
+  }} else {{
+    _PREV_CV.style.display = 'none';
+    _PREV_CV.style.clipPath = 'none';
+    _CUR_CV.style.clipPath = 'none';
+    _CUR_CV.style.opacity = '1';
+    _CUR_CV.style.transform = 'translate3d(0,0,0) scale(1)';
+    _CUR_CV.style.boxShadow = 'none';
+    if (_STINGER) _STINGER.style.display = 'none';
+    _CUR_CV.innerHTML = _renderSceneHtml(sc, idx, tRel, t);
+  }}
 }};
 window.renderAt(0);
 </script>
@@ -996,6 +1078,7 @@ def make(job: dict, outdir: str) -> dict:
         return cid_cand
 
     used_motifs: set[str] = set()
+    prev_layout = ''
     for i, sc in enumerate(scenes):
         if sc.get('image_query') or (auto_media and meta['template_id'] == 'news/editorial-press-doc'):
             q = sc.get('image_query') or sc['heading'] or meta['title']
@@ -1005,6 +1088,32 @@ def make(job: dict, outdir: str) -> dict:
         else:
             sc['img_uri'] = ''
             sc['credit'] = ''
+        # Chống lặp bố cục liên tiếp trên cả Broadcast lẫn Editorial Press
+        if meta['template_id'] == 'news/editorial-press-doc':
+            cand_lay = sc.get('layout') or EDITORIAL_LAYOUTS[i % len(EDITORIAL_LAYOUTS)]
+            if cand_lay == prev_layout:
+                pool = [ly for ly in EDITORIAL_LAYOUTS if ly != prev_layout]
+                cand_lay = pool[i % len(pool)]
+            sc['layout'] = cand_lay
+            prev_layout = cand_lay
+        else:
+            inferred = (
+                sc.get('layout')
+                or ('quote_wire' if sc.get('quote') else 'media_desk' if sc.get('img_uri') else 'stat_flash' if sc.get('stat') else 'bullet_brief' if len(sc.get('points') or []) >= 2 else 'headline_desk')
+            )
+            if inferred == prev_layout:
+                bc_pool = [ly for ly in BROADCAST_LAYOUTS if ly != prev_layout]
+                # Tránh chọn media_desk/stat_flash/quote_wire khi không có dữ liệu tương ứng
+                valid_pool = [
+                    ly for ly in bc_pool
+                    if (ly != 'media_desk' or sc.get('img_uri'))
+                    and (ly != 'stat_flash' or sc.get('stat'))
+                    and (ly != 'quote_wire' or sc.get('quote'))
+                    and (ly != 'bullet_brief' or len(sc.get('points') or []) >= 1)
+                ] or bc_pool
+                inferred = valid_pool[i % len(valid_pool)]
+            sc['layout'] = inferred
+            prev_layout = inferred
         cid = _match_distinct_motif(f"{sc['heading']} {sc['kicker']}", sc['say'], used_comps, used_motifs)
         if cid and cid in comp_cat:
             used_comps.append(cid)
@@ -1045,13 +1154,12 @@ def make(job: dict, outdir: str) -> dict:
         sc['t1'] = round(t_cur + dur + 0.34, 3)
         sc['clean_say'] = GTN.strip_vina_tags(sc['say'] or sc['heading'])
         beats = _split_scene_beats(sc['clean_say'], dur)
-        # Ưu tiên khớp theo từng câu riêng biệt để mỗi nhịp có đúng hình minh họa riêng (tránh lặp heading)
-        beat_used_motifs: set[str] = set()
+        # Dùng chung used_motifs toàn video để không lặp hình minh họa giữa các cảnh & nhịp
         for bi, bt in enumerate(beats):
-            bcid = _match_distinct_motif(bt['caption'], bt['text'], used_comps, beat_used_motifs)
+            bcid = _match_distinct_motif(bt['caption'], bt['text'], used_comps, used_motifs)
             if bcid and bcid in comp_cat:
                 used_comps.append(bcid)
-                beat_used_motifs.add(comp_cat[bcid].get('motif', ''))
+                used_motifs.add(comp_cat[bcid].get('motif', ''))
                 bt['comp_uri'], bt['comp_name'] = _get_comp_uri(bcid)
                 if bi == 0:
                     sc['comp_uri'], sc['comp_name'] = bt['comp_uri'], bt['comp_name']
