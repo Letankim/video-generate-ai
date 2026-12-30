@@ -460,16 +460,16 @@ Lướt mạng cả tối | nhưng đầu trống rỗng?
 Bạn không hề lười đâu — não bạn đang bị nghiện một thứ gọi là Dopamine rẻ tiền.
 
 1. Cơ chế thưởng nhanh | 0 nỗ lực
-[vui] Cứ mỗi lần vuốt màn hình là một liều hưng phấn tí hon ập vào não ngay lập tức.
+Cứ mỗi lần vuốt màn hình là một liều hưng phấn tí hon ập vào não ngay lập tức.
 
 2. Ngưỡng chán tăng cao | mất kiên nhẫn
-[thở dài] Khi đã quen kích thích nhanh, bạn sẽ thấy đọc sách hay làm việc thật quá chậm chạp.
+Khi đã quen kích thích nhanh, bạn sẽ thấy đọc sách hay làm việc thật quá chậm chạp.
 
 3. Cách cai trong 7 ngày | đổi phần thưởng
 Giấu điện thoại sang phòng khác, làm việc sâu hai mươi lăm phút rồi mới tự thưởng một ly trà ngon.
 
 Bạn đang tốn mấy giờ mỗi ngày? | Lưu ngay @logo
-[cười] Comment số giờ dùng màn hình của bạn và lưu thẻ này để thử bảy ngày reset não nhé.`,
+Comment số giờ dùng màn hình của bạn và lưu thẻ này để thử bảy ngày reset não nhé.`,
   },
   {
     id: 'sk_money_compound',
@@ -483,19 +483,19 @@ Bạn đang tốn mấy giờ mỗi ngày? | Lưu ngay @logo
 NGUỒN: Nguyên lý tăng trưởng bền vững
 
 Vì sao giỏi lên 1% | lại thay đổi cả đời?
-[ngạc nhiên] Bạn nghĩ một phần trăm nhỏ bé chẳng đáng gì ư? Thử nhân nó với ba trăm sáu mươi lăm ngày xem.
+Bạn nghĩ một phần trăm nhỏ bé chẳng đáng gì ư? Thử nhân nó với ba trăm sáu mươi lăm ngày xem.
 
 1. Tích tiểu thành đại | đường cong bứt phá
 Mỗi ngày tốt hơn một phần trăm, sau một năm bạn mạnh gấp ba mươi bảy lần phiên bản cũ.
 
 2. Bẫy đường phẳng | bỏ cuộc quá sớm
-[buồn] Ba tháng đầu chẳng thấy khác biệt rõ rệt, đó chính là lúc chín mươi phần trăm người bỏ cuộc.
+Ba tháng đầu chẳng thấy khác biệt rõ rệt, đó chính là lúc chín mươi phần trăm người bỏ cuộc.
 
 3. Hệ thống thắng mục tiêu | làm đều 20 phút
 Đừng ép mình chạy marathon ngày đầu — chỉ cần khóa chặt hai mươi phút mỗi sáng không nghỉ.
 
 Hôm nay bạn nâng cấp 1% gì? | Theo dõi kênh @logo
-[vui] Viết ngay một thói quen nhỏ bạn sẽ làm hôm nay dưới phần bình luận nhé.`,
+Viết ngay một thói quen nhỏ bạn sẽ làm hôm nay dưới phần bình luận nhé.`,
   },
   {
     id: 'sk_sleep_hack',
@@ -509,7 +509,7 @@ Hôm nay bạn nâng cấp 1% gì? | Theo dõi kênh @logo
 NGUỒN: Cẩm nang sức khỏe giấc ngủ
 
 Nằm trằn trọc cả tiếng | sáng dậy vẫn mệt?
-[thở dài] Ngủ đủ tám tiếng nhưng vẫn uể oải thường là do bạn thiếu ba tín hiệu báo giờ ngủ này.
+Ngủ đủ tám tiếng nhưng vẫn uể oải thường là do bạn thiếu ba tín hiệu báo giờ ngủ này.
 
 1. Ngắt ánh sáng xanh | trước 60 phút
 Ánh sáng màn hình đánh lừa não rằng vẫn đang ban trưa, làm ngừng tiết hormone buồn ngủ.
@@ -521,7 +521,7 @@ Thân nhiệt giảm nhẹ giúp cơ thể tự chuyển sang chế độ nghỉ
 Hít vào bốn giây, giữ bảy giây, thở ra tám giây — lặp lại bốn lần nhịp tim sẽ chậm lại ngay.
 
 Tối nay thử áp dụng ngay! | Lưu thẻ này @logo
-[dịu dàng] Lưu lại để tối nay thử trước giờ ngủ và gửi cho người hay thức khuya bên cạnh bạn nhé.`,
+Lưu lại để tối nay thử trước giờ ngủ và gửi cho người hay thức khuya bên cạnh bạn nhé.`,
   },
 ];
 
@@ -2203,16 +2203,16 @@ NGUỒN: BẢN TIN CÔNG NGHỆ 24H
 TICKER: AI tạo sinh bùng nổ tại Việt Nam | Doanh nghiệp tăng 3 lần tốc độ xử lý | Nhân sự chuyển dịch sang kỹ năng kiểm chứng
 
 CẢNH: BÁO CÁO NÓNG | 40% công việc bàn giấy chịu tác động | keyword: office technology
-[ngạc nhiên] Thưa quý vị, một báo cáo mới công bố sáng nay cho thấy bốn mươi phần trăm công việc văn phòng lặp lại đang được tự động hóa chỉ sau mười tám tháng.
+Thưa quý vị, một báo cáo mới công bố sáng nay cho thấy bốn mươi phần trăm công việc văn phòng lặp lại đang được tự động hóa chỉ sau mười tám tháng.
 
 CẢNH: PHÂN TÍCH | Top 3 nhóm nghề tăng tốc mạnh nhất | keyword: data analytics
 Thứ nhất là soạn thảo báo cáo, thứ hai là chăm sóc khách hàng đa kênh và thứ ba là tổng hợp dữ liệu tài chính thời gian thực.
 
 CẢNH: CẢNH BÁO | Kỹ năng nào giúp nhân sự không bị thay thế? | keyword: business meeting
-[nghiêm] Các chuyên gia nhấn mạnh: AI không thay thế con người, nhưng người biết làm chủ AI sẽ nhanh chóng vượt lên trên người từ chối công nghệ.
+Các chuyên gia nhấn mạnh: AI không thay thế con người, nhưng người biết làm chủ AI sẽ nhanh chóng vượt lên trên người từ chối công nghệ.
 
 CẢNH: KẾT LUẬN | Học công cụ hôm nay, dẫn đầu ngày mai | keyword: startup team
-[vui] Đừng quên lưu bản tin và theo dõi kênh để cập nhật những chuyển động công nghệ nóng nhất mỗi sáng!`,
+Đừng quên lưu bản tin và theo dõi kênh để cập nhật những chuyển động công nghệ nóng nhất mỗi sáng!`,
   },
   {
     id: 'bt_modern_gold',
@@ -2227,13 +2227,13 @@ NGUỒN: TIN NHANH THỊ TRƯỜNG
 TICKER: Giá vàng trong nước tăng mạnh phiên sáng | Chứng khoán tích lũy vùng cản | Chuyên gia khuyến nghị chia nhỏ tỷ trọng
 
 CẢNH: TIÊU ĐIỂM | Vàng thế giới phá vỡ kỷ lục lịch sử | keyword: gold bullion finance
-[ngạc nhiên] Phiên giao dịch sáng nay chứng kiến giá vàng tăng vọt trước áp lực lãi suất và bất ổn địa chính trị toàn cầu.
+Phiên giao dịch sáng nay chứng kiến giá vàng tăng vọt trước áp lực lãi suất và bất ổn địa chính trị toàn cầu.
 
 CẢNH: DỮ LIỆU | Ba kênh trú ẩn hút tiền mạnh nhất tuần qua | keyword: stock market chart
 Nhà đầu tư đang chia vốn theo tỷ lệ an toàn: một phần vàng vật chất, một phần tiền gửi kỳ hạn linh hoạt và một phần cổ phiếu cơ bản.
 
 CẢNH: KHUYẾN NGHỊ | Tuyệt đối tránh tâm lý mua đuổi đỉnh | keyword: investor strategy
-[thở dài] Lịch sử cho thấy những người mua tất tay đúng ngày tin nóng tràn ngập mặt báo thường chịu áp lực điều chỉnh ngắn hạn lớn nhất.
+Lịch sử cho thấy những người mua tất tay đúng ngày tin nóng tràn ngập mặt báo thường chịu áp lực điều chỉnh ngắn hạn lớn nhất.
 
 CẢNH: TỔNG KẾT | Kỷ luật vốn quyết định thắng thua | keyword: vietnam city skyline
 Theo dõi kênh để nhận bản tin cập nhật thị trường tài chính mỗi ngày lúc bảy giờ sáng.`,
@@ -2257,7 +2257,7 @@ CẢNH: SO SÁNH | Chi phí nuôi xe điện tiết kiệm ra sao? | keyword: ur
 Trung bình mỗi tháng người dùng chỉ tốn bằng bốn mươi phần trăm chi phí nhiên liệu và bảo dưỡng định kỳ so với xe động cơ truyền thống.
 
 CẢNH: DỰ BÁO | Năm 2027 sẽ là điểm bùng nổ hoàn toàn | keyword: futuristic city
-[vui] Bạn đã sẵn sàng đổi sang xe điện chưa? Để lại ý kiến dưới phần bình luận ngay hôm nay!`,
+Bạn đã sẵn sàng đổi sang xe điện chưa? Để lại ý kiến dưới phần bình luận ngay hôm nay!`,
   },
   {
     id: 'bt_press_coffee',
@@ -2276,13 +2276,13 @@ CẢNH: KHỞI NGUỒN | Từ cao nguyên đất đỏ bazan | keyword: coffee p
 Ít ai biết rằng hơn chín mươi phần trăm ly cà phê sáng tại châu Âu có dấu ấn hạt Robusta nồng đậm từ vùng đất Tây Nguyên.
 
 CẢNH: BƯỚC NGOẶT | Từ bán thô sang thương hiệu đặc sản | keyword: vietnamese iced coffee
-[ngạc nhiên] Trước đây chúng ta chỉ xuất khẩu nguyên liệu giá rẻ, nhưng làn sóng rang xay mới đã giúp giá trị mỗi tấn cà phê tăng gấp đôi.
+Trước đây chúng ta chỉ xuất khẩu nguyên liệu giá rẻ, nhưng làn sóng rang xay mới đã giúp giá trị mỗi tấn cà phê tăng gấp đôi.
 
 CẢNH: VĂN HÓA | Cà phê phin và câu chuyện vỉa hè Sài Gòn | keyword: saigon street cafe
 Khách quốc tế không chỉ nhớ vị đắng đậm đà mà còn mê mẩn nhịp sống chậm rãi bên những chiếc ghế nhựa vỉa hè sáng sớm.
 
 CẢNH: TƯƠNG LAI | Nông sản Việt bước lên bản đồ xa xỉ | keyword: roasted coffee beans
-[vui] Theo dõi hồ sơ báo chí để khám phá tiếp những thương hiệu Việt đang vươn tầm thế giới!`,
+Theo dõi hồ sơ báo chí để khám phá tiếp những thương hiệu Việt đang vươn tầm thế giới!`,
   },
   {
     id: 'bt_press_chip',
@@ -2298,7 +2298,7 @@ DATELINE: HÀ NỘI · 2026
 TICKER: Nhu cầu 50.000 kỹ sư bán dẫn đến 2030 | Các tập đoàn lớn mở rộng R&D | Cuộc chiến chuỗi cung ứng toàn cầu
 
 CẢNH: TRỌNG TÂM | Vì sao cả thế giới tranh nhau từng con chip? | keyword: microchip semiconductor
-[nghiêm] Một con chip nhỏ bằng móng tay đang quyết định từ chiếc điện thoại trong túi bạn đến năng lực tính toán của cả một quốc gia.
+Một con chip nhỏ bằng móng tay đang quyết định từ chiếc điện thoại trong túi bạn đến năng lực tính toán của cả một quốc gia.
 
 CẢNH: HIỆN TRƯỜNG | Dịch chuyển chuỗi cung ứng sang Đông Nam Á | keyword: circuit board factory
 Hàng loạt nhà máy đóng gói, kiểm thử và trung tâm thiết kế vi mạch đã bắt đầu đặt nền móng tại Việt Nam trong ba năm trở lại đây.
@@ -2307,7 +2307,7 @@ CẢNH: THÁCH THỨC | Bài toán nhân lực chất lượng cao | keyword: en
 Cơ hội mở ra cực lớn nhưng rào cản nằm ở đội ngũ kỹ sư thiết kế lõi — nơi chúng ta phải chạy nước rút từng học kỳ.
 
 CẢNH: KẾT LUẬN | Ai làm chủ thiết kế, người đó nắm cuộc chơi | keyword: server data center
-[vui] Bạn đánh giá thế nào về cơ hội ngành vi mạch Việt Nam? Cùng thảo luận bên dưới nhé.`,
+Bạn đánh giá thế nào về cơ hội ngành vi mạch Việt Nam? Cùng thảo luận bên dưới nhé.`,
   },
   {
     id: 'bt_press_city',
@@ -2326,12 +2326,12 @@ CẢNH: KÝ ỨC | Những con phố rợp bóng cây cổ thụ | keyword: ho c
 Từ những đại lộ lịch sử rợp bóng me xanh, thành phố chưa bao giờ ngừng chuyển mình để bắt kịp nhịp sống toàn cầu.
 
 CẢNH: BIỂU TƯỢNG | Đường chân trời mới soi bóng sông Sài Gòn | keyword: saigon river skyline night
-[ngạc nhiên] Chỉ trong vòng hai thập kỷ, hàng loạt tòa tháp biểu tượng và cây cầu dây văng đã vẽ lại hoàn toàn diện mạo đô thị miền Nam.
+Chỉ trong vòng hai thập kỷ, hàng loạt tòa tháp biểu tượng và cây cầu dây văng đã vẽ lại hoàn toàn diện mạo đô thị miền Nam.
 
 CẢNH: HẠ TẦNG | Kỷ nguyên giao thông công cộng mới | keyword: modern metro train
 Việc kết nối các tuyến tàu điện hiện đại hứa hẹn giảm tải kẹt xe và thay đổi thói quen di chuyển của hàng triệu cư dân.
 
 CẢNH: DƯ ÂM | Năng động nhưng vẫn đầy nghĩa tình | keyword: vietnam street sunset
-[dịu dàng] Dù cao ốc vươn cao tới đâu, ly trà đá miễn phí và nụ cười buổi sáng vẫn là linh hồn không thể thay thế của thành phố này.`,
+Dù cao ốc vươn cao tới đâu, ly trà đá miễn phí và nụ cười buổi sáng vẫn là linh hồn không thể thay thế của thành phố này.`,
   },
 ];

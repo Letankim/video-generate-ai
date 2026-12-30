@@ -34,37 +34,24 @@ def sach(t, rx, mp, keep_vina_tags=False):
     if rx: t = rx.sub(lambda m: mp.get(m.group(1).lower(), m.group(1)), t)
     t = re.sub(r'(\d)\.(\d{3})(?!\d)', r'\1\2', t); t = re.sub(r'(\d)\.(\d{3})(?!\d)', r'\1\2', t)
     t = re.sub(r'(\d)\s*%', r'\1 phần trăm', t); t = re.sub(r'(\d)\s*[–-]\s*(\d)', r'\1 đến \2', t)
-    para_rx = re.compile(
-        r'\[\s*(?:cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|'
-        r'cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|'
-        r'thở\s+dài|tho\s+dai|sigh|haizz|breath|inhale|exhale|'
-        r'hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|khụ|khu|'
-        r'há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]',
-        re.I,
-    )
+    sys.path.insert(0, os.path.join(GOC, 'engine'))
+    import giong_tu_nhien as GTN
     if keep_vina_tags:
         saved = []
-        tag_rx = re.compile(
-            r'\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
-            r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
-            r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?|'
-            r'cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|'
-            r'cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|'
-            r'thở\s+dài|tho\s+dai|sigh|breath|inhale|exhale|'
-            r'hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|'
-            r'há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]',
-            re.I,
-        )
-        t = tag_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
+        pause_rx = re.compile(r'\[\s*(?:nghỉ|ngắt)\s+[\d.,]+\s*(?:ms|s)?\s*\]', re.I)
+        t = pause_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
+        t = re.sub(r'\[[^\]\n]{1,48}\]', ' ', t)
         t = t.replace('–', ', ').replace('—', ', ').replace('&', ' và ')
         t = re.sub(r'["“”\[\]{}<>#|_~^@*()]', ' ', t)
         t = re.sub(r'\s+', ' ', t).strip(' ,')
         for i_s, tg in enumerate(saved):
             t = t.replace(f'\x01{i_s}\x02', tg)
         return t
-    # Bảo toàn các thẻ phi ngôn ngữ cho VieNeu-TTS v3-Turbo ([cười], [thở dài], [hắng giọng]...)
+    # Bảo toàn 3 thẻ gốc của VieNeu-TTS v3-Turbo ([cười], [thở dài], [hắng giọng]), XÓA SẠCH mọi thẻ [...] khác
+    t = GTN._PARALINGUISTIC_RX.sub(lambda m: f" {GTN.PARALINGUISTIC_VIENEU.get(GTN._norm_para_key(m.group(1)), '')} ", t)
     saved_p = []
-    t = para_rx.sub(lambda m: (saved_p.append(m.group(0)), f'\x01{len(saved_p) - 1}\x02')[1], t)
+    t = re.sub(r'\[(?:cười|thở dài|hắng giọng)\]', lambda m: (saved_p.append(m.group(0)), f'\x01{len(saved_p) - 1}\x02')[1], t, flags=re.I)
+    t = re.sub(r'\[[^\]\n]{1,48}\]', ' ', t)
     t = t.replace('…', ', ').replace('...', ', ').replace('–', ', ').replace('—', ', ').replace('&', ' và ')
     t = re.sub(r'["“”\[\]{}<>#|_~^@*()]', ' ', t); t = re.sub(r'\s*,\s*([.!?])', r'\1', t)
     t = re.sub(r'\s+', ' ', re.sub(r'(\s*,\s*){2,}', ', ', t)).strip(' ,')
@@ -109,16 +96,15 @@ def doc_giong_edge(loi, work, speed=1.0, voice=''):
         role = (l.get('ai') or l.get('giong') or 'ke').strip()
         if forced_voice:
             if role not in role_map:
-                ri = len(role_map)
-                p_off = '+0Hz' if ri == 0 else ('+2Hz' if ri % 2 == 1 else '-2Hz')
-                role_map[role] = (forced_voice, p_off, '+0%')
+                role_map[role] = (forced_voice, '+0Hz', '+0%')
         elif role not in role_map:
             gender_hint = 'nu' if l.get('nu') else ''
             role_map[role] = GTN.chon_giong_edge_theo_vai(role, gender_hint=gender_hint, role_index=len(role_map))
         v_id, pitch, rate = role_map[role]
+        inline_emo = GTN.extract_bracket_emotion(l['loi'])
         chu = sach(l['loi'], rx, mp)
         p = os.path.join(work, f'edge_{i:03d}.wav')
-        emo = l.get('cam') or l.get('e') or ''
+        emo = l.get('cam') or l.get('e') or inline_emo or ''
         items.append({
             'text': chu,
             'out_wav': p,
@@ -177,7 +163,11 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
                     log('  [Vina-TTS] dùng giọng nhân bản:', os.path.basename(cand))
                 else:
                     log('  [Vina-TTS] không tìm thấy file giọng nhân bản:', v_inner[6:])
-            elif v_inner and v_inner not in ('auto', 'auto:nam', 'auto:nu'):
+            elif v_inner == 'auto:nu':
+                forced_vina = 'Ngọc Huyền'
+            elif v_inner == 'auto:nam':
+                forced_vina = 'Hải Đăng'
+            elif v_inner and v_inner != 'auto':
                 forced_vina = v_inner
 
             nu_role_map_v = {}
@@ -185,6 +175,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
             v_clean = []
             v_labels = []
             for i, l in enumerate(loi):
+                inline_emo = GTN.extract_bracket_emotion(l['loi'])
                 chu = sach(l['loi'], rx, mp, keep_vina_tags=True)
                 v_clean.append(chu)
                 if ref_audio_v:
@@ -203,7 +194,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
                     gv = gb
                     gv_lbl = gb
                 p = os.path.join(work, f'vina_{i:03d}.wav')
-                emo = l.get('cam') or l.get('e') or ''
+                emo = l.get('cam') or l.get('e') or inline_emo or ''
                 v_items.append({
                     'text': chu,
                     'out_wav': p,
@@ -247,9 +238,17 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
             log('  không tìm thấy file giọng nhân bản, rơi về giọng mặc định:', v_str[6:])
     elif v_str.startswith('vieneu:'):
         nm = v_str[7:].strip()
-        if nm and nm.lower() != 'auto':
+        if nm == 'auto:nu':
+            forced_vieneu = 'Ngọc Huyền'
+        elif nm == 'auto:nam':
+            forced_vieneu = 'Hải Đăng'
+        elif nm and nm.lower() != 'auto':
             forced_vieneu = nm
-    elif v_str and v_str not in ('auto', 'auto:nam', 'auto:nu') and not v_str.startswith('edge:'):
+    elif v_str == 'auto:nu':
+        forced_vieneu = 'Ngọc Huyền'
+    elif v_str == 'auto:nam':
+        forced_vieneu = 'Hải Đăng'
+    elif v_str and v_str != 'auto' and not v_str.startswith('edge:'):
         forced_vieneu = v_str
 
     nu_role_map = {}
@@ -257,6 +256,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
     texts_clean = []
     giong_cua = []
     for i, l in enumerate(loi):
+        inline_emo = GTN.extract_bracket_emotion(l['loi'])
         chu = sach(l['loi'], rx, mp)
         texts_clean.append(chu)
         if ref_audio:
@@ -276,7 +276,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
             g = gb
             g_lbl = gb
         p = os.path.join(work, f'vn_{i:03d}.wav')
-        emo = l.get('cam') or l.get('e') or ''
+        emo = l.get('cam') or l.get('e') or inline_emo or ''
         items.append({
             'text': chu,
             'out_wav': p,

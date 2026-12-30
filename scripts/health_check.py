@@ -385,10 +385,12 @@ def check_vina_integration() -> None:
         assert 0.95 <= cfg[1] <= 1.12, f'Vina speed out of natural range for {ek}: {cfg[1]}'
         assert cfg[3] == 0.0 and cfg[7] == 0.0, f'Vina should avoid DSP pitch/tremolo distortion for {ek}: {cfg}'
 
-    # 2. Xác minh giữ thẻ cảm xúc / nghỉ người dùng gõ và đổi "..." giữa câu -> ", " liền mạch
+    # 2. Xác minh mặc định allow_mood_tags=False xóa sạch thẻ cảm xúc (giữ nguyên 1 giọng), chỉ giữ [nghỉ Xs]
     cleaned = GTN._clean_text_for_vina('[vui] Mẹ ơi... con đỗ rồi! [nghỉ 0.5s] Thật đấy!')
-    assert '[vui]' in cleaned and '[nghỉ 0.5s]' in cleaned and '[nghỉ 0.32s]' not in cleaned and 'Mẹ ơi, con đỗ rồi!' in cleaned, f'Tag clean failed: {cleaned}'
-    stripped = GTN.strip_vina_tags(cleaned)
+    assert '[vui]' not in cleaned and 'vui' not in cleaned.lower() and '[nghỉ 0.5s]' in cleaned and 'Mẹ ơi, con đỗ rồi!' in cleaned, f'Tag clean (locked voice) failed: {cleaned}'
+    cleaned_demo = GTN._clean_text_for_vina('[vui] Mẹ ơi... con đỗ rồi! [nghỉ 0.5s] Thật đấy!', allow_mood_tags=True)
+    assert '[vui]' in cleaned_demo and '[nghỉ 0.5s]' in cleaned_demo and 'Mẹ ơi, con đỗ rồi!' in cleaned_demo, f'Tag clean (mood demo) failed: {cleaned_demo}'
+    stripped = GTN.strip_vina_tags(cleaned_demo)
     assert '[' not in stripped and ']' not in stripped and 'Mẹ ơi' in stripped, f'Tag strip failed: {stripped}'
 
     # 3. Xác minh lỗi gọn gàng khi binary không tồn tại
@@ -474,7 +476,7 @@ def check_vina_integration() -> None:
         with tempfile.TemporaryDirectory() as td:
             emos = ('gian', 'neutral', 'khoc', 'whisper')
             items = [
-                {'text': f'Câu thử {e}... tiếp nhé!', 'out_wav': os.path.join(td, f'{e}.wav'), 'voice': 'Hải Đăng', 'emotion': e, 'speed': 1.0}
+                {'text': f'[nghiêm túc] Câu thử {e}... [trầm tư] tiếp nhé! [hào hứng]', 'out_wav': os.path.join(td, f'{e}.wav'), 'voice': 'Hải Đăng', 'emotion': e, 'speed': 1.0}
                 for e in emos
             ]
             meta = GTN.doc_vina_batch(
@@ -482,11 +484,13 @@ def check_vina_integration() -> None:
             )
             assert len(meta) == 4 and all(m['ok'] for m in meta), f'Bad vina meta: {meta}'
             assert len(seen['words']) == 1 and seen['words'][0]['word'] == 'AI', f'Words sync failed: {seen["words"]}'
+            seeds_sent = {pl.get('seed') for pl in seen['speech']}
+            assert len(seeds_sent) == 1, f'Expected locked single seed across same voice, got {seeds_sent}'
             for pl in seen['speech']:
                 assert pl.get('loudness') is None, f'Expected loudness=None for dynamic RMS, got {pl}'
-                assert '...' not in pl['input'] and '[nghỉ 0.32s]' not in pl['input'], f'Unexpected ellipsis handling in {pl["input"]}'
-            moods_sent = {pl.get('mood') for pl in seen['speech']}
-            assert {'giận', 'buồn', 'dịu dàng'}.issubset(moods_sent), f'Missing moods sent: {moods_sent}'
+                assert 'mood' not in pl, f'Expected NO mood shift by default (keeps 1 speaker voice), got {pl}'
+                for bad_tok in ('[', ']', 'nghiêm túc', 'trầm tư', 'hào hứng', '...', '[nghỉ 0.32s]'):
+                    assert bad_tok not in pl['input'].lower(), f'Unstripped token {bad_tok!r} in vina input: {pl["input"]}'
             rms = {}
             for it in items:
                 arr = DP.doc_wav(it['out_wav'], target_rms=GTN.emotion_target_rms(it['emotion']))
@@ -507,31 +511,44 @@ def check_vina_integration() -> None:
 
 def check_paralinguistics() -> None:
     sys.path.insert(0, os.path.join(ROOT, 'engine'))
+    sys.path.insert(0, os.path.join(ROOT, 'ke_chuyen'))
     import giong_tu_nhien as GTN
-    # Vina-TTS maps paralinguistic cues to natural Vietnamese interjections without slowing down
-    v_laugh = GTN._clean_text_for_vina('[cười] Quá đỉnh luôn!')
-    v_sigh = GTN._clean_text_for_vina('[thở dài] Mệt quá đi.')
-    v_cough = GTN._clean_text_for_vina('[hắng giọng] Thưa quý vị.')
-    assert 'ha ha' in v_laugh.lower() and '[cười]' not in v_laugh, f'Vina laugh bad: {v_laugh}'
-    assert 'haizz' in v_sigh.lower() and '[thở dài]' not in v_sigh, f'Vina sigh bad: {v_sigh}'
-    assert 'khụ' in v_cough.lower() and '[hắng giọng]' not in v_cough, f'Vina cough bad: {v_cough}'
-    # VieNeu-TTS preserves native tokens
-    n_laugh = GTN._clean_text_for_vieneu('[haha] Quá đỉnh!')
-    n_sigh = GTN._clean_text_for_vieneu('[haizz] Khó thật.')
-    n_cough = GTN._clean_text_for_vieneu('[khụ] Bắt đầu nhé.')
-    assert '[cười]' in n_laugh, f'VieNeu laugh bad: {n_laugh}'
-    assert '[thở dài]' in n_sigh, f'VieNeu sigh bad: {n_sigh}'
-    assert '[hắng giọng]' in n_cough, f'VieNeu cough bad: {n_cough}'
-    # Subtitles strip all tags
-    sub = GTN.strip_vina_tags('[vui] [cười] Tuyệt vời! [thở dài] [nghỉ 0.5s] Xong.')
-    assert '[' not in sub and ']' not in sub and 'Tuyệt vời!' in sub, f'Strip failed: {sub}'
-    # Regression: lam_video.clean_say MUST preserve [thở dài] and [cười] brackets (never read literally)
     import lam_video as LV
-    cs_vina = LV.clean_say('[thở dài] Dù bạn đang nghỉ — tâm trí vẫn căng. [cười] Xong!', keep_vina_tags=True)
-    assert '[thở dài]' in cs_vina and '[cười]' in cs_vina and '—' not in cs_vina and ', tâm trí' in cs_vina, f'clean_say(vina) bad: {cs_vina}'
-    cs_neu = LV.clean_say('[thở dài] Test [cười]', keep_vina_tags=False)
-    assert '[thở dài]' in cs_neu and '[cười]' in cs_neu, f'clean_say(vieneu) bad: {cs_neu}'
-    print('[OK]   Paralinguistics (Vina interjections + VieNeu native tokens + lam_video.clean_say + subtitle stripping)')
+    import dung_phim as DP
+
+    # 1. Emotion extraction from ANY Vietnamese/English bracket direction
+    assert GTN.extract_bracket_emotion('[nghiêm túc] Khoa học nói') == 'serious'
+    assert GTN.extract_bracket_emotion('[trầm tư] Nhiều người nghĩ') == 'calm'
+    assert GTN.extract_bracket_emotion('[hào hứng] Nghiên cứu cho thấy') == 'excited'
+    assert GTN.extract_bracket_emotion('[thở dài] Mệt thật') == 'sad'
+    assert GTN.extract_bracket_emotion('[cười] Quá vui') == 'funny'
+
+    # 2. Vina-TTS strips ALL bracket tags & does NOT inject literal fake words (Haizz / Ha ha / Khụ)
+    v_clean = GTN._clean_text_for_vina('[nghiêm túc] [thở dài] [cười] Test [nghỉ 0.5s] ok')
+    for bad in ('nghiêm túc', 'thở dài', 'cười', 'haizz', 'ha ha', 'khụ'):
+        assert bad not in v_clean.lower(), f'Vina leaked {bad!r}: {v_clean}'
+    assert '[nghỉ 0.5s]' in v_clean and 'Test' in v_clean, f'Vina pause lost: {v_clean}'
+
+    # 3. VieNeu-TTS preserves ONLY its 3 native tokens & strips all other [...] completely
+    n_laugh = GTN._clean_text_for_vieneu('[nghiêm túc] [haha] Quá đỉnh! [hào hứng]')
+    n_sigh = GTN._clean_text_for_vieneu('[haizz] Khó thật. [trầm tư]')
+    n_cough = GTN._clean_text_for_vieneu('[khụ] Bắt đầu nhé.')
+    assert '[cười]' in n_laugh and 'nghiêm túc' not in n_laugh.lower() and 'hào hứng' not in n_laugh.lower(), f'VieNeu laugh bad: {n_laugh}'
+    assert '[thở dài]' in n_sigh and 'trầm tư' not in n_sigh.lower(), f'VieNeu sigh bad: {n_sigh}'
+    assert '[hắng giọng]' in n_cough, f'VieNeu cough bad: {n_cough}'
+
+    # 4. Universal subtitle stripping across GTN, lam_video, dung_phim
+    sub = GTN.strip_vina_tags('[nghiêm túc] [trầm tư] [bất kỳ thẻ nào] Xin chào')
+    assert sub == 'Xin chào', f'Strip failed: {sub}'
+    cs_vina = LV.clean_say('[nghiêm túc] Khoa học — [thở dài] [cười] Xong!', keep_vina_tags=True)
+    for bad in ('[', ']', 'nghiêm túc', 'thở dài', 'cười', '—'):
+        assert bad not in cs_vina.lower(), f'clean_say(vina) leaked {bad!r}: {cs_vina}'
+    assert LV.sub_chunks('[nghiêm túc] Xin chào [trầm tư]') == [['Xin', 'chào']], 'sub_chunks leaked bracket tag'
+    cs_neu = LV.clean_say('[nghiêm túc] [thở dài] Test [cười]', keep_vina_tags=False)
+    assert '[thở dài]' in cs_neu and '[cười]' in cs_neu and 'nghiêm túc' not in cs_neu.lower(), f'clean_say(vieneu) bad: {cs_neu}'
+    dp_vina = DP.sach('[nghiêm túc] Xin chào [trầm tư]', None, {}, keep_vina_tags=True)
+    assert 'nghiêm túc' not in dp_vina.lower() and 'trầm tư' not in dp_vina.lower() and 'Xin chào' in dp_vina, f'DP.sach(vina) bad: {dp_vina}'
+    print('[OK]   Paralinguistics & bracket stripping (emotion extract, zero leaked tags, locked Vina seed/no mood shift)')
 
 
 def check_workflows() -> None:

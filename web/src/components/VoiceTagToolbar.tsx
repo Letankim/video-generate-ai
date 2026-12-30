@@ -7,22 +7,24 @@ interface Props {
 }
 
 const QUICK_TAGS: { token: string; label: string; color: string; tip: string }[] = [
-  { token: '[vui]', label: '[vui]', color: 'gold', tip: 'Giọng hào hứng, tươi sáng' },
-  { token: '[buồn]', label: '[buồn]', color: 'blue', tip: 'Giọng lắng buồn, cảm xúc' },
-  { token: '[giận]', label: '[giận]', color: 'red', tip: 'Giọng mạnh mẽ, kịch tính' },
-  { token: '[ngạc nhiên]', label: '[ngạc nhiên]', color: 'orange', tip: 'Giọng bất ngờ, bật nhấn' },
-  { token: '[dịu dàng]', label: '[dịu dàng]', color: 'pink', tip: 'Giọng ấm áp, nhẹ nhàng' },
-  { token: '[cười]', label: '[cười] / haha', color: 'lime', tip: 'Tiếng cười tự nhiên (VieNeu gốc / Vina Ha ha)' },
-  { token: '[thở dài]', label: '[thở dài]', color: 'purple', tip: 'Tiếng thở dài (VieNeu gốc / Vina Haizz)' },
-  { token: '[hắng giọng]', label: '[hắng giọng]', color: 'cyan', tip: 'Hắng giọng (VieNeu gốc / Vina Khụ)' },
-  { token: '[nghỉ 0.5s]', label: '[nghỉ 0.5s]', color: 'default', tip: 'Chèn khoảng lặng nửa giây kịch tính' },
+  { token: '[vui]', label: '[vui]', color: 'gold', tip: 'Nhịp tươi sáng, giữ nguyên giọng đang chọn (ẩn khỏi phụ đề)' },
+  { token: '[buồn]', label: '[buồn]', color: 'blue', tip: 'Nhịp trầm lắng, giữ nguyên giọng đang chọn (ẩn khỏi phụ đề)' },
+  { token: '[giận]', label: '[giận]', color: 'red', tip: 'Nhấn mạnh, dứt khoát, giữ nguyên giọng đang chọn (ẩn khỏi phụ đề)' },
+  { token: '[ngạc nhiên]', label: '[ngạc nhiên]', color: 'orange', tip: 'Nhịp nhanh, nhấn bất ngờ (ẩn khỏi phụ đề)' },
+  { token: '[dịu dàng]', label: '[dịu dàng]', color: 'pink', tip: 'Nhịp ấm áp, nhẹ nhàng (ẩn khỏi phụ đề)' },
+  { token: '[nghiêm túc]', label: '[nghiêm túc]', color: 'geekblue', tip: 'Giọng chững chạc, rõ ràng (ẩn khỏi phụ đề)' },
+  { token: '[cười]', label: '[cười]', color: 'lime', tip: 'Tạo sắc thái vui (VieNeu có tiếng cười gốc; ẩn khỏi phụ đề)' },
+  { token: '[thở dài]', label: '[thở dài]', color: 'purple', tip: 'Nhịp chậm lắng (VieNeu có tiếng thở dài gốc; ẩn khỏi phụ đề)' },
+  { token: '[nghỉ 0.5s]', label: '[nghỉ 0.5s]', color: 'default', tip: 'Chèn khoảng lặng nửa giây (ẩn khỏi phụ đề)' },
 ];
 
 export const VoiceTagToolbar: React.FC<Props> = ({ onInsert }) => (
   <div className="voice-tag-bar">
-    <Typography.Text type="secondary" style={{ fontSize: 11.5, marginRight: 4, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-      <SoundOutlined /> Chèn sắc thái giọng:
-    </Typography.Text>
+    <Tooltip title="Mọi thẻ [...] chỉ điều chỉnh nhịp/sắc thái ngầm — KHÔNG hiện lên phụ đề và KHÔNG đổi giọng đọc đã chọn.">
+      <Typography.Text type="secondary" style={{ fontSize: 11.5, marginRight: 4, display: 'inline-flex', alignItems: 'center', gap: 4, cursor: 'help' }}>
+        <SoundOutlined /> Sắc thái ngầm:
+      </Typography.Text>
+    </Tooltip>
     {QUICK_TAGS.map((t) => (
       <Tooltip key={t.token} title={t.tip}>
         <Tag

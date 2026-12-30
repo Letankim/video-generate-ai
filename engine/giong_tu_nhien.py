@@ -854,13 +854,16 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
     item_gains = [0.0 for _ in items]
 
     for pos, it in enumerate(items):
-        raw = str(it.get('text') or '').strip()
+        raw_orig = str(it.get('text') or '').strip()
+        inline_emo = extract_bracket_emotion(raw_orig)
+        raw = strip_vina_tags(raw_orig)
         v_id = _normalize_voice_id(it.get('voice', 'vi-VN-HoaiMyNeural'))
         idx = it.get('idx', pos)
         total = it.get('total', len(items))
+        eff_emo = it.get('emotion') or inline_emo or ''
         units = _plan_speaking_units(
             raw,
-            emotion=it.get('emotion', ''),
+            emotion=eff_emo,
             idx=idx,
             total=total,
             base_pitch_hz=_parse_int(it.get('pitch', '+0Hz'), 'Hz'),
@@ -965,8 +968,16 @@ def _clean_text_for_vieneu(text: str) -> str:
     s = str(text or '').strip()
     if not s:
         return ''
-    # Ánh xạ alias phi ngôn ngữ -> 3 thẻ gốc của VieNeu v3-Turbo
+    # Ánh xạ alias phi ngôn ngữ -> 3 thẻ gốc của VieNeu v3-Turbo, XÓA SẠCH mọi thẻ [...] khác
     s = _PARALINGUISTIC_RX.sub(lambda m: f" {PARALINGUISTIC_VIENEU.get(_norm_para_key(m.group(1)), '')} ", s)
+    saved_vn = []
+    def _save_vn(m):
+        saved_vn.append(m.group(0))
+        return f'\x01{len(saved_vn) - 1}\x02'
+    s = re.sub(r'\[(?:cười|thở dài|hắng giọng)\]', _save_vn, s, flags=re.I)
+    s = _ANY_BRACKET_TAG_RE.sub(' ', s)
+    for idx_v, tok in enumerate(saved_vn):
+        s = s.replace(f'\x01{idx_v}\x02', tok)
     s = re.sub(r'\$(\d+(?:[.,]\d+)?)\s*T\b', r'\1 nghìn tỷ đô la', s)
     s = re.sub(r'\$(\d+(?:[.,]\d+)?)\s*B\b', r'\1 tỷ đô la', s)
     s = re.sub(r'\$(\d+(?:[.,]\d+)?)\s*M\b', r'\1 triệu đô la', s)
@@ -1517,44 +1528,69 @@ _VINA_LEADING_MOOD_RE = re.compile(
 )
 
 
+_ANY_BRACKET_TAG_RE = re.compile(r'\[[^\]\n]{1,48}\]')
+_VINA_PAUSE_ONLY_RE = re.compile(r'\[\s*(?:nghỉ|ngắt)\s+[\d.,]+\s*(?:ms|s)?\s*\]', re.I)
+_VINA_NATIVE_MOOD_RE = re.compile(
+    r'\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
+    r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
+    r'bình\s+thường|thường|neutral)\s*\]',
+    re.I,
+)
+
+_BRACKET_EMOTION_MAP = [
+    (('nghiêm túc', 'nghiêm', 'chững chạc', 'trang trọng', 'nhấn mạnh', 'cảnh báo', 'dứt khoát', 'serious'), 'serious'),
+    (('trầm tư', 'suy tư', 'trầm', 'bình tĩnh', 'điềm tĩnh', 'nhẹ', 'calm'), 'calm'),
+    (('hào hứng', 'phấn khích', 'nhiệt huyết', 'bùng nổ', 'năng lượng', 'excited'), 'excited'),
+    (('vui vẻ', 'vui', 'happy', 'mỉm cười', 'cười nhẹ', 'cười lớn', 'cười đểu', 'cười', 'haha', 'hihi', 'laugh', 'chuckle', 'hài hước', 'khẩy'), 'funny'),
+    (('buồn bã', 'buồn', 'sad', 'thở dài', 'tho dai', 'sigh', 'haizz', 'tiếc nuối', 'xúc động', 'khóc'), 'sad'),
+    (('giận dữ', 'tức giận', 'giận', 'angry', 'phẫn nộ', 'gắt', 'dramatic'), 'dramatic'),
+    (('ngạc nhiên', 'bất ngờ', 'surprised', 'sốc', 'há hốc', 'gasp', 'ồ'), 'surprised'),
+    (('dịu dàng', 'ấm áp', 'nhẹ nhàng', 'gentle', 'tâm sự', 'warm'), 'warm'),
+    (('thì thầm', 'nhỏ giọng', 'whisper'), 'whisper'),
+    (('lo lắng', 'căng thẳng', 'hồi hộp', 'sợ hãi', 'sợ', 'lo', 'fear'), 'fear'),
+    (('bình thường', 'thường', 'neutral'), 'neutral'),
+]
+
+
+def extract_bracket_emotion(text: str) -> str:
+    """Rút cảm xúc đầu tiên từ mọi thẻ [...] trong câu để điều khiển nhịp/âm lượng/EQ mà KHÔNG đọc thành tiếng."""
+    for m in _ANY_BRACKET_TAG_RE.finditer(str(text or '')):
+        inner = re.sub(r'\s+', ' ', m.group(0)[1:-1].strip().lower().replace('_', ' '))
+        if re.match(r'^(?:nghỉ|nghi|ngắt|ngat|pause)(?:\s|$)', inner):
+            continue
+        for keys, target_emo in _BRACKET_EMOTION_MAP:
+            if any(inner == k or inner.startswith(k + ' ') for k in keys):
+                return target_emo
+    return ''
+
+
 def strip_vina_tags(text: str) -> str:
-    """Xóa các thẻ cảm xúc, phi ngôn ngữ & khoảng nghỉ nội tuyến để phụ đề hiển thị sạch."""
-    s = VINA_INLINE_TAG_RE.sub(' ', str(text or ''))
+    """Xóa SẠCH mọi thẻ [...] khỏi lời phụ đề và văn bản hiển thị."""
+    s = _ANY_BRACKET_TAG_RE.sub(' ', str(text or ''))
     return re.sub(r'\s+', ' ', s).strip()
 
 
-def _clean_text_for_vina(text: str) -> str:
-    """Chuẩn hóa câu cho vina-tts: giữ nguyên số, đơn vị, tiếng Anh (vina-g2p xử lý),
-    giữ nguyên thẻ [vui]/[buồn]/[giận]/[ngạc nhiên]/[dịu dàng]/[bình thường]/[nghỉ ...]/[ngắt ...],
-    chuyển thẻ phi ngôn ngữ ([cười]/[haha]/[thở dài]/[hắng giọng]/[ồ]...) sang cảm thán tiếng Việt tự nhiên,
-    và đổi dấu ... / … giữa câu thành ', ' liền mạch."""
+def _clean_text_for_vina(text: str, allow_mood_tags: bool = False) -> str:
+    """Chuẩn hóa câu cho vina-tts:
+    - KHÔNG chèn từ giả ('Haizz', 'Ha ha', 'Khụ'...) gây đọc ngớ ngẩn.
+    - Mặc định (`allow_mood_tags=False`): giữ CHỈ thẻ nghỉ `[nghỉ Xs]` và XÓA SẠCH mọi thẻ `[...]` khác
+      để giữ 100% cùng 1 giọng đọc từ đầu tới cuối video.
+    - Khi `allow_mood_tags=True` (chỉ dùng cho demo sắc thái ở nghe_thu.py): giữ thêm 5 mood gốc của Vina."""
     s = str(text or '').strip()
     if not s:
         return ''
     s = re.sub(r'\s*[—–]\s*', ', ', s)
-
-    def _replace_para(m):
-        k = _norm_para_key(m.group(1))
-        rep = PARALINGUISTIC_VINA.get(k, '')
-        if not rep:
-            return ''
-        tail_low = s[m.end():m.end() + 14].lstrip().lower()
-        # Tránh lặp nếu ngay sau đã gõ sẵn "ha ha" / "hì" / "haizz" / "khụ"
-        if ('ha ha' in rep.lower() and tail_low.startswith(('ha ha', 'haha'))) or (
-            'haizz' in rep.lower() and tail_low.startswith('haizz')
-        ) or ('hì' in rep.lower() and tail_low.startswith('hì')) or (
-            'khụ' in rep.lower() and tail_low.startswith('khụ')
-        ):
-            return rep.split(']')[0] + '] ' if ']' in rep else ''
-        return rep
-
-    s = _PARALINGUISTIC_RX.sub(_replace_para, s)
-    # Bảo vệ các thẻ hợp lệ bằng token tạm
     saved_tags = []
+
     def _save_tag(m):
         saved_tags.append(m.group(0))
         return f'\x01{len(saved_tags) - 1}\x02'
-    s = VINA_INLINE_TAG_RE.sub(_save_tag, s)
+
+    if allow_mood_tags:
+        s = _VINA_NATIVE_MOOD_RE.sub(_save_tag, s)
+    s = _VINA_PAUSE_ONLY_RE.sub(_save_tag, s)
+    # Xóa sạch MỌI thẻ [...] còn lại (kể cả [nghiêm túc], [trầm tư], [hào hứng], [thở dài], [cười]...)
+    s = _ANY_BRACKET_TAG_RE.sub(' ', s)
     # Đổi dấu ... / … giữa câu thành dấu phẩy liền mạch (tránh gãy prosody hoặc lặp chữ)
     s = re.sub(r'\s*(?:\.{3,}|…)\s*(?=\S)', ', ', s)
     s = re.sub(r'(\s*,\s*){2,}', ', ', s)
@@ -1644,6 +1680,7 @@ def doc_vina_batch(
     base_url: str = None,
     max_workers: int = 4,
     progress_cb=None,
+    allow_mood_shift: bool = False,
 ):
     """Tổng hợp hàng loạt giọng đọc bằng vina-tts (vina-tts-micro Rust, siêu nhanh ~13x + 5 sắc thái gốc):
     - Nếu không truyền `base_url`, tự khởi chạy 1 tiến trình `vina-tts serve` cục bộ trên cổng động localhost.
@@ -1731,8 +1768,11 @@ def doc_vina_batch(
             it = items[pos]
             out_wav = it['out_wav']
             raw_text = str(it.get('text') or '').strip()
-            spoken = _clean_text_for_vina(raw_text)
-            emo_key = chuan_cam_xuc(it.get('emotion', ''))
+            inline_emo = extract_bracket_emotion(raw_text)
+            raw_emo = str(it.get('emotion') or '').strip()
+            eff_emo_in = inline_emo if (inline_emo and (not raw_emo or raw_emo.lower() in ('neutral', 'bình thường', 'thuong'))) else (raw_emo or inline_emo)
+            emo_key = chuan_cam_xuc(eff_emo_in)
+            spoken = _clean_text_for_vina(raw_text, allow_mood_tags=allow_mood_shift)
             vina_mood, vina_speed, vina_temp, _, _, max_pause_s, target_pause_s, _, emo_gain = (
                 VINA_EMOTION_ACTING.get(emo_key, VINA_EMOTION_ACTING['neutral'])
             )
@@ -1748,17 +1788,20 @@ def doc_vina_batch(
             voice_name = clone_map[ra] if ra in clone_map else (str(it.get('voice') or '').strip() or 'Hải Đăng')
             user_speed = float(it.get('speed', 1.0) or 1.0)
             eff_speed = round(max(0.65, min(1.50, user_speed * vina_speed)), 3)
+            # Khóa cố định seed theo TÊN GIỌNG để 100% các câu giữ nguyên âm sắc 1 người đọc
+            voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
+            base_temp = vina_temp if allow_mood_shift else 0.68
             payload = {
                 'input': spoken,
                 'voice': voice_name,
                 'speed': eff_speed,
-                'temperature': vina_temp,
-                'seed': 100 + pos,
+                'temperature': base_temp,
+                'seed': voice_seed,
                 'loudness': None,
                 'response_format': 'wav',
                 'sample_rate': 48000,
             }
-            if vina_mood and not _VINA_LEADING_MOOD_RE.match(spoken):
+            if allow_mood_shift and vina_mood and not _VINA_LEADING_MOOD_RE.match(spoken):
                 payload['mood'] = vina_mood
 
             syl = _estimate_spoken_syllables(strip_vina_tags(spoken))
@@ -1783,11 +1826,11 @@ def doc_vina_batch(
                 act_sec = _measure_active_speech_sec(a_comp, a_sr)
                 return a_comp, a_sr, syl / max(act_sec, 0.05)
 
-            arr, src_sr, sps = _call_vina(100 + pos, vina_temp)
-            # 1-shot retry nếu câu dài bị đọc chậm/nhanh ngoại lai
+            arr, src_sr, sps = _call_vina(voice_seed, base_temp)
+            # 1-shot retry nếu câu dài bị đọc chậm/nhanh ngoại lai (giữ nguyên âm sắc)
             if syl >= 6.0 and (sps < 3.6 or sps > 6.6):
                 try:
-                    arr2, sr2, sps2 = _call_vina(1000 + pos, max(0.66, vina_temp - 0.08))
+                    arr2, sr2, sps2 = _call_vina(voice_seed + 7, 0.62)
                     if abs(sps2 - target_sps) < abs(sps - target_sps):
                         arr, src_sr, sps = arr2, sr2, sps2
                 except Exception:

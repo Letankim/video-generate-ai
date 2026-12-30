@@ -555,7 +555,6 @@ export const WhiteboardStudio: React.FC<Props> = ({
         onApply={(res) => {
           if (res.script) setScript(res.script);
           if (res.recommendedMusic) setMusic(res.recommendedMusic);
-          if (res.recommendedVoice) setVoice(res.recommendedVoice);
         }}
       />
     </Space>

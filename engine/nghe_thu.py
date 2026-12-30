@@ -262,8 +262,10 @@ def main(out):
             c_idx += 1
 
         try:
-            print(f'Tạo {len(items_v)} mẫu Vina-TTS (6 demo sắc thái + 25 giọng + {c_idx} clone)...', flush=True)
-            GTN.doc_vina_batch(items_v, ff=FF, sr=44100, max_workers=4)
+            n_mood = len(VINA_MOOD_DEMOS)
+            print(f'Tạo {len(items_v)} mẫu Vina-TTS ({n_mood} demo sắc thái + 25 giọng + {c_idx} clone)...', flush=True)
+            GTN.doc_vina_batch(items_v[:n_mood], ff=FF, sr=44100, max_workers=4, allow_mood_shift=True)
+            GTN.doc_vina_batch(items_v[n_mood:], ff=FF, sr=44100, max_workers=4, allow_mood_shift=False)
             meta = []
             for sp in meta_specs:
                 _encode_m4a(sp['wav'], sp['m4a'])

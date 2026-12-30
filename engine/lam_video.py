@@ -165,7 +165,9 @@ def phat_am():
 
 
 def clean_say(text, keep_vina_tags=False):
-    """Chuẩn hoá lời đọc cho giọng máy (chữ trên bảng giữ nguyên)."""
+    """Chuẩn hoá lời đọc cho giọng máy (chữ trên bảng giữ nguyên).
+    - Khi keep_vina_tags=True (Vina-TTS): giữ CHỈ thẻ nghỉ `[nghỉ Xs]`, XÓA SẠCH mọi thẻ `[...]` khác (cả ngoặc lẫn chữ bên trong).
+    - Khi keep_vina_tags=False (VieNeu / Edge): ánh xạ alias cười/thở dài/hắng giọng -> 3 token gốc VieNeu và XÓA SẠCH mọi thẻ `[...]` khác."""
     rx, mp = phat_am()
     if rx:
         text = rx.sub(lambda m: mp.get(m.group(1).lower(), m.group(1)), text)
@@ -175,36 +177,22 @@ def clean_say(text, keep_vina_tags=False):
     t = re.sub(r'(\d)\s*%', r'\1 phần trăm', t)
     t = t.replace('—', ', ').replace('–', ', ').replace('&', ' và ').replace('*', '')
     t = t.replace('→', ' sang ').replace('=', ' là ').replace('+', ' cộng ')
-    para_rx = re.compile(
-        r'\[\s*(?:cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|'
-        r'cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|'
-        r'thở\s+dài|tho\s+dai|sigh|haizz|breath|inhale|exhale|'
-        r'hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|khụ|khu|'
-        r'há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]',
-        re.I,
-    )
     if keep_vina_tags:
         saved = []
-        tag_rx = re.compile(
-            r'\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
-            r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
-            r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?|'
-            r'cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|'
-            r'cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|'
-            r'thở\s+dài|tho\s+dai|sigh|haizz|breath|inhale|exhale|'
-            r'hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|khụ|khu|'
-            r'há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]',
-            re.I,
-        )
-        t = tag_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
+        pause_rx = re.compile(r'\[\s*(?:nghỉ|ngắt)\s+[\d.,]+\s*(?:ms|s)?\s*\]', re.I)
+        t = pause_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
+        t = re.sub(r'\[[^\]\n]{1,48}\]', ' ', t)
         t = re.sub(r'[\[\]{}<>#|_~^@]', ' ', t)
         t = re.sub(r'\s*,\s*,+', ', ', t)
         t = re.sub(r'\s+', ' ', t).strip()
         for i_s, tg in enumerate(saved):
             t = t.replace(f'\x01{i_s}\x02', tg)
         return t
+    import giong_tu_nhien as GTN
+    t = GTN._PARALINGUISTIC_RX.sub(lambda m: f" {GTN.PARALINGUISTIC_VIENEU.get(GTN._norm_para_key(m.group(1)), '')} ", t)
     saved_p = []
-    t = para_rx.sub(lambda m: (saved_p.append(m.group(0)), f'\x01{len(saved_p) - 1}\x02')[1], t)
+    t = re.sub(r'\[(?:cười|thở dài|hắng giọng)\]', lambda m: (saved_p.append(m.group(0)), f'\x01{len(saved_p) - 1}\x02')[1], t, flags=re.I)
+    t = re.sub(r'\[[^\]\n]{1,48}\]', ' ', t)
     t = t.replace('…', ', ').replace('...', ', ')
     t = re.sub(r'[\[\]{}<>#|_~^@]', ' ', t)
     t = re.sub(r'\s*,\s*,+', ', ', t)
@@ -241,7 +229,7 @@ def trim(a, sr=44100):
 VOICES, USED_VOICE = [], ['']
 
 
-def tts_all(texts, voice, work, speed=1.0, natural_master=True):
+def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None):
     """Đọc từng ô bằng Edge Neural TTS (giọng tự nhiên như người thật) hoặc VieNeu-TTS.
     Nếu voice bắt đầu bằng `edge:` thì ưu tiên Microsoft Neural (Hoài My / Nam Minh) kèm lọc ấm phòng thu;
     nếu lỗi mạng tự rơi về VieNeu-TTS. FAKE_TTS=1: tạo sóng thử."""
@@ -294,8 +282,8 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True):
             _, pa_map = phat_am()
             items = []
             for i, (t, o) in enumerate(zip(texts, outs)):
-                has_inline = bool(GTN.VINA_INLINE_TAG_RE.search(t))
-                emo = 'neutral' if has_inline else ('curious' if '?' in t else 'neutral')
+                raw_emo = (emotions[i] if emotions and i < len(emotions) else '') or ''
+                emo = raw_emo if raw_emo else ('curious' if '?' in t else 'neutral')
                 items.append({
                     'text': t,
                     'out_wav': o,
@@ -819,19 +807,7 @@ SUBF = None
 
 
 def sub_chunks(text, maxw=7):
-    text = re.sub(
-        r'\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|'
-        r'ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|'
-        r'bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?|'
-        r'cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|'
-        r'cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|'
-        r'thở\s+dài|tho\s+dai|sigh|breath|inhale|exhale|'
-        r'hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|'
-        r'há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]',
-        ' ',
-        str(text or ''),
-        flags=re.I,
-    )
+    text = re.sub(r'\[[^\]\n]{1,48}\]', ' ', str(text or ''))
     words = text.split()
     out, cur = [], []
     for w in words:
@@ -1484,7 +1460,9 @@ def make(job, outdir):
         low = last['say'].lower()
         if 'theo dõi' not in low and 'thả tim' not in low:
             last['say'] = last['say'].rstrip() + ' Thả tim, lưu video và theo dõi kênh để biết thêm nhiều thông tin hữu ích nhé.'
-    chosen_voice = job.get('voice') or d.get('voice') or 'vina:Hải Đăng'
+    import giong_tu_nhien as GTN
+    chosen_voice = (job.get('voice') or '').strip() or d.get('voice') or 'vina:Hải Đăng'
+    emo_list = [GTN.extract_bracket_emotion(b['say']) for b in blocks]
     say_txt = [clean_say(b['say'], keep_vina_tags=str(chosen_voice).startswith('vina:')) for b in blocks]
     wavs = tts_all(
         say_txt,
@@ -1492,6 +1470,7 @@ def make(job, outdir):
         work,
         speed=float(job.get('toc_do') or 1.0),
         natural_master=job.get('tu_nhien', True),
+        emotions=emo_list,
     )
     clips = [trim(read_wav(w)) for w in wavs]
     # ---- chia chương

@@ -644,7 +644,7 @@ function dung(kb, dai) { // danh sách cú máy với giờ
   });
   tl.T = t; TL = tl; chiaPhude(kb, tl, dai); return tl;
 }
-const _VINA_TAG_RX = /\[\s*(?:vui(?:\s+vẻ)?|happy|buồn(?:\s+bã)?|sad|giận(?:\s+dữ)?|tức\s+giận|angry|ngạc\s+nhiên|bất\s+ngờ|surprised|dịu\s+dàng|nhẹ\s+nhàng|gentle|bình\s+thường|thường|neutral|(?:nghỉ|ngắt)(?:\s+[\d.,]+\s*(?:ms|s)?)?|cười\s+nhẹ|cuoi\s+nhe|cười\s+lớn|cuoi\s+lon|cười\s+đểu|cuoi\s+deu|cười|cuoi|haha|laugh(?:ter)?|chuckle|hihi|khẩy|khay|thở\s+dài|tho\s+dai|sigh|haizz|breath|inhale|exhale|hắng\s+giọng|hang\s+giong|clear[\s_]+throat|ahem|khụ|khu|há\s+hốc|ha\s+hoc|gasp|ồ)\s*\]/gi;
+const _VINA_TAG_RX = /\[[^\]\n]{1,48}\]/g;
 function chiaPhude(kb, tl, dai) {
   for (const q of tl.noi) { const L0 = kb.loi[q.i], cleanHien = String(L0.hien || '').replace(_VINA_TAG_RX, ' ').replace(/\s+/g, ' ').trim(), tu = cleanHien ? cleanHien.split(/\s+/) : [], ve_ = []; let a = []; for (const w of tu) { a.push(w); if (/[.,!?]$/.test(w)) { ve_.push(a); a = []; } } if (a.length) ve_.push(a); for (let i = 0; i < ve_.length; i++) if (ve_[i].length < 3 && ve_[i + 1] && ve_[i + 1].length < 6) { ve_[i + 1].unshift(...ve_[i]); ve_.splice(i--, 1); } const cum = []; for (const x of ve_) { const n = Math.ceil(x.length / 7); let z = 0; for (let j = 1; j <= n; j++) { const y = Math.round(x.length * j / n); cum.push(x.slice(z, y)); z = y; } } const L = cum.reduce((z, x) => z + x.join(' ').length + 2, 0); let p = 0; for (const x of cum) { const n = x.join(' ').length + 2; tl.phude.push({ a: q.t + dai[q.i] * p / L, b: q.t + dai[q.i] * (p + n) / L, tu: x, ke: L0.ke }); p += n; } }
 }
