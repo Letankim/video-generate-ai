@@ -12,21 +12,40 @@ function _getScene(id,buoi){
   if(!_SCACHE[k])_SCACHE[k]=moCanh(sid,b);
   return _SCACHE[k];
 }
+function _wrapCanvas(g,txt,maxW){
+  const ws=String(txt||'').trim().split(/\s+/).filter(Boolean);
+  if(!ws.length)return [];
+  if(g.measureText(ws.join(' ')).width<=maxW)return [ws.join(' ')];
+  let best=[ws.join(' ')],bd=1e9;
+  for(let i=1;i<ws.length;i++){
+    const a=ws.slice(0,i).join(' '),b=ws.slice(i).join(' ');
+    const wa=g.measureText(a).width,wb=g.measureText(b).width;
+    const sc=Math.max(0,Math.max(wa,wb)-maxW)*100+Math.abs(wa-wb);
+    if(sc<bd){bd=sc;best=[a,b];}
+  }
+  return best;
+}
 function _drawCap(g,txt,sub,t){
   if(!txt&&!sub)return;
   g.save();g.textAlign='center';g.textBaseline='middle';
   const k=Math.min(1,.35+t/.25);g.globalAlpha=k;
+  let ySub=1565;
   if(txt){
-    g.font='900 72px T';
-    const sz=g.measureText(txt).width>900?Math.max(40,Math.floor(72*900/g.measureText(txt).width)):72;
-    g.font=`900 ${sz}px T`;
-    g.lineWidth=18;g.lineJoin='round';g.strokeStyle='#111827';g.strokeText(txt,540,1480);
-    g.fillStyle='#fde047';g.fillText(txt,540,1480);
+    let sz=68;g.font=`900 ${sz}px T`;
+    let lines=_wrapCanvas(g,txt,920);
+    while(Math.max(...lines.map(l=>g.measureText(l).width))>920&&sz>36){sz-=4;g.font=`900 ${sz}px T`;lines=_wrapCanvas(g,txt,920);}
+    const lh=sz*1.16,yBase=lines.length>1?1430:1476;
+    g.lineWidth=Math.max(10,Math.round(sz*.24));g.lineJoin='round';g.strokeStyle='#111827';
+    lines.forEach((l,i)=>{g.strokeText(l,540,yBase+i*lh);g.fillStyle='#fde047';g.fillText(l,540,yBase+i*lh);});
+    ySub=yBase+lines.length*lh+22;
   }
   if(sub){
-    g.font='700 40px T';
-    g.lineWidth=11;g.lineJoin='round';g.strokeStyle='#111827';g.strokeText(sub,540,1565);
-    g.fillStyle='#ffffff';g.fillText(sub,540,1565);
+    let ssz=38;g.font=`700 ${ssz}px T`;
+    let slines=_wrapCanvas(g,sub,920);
+    while(Math.max(...slines.map(l=>g.measureText(l).width))>920&&ssz>26){ssz-=2;g.font=`700 ${ssz}px T`;slines=_wrapCanvas(g,sub,920);}
+    const slh=ssz*1.2;
+    g.lineWidth=Math.max(8,Math.round(ssz*.26));g.lineJoin='round';g.strokeStyle='#111827';
+    slines.forEach((l,i)=>{g.strokeText(l,540,ySub+i*slh);g.fillStyle='#ffffff';g.fillText(l,540,ySub+i*slh);});
   }
   g.restore();
 }

@@ -1255,18 +1255,42 @@ function ve_(t, ng) {
     G.restore();
   }
   if (window.SHOW_BRAND !== false && KB.ten.trim() && !VU) {
-    G.save(); const z = NG ? 28 : 34; G.font = CHU(z);
-    const tw = G.measureText(KB.ten).width, w = tw + 74, x = NG ? 42 + w / 2 : W / 2, y = NG ? 58 : 196;
-    G.fillStyle = 'rgba(10,14,26,0.78)'; G.beginPath(); G.roundRect(x - w / 2, y - z * .92, w, z * 1.84, z); G.fill();
+    G.save();
+    const rawT = KB.ten.trim().replace(/\s+/g, ' ');
+    const maxW = W - 64;
+    let z = NG ? 28 : 34;
+    G.font = CHU(z);
+    while (G.measureText(rawT).width + 78 > maxW && z > 22) { z -= 2; G.font = CHU(z); }
+    let lines = [rawT];
+    if (G.measureText(rawT).width + 78 > maxW) {
+      const ws = rawT.split(' ');
+      let best = [rawT], bestDiff = 1e9;
+      for (let i = 1; i < ws.length; i++) {
+        const a = ws.slice(0, i).join(' '), b = ws.slice(i).join(' ');
+        const wa = G.measureText(a).width, wb = G.measureText(b).width;
+        const sc = Math.max(0, Math.max(wa, wb) + 78 - maxW) * 100 + Math.abs(wa - wb);
+        if (sc < bestDiff) { bestDiff = sc; best = [a, b]; }
+      }
+      lines = best;
+      while (Math.max(...lines.map(l => G.measureText(l).width)) + 78 > maxW && z > 18) { z -= 2; G.font = CHU(z); }
+    }
+    const maxTw = Math.max(...lines.map(l => G.measureText(l).width));
+    const w = Math.min(maxW, maxTw + 74);
+    const lh = z * 1.24;
+    const h = lines.length > 1 ? lh * lines.length + z * 0.62 : z * 1.84;
+    const x = NG ? 42 + w / 2 : W / 2;
+    const y = NG ? (lines.length > 1 ? 66 : 58) : (lines.length > 1 ? 188 : 196);
+    G.fillStyle = 'rgba(10,14,26,0.80)'; G.beginPath(); G.roundRect(x - w / 2, y - h / 2, w, h, Math.min(h / 2, 34)); G.fill();
     G.lineWidth = 2; G.strokeStyle = 'rgba(250,204,21,0.45)'; G.stroke();
     G.fillStyle = '#facc15'; G.beginPath(); G.arc(x - w / 2 + 26, y, 7, 0, TAU); G.fill();
-    G.fillStyle = '#fef3c7'; G.textAlign = 'left'; G.textBaseline = 'middle'; G.fillText(KB.ten, x - w / 2 + 44, y + 1);
+    G.fillStyle = '#fef3c7'; G.textAlign = 'left'; G.textBaseline = 'middle';
+    lines.forEach((ln, li) => G.fillText(ln, x - w / 2 + 46, y + (li - (lines.length - 1) / 2) * lh + 1));
     G.restore();
   }
   if (s.k !== 'xoay' || KB.kieu === 'ke') phude(t);
 }
 let DUONG = n => n.startsWith('cu/') ? `../ke_chuyen/nen/${n.slice(3)}.jpg` : `nen/${n}.jpg`;
-function bia(ng) { const s = TL.cu.find(s => s.k === 'tat') || TL.cu.find(s => s.k === 'mat') || TL.cu.find(s => s.k === 'noi' && s.P[s.ai].e === 'soc' && s.t0 > 3) || TL.cu.find(s => s.P) || TL.cu[0], pd = TL.phude, ten = KB.ten; TL.phude = []; KB.ten = ' '; ve(s.t0 + Math.min(.62, (s.t1 - s.t0) * .5), ng); TL.phude = pd; KB.ten = ten; if (KB.kieu === 'ke' && !ng) return; const q = G.createLinearGradient(0, H * .55, 0, H); q.addColorStop(0, 'rgba(10,8,20,0)'); q.addColorStop(1, 'rgba(10,8,20,.9)'); G.fillStyle = q; G.fillRect(0, 0, W, H); const co_ = ng ? 130 : 124; G.font = CHU(co_); const tu = ten.toUpperCase().split(' '), D = []; for (const w of tu) { const d = D[D.length - 1]; if (d && G.measureText([...d, w].join(' ')).width < W * .88) d.push(w); else D.push([w]); } D.forEach((d, i) => vien(G, d.join(' '), W / 2, H * (ng ? .9 : .84) - (D.length - 1 - i) * co_ * 1.15, co_, i % 2 ? '#fff' : '#ffd93b', 30)); }
+function bia(ng) { const s = TL.cu.find(s => s.k === 'tat') || TL.cu.find(s => s.k === 'mat') || TL.cu.find(s => s.k === 'noi' && s.P[s.ai].e === 'soc' && s.t0 > 3) || TL.cu.find(s => s.P) || TL.cu[0], pd = TL.phude, ten = KB.ten; TL.phude = []; KB.ten = ' '; ve(s.t0 + Math.min(.62, (s.t1 - s.t0) * .5), ng); TL.phude = pd; KB.ten = ten; if (KB.kieu === 'ke' && !ng) return; const q = G.createLinearGradient(0, H * .55, 0, H); q.addColorStop(0, 'rgba(10,8,20,0)'); q.addColorStop(1, 'rgba(10,8,20,.9)'); G.fillStyle = q; G.fillRect(0, 0, W, H); let co_ = ng ? 124 : 116; const tu = ten.trim().toUpperCase().split(/\s+/); let D = []; for (; co_ >= 58; co_ -= 6) { G.font = CHU(co_); D = []; for (const w of tu) { const d = D[D.length - 1]; if (d && G.measureText([...d, w].join(' ')).width < W * .88) d.push(w); else D.push([w]); } if (D.length <= 3 && Math.max(...D.map(d => G.measureText(d.join(' ')).width)) <= W * .90) break; } D.forEach((d, i) => vien(G, d.join(' '), W / 2, H * (ng ? .9 : .84) - (D.length - 1 - i) * co_ * 1.15, co_, i % 2 ? '#fff' : '#ffd93b', Math.max(14, co_ * .24))); }
 function veNenProc(n) {
   const cv = document.createElement('canvas'); cv.width = BW; cv.height = BH; const g = cv.getContext('2d');
   const OL = '#1e1b24';

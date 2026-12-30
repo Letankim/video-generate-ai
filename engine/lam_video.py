@@ -47,14 +47,86 @@ def _sketch_pill_item(text, fs=56, bg=(250, 243, 200, 255), border=(30, 27, 24, 
     return np.asarray(im).copy()
 
 
+def _trim_words(text, max_chars, ellipsis=True):
+    """Cắt chuỗi theo ranh giới từ tiếng Việt (tuyệt đối không cắt đứt giữa từ)."""
+    s = re.sub(r'\s+', ' ', str(text or '')).strip()
+    if len(s) <= max_chars:
+        return s
+    cut = s[:max_chars + 1].rsplit(' ', 1)[0].strip(' ,;:-–—|')
+    if not cut:
+        cut = s[:max_chars].strip()
+    return (cut + '…') if ellipsis else cut
+
+
+def _wrap_balanced(text, font, max_w, max_lines=2):
+    """Chia dòng cân bằng theo bề rộng pixel & ranh giới từ."""
+    words = str(text or '').split()
+    if not words:
+        return ['']
+    full = ' '.join(words)
+    if font.getlength(full) <= max_w:
+        return [full]
+    if max_lines == 2 and len(words) >= 2:
+        best = None
+        best_score = float('inf')
+        for i in range(1, len(words)):
+            l1 = ' '.join(words[:i])
+            l2 = ' '.join(words[i:])
+            w1, w2 = font.getlength(l1), font.getlength(l2)
+            over = max(0.0, max(w1, w2) - max_w)
+            diff = abs(w1 - w2)
+            score = over * 100.0 + diff
+            if score < best_score:
+                best_score = score
+                best = [l1, l2]
+        return best or [full]
+    lines, cur = [], ''
+    for wd in words:
+        cand = (cur + ' ' + wd).strip()
+        if cur and font.getlength(cand) > max_w:
+            lines.append(cur)
+            cur = wd
+        else:
+            cur = cand
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def _fit_hud_title(text, max_w, max_h, color, max_size=82, min_size=40):
+    """Vẽ tiêu đề HUD căn trái tự co & chia 1–2 dòng cân bằng — KHÔNG bao giờ cắt đứt chữ hay dấu."""
+    clean = re.sub(r'\s+', ' ', str(text or '')).strip()
+    clean = clean.replace('→', '»').replace('⇒', '»').replace('➜', '»').replace('✓', '•').replace('✔', '•')
+    # Ưu tiên 1 dòng nếu còn đủ to & rõ (>= 56px)
+    for sz in range(max_size, 55, -2):
+        f = ImageFont.truetype(HANDF, sz)
+        if f.getlength(clean) <= max_w:
+            return hand_text(clean, sz, color, max_w=max_w, align='left')
+    # Sau đó tự chia 2 dòng cân bằng (giảm cỡ dần tới khi vừa cả max_w lẫn max_h)
+    chosen_sz, chosen_lines = min_size, _wrap_balanced(clean, ImageFont.truetype(HANDF, min_size), max_w, max_lines=2)
+    for sz in range(min(max_size - 16, 62), min_size - 1, -2):
+        f = ImageFont.truetype(HANDF, sz)
+        ls = _wrap_balanced(clean, f, max_w, max_lines=2)
+        lh = int(sz * 1.12)
+        est_h = lh * len(ls) + int(sz * 0.42)
+        if max(f.getlength(x) for x in ls) <= max_w and est_h <= max_h:
+            chosen_sz, chosen_lines = sz, ls
+            break
+    # Nếu tiêu đề quá dài vẫn vượt 2 dòng ở min_size -> tự xuống tối đa 3 dòng nhỏ hơn gọn khung
+    f = ImageFont.truetype(HANDF, chosen_sz)
+    if max(f.getlength(x) for x in chosen_lines) > max_w:
+        chosen_sz = max(32, min_size - 6)
+        f = ImageFont.truetype(HANDF, chosen_sz)
+        chosen_lines = _wrap_balanced(clean, f, max_w, max_lines=3)
+    return _render_lines_rgba(chosen_lines, f, chosen_sz, color, align='left')
+
+
 def _template_top_hud(step_idx, total_steps, heading_text, tpl_id):
     """Vẽ Top HUD theo template (`creative/sketch-cards-explainer`, `creative/editorial-mindmap`, `creative/dark-chalk-explainer`)."""
     key = (step_idx, total_steps, heading_text, tpl_id)
     if key in _SKETCH_HUD_CACHE:
         return _SKETCH_HUD_CACHE[key]
-    hud_h = 280
-    im = Image.new('RGBA', (W, hud_h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
+    title_y = 114
     if tpl_id == 'creative/dark-chalk-explainer':
         bg_rgb = (22, 30, 34)
         badge_bg, badge_bd, badge_fg = (42, 54, 58, 215), (250, 204, 21, 255), (250, 204, 21, 255)
@@ -71,13 +143,21 @@ def _template_top_hud(step_idx, total_steps, heading_text, tpl_id):
         dot_act, dot_done, dot_idle, dot_bd = (232, 122, 46, 255), (201, 74, 56, 255), (244, 240, 226, 255), (30, 27, 24, 255)
         title_col, line_col = (30, 27, 24), (232, 122, 46, 255)
 
+    ht = _fit_hud_title(heading_text, W - 112, 134, title_col, max_size=82, min_size=40) if heading_text else None
+    uw = min(W - 112, (ht.shape[1] + 24) if ht is not None else 460)
+    uy = min(258, title_y + (ht.shape[0] if ht is not None else 96) + 6)
+    hud_h = max(296, uy + 46)
+    solid_h = max(215, uy + 10)
+
+    im = Image.new('RGBA', (W, hud_h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
     for yy in range(hud_h):
-        al = 248 if yy < 215 else int(248 * (1.0 - (yy - 215) / float(hud_h - 215)))
+        al = 248 if yy < solid_h else int(248 * (1.0 - (yy - solid_h) / float(max(1, hud_h - solid_h))))
         d.line([(0, yy), (W, yy)], fill=(*bg_rgb, max(0, al)))
     badge_txt = f'{"Ý CHÍNH" if tpl_id == "creative/editorial-mindmap" else "PHẦN" if tpl_id == "creative/dark-chalk-explainer" else "BƯỚC"} {step_idx + 1} / {max(1, total_steps)}'
     fb = F(28, 'Bold')
     btw = d.textlength(badge_txt, font=fb)
-    px0, py0 = 56, 54
+    px0, py0 = 56, 48
     d.rounded_rectangle((px0, py0, px0 + btw + 46, py0 + 54), radius=27, fill=badge_bg, outline=badge_bd, width=3)
     d.text((px0 + 23, py0 + 11), badge_txt, font=fb, fill=badge_fg)
     n_dots = min(max(1, total_steps), 8)
@@ -89,13 +169,8 @@ def _template_top_hud(step_idx, total_steps, heading_text, tpl_id):
         fill_c = dot_act if di == min(step_idx, n_dots - 1) else (dot_done if cur_active else dot_idle)
         d.ellipse((start_x + di * dot_gap - 11, dot_y - 11, start_x + di * dot_gap + 11, dot_y + 11),
                   fill=fill_c, outline=dot_bd, width=3)
-    if heading_text:
-        ht = hand_text(heading_text[:34], 88, title_col, W - 120)
-        im.alpha_composite(Image.fromarray(ht), (56, 122))
-        uw = min(W - 112, ht.shape[1] + 24)
-    else:
-        uw = 460
-    uy = 224
+    if ht is not None:
+        im.alpha_composite(Image.fromarray(ht), (56, title_y))
     pts = [(54 + uw * (k_p / 27.0), uy + math.sin((k_p / 27.0) * math.pi) * 6 + math.sin((k_p / 27.0) * 11.0) * 1.8) for k_p in range(28)]
     d.line(pts, fill=line_col, width=7, joint='curve')
     arr = np.asarray(im).copy()
@@ -404,32 +479,37 @@ def mk(layer, x, y, mode='img', **kw):
     return Item(layer, x, y, rev, pen, **kw)
 
 
-def hand_text(text, size, color, maxw=960):
-    text = text.replace('→', '»').replace('⇒', '»').replace('➜', '»').replace('✓', '•').replace('✔', '•')   # font viết tay không có các ký tự này
-    f = ImageFont.truetype(HANDF, size)
-    while f.getlength(text) > maxw and size > 44:
-        size -= 4; f = ImageFont.truetype(HANDF, size)
-    if f.getlength(text) > maxw:                          # vẫn dài: xuống dòng
-        words, lines, cur = text.split(), [], ''
-        for wd in words:
-            t = (cur + ' ' + wd).strip()
-            if f.getlength(t) > maxw and cur:
-                lines.append(cur); cur = wd
-            else:
-                cur = t
-        lines.append(cur)
-    else:
-        lines = [text]
+def _render_lines_rgba(lines, font, size, color, align='center'):
+    """Vẽ danh sách dòng tiếng Việt có đệm biên chính xác theo bbox thực (không bao giờ mất dấu)."""
     lh = int(size * 1.12)
-    wmax = int(max(f.getlength(l) for l in lines))
-    im = Image.new('RGBA', (wmax + 20, lh * len(lines) + int(size * 0.35)), (0, 0, 0, 0))
+    bxs = [font.getbbox(l or 'A') for l in lines]
+    min_top = min(b[1] for b in bxs)
+    max_bot = max(b[3] for b in bxs)
+    pad_top = max(6, 4 - min_top)
+    pad_bot = max(10, (max_bot - lh) + 10)
+    wmax = int(max(font.getlength(l) for l in lines))
+    h_tot = lh * (len(lines) - 1) + max(lh, max_bot - min_top + 14) + pad_bot // 2
+    im = Image.new('RGBA', (wmax + 24, max(size + 20, h_tot + pad_top)), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     col = tuple(color[:3])
     rgba = col + (255,)
     for i, l in enumerate(lines):
-        lw = f.getlength(l)
-        d.text(((wmax - lw) / 2 + 10, i * lh + 4), l, font=f, fill=rgba, stroke_width=1, stroke_fill=rgba)
+        lw = font.getlength(l)
+        x = 10 if align == 'left' else (wmax - lw) / 2 + 12
+        d.text((x, pad_top + i * lh), l, font=font, fill=rgba, stroke_width=1, stroke_fill=rgba)
     return np.asarray(im).copy()
+
+
+def hand_text(text, size, color, maxw=960, align='center'):
+    text = str(text or '').replace('→', '»').replace('⇒', '»').replace('➜', '»').replace('✓', '•').replace('✔', '•')   # font viết tay không có các ký tự này
+    f = ImageFont.truetype(HANDF, size)
+    while f.getlength(text) > maxw and size > 44:
+        size -= 4; f = ImageFont.truetype(HANDF, size)
+    if f.getlength(text) > maxw:                          # vẫn dài: xuống dòng cân bằng theo từ
+        lines = _wrap_balanced(text, f, maxw, max_lines=3)
+    else:
+        lines = [text]
+    return _render_lines_rgba(lines, f, size, color, align=align)
 
 
 def text_item(text, size, color, maxw=960):
@@ -1101,13 +1181,21 @@ def top_band(brand_label='AI VIDEO STUDIO PRO'):
         im.alpha_composite(bg, (48, 42))
     else:
         im.alpha_composite(logo, (52, 50))
-    lbl = (brand_label or '').strip()[:26].upper()
+    lbl = _trim_words(brand_label, 30).upper()
     if lbl:
-        d = ImageDraw.Draw(im); f = F(28, 'Bold'); tw = d.textlength(lbl, font=f)
+        d = ImageDraw.Draw(im)
+        fs = 28
+        f = F(fs, 'Bold')
+        tw = d.textlength(lbl, font=f)
+        max_pill_w = W - 52 - 340
+        while tw + 48 > max_pill_w and fs > 18:
+            fs -= 2
+            f = F(fs, 'Bold')
+            tw = d.textlength(lbl, font=f)
         x1 = W - 52
-        x0 = x1 - tw - 48
+        x0 = max(340, x1 - tw - 48)
         d.rounded_rectangle((x0, 62, x1, 118), radius=28, fill=BLUE)
-        d.text((x0 + 24, 71), lbl, font=f, fill=(15, 23, 42) if ACTIVE_THEME['dark'] else 'white')
+        d.text((x0 + 24, 90 - fs * 0.62), lbl, font=f, fill=(15, 23, 42) if ACTIVE_THEME['dark'] else 'white')
     return np.asarray(im).copy()
 
 
@@ -1502,7 +1590,7 @@ def make(job, outdir):
     configure_viewport(show_brand)
     if is_sketch_cards:
         global SAFE_TOP, SCY
-        SAFE_TOP = 268
+        SAFE_TOP = 282
         SCY = (SAFE_TOP + SAFE_BOT) // 2
     d = KB.parse(job.get('script', ''))
     blocks = [b for b in d['blocks'] if b['say'] or b['big']]

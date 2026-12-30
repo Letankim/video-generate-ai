@@ -348,15 +348,32 @@ const DATA = {payload};
 const W = DATA.W, H = DATA.H, PORT = H > W;
 const esc = s => String(s||'').replace(/[&<>"]/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
 
+function trimWords(s, maxLen) {{
+  const t = String(s || '').replace(/\\s+/g, ' ').trim();
+  if (t.length <= maxLen) return t;
+  const sub = t.slice(0, maxLen + 1);
+  const sp = sub.lastIndexOf(' ');
+  const cut = (sp > Math.floor(maxLen * 0.45) ? sub.slice(0, sp) : t.slice(0, maxLen)).replace(/[\\s,;:\\-–—|]+$/, '');
+  return cut + '…';
+}}
+
+function fitFont(text, basePx, softLen, minPx) {{
+  const len = String(text || '').trim().length;
+  if (len <= softLen) return basePx;
+  const ratio = softLen / Math.max(len, softLen);
+  return Math.max(minPx, Math.round(basePx * (0.38 + 0.62 * Math.sqrt(ratio))));
+}}
+
 function splitHeadline(h) {{
-  const words = (h || 'TIN NÓNG').toUpperCase().split(/\\s+/);
-  if (words.length <= 2) return [words.slice(0,1), words[1] || words[0]];
-  const take = words.length >= 4 ? 2 : 1;
+  const words = String(h || 'TIN NÓNG').toUpperCase().split(/\\s+/).filter(Boolean);
+  if (words.length <= 2) return [words.slice(0, 1), words[1] || words[0]];
+  const take = words.length >= 6 ? 2 : (words.length >= 4 ? 2 : 1);
   const hl = words.slice(-take).join(' ');
   const rest = words.slice(0, -take);
+  const maxPerLine = rest.join(' ').length > 26 ? 20 : 14;
   const lines = []; let cur = [];
   for (const w of rest) {{
-    if (cur.length && (cur.join(' ').length + w.length > 13 || cur.length >= 2)) {{ lines.push(cur.join(' ')); cur = [w]; }}
+    if (cur.length && (cur.join(' ').length + 1 + w.length > maxPerLine)) {{ lines.push(cur.join(' ')); cur = [w]; }}
     else cur.push(w);
   }}
   if (cur.length) lines.push(cur.join(' '));
@@ -465,7 +482,7 @@ function renderBroadcast(sc, idx, tRel, tAbs) {{
       <div style="background:${{p.accent}};color:${{p.accent_fg}};padding:16px 28px;border-radius:12px 12px 0 0;font-weight:900;font-size:${{PORT ? 36 : 30}}px;letter-spacing:.04em;text-transform:uppercase;">
         ${{esc(sc.kicker || 'TIN NÓNG')}}
       </div>
-      <div style="background:${{p.card_bg}};color:${{p.card_ink}};padding:${{PORT ? '26px 28px' : '24px 34px'}};border-radius:0 0 12px 12px;font-weight:900;font-size:${{PORT ? 46 : 48}}px;line-height:1.18;text-transform:uppercase;box-shadow:0 16px 40px rgba(0,0,0,0.38);">
+      <div style="background:${{p.card_bg}};color:${{p.card_ink}};padding:${{PORT ? '24px 28px' : '22px 34px'}};border-radius:0 0 12px 12px;font-weight:900;font-size:${{fitFont(sc.heading, PORT ? 46 : 48, 34, PORT ? 30 : 32)}}px;line-height:1.18;text-transform:uppercase;overflow-wrap:break-word;word-break:normal;box-shadow:0 16px 40px rgba(0,0,0,0.38);">
         ${{esc(sc.heading)}}
       </div>
       ${{bodyHtml}}
@@ -488,7 +505,7 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
   const compCard = sc.comp_uri
     ? `<div style="width:100%;height:100%;background:radial-gradient(circle at 50% 42%,#fffdf7,#f0e8d6);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;">
         <img src="${{sc.comp_uri}}" style="width:82%;height:78%;object-fit:contain;transform:scale(${{z}});" />
-        <div style="margin-top:12px;background:#1e1b18;color:#facc15;padding:6px 18px;border-radius:999px;font-size:20px;font-weight:800;letter-spacing:.04em;">${{esc((sc.comp_name || sc.kicker || 'MINH HỌA').toUpperCase().slice(0, 36))}}</div>
+        <div style="margin-top:12px;background:#1e1b18;color:#facc15;padding:6px 18px;border-radius:999px;font-size:19px;font-weight:800;letter-spacing:.03em;max-width:94%;text-align:center;line-height:1.25;">${{esc(trimWords(sc.comp_name || sc.kicker || 'MINH HỌA', 42).toUpperCase())}}</div>
       </div>`
     : `<div style="width:100%;height:100%;background:radial-gradient(circle at 30% 30%,#334155,#0f172a);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.45);font-size:26px;font-weight:800;letter-spacing:.12em;">HỒ SƠ TƯ LIỆU</div>`;
   const mediaBlock = sc.img_uri
@@ -496,7 +513,7 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
     : compCard;
   const dateline = sc.dateline || `${{sc.kicker || 'TIÊU ĐIỂM'}} • 2026`;
   const autoStat = sc.stat || ((sc.heading + ' ' + (sc.clean_say || '')).match(/(\d+(?:[.,]\d+)?\s*(?:%|tỷ|triệu|nghìn|đô|năm|giờ|ngày)?)/i)?.[1] || `#${{String(idx + 1).padStart(2, '0')}}`);
-  const summaryTxt = (sc.clean_say || sc.heading || '').split(/[.!?]/)[0].slice(0, 120);
+  const summaryTxt = trimWords((sc.clean_say || sc.heading || '').split(/[.!?]/)[0], 130);
 
   let content = '';
   if (layout === 'full_bleed_chyron') {{
@@ -505,7 +522,7 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
       <div style="position:fixed;inset:0;background:linear-gradient(180deg,rgba(8,10,16,0.38) 0%,rgba(8,10,16,0.16) 40%,rgba(8,10,16,0.90) 88%);z-index:2;"></div>
       <div style="position:fixed;left:${{PORT ? 56 : 96}}px;right:${{PORT ? 56 : 96}}px;bottom:${{PORT ? 250 : 148}}px;z-index:5;opacity:${{ease.toFixed(3)}};">
         <div style="display:inline-flex;align-items:center;gap:10px;background:${{ep.bar_bg}};color:${{ep.bar_fg}};padding:8px 18px;font-weight:900;font-size:24px;letter-spacing:.08em;margin-bottom:18px;">● ${{esc(dateline)}}</div>
-        <div style="font-size:${{PORT ? 72 : 84}}px;font-weight:900;color:#fff;line-height:1.05;text-transform:uppercase;text-shadow:0 8px 28px rgba(0,0,0,0.6);">${{esc(sc.heading)}}</div>
+        <div style="font-size:${{fitFont(sc.heading, PORT ? 70 : 80, 28, PORT ? 44 : 48)}}px;font-weight:900;color:#fff;line-height:1.08;text-transform:uppercase;overflow-wrap:break-word;word-break:normal;text-shadow:0 8px 28px rgba(0,0,0,0.6);">${{esc(sc.heading)}}</div>
       </div>`;
   }} else if (layout === 'paper_dossier_collage') {{
     content = `
@@ -516,7 +533,7 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
           <div style="background:#b91c1c;color:#fff;padding:8px 20px;font-size:22px;font-weight:900;letter-spacing:.10em;transform:rotate(-2deg);">HỒ SƠ #${{String(idx + 1).padStart(2, '0')}}</div>
           <div style="font-size:22px;font-weight:800;color:#574837;letter-spacing:.08em;">${{esc(dateline)}}</div>
         </div>
-        <div style="font-size:${{PORT ? 62 : 66}}px;font-weight:900;color:#1c1917;line-height:1.08;">${{esc(sc.heading)}}</div>
+        <div style="font-size:${{fitFont(sc.heading, PORT ? 60 : 64, 30, PORT ? 38 : 42)}}px;font-weight:900;color:#1c1917;line-height:1.12;overflow-wrap:break-word;word-break:normal;">${{esc(sc.heading)}}</div>
         <div style="width:100%;height:${{PORT ? 560 : 410}}px;background:#fff;padding:18px;box-shadow:0 22px 48px rgba(42,30,18,0.26);transform:rotate(-1.5deg);position:relative;overflow:hidden;">
           ${{mediaBlock}}
           <div style="position:absolute;top:16px;right:22px;background:rgba(250,204,21,0.92);color:#1c1917;padding:6px 14px;font-size:18px;font-weight:900;transform:rotate(3deg);">${{esc(sc.kicker || 'TƯ LIỆU')}}</div>
@@ -530,7 +547,7 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
           <div style="font-size:20px;font-weight:900;color:#facc15;letter-spacing:.12em;">${{esc(sc.kicker || 'DỮ LIỆU CHÍNH')}}</div>
           <div style="font-size:${{PORT ? 38 : 34}}px;font-weight:800;color:#ffffff;line-height:1.3;">${{esc(summaryTxt)}}</div>
           <div style="height:5px;width:96px;background:${{ep.bar_bg}};"></div>
-          <div style="font-size:22px;font-weight:700;color:#94a3b8;">${{esc(dateline)}} · ${{esc((DATA.meta.source || DATA.meta.title).slice(0, 32))}}</div>
+          <div style="font-size:21px;font-weight:700;color:#94a3b8;line-height:1.3;">${{esc(dateline)}} · ${{esc(trimWords(DATA.meta.source || DATA.meta.title, 42))}}</div>
         </div>`;
     content = `
       <div style="position:fixed;inset:0;background:linear-gradient(145deg,${{ep.bg}} 0%,${{ep.bg2}} 100%);z-index:0;"></div>
@@ -539,7 +556,7 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
           <span style="background:${{ep.bar_bg}};color:${{ep.bar_fg}};padding:6px 16px;font-size:20px;font-weight:900;letter-spacing:.08em;">ĐỐI CHIẾU</span>
           <span style="font-size:22px;font-weight:800;color:${{ep.muted}};">${{esc(dateline)}}</span>
         </div>
-        <div style="font-size:${{PORT ? 56 : 58}}px;font-weight:900;color:${{ep.fg}};line-height:1.08;">${{esc(sc.heading)}}</div>
+        <div style="font-size:${{fitFont(sc.heading, PORT ? 54 : 56, 34, PORT ? 36 : 38)}}px;font-weight:900;color:${{ep.fg}};line-height:1.12;overflow-wrap:break-word;word-break:normal;">${{esc(sc.heading)}}</div>
         <div style="display:flex;flex-direction:${{PORT ? 'column' : 'row'}};gap:24px;width:100%;height:${{PORT ? 780 : 470}}px;">
           <div style="flex:1.15;border:10px solid #f6f2ea;box-shadow:0 18px 42px rgba(0,0,0,0.4);overflow:hidden;position:relative;">
             ${{leftEvidence}}
@@ -613,14 +630,16 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
     // hero_crimson_split (khớp chính xác mẫu tpl_news_editorial-press-doc.png)
     const imgW = PORT ? '100%' : '56%';
     const imgH = PORT ? '640px' : '640px';
+    const heroTopSz = fitFont(topLines.join(' '), PORT ? 72 : 80, 22, PORT ? 46 : 50);
+    const heroHlSz = fitFont(hlBar, PORT ? 60 : 66, 16, PORT ? 40 : 44);
     content = `
       <div style="position:fixed;inset:0;background:linear-gradient(145deg,${{ep.bg}} 0%,${{ep.bg2}} 100%);z-index:0;"></div>
       <div style="position:fixed;top:24px;left:24px;right:24px;bottom:24px;border:1.5px solid rgba(255,255,255,0.22);pointer-events:none;z-index:1;"></div>
-      <div style="position:fixed;top:52px;left:${{PORT ? 56 : 96}}px;right:${{PORT ? 56 : 96}}px;font-size:22px;font-weight:800;color:${{ep.muted}};letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:5;">${{esc(sc.kicker)}} / ${{esc((DATA.meta.source || DATA.meta.title).toUpperCase())}}</div>
+      <div style="position:fixed;top:48px;left:${{PORT ? 56 : 96}}px;right:${{PORT ? 56 : 96}}px;font-size:${{fitFont((sc.kicker || '') + ' ' + (DATA.meta.source || DATA.meta.title), 22, 42, 16)}}px;font-weight:800;color:${{ep.muted}};letter-spacing:.10em;line-height:1.25;z-index:5;">${{esc(sc.kicker)}} / ${{esc(trimWords(DATA.meta.source || DATA.meta.title, 54).toUpperCase())}}</div>
       <div style="position:relative;z-index:5;width:100%;height:100%;display:flex;flex-direction:${{PORT ? 'column' : 'row'}};align-items:center;justify-content:space-between;padding:${{PORT ? '120px 56px 260px' : '90px 80px 120px 96px'}};gap:${{PORT ? 42 : 48}}px;opacity:${{ease.toFixed(3)}};">
         <div style="flex:${{PORT ? 'none' : '1'}};width:${{PORT ? '100%' : 'auto'}};">
-          ${{topLines.map(ln => `<div style="font-size:${{PORT ? 74 : 84}}px;font-weight:900;color:${{ep.fg}};line-height:1.02;letter-spacing:-.02em;">${{esc(ln)}}</div>`).join('')}}
-          <div style="display:inline-block;margin-top:14px;background:${{ep.bar_bg}};color:${{ep.bar_fg}};padding:8px 22px;font-size:${{PORT ? 62 : 70}}px;font-weight:900;line-height:1.06;box-shadow:0 10px 28px rgba(0,0,0,0.28);">${{esc(hlBar)}}</div>
+          ${{topLines.map(ln => `<div style="font-size:${{heroTopSz}}px;font-weight:900;color:${{ep.fg}};line-height:1.06;letter-spacing:-.02em;overflow-wrap:break-word;word-break:normal;">${{esc(ln)}}</div>`).join('')}}
+          <div style="display:inline-block;margin-top:14px;background:${{ep.bar_bg}};color:${{ep.bar_fg}};padding:8px 22px;font-size:${{heroHlSz}}px;font-weight:900;line-height:1.10;max-width:100%;box-shadow:0 10px 28px rgba(0,0,0,0.28);">${{esc(hlBar)}}</div>
           <div style="margin-top:36px;">
             <span style="display:inline-flex;align-items:center;gap:10px;background:${{ep.pill}};color:${{ep.pill_fg}};padding:10px 20px;border-radius:8px;font-size:24px;font-weight:800;">
               <span style="width:10px;height:10px;border-radius:50%;background:${{ep.accent}};display:inline-block;"></span>

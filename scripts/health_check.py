@@ -552,6 +552,22 @@ def check_paralinguistics() -> None:
     print('[OK]   Paralinguistics & bracket stripping (emotion extract, zero leaked tags, locked Vina seed/no mood shift)')
 
 
+def check_title_no_clip() -> None:
+    sys.path.insert(0, os.path.join(ROOT, 'engine'))
+    import lam_video as LV
+    t_long = 'Giải mã cái bẫy trì hoãn cảm xúc: Tại sao càng lười càng mệt?'
+    trimmed = LV._trim_words(t_long, 30)
+    assert not trimmed.endswith('c…') and ' ' in trimmed, f'Bad word trim: {trimmed}'
+    for tpl in ('creative/sketch-cards-explainer', 'creative/editorial-mindmap', 'creative/dark-chalk-explainer'):
+        LV._SKETCH_HUD_CACHE.clear()
+        arr = LV._template_top_hud(0, 4, t_long, tpl)
+        assert arr.shape[1] == LV.W and arr.shape[0] >= 280, f'Bad HUD shape for {tpl}: {arr.shape}'
+    nb_txt = open(os.path.join(ROOT, 'engine', 'news_broadcast.py'), encoding='utf-8').read()
+    assert 'trimWords' in nb_txt and 'fitFont' in nb_txt, 'Missing news_broadcast title helpers'
+    assert '[:34]' not in open(os.path.join(ROOT, 'engine', 'lam_video.py'), encoding='utf-8').read(), 'Old [:34] title cut still present!'
+    print('[OK]   Title wrapping & anti-clipping (no [:34] cut, balanced 1-2 line HUD, word-boundary trim)')
+
+
 def check_workflows() -> None:
     wf_dir = os.path.join(ROOT, '.github', 'workflows')
     files = sorted(f for f in os.listdir(wf_dir) if f.endswith(('.yml', '.yaml')))
@@ -650,6 +666,7 @@ def main() -> None:
     check_paralinguistics()
     check_sketch_components()
     check_templates_sync()
+    check_title_no_clip()
     check_workflows()
     print('\nALL HEALTH CHECKS PASSED.')
 
