@@ -24,6 +24,10 @@
       {
         "name": "AIPROXY",
         "class_name": "AiProxy"
+      },
+      {
+        "name": "STUDIO_DB",
+        "class_name": "StudioSqlite"
       }
     ]
   },
@@ -31,6 +35,10 @@
     {
       "tag": "v1",
       "new_sqlite_classes": ["AiProxy"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["StudioSqlite"]
     }
   ]
 }

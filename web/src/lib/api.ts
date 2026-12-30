@@ -1,10 +1,20 @@
+export interface AuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  role: 'admin' | 'user';
+}
+
 export interface MeResponse {
   authed: boolean;
   configured: boolean;
   hasPassword: boolean;
+  hasDb?: boolean;
   hasGitHub: boolean;
+  allowRegister?: boolean;
   repo: string;
   studioName: string;
+  user?: AuthUser | null;
   capabilities: { ai: boolean; link: boolean };
 }
 
@@ -22,6 +32,54 @@ export interface VideoItem {
   scene?: string;
   bai?: string;
   template_id?: string;
+  ownerId?: string;
+  ownerEmail?: string;
+  shareToken?: string;
+  shareProtected?: boolean;
+  shareActive?: boolean;
+  shareViews?: number;
+}
+
+export interface VideoShareItem {
+  token: string;
+  engine: VideoItem['engine'];
+  videoId: string;
+  ownerId: string;
+  ownerEmail: string;
+  title: string;
+  url: string;
+  hasPassword: boolean;
+  isActive: boolean;
+  expiresAt: string | null;
+  viewCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicShareMeta {
+  ok: boolean;
+  token: string;
+  engine: VideoItem['engine'];
+  title: string;
+  seconds: number;
+  hasWide: boolean;
+  requiresPassword: boolean;
+  unlocked: boolean;
+  views: number;
+  createdAt: string;
+  expiresAt: string | null;
+}
+
+export interface AdminUserRow {
+  id: string;
+  email: string;
+  fullName: string;
+  role: 'admin' | 'user';
+  isActive: boolean;
+  videoCount: number;
+  shareCount: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface JobStatusResponse {

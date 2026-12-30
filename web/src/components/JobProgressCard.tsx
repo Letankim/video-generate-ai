@@ -6,9 +6,11 @@ import {
   DownloadOutlined,
   LoadingOutlined,
   RedoOutlined,
+  ShareAltOutlined,
   StopOutlined,
 } from '@ant-design/icons';
 import { apiFetch, JobStatusResponse, statusPath, VideoItem, videoUrl } from '../lib/api';
+import { ShareVideoModal } from './ShareVideoModal';
 
 interface Props {
   engine: VideoItem['engine'];
@@ -22,6 +24,7 @@ export const JobProgressCard: React.FC<Props> = ({ engine, jobId, onDone, onRese
   const [status, setStatus] = useState<JobStatusResponse>({ state: 'cho' });
   const [elapsed, setElapsed] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
@@ -190,7 +193,15 @@ export const JobProgressCard: React.FC<Props> = ({ engine, jobId, onDone, onRese
             <Button icon={<DownloadOutlined />} href={videoUrl(engine, jobId, 'bia')} target="_blank">
               Ảnh bìa
             </Button>
+            <Button icon={<ShareAltOutlined />} onClick={() => setShareOpen(true)}>
+              Chia sẻ link
+            </Button>
           </Space>
+          <ShareVideoModal
+            open={shareOpen}
+            video={{ engine, id: jobId, title: status.info?.title || `Video #${jobId}` }}
+            onClose={() => setShareOpen(false)}
+          />
         </Space>
       )}
     </Card>

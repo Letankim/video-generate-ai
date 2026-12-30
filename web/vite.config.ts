@@ -25,6 +25,7 @@ export default defineConfig({
       '/v': 'http://localhost:8787',
       '/kc': 'http://localhost:8787',
       '/kt': 'http://localhost:8787',
+      '/bt': 'http://localhost:8787',
       '/shared': 'http://localhost:8787',
       '/anime': 'http://localhost:8787',
       '/img': 'http://localhost:8787',

@@ -29,6 +29,8 @@ import {
   MenuOutlined,
   RocketOutlined,
   SettingOutlined,
+  TeamOutlined,
+  UserOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons';
 import { apiFetch, MeResponse, MusicTrack, RenderRun, VideoItem } from './lib/api';
@@ -50,14 +52,18 @@ const NewsBroadcastStudio = lazy(() => import('./pages/NewsBroadcastStudio').the
 const MediaLibraryPage = lazy(() => import('./pages/MediaLibraryPage').then((m) => ({ default: m.MediaLibraryPage })));
 const AssetsManagerPage = lazy(() => import('./pages/AssetsManagerPage').then((m) => ({ default: m.AssetsManagerPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })));
+const ShareViewerPage = lazy(() => import('./pages/ShareViewerPage').then((m) => ({ default: m.ShareViewerPage })));
 
 const { Header, Sider, Content } = Layout;
 
-const ACTIVE_JOBS_KEY = 'aivs_active_jobs';
+function activeJobsKeyFor(userId?: string): string {
+  return `aivs_active_jobs_${userId || 'anon'}`;
+}
 
-function loadSavedActiveJobs(): Partial<Record<VideoItem['engine'], string>> {
+function loadSavedActiveJobs(userId?: string): Partial<Record<VideoItem['engine'], string>> {
   try {
-    return JSON.parse(localStorage.getItem(ACTIVE_JOBS_KEY) || '{}') || {};
+    return JSON.parse(localStorage.getItem(activeJobsKeyFor(userId)) || '{}') || {};
   } catch {
     return {};
   }
@@ -72,6 +78,7 @@ const TITLES: Record<string, string> = {
   anime: 'Anime 3D WebGL2 Studio',
   library: 'Thư viện Video',
   assets: 'Kho Tài nguyên & Giọng đọc',
+  admin: 'Quản trị Tài khoản',
   settings: 'Thương hiệu & Giao diện',
 };
 
@@ -108,19 +115,24 @@ export const App: React.FC = () => {
   const [clones, setClones] = useState<string[]>([]);
   const [runs, setRuns] = useState<RenderRun[]>([]);
   const [queueOpen, setQueueOpen] = useState(false);
-  const [activeJobs, setActiveJobs] = useState<Partial<Record<VideoItem['engine'], string>>>(loadSavedActiveJobs);
+  const [activeJobs, setActiveJobs] = useState<Partial<Record<VideoItem['engine'], string>>>({});
   const prevRunningRef = useRef<Set<number>>(new Set());
   const [api, contextHolder] = notification.useNotification();
+  const shareMatch =
+    typeof window !== 'undefined'
+      ? window.location.pathname.match(/^\/share\/([A-Za-z0-9_-]{6,64})\/?$/)
+      : null;
 
   const saveActiveJob = useCallback((engine: VideoItem['engine'], jobId: string | null) => {
+    const key = activeJobsKeyFor(me?.user?.id);
     setActiveJobs((prev) => {
       const next = { ...prev };
       if (jobId) next[engine] = jobId;
       else delete next[engine];
-      localStorage.setItem(ACTIVE_JOBS_KEY, JSON.stringify(next));
+      localStorage.setItem(key, JSON.stringify(next));
       return next;
     });
-  }, []);
+  }, [me?.user?.id]);
 
   const loadMe = useCallback(async () => {
     try {
@@ -215,31 +227,54 @@ export const App: React.FC = () => {
             changed = true;
           }
         }
-        if (changed) localStorage.setItem(ACTIVE_JOBS_KEY, JSON.stringify(next));
+        if (changed) localStorage.setItem(activeJobsKeyFor(me?.user?.id), JSON.stringify(next));
         return changed ? next : prev;
       });
     } catch {}
-  }, [api, loadVideos]);
+  }, [api, loadVideos, me?.user?.id]);
 
   useEffect(() => {
+    if (shareMatch) return;
     loadMe();
-  }, [loadMe]);
+  }, [loadMe, !!shareMatch]);
 
   useEffect(() => {
-    if (!me?.authed) return;
+    if (!me?.authed || shareMatch) return;
+    setActiveJobs(loadSavedActiveJobs(me?.user?.id));
     loadVideos();
     loadMeta();
     loadRuns();
     const timer = setInterval(loadRuns, 8000);
     return () => clearInterval(timer);
-  }, [me?.authed, loadVideos, loadMeta, loadRuns]);
+  }, [me?.authed, me?.user?.id, loadVideos, loadMeta, loadRuns, !!shareMatch]);
 
   const handleLogout = async () => {
     await apiFetch('/api/logout', { method: 'POST' }).catch(() => {});
-    setMe((prev) => (prev ? { ...prev, authed: false } : prev));
+    setVideos([]);
+    setRuns([]);
+    setActiveJobs({});
+    setActiveKey('dashboard');
+    setMe((prev) => (prev ? { ...prev, authed: false, user: null } : prev));
   };
 
+  if (shareMatch) {
+    return (
+      <ConfigProvider locale={viVN}>
+        <Suspense
+          fallback={
+            <div className="login-backdrop">
+              <Spin size="large" tip="Đang mở video chia sẻ..." />
+            </div>
+          }
+        >
+          <ShareViewerPage token={shareMatch[1]} />
+        </Suspense>
+      </ConfigProvider>
+    );
+  }
+
   const runningCount = runs.filter((r) => r.status !== 'completed').length;
+  const isAdmin = me?.user?.role === 'admin';
   const navItems = [
     { key: 'dashboard', icon: <DashboardOutlined />, label: 'Tổng quan' },
     { type: 'divider' as const },
@@ -251,6 +286,7 @@ export const App: React.FC = () => {
     { type: 'divider' as const },
     { key: 'library', icon: <FolderOpenOutlined />, label: 'Thư viện Video' },
     { key: 'assets', icon: <DatabaseOutlined />, label: 'Tài nguyên & Giọng' },
+    ...(isAdmin ? [{ key: 'admin', icon: <TeamOutlined />, label: 'Quản trị Tài khoản' }] : []),
     { key: 'settings', icon: <SettingOutlined />, label: 'Cài đặt' },
   ];
 
@@ -444,6 +480,16 @@ export const App: React.FC = () => {
                 <Button size={isDesktop ? 'middle' : 'small'} icon={<LogoutOutlined />} onClick={handleLogout}>
                   {screens.sm !== false ? 'Đăng xuất' : ''}
                 </Button>
+                {screens.md !== false && me?.user && (
+                  <Tag
+                    icon={<UserOutlined />}
+                    color={isAdmin ? 'gold' : 'blue'}
+                    style={{ margin: 0, maxWidth: 210, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                    title={`${me.user.fullName} (${me.user.email})`}
+                  >
+                    {me.user.email}
+                  </Tag>
+                )}
               </Space>
             </Header>
             <Content className="studio-content">
@@ -537,12 +583,13 @@ export const App: React.FC = () => {
                   onVideoCreated={() => loadVideos()}
                 />
               )}
-              {activeKey === 'library' && <MediaLibraryPage videos={videos} onRefresh={loadVideos} />}
+              {activeKey === 'library' && <MediaLibraryPage me={me} videos={videos} onRefresh={loadVideos} />}
               {activeKey === 'assets' && (
                 <AssetsManagerPage musicList={musicList} clones={clones} onReloadMeta={loadMeta} />
               )}
+              {activeKey === 'admin' && isAdmin && <AdminUsersPage currentUserId={me?.user?.id} />}
               {activeKey === 'settings' && (
-                <SettingsPage themeId={themeId} onChangeTheme={handleChangeTheme} />
+                <SettingsPage me={me} themeId={themeId} onChangeTheme={handleChangeTheme} />
               )}
               </Suspense>
             </Content>

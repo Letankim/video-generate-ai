@@ -1,17 +1,36 @@
 import React, { useState } from 'react';
 import { Button, Card, Col, Form, Input, Row, Select, Space, Tag, Typography, message } from 'antd';
-import { BgColorsOutlined, CheckCircleFilled, SaveOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { getAISettings, getBrandSettings, saveAISettings, saveBrandSettings } from '../lib/api';
+import { BgColorsOutlined, CheckCircleFilled, LockOutlined, SaveOutlined, ThunderboltOutlined, UserOutlined } from '@ant-design/icons';
+import { apiFetch, getAISettings, getBrandSettings, MeResponse, saveAISettings, saveBrandSettings } from '../lib/api';
 import { STUDIO_THEMES, StudioThemeId } from '../lib/themePresets';
 
 interface Props {
+  me?: MeResponse | null;
   themeId: StudioThemeId;
   onChangeTheme: (id: StudioThemeId) => void;
 }
 
-export const SettingsPage: React.FC<Props> = ({ themeId, onChangeTheme }) => {
+export const SettingsPage: React.FC<Props> = ({ me, themeId, onChangeTheme }) => {
   const [brand, setBrand] = useState(getBrandSettings());
   const [aiCfg, setAiCfg] = useState(getAISettings());
+  const [pwLoading, setPwLoading] = useState(false);
+  const [pwForm] = Form.useForm();
+
+  const handleChangePassword = async (values: { currentPassword: string; newPassword: string }) => {
+    setPwLoading(true);
+    try {
+      await apiFetch('/api/account/password', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      });
+      message.success('Đã đổi mật khẩu thành công!');
+      pwForm.resetFields();
+    } catch (e: any) {
+      message.error(e?.message || 'Không đổi được mật khẩu.');
+    } finally {
+      setPwLoading(false);
+    }
+  };
 
   const handleSave = () => {
     saveBrandSettings(brand);
@@ -100,6 +119,70 @@ export const SettingsPage: React.FC<Props> = ({ themeId, onChangeTheme }) => {
             </Button>
           </Form>
         </Card>
+
+        {me?.user && (
+          <Card
+            title={
+              <Space>
+                <UserOutlined />
+                <span>Tài khoản &amp; Đổi mật khẩu</span>
+                <Tag color={me.user.role === 'admin' ? 'gold' : 'blue'} style={{ margin: 0 }}>
+                  {me.user.role === 'admin' ? 'Quản trị viên' : 'Thành viên'}
+                </Tag>
+              </Space>
+            }
+            style={{ marginTop: 16 }}
+          >
+            <Space direction="vertical" size={4} style={{ marginBottom: 14 }}>
+              <Typography.Text strong>{me.user.fullName || 'Người dùng Studio'}</Typography.Text>
+              <Typography.Text type="secondary">{me.user.email}</Typography.Text>
+            </Space>
+            <Form form={pwForm} layout="vertical" onFinish={handleChangePassword}>
+              <Form.Item
+                name="currentPassword"
+                label="Mật khẩu hiện tại"
+                rules={[{ required: true, message: 'Vui lòng nhập mật khẩu hiện tại' }]}
+              >
+                <Input.Password prefix={<LockOutlined />} placeholder="Nhập mật khẩu hiện tại" />
+              </Form.Item>
+              <Row gutter={12}>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name="newPassword"
+                    label="Mật khẩu mới"
+                    rules={[
+                      { required: true, message: 'Nhập mật khẩu mới' },
+                      { min: 6, message: 'Tối thiểu 6 ký tự' },
+                    ]}
+                  >
+                    <Input.Password prefix={<LockOutlined />} placeholder="Tối thiểu 6 ký tự" />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} sm={12}>
+                  <Form.Item
+                    name="confirmPassword"
+                    dependencies={['newPassword']}
+                    label="Nhập lại mật khẩu mới"
+                    rules={[
+                      { required: true, message: 'Xác nhận mật khẩu mới' },
+                      ({ getFieldValue }) => ({
+                        validator(_, value) {
+                          if (!value || getFieldValue('newPassword') === value) return Promise.resolve();
+                          return Promise.reject(new Error('Không khớp mật khẩu mới'));
+                        },
+                      }),
+                    ]}
+                  >
+                    <Input.Password prefix={<LockOutlined />} placeholder="Nhập lại mật khẩu mới" />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Button type="primary" icon={<LockOutlined />} htmlType="submit" loading={pwLoading}>
+                Cập nhật mật khẩu
+              </Button>
+            </Form>
+          </Card>
+        )}
       </Col>
 
       <Col xs={24} lg={12}>

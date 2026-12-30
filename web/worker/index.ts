@@ -3,16 +3,51 @@
 
 import { getPromptScenesForNiche, LIFE_NICHES, SCENE_CATALOG } from '../src/data/sceneCatalog';
 import { ILLUSTRATED_SCENES } from '../src/data/illustratedScenes';
+import {
+  AuthUserPublic,
+  clearSessionCookies,
+  cookieVal,
+  DEFAULT_ADMIN_EMAIL,
+  DEFAULT_ADMIN_ID,
+  generateRandomToken,
+  generateUserId,
+  getSigningSecret,
+  hashPassword,
+  isValidEmail,
+  makeSessionCookie,
+  makeShareUnlockCookie,
+  normalizeEmail,
+  SESSION_COOKIE,
+  SESSION_TTL_MS,
+  signSession,
+  signShareUnlock,
+  UserRole,
+  verifyPassword,
+  verifySession,
+  verifyShareUnlock,
+} from './auth';
+import {
+  authDb,
+  catalogDb,
+  ensureAdminSeeded,
+  sharesDb,
+  StudioSqlite,
+  VideoShareRow,
+} from './db';
+
+export { StudioSqlite };
 
 export interface Env {
   REPO: string;
   STUDIO_NAME?: string;
   GH_TOKEN?: string;
   APP_PASSWORD?: string;
+  SESSION_SECRET?: string;
   CLAUDE_KEY?: string;
   GEMINI_KEY?: string;
   OPENAI_KEY?: string;
   SUPADATA_KEY?: string;
+  STUDIO_DB: DurableObjectNamespace<StudioSqlite>;
   ASSETS: { fetch: (request: Request) => Promise<Response> };
   AIPROXY?: {
     idFromName: (name: string) => unknown;
@@ -30,11 +65,6 @@ const KEEP_DAYS = 7;
 
 const enc = new TextEncoder();
 
-async function sha256(s: string): Promise<string> {
-  const d = await crypto.subtle.digest('SHA-256', enc.encode(s));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
 function jsonRes(data: unknown, status = 200, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -42,16 +72,126 @@ function jsonRes(data: unknown, status = 200, extra: Record<string, string> = {}
   });
 }
 
-const errRes = (msg: string, status = 400) => jsonRes({ error: msg }, status);
-
-function cookieVal(req: Request, name: string): string | null {
-  const m = (req.headers.get('cookie') || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
-  return m ? m[1] : null;
+function jsonWithCookies(data: unknown, cookies: string[], status = 200): Response {
+  const h = new Headers({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  for (const c of cookies) h.append('set-cookie', c);
+  return new Response(JSON.stringify(data), { status, headers: h });
 }
 
-async function isAuthed(req: Request, env: Env): Promise<boolean> {
-  if (!env.APP_PASSWORD) return false;
-  return cookieVal(req, 'aivs') === (await sha256(env.APP_PASSWORD + '|aivideostudio'));
+const errRes = (msg: string, status = 400) => jsonRes({ error: msg }, status);
+
+function enginePrefix(engine: string): string | null {
+  if (engine === 'vetay') return 'job';
+  if (engine === 'ke_chuyen') return 'kc';
+  if (engine === 'kich_tinh') return 'kt';
+  if (engine === 'ban_tin') return 'bt';
+  if (engine === 'anime') return 'an';
+  return null;
+}
+
+function extractScriptTitle(script: string, fallback: string): string {
+  const m = String(script || '').match(/^\s*(?:TIÊU\s*ĐỀ|TIEU\s*DE|TÊN|TEN)\s*:\s*(.+)$/im);
+  const title = m ? m[1].trim() : '';
+  return (title || fallback).slice(0, 120);
+}
+
+function formatShare(s: VideoShareRow, origin: string) {
+  return {
+    token: s.token,
+    engine: s.engine,
+    videoId: s.video_id,
+    ownerId: s.owner_id,
+    ownerEmail: s.owner_email,
+    title: s.title,
+    url: `${origin}/share/${s.token}`,
+    hasPassword: !!s.password_hash,
+    isActive: s.is_active === 1,
+    expiresAt: s.expires_at,
+    viewCount: s.view_count || 0,
+    createdAt: s.created_at,
+    updatedAt: s.updated_at,
+  };
+}
+
+async function getCurrentUser(req: Request, env: Env, verifyLive = false): Promise<AuthUserPublic | null> {
+  const secret = getSigningSecret(env);
+  const session = await verifySession(cookieVal(req, SESSION_COOKIE), secret);
+  if (!session) return null;
+  if (!verifyLive) {
+    return {
+      id: session.uid,
+      email: session.email,
+      fullName: session.name,
+      role: session.role,
+    };
+  }
+  const dbUser = await authDb(env).getUserById(session.uid);
+  if (!dbUser || dbUser.is_active !== 1 || dbUser.token_version !== session.tv) {
+    return null;
+  }
+  return {
+    id: dbUser.id,
+    email: dbUser.email,
+    fullName: dbUser.full_name,
+    role: dbUser.role,
+  };
+}
+
+async function assertCanAccessVideo(user: AuthUserPublic, env: Env, engine: string, id: string): Promise<boolean> {
+  if (user.role === 'admin') return true;
+  const rec = await catalogDb(env).getVideoOwner(engine, id);
+  return !!rec && rec.owner_id === user.id;
+}
+
+async function decorateAndFilterVideos(
+  env: Env,
+  user: AuthUserPublic,
+  res: { items: any[]; an: number },
+  engine: string
+) {
+  const [ownerRows, shareRows] = await Promise.all([
+    user.role === 'admin'
+      ? catalogDb(env).listAllVideos()
+      : catalogDb(env).listVideosByOwner(user.id),
+    user.role === 'admin'
+      ? sharesDb(env).listAllShares()
+      : sharesDb(env).listSharesByOwner(user.id),
+  ]);
+  const ownerMap = new Map<string, { owner_id: string; owner_email: string }>();
+  for (const r of ownerRows) {
+    if (r.engine === engine) ownerMap.set(r.video_id, { owner_id: r.owner_id, owner_email: r.owner_email });
+  }
+  const shareMap = new Map<string, VideoShareRow>();
+  for (const s of shareRows) {
+    if (s.engine === engine) {
+      const prev = shareMap.get(s.video_id);
+      if (!prev || s.is_active > prev.is_active) shareMap.set(s.video_id, s);
+    }
+  }
+
+  const out: any[] = [];
+  for (const item of res.items) {
+    const owner = ownerMap.get(item.id);
+    if (user.role !== 'admin' && (!owner || owner.owner_id !== user.id)) continue;
+    const share = shareMap.get(item.id);
+    out.push({
+      ...item,
+      ownerId: owner?.owner_id || DEFAULT_ADMIN_ID,
+      ownerEmail: owner?.owner_email || DEFAULT_ADMIN_EMAIL,
+      shareToken: share?.token || undefined,
+      shareProtected: share ? !!share.password_hash : undefined,
+      shareActive: share ? share.is_active === 1 : undefined,
+      shareViews: share?.view_count || 0,
+    });
+  }
+  return { items: out, an: res.an };
+}
+
+function parseExpiry(daysInput: unknown): string | null {
+  if (daysInput === null || daysInput === undefined || daysInput === '' || Number(daysInput) <= 0) return null;
+  const days = Math.min(365, Math.max(1, Number(daysInput)));
+  if (!Number.isFinite(days)) return null;
+  return new Date(Date.now() + days * 864e5).toISOString();
 }
 
 function gh(env: Env, path: string, opt: RequestInit = {}): Promise<Response> {
@@ -318,9 +458,11 @@ async function deleteRelease(env: Env, prefix: string, idRaw: string) {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     const p = url.pathname;
+    const isHttps = url.protocol === 'https:';
+    const signingSecret = getSigningSecret(env);
 
     // App icons & manifest
     if (p === '/apple-touch-icon.png' || p === '/icon-180.png' || p === '/icon-512.png') {
@@ -344,15 +486,98 @@ export default {
       });
     }
 
-    // Auth endpoints (public)
+    // ---------- PUBLIC VIDEO SHARE API (NO STUDIO LOGIN REQUIRED) ----------
+    const shareApiMatch = p.match(/^\/api\/share\/([A-Za-z0-9_-]{6,64})(?:\/(unlock|stream|cover|download|stream-wide|download-wide))?$/);
+    if (shareApiMatch) {
+      const shareToken = shareApiMatch[1];
+      const action = shareApiMatch[2] || '';
+      const share = await sharesDb(env).getShareByToken(shareToken);
+      if (!share) return errRes('Liên kết chia sẻ không tồn tại hoặc đã bị thu hồi.', 404);
+      if (share.is_active !== 1) return errRes('Liên kết chia sẻ này đang tạm khóa.', 410);
+      if (share.expires_at && Date.parse(share.expires_at) < Date.now()) {
+        return errRes('Liên kết chia sẻ đã hết hạn.', 410);
+      }
+
+      const requiresPassword = !!share.password_hash;
+      const unlockCookieName = `aivs_share_${shareToken}`;
+      const unlocked =
+        !requiresPassword ||
+        (await verifyShareUnlock(cookieVal(req, unlockCookieName), shareToken, share.updated_at, signingSecret));
+
+      if (!action && req.method === 'GET') {
+        const prefix = enginePrefix(share.engine);
+        const rel = prefix ? await ghJson<any>(env, `/releases/tags/${prefix}-${share.video_id}`) : null;
+        let info: any = {};
+        try {
+          info = JSON.parse(rel?.body || '{}');
+        } catch {
+          info = {};
+        }
+        if (unlocked) {
+          ctx.waitUntil(sharesDb(env).incrementShareView(shareToken));
+        }
+        return jsonRes({
+          ok: true,
+          token: share.token,
+          engine: share.engine,
+          title: info.title || share.title || 'Video được chia sẻ',
+          seconds: info.seconds || 0,
+          hasWide: !!info.file_ngang,
+          requiresPassword,
+          unlocked,
+          views: (share.view_count || 0) + (unlocked ? 1 : 0),
+          createdAt: share.created_at,
+          expiresAt: share.expires_at,
+        });
+      }
+
+      if (action === 'unlock' && req.method === 'POST') {
+        if (!requiresPassword) return jsonRes({ ok: true });
+        const body = (await req.json().catch(() => ({}))) as { password?: string };
+        const valid = await verifyPassword(String(body.password || ''), share.password_hash);
+        if (!valid) return errRes('Mật khẩu không đúng. Vui lòng thử lại.', 401);
+        const unlockVal = await signShareUnlock(shareToken, share.updated_at, signingSecret);
+        ctx.waitUntil(sharesDb(env).incrementShareView(shareToken));
+        return jsonWithCookies({ ok: true }, [makeShareUnlockCookie(shareToken, unlockVal, isHttps)]);
+      }
+
+      if (['stream', 'cover', 'download', 'stream-wide', 'download-wide'].includes(action) && req.method === 'GET') {
+        if (!unlocked) return errRes('Vui lòng nhập mật khẩu để xem video này.', 401);
+        const prefix = enginePrefix(share.engine);
+        if (!prefix) return errRes('Loại video không hợp lệ.', 400);
+        const dlMode =
+          action === 'cover'
+            ? 'bia'
+            : action === 'download'
+            ? '1'
+            : action === 'stream-wide'
+            ? 'ngang'
+            : action === 'download-wide'
+            ? 'ngang_tai'
+            : '';
+        return videoProxy(req, env, share.video_id, dlMode, prefix);
+      }
+
+      return errRes('Không tìm thấy thao tác chia sẻ.', 404);
+    }
+
+    // ---------- AUTH ENDPOINTS (PUBLIC) ----------
     if (p === '/api/me' && req.method === 'GET') {
+      await ensureAdminSeeded(env);
+      const [user, allowRegVal] = await Promise.all([
+        getCurrentUser(req, env, true),
+        authDb(env).getSetting('allow_register'),
+      ]);
       return jsonRes({
-        authed: await isAuthed(req, env),
-        configured: !!env.APP_PASSWORD && !!env.GH_TOKEN,
-        hasPassword: !!env.APP_PASSWORD,
+        authed: !!user,
+        configured: !!env.GH_TOKEN && !!env.STUDIO_DB,
+        hasPassword: true,
+        hasDb: !!env.STUDIO_DB,
         hasGitHub: !!env.GH_TOKEN,
+        allowRegister: allowRegVal !== '0',
         repo: env.REPO,
         studioName: env.STUDIO_NAME || 'AI Video Studio Pro',
+        user,
         capabilities: {
           ai: !!(env.CLAUDE_KEY || env.GEMINI_KEY || env.OPENAI_KEY),
           claude: !!env.CLAUDE_KEY,
@@ -363,19 +588,78 @@ export default {
       });
     }
     if (p === '/api/login' && req.method === 'POST') {
-      const { pw } = (await req.json().catch(() => ({}))) as { pw?: string };
-      if (!env.APP_PASSWORD) return errRes('Chưa cấu hình Secret APP_PASSWORD trên Cloudflare Worker.', 503);
-      if (pw !== env.APP_PASSWORD) return errRes('Mật khẩu không đúng.', 401);
-      const token = await sha256(env.APP_PASSWORD + '|aivideostudio');
-      const secure = url.protocol === 'https:' ? '; Secure' : '';
-      return jsonRes({ ok: true }, 200, {
-        'set-cookie': `aivs=${token}; Path=/; Max-Age=31536000; HttpOnly${secure}; SameSite=Lax`,
+      await ensureAdminSeeded(env);
+      const body = (await req.json().catch(() => ({}))) as { email?: string; password?: string; pw?: string };
+      const email = normalizeEmail(body.email);
+      const password = String(body.password ?? body.pw ?? '');
+      if (!email || !password) return errRes('Vui lòng nhập đầy đủ Email và mật khẩu.', 400);
+      const dbUser = await authDb(env).getUserByEmail(email);
+      if (!dbUser) return errRes('Email hoặc mật khẩu không đúng.', 401);
+      if (dbUser.is_active !== 1) return errRes('Tài khoản này đã bị tạm khóa. Vui lòng liên hệ quản trị viên.', 403);
+      const ok = await verifyPassword(password, dbUser.password_hash);
+      if (!ok) return errRes('Email hoặc mật khẩu không đúng.', 401);
+      const user: AuthUserPublic = {
+        id: dbUser.id,
+        email: dbUser.email,
+        fullName: dbUser.full_name,
+        role: dbUser.role,
+      };
+      const sessionToken = await signSession(
+        {
+          uid: user.id,
+          email: user.email,
+          name: user.fullName,
+          role: user.role,
+          tv: dbUser.token_version,
+          exp: Date.now() + SESSION_TTL_MS,
+        },
+        signingSecret
+      );
+      return jsonWithCookies({ ok: true, user }, [makeSessionCookie(sessionToken, isHttps)]);
+    }
+    if (p === '/api/register' && req.method === 'POST') {
+      await ensureAdminSeeded(env);
+      const allowRegVal = await authDb(env).getSetting('allow_register');
+      if (allowRegVal === '0') {
+        return errRes('Quản trị viên đã tạm tắt chức năng tự đăng ký tài khoản mới.', 403);
+      }
+      const body = (await req.json().catch(() => ({}))) as { email?: string; password?: string; fullName?: string };
+      const email = normalizeEmail(body.email);
+      const password = String(body.password || '');
+      const fullName = String(body.fullName || '').trim().slice(0, 80);
+      if (!isValidEmail(email)) return errRes('Địa chỉ Email không hợp lệ.', 400);
+      if (password.length < 6) return errRes('Mật khẩu phải có ít nhất 6 ký tự.', 400);
+      if (!fullName) return errRes('Vui lòng nhập họ và tên.', 400);
+      const password_hash = await hashPassword(password);
+      const created = await authDb(env).createUser({
+        id: generateUserId(),
+        email,
+        password_hash,
+        full_name: fullName,
+        role: 'user',
       });
+      if (!created.ok || !created.user) return errRes(created.error || 'Email này đã được đăng ký.', 409);
+      const user: AuthUserPublic = {
+        id: created.user.id,
+        email: created.user.email,
+        fullName: created.user.full_name,
+        role: created.user.role,
+      };
+      const sessionToken = await signSession(
+        {
+          uid: user.id,
+          email: user.email,
+          name: user.fullName,
+          role: user.role,
+          tv: created.user.token_version,
+          exp: Date.now() + SESSION_TTL_MS,
+        },
+        signingSecret
+      );
+      return jsonWithCookies({ ok: true, user }, [makeSessionCookie(sessionToken, isHttps)], 201);
     }
     if (p === '/api/logout' && req.method === 'POST') {
-      return jsonRes({ ok: true }, 200, {
-        'set-cookie': 'aivs=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
-      });
+      return jsonWithCookies({ ok: true }, clearSessionCookies());
     }
 
     // Public shared scene & character engine assets for live Studio previews (zero secret data)
@@ -410,13 +694,289 @@ export default {
       return env.ASSETS.fetch(req);
     }
 
-    if (!(await isAuthed(req, env))) {
+    const isWriteOrAdmin =
+      req.method !== 'GET' ||
+      p.startsWith('/api/admin/') ||
+      p.startsWith('/api/shares') ||
+      p === '/api/gh-check';
+    const currentUser = await getCurrentUser(req, env, isWriteOrAdmin);
+    if (!currentUser) {
       return errRes('Vui lòng đăng nhập để sử dụng Studio.', 401);
     }
 
     try {
-      // ---------- GITHUB DIAGNOSTICS ----------
+      // ---------- ACCOUNT PASSWORD CHANGE ----------
+      if (p === '/api/account/password' && req.method === 'POST') {
+        const body = (await req.json().catch(() => ({}))) as { currentPassword?: string; newPassword?: string };
+        const currentPassword = String(body.currentPassword || '');
+        const newPassword = String(body.newPassword || '');
+        if (newPassword.length < 6) return errRes('Mật khẩu mới phải có ít nhất 6 ký tự.', 400);
+        const dbUser = await authDb(env).getUserById(currentUser.id);
+        if (!dbUser) return errRes('Không tìm thấy tài khoản.', 404);
+        const valid = await verifyPassword(currentPassword, dbUser.password_hash);
+        if (!valid) return errRes('Mật khẩu hiện tại không đúng.', 401);
+        const password_hash = await hashPassword(newPassword);
+        const updated = await authDb(env).updateUser(currentUser.id, { password_hash, bump_token: true });
+        if (!updated) return errRes('Không thể cập nhật mật khẩu.', 500);
+        const sessionToken = await signSession(
+          {
+            uid: updated.id,
+            email: updated.email,
+            name: updated.full_name,
+            role: updated.role,
+            tv: updated.token_version,
+            exp: Date.now() + SESSION_TTL_MS,
+          },
+          signingSecret
+        );
+        return jsonWithCookies({ ok: true }, [makeSessionCookie(sessionToken, isHttps)]);
+      }
+
+      // ---------- ADMIN USER MANAGEMENT ----------
+      if (p.startsWith('/api/admin/')) {
+        if (currentUser.role !== 'admin') {
+          return errRes('Chỉ quản trị viên mới có quyền truy cập khu vực này.', 403);
+        }
+        if (p === '/api/admin/users' && req.method === 'GET') {
+          const [users, videoCounts, shareCounts, allowRegVal] = await Promise.all([
+            authDb(env).listUsers(),
+            catalogDb(env).countVideosByOwners(),
+            sharesDb(env).countSharesByOwners(),
+            authDb(env).getSetting('allow_register'),
+          ]);
+          const vMap = new Map(videoCounts.map((x) => [x.owner_id, x.count]));
+          const sMap = new Map(shareCounts.map((x) => [x.owner_id, x.count]));
+          const totalVideos = videoCounts.reduce((acc, x) => acc + x.count, 0);
+          const activeShares = shareCounts.reduce((acc, x) => acc + x.count, 0);
+          return jsonRes({
+            users: users.map((u) => ({
+              id: u.id,
+              email: u.email,
+              fullName: u.full_name,
+              role: u.role,
+              isActive: u.is_active === 1,
+              videoCount: vMap.get(u.id) || 0,
+              shareCount: sMap.get(u.id) || 0,
+              createdAt: u.created_at,
+              updatedAt: u.updated_at,
+            })),
+            allowRegister: allowRegVal !== '0',
+            stats: {
+              totalUsers: users.length,
+              adminCount: users.filter((u) => u.role === 'admin').length,
+              totalVideos,
+              activeShares,
+              dbEngine: 'Cloudflare Workers SQLite (3 shards)',
+            },
+          });
+        }
+        if (p === '/api/admin/users' && req.method === 'POST') {
+          const body = (await req.json().catch(() => ({}))) as {
+            email?: string;
+            password?: string;
+            fullName?: string;
+            role?: UserRole;
+          };
+          const email = normalizeEmail(body.email);
+          const password = String(body.password || '');
+          const fullName = String(body.fullName || '').trim().slice(0, 80);
+          const role: UserRole = body.role === 'admin' ? 'admin' : 'user';
+          if (!isValidEmail(email)) return errRes('Địa chỉ Email không hợp lệ.', 400);
+          if (password.length < 6) return errRes('Mật khẩu phải có ít nhất 6 ký tự.', 400);
+          if (!fullName) return errRes('Vui lòng nhập họ và tên.', 400);
+          const password_hash = await hashPassword(password);
+          const created = await authDb(env).createUser({
+            id: generateUserId(),
+            email,
+            password_hash,
+            full_name: fullName,
+            role,
+          });
+          if (!created.ok || !created.user) return errRes(created.error || 'Email này đã tồn tại.', 409);
+          return jsonRes(
+            {
+              ok: true,
+              user: {
+                id: created.user.id,
+                email: created.user.email,
+                fullName: created.user.full_name,
+                role: created.user.role,
+                isActive: created.user.is_active === 1,
+              },
+            },
+            201
+          );
+        }
+        if (p === '/api/admin/settings' && req.method === 'POST') {
+          const body = (await req.json().catch(() => ({}))) as { allowRegister?: boolean };
+          await authDb(env).setSetting('allow_register', body.allowRegister === false ? '0' : '1');
+          return jsonRes({ ok: true, allowRegister: body.allowRegister !== false });
+        }
+        const adminUserMatch = p.match(/^\/api\/admin\/users\/([A-Za-z0-9_-]{3,64})$/);
+        if (adminUserMatch && req.method === 'PATCH') {
+          const targetId = adminUserMatch[1];
+          const body = (await req.json().catch(() => ({}))) as {
+            fullName?: string;
+            role?: UserRole;
+            isActive?: boolean;
+            newPassword?: string;
+          };
+          if (targetId === currentUser.id && (body.isActive === false || body.role === 'user')) {
+            return errRes('Không thể tự khóa hoặc hạ quyền tài khoản Quản trị viên đang đăng nhập.', 400);
+          }
+          const patch: {
+            full_name?: string;
+            role?: UserRole;
+            is_active?: boolean;
+            password_hash?: string;
+          } = {};
+          if (body.fullName !== undefined) patch.full_name = String(body.fullName).trim().slice(0, 80);
+          if (body.role === 'admin' || body.role === 'user') patch.role = body.role;
+          if (typeof body.isActive === 'boolean') patch.is_active = body.isActive;
+          if (body.newPassword) {
+            const np = String(body.newPassword);
+            if (np.length < 6) return errRes('Mật khẩu mới phải có ít nhất 6 ký tự.', 400);
+            patch.password_hash = await hashPassword(np);
+          }
+          const updated = await authDb(env).updateUser(targetId, patch);
+          if (!updated) return errRes('Không tìm thấy tài khoản.', 404);
+          return jsonRes({
+            ok: true,
+            user: {
+              id: updated.id,
+              email: updated.email,
+              fullName: updated.full_name,
+              role: updated.role,
+              isActive: updated.is_active === 1,
+            },
+          });
+        }
+        if (adminUserMatch && req.method === 'DELETE') {
+          const targetId = adminUserMatch[1];
+          if (targetId === currentUser.id) return errRes('Không thể tự xóa tài khoản đang đăng nhập.', 400);
+          const target = await authDb(env).getUserById(targetId);
+          if (!target) return errRes('Không tìm thấy tài khoản.', 404);
+          if (target.email.toLowerCase() === DEFAULT_ADMIN_EMAIL.toLowerCase()) {
+            return errRes('Không thể xóa tài khoản Quản trị viên gốc.', 400);
+          }
+          await authDb(env).deleteUser(targetId);
+          return jsonRes({ ok: true });
+        }
+        return errRes('Không tìm thấy API quản trị.', 404);
+      }
+
+      // ---------- VIDEO SHARE MANAGEMENT (OWNER OR ADMIN) ----------
+      if (p === '/api/shares' && req.method === 'GET') {
+        const list =
+          currentUser.role === 'admin'
+            ? await sharesDb(env).listAllShares()
+            : await sharesDb(env).listSharesByOwner(currentUser.id);
+        return jsonRes({ shares: list.map((s) => formatShare(s, url.origin)) });
+      }
+      if (p === '/api/shares' && req.method === 'POST') {
+        const body = (await req.json().catch(() => ({}))) as {
+          engine?: string;
+          videoId?: string;
+          title?: string;
+          requirePassword?: boolean;
+          password?: string;
+          expiresInDays?: number | null;
+        };
+        const engine = String(body.engine || '');
+        const videoId = String(body.videoId || '').replace(/[^a-z0-9]/gi, '');
+        if (!enginePrefix(engine) || !videoId) return errRes('Thông tin video không hợp lệ.', 400);
+        if (!(await assertCanAccessVideo(currentUser, env, engine, videoId))) {
+          return errRes('Bạn không có quyền chia sẻ video này.', 403);
+        }
+        const existing = await sharesDb(env).getShareByVideo(
+          engine,
+          videoId,
+          currentUser.role === 'admin' ? undefined : currentUser.id
+        );
+        let passwordHash: string | null = existing?.password_hash || null;
+        if (body.requirePassword === false) {
+          passwordHash = null;
+        } else if (body.requirePassword === true) {
+          if (body.password && String(body.password).length > 0) {
+            if (String(body.password).length < 4) {
+              return errRes('Mật khẩu chia sẻ phải có ít nhất 4 ký tự.', 400);
+            }
+            passwordHash = await hashPassword(String(body.password));
+          } else if (!existing?.password_hash) {
+            return errRes('Vui lòng nhập mật khẩu để bật bảo vệ liên kết.', 400);
+          }
+        }
+        const ownerRec = await catalogDb(env).getVideoOwner(engine, videoId);
+        const token = existing?.token || generateRandomToken(9);
+        const saved = await sharesDb(env).upsertShare({
+          token,
+          engine,
+          video_id: videoId,
+          owner_id: ownerRec?.owner_id || currentUser.id,
+          owner_email: ownerRec?.owner_email || currentUser.email,
+          title: String(body.title || existing?.title || ownerRec?.title || `Video #${videoId}`).slice(0, 140),
+          password_hash: passwordHash,
+          is_active: true,
+          expires_at: body.expiresInDays !== undefined ? parseExpiry(body.expiresInDays) : existing?.expires_at || null,
+        });
+        return jsonRes({ ok: true, share: formatShare(saved, url.origin) });
+      }
+      const shareMgmtMatch = p.match(/^\/api\/shares\/([A-Za-z0-9_-]{6,64})$/);
+      if (shareMgmtMatch) {
+        const shareToken = shareMgmtMatch[1];
+        const existing = await sharesDb(env).getShareByToken(shareToken);
+        if (!existing) return errRes('Không tìm thấy liên kết chia sẻ.', 404);
+        if (currentUser.role !== 'admin' && existing.owner_id !== currentUser.id) {
+          return errRes('Bạn không có quyền quản lý liên kết chia sẻ này.', 403);
+        }
+        if (req.method === 'PATCH') {
+          const body = (await req.json().catch(() => ({}))) as {
+            isActive?: boolean;
+            requirePassword?: boolean;
+            password?: string;
+            expiresInDays?: number | null;
+            title?: string;
+          };
+          const patch: {
+            is_active?: boolean;
+            password_hash?: string | null;
+            expires_at?: string | null;
+            title?: string;
+          } = {};
+          if (typeof body.isActive === 'boolean') patch.is_active = body.isActive;
+          if (body.title !== undefined) patch.title = String(body.title).slice(0, 140);
+          if (body.expiresInDays !== undefined) patch.expires_at = parseExpiry(body.expiresInDays);
+          if (body.requirePassword === false) {
+            patch.password_hash = null;
+          } else if (body.requirePassword === true) {
+            if (body.password && String(body.password).length > 0) {
+              if (String(body.password).length < 4) {
+                return errRes('Mật khẩu chia sẻ phải có ít nhất 4 ký tự.', 400);
+              }
+              patch.password_hash = await hashPassword(String(body.password));
+            } else if (!existing.password_hash) {
+              return errRes('Vui lòng nhập mật khẩu để bật bảo vệ liên kết.', 400);
+            }
+          } else if (body.password && String(body.password).length > 0) {
+            if (String(body.password).length < 4) {
+              return errRes('Mật khẩu chia sẻ phải có ít nhất 4 ký tự.', 400);
+            }
+            patch.password_hash = await hashPassword(String(body.password));
+          }
+          const updated = await sharesDb(env).updateShare(shareToken, patch);
+          return jsonRes({ ok: true, share: updated ? formatShare(updated, url.origin) : null });
+        }
+        if (req.method === 'DELETE') {
+          await sharesDb(env).deleteShare(shareToken);
+          return jsonRes({ ok: true });
+        }
+      }
+
+      // ---------- GITHUB DIAGNOSTICS (ADMIN ONLY) ----------
       if (p === '/api/gh-check' && req.method === 'GET') {
+        if (currentUser.role !== 'admin') {
+          return errRes('Chỉ quản trị viên mới có quyền kiểm tra kết nối hệ thống.', 403);
+        }
         const token = (env.GH_TOKEN || '').trim();
         if (!token) {
           return jsonRes({
@@ -506,7 +1066,11 @@ export default {
 
       // ---------- GLOBAL RENDER RUNS QUEUE ----------
       if (p === '/api/runs' && req.method === 'GET') {
-        const data = await ghJson<any>(env, '/actions/runs?per_page=25');
+        const [data, ownedRows] = await Promise.all([
+          ghJson<any>(env, '/actions/runs?per_page=25'),
+          currentUser.role === 'admin' ? Promise.resolve([]) : catalogDb(env).listVideosByOwner(currentUser.id),
+        ]);
+        const ownedKeys = new Set(ownedRows.map((r) => `${r.engine}:${r.video_id}`));
         const list = (data?.workflow_runs || [])
           .map((r: any) => {
             const path = String(r.path || '');
@@ -533,6 +1097,10 @@ export default {
               jobId = 'giong-mau';
             }
             if (!engine) return null;
+            if (currentUser.role !== 'admin') {
+              if (engine === 'nghe_thu') return null;
+              if (!ownedKeys.has(`${engine}:${jobId}`)) return null;
+            }
             return {
               runId: r.id,
               id: jobId,
@@ -553,6 +1121,32 @@ export default {
       if (m && req.method === 'POST') {
         const runId = m[1];
         const action = m[2];
+        const runInfo = await ghJson<any>(env, `/actions/runs/${runId}`);
+        if (!runInfo) return errRes('Không tìm thấy tác vụ.', 404);
+        const rPath = String(runInfo.path || '');
+        const rTitle = String(runInfo.display_title || runInfo.name || '');
+        let rEngine = '';
+        let rPrefix = '';
+        let rWf = '';
+        let rJobId = '';
+        if (rPath.endsWith('render.yml')) {
+          rEngine = 'vetay'; rPrefix = 'job'; rWf = WF_WHITEBOARD; rJobId = rTitle.replace(/^job\s+/i, '').trim();
+        } else if (rPath.endsWith('ke-chuyen.yml')) {
+          rEngine = 'ke_chuyen'; rPrefix = 'kc'; rWf = WF_STORY; rJobId = rTitle.replace(/^kc\s+/i, '').trim();
+        } else if (rPath.endsWith('kich-tinh.yml')) {
+          rEngine = 'kich_tinh'; rPrefix = 'kt'; rWf = WF_DRAMA; rJobId = rTitle.replace(/^kt\s+/i, '').trim();
+        } else if (rPath.endsWith('anime.yml')) {
+          rEngine = 'anime'; rPrefix = 'an'; rWf = WF_ANIME; rJobId = rTitle.replace(/^an\s+/i, '').trim();
+        } else if (rPath.endsWith('ban-tin.yml')) {
+          rEngine = 'ban_tin'; rPrefix = 'bt'; rWf = WF_NEWS; rJobId = rTitle.replace(/^bt\s+/i, '').trim();
+        } else if (rPath.endsWith('nghe-thu.yml')) {
+          rEngine = 'nghe_thu';
+        }
+        if (currentUser.role !== 'admin') {
+          if (rEngine === 'nghe_thu' || !rEngine || !(await assertCanAccessVideo(currentUser, env, rEngine, rJobId))) {
+            return errRes('Bạn không có quyền thao tác tác vụ này.', 403);
+          }
+        }
         if (action === 'cancel') {
           const r = await gh(env, `/actions/runs/${runId}/cancel`, { method: 'POST' });
           if (!r.ok && r.status !== 202 && r.status !== 409) {
@@ -560,24 +1154,11 @@ export default {
           }
           return jsonRes({ ok: true });
         }
-        const run = await ghJson<any>(env, `/actions/runs/${runId}`);
-        if (!run) return errRes('Không tìm thấy tác vụ cần thử lại.', 404);
-        const path = String(run.path || '');
-        const title = String(run.display_title || run.name || '');
-        let prefix = '';
-        let wf = '';
-        let jobId = '';
-        if (path.endsWith('render.yml')) {
-          prefix = 'job'; wf = WF_WHITEBOARD; jobId = title.replace(/^job\s+/i, '').trim();
-        } else if (path.endsWith('ke-chuyen.yml')) {
-          prefix = 'kc'; wf = WF_STORY; jobId = title.replace(/^kc\s+/i, '').trim();
-        } else if (path.endsWith('kich-tinh.yml')) {
-          prefix = 'kt'; wf = WF_DRAMA; jobId = title.replace(/^kt\s+/i, '').trim();
-        } else if (path.endsWith('anime.yml')) {
-          prefix = 'an'; wf = WF_ANIME; jobId = title.replace(/^an\s+/i, '').trim();
-        } else if (path.endsWith('ban-tin.yml')) {
-          prefix = 'bt'; wf = WF_NEWS; jobId = title.replace(/^bt\s+/i, '').trim();
-        } else if (path.endsWith('nghe-thu.yml')) {
+        const run = runInfo;
+        const prefix = rPrefix;
+        const wf = rWf;
+        const jobId = rJobId;
+        if (rEngine === 'nghe_thu') {
           const r = await gh(env, `/actions/workflows/${WF_VOICE}/dispatches`, {
             method: 'POST',
             body: JSON.stringify({ ref: 'main' }),
@@ -653,15 +1234,37 @@ export default {
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
         if (!r.ok) return ghDispatchError(r, WF_WHITEBOARD);
+        await catalogDb(env).registerVideo({
+          engine: 'vetay',
+          video_id: id,
+          owner_id: currentUser.id,
+          owner_email: currentUser.email,
+          title: extractScriptTitle(script, `HD Vẽ Tay #${id}`),
+        });
         return jsonRes({ ok: true, id });
       }
       m = p.match(/^\/api\/trangthai\/([a-z0-9]+)$/);
-      if (m) return jsonRes(await jobStatus(env, m[1], 'job', WF_WHITEBOARD));
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'vetay', m[1]))) return errRes('Không có quyền xem tác vụ này.', 403);
+        return jsonRes(await jobStatus(env, m[1], 'job', WF_WHITEBOARD));
+      }
       m = p.match(/^\/v\/([a-z0-9]+)(?:\/(tai|bia))?$/);
-      if (m) return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'job');
-      if (p === '/api/ds') return jsonRes(await listReleases(env, url, 'job-', () => ({ engine: 'vetay' })));
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'vetay', m[1]))) return errRes('Không có quyền xem video này.', 403);
+        return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'job');
+      }
+      if (p === '/api/ds') {
+        const res = await listReleases(env, url, 'job-', () => ({ engine: 'vetay' }));
+        return jsonRes(await decorateAndFilterVideos(env, currentUser, res, 'vetay'));
+      }
       if (p === '/api/xoa' && req.method === 'POST') {
-        await deleteRelease(env, 'job', ((await req.json()) as any).id);
+        const vid = String(((await req.json()) as any).id || '').replace(/[^a-z0-9]/g, '');
+        if (!(await assertCanAccessVideo(currentUser, env, 'vetay', vid))) return errRes('Không có quyền xóa video này.', 403);
+        await deleteRelease(env, 'job', vid);
+        await Promise.all([
+          catalogDb(env).deleteVideoRecord('vetay', vid),
+          sharesDb(env).deleteSharesByVideo('vetay', vid),
+        ]);
         return jsonRes({ ok: true });
       }
 
@@ -755,23 +1358,42 @@ export default {
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
         if (!r.ok) return ghDispatchError(r, WF_STORY);
+        await catalogDb(env).registerVideo({
+          engine: 'ke_chuyen',
+          video_id: id,
+          owner_id: currentUser.id,
+          owner_email: currentUser.email,
+          title: extractScriptTitle(script, `Kể Chuyện 2D #${id}`),
+        });
         return jsonRes({ ok: true, id });
       }
       m = p.match(/^\/api\/kc\/trangthai\/([a-z0-9]+)$/);
-      if (m) return jsonRes(await jobStatus(env, m[1], 'kc', WF_STORY));
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'ke_chuyen', m[1]))) return errRes('Không có quyền xem tác vụ này.', 403);
+        return jsonRes(await jobStatus(env, m[1], 'kc', WF_STORY));
+      }
       m = p.match(/^\/kc\/v\/([a-z0-9]+)(?:\/(tai|bia|ngang|ngang_tai))?$/);
-      if (m) return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'kc');
-      if (p === '/api/kc/ds')
-        return jsonRes(
-          await listReleases(env, url, 'kc-', (i) => ({
-            engine: 'ke_chuyen',
-            ngang: !!i.file_ngang,
-            khung: i.khung || (i.file_ngang ? 'ca_hai' : 'doc'),
-            che: i.che || 'yt',
-          }))
-        );
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'ke_chuyen', m[1]))) return errRes('Không có quyền xem video này.', 403);
+        return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'kc');
+      }
+      if (p === '/api/kc/ds') {
+        const res = await listReleases(env, url, 'kc-', (i) => ({
+          engine: 'ke_chuyen',
+          ngang: !!i.file_ngang,
+          khung: i.khung || (i.file_ngang ? 'ca_hai' : 'doc'),
+          che: i.che || 'yt',
+        }));
+        return jsonRes(await decorateAndFilterVideos(env, currentUser, res, 'ke_chuyen'));
+      }
       if (p === '/api/kc/xoa' && req.method === 'POST') {
-        await deleteRelease(env, 'kc', ((await req.json()) as any).id);
+        const vid = String(((await req.json()) as any).id || '').replace(/[^a-z0-9]/g, '');
+        if (!(await assertCanAccessVideo(currentUser, env, 'ke_chuyen', vid))) return errRes('Không có quyền xóa video này.', 403);
+        await deleteRelease(env, 'kc', vid);
+        await Promise.all([
+          catalogDb(env).deleteVideoRecord('ke_chuyen', vid),
+          sharesDb(env).deleteSharesByVideo('ke_chuyen', vid),
+        ]);
         return jsonRes({ ok: true });
       }
 
@@ -823,23 +1445,42 @@ export default {
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
         if (!r.ok) return ghDispatchError(r, WF_DRAMA);
+        await catalogDb(env).registerVideo({
+          engine: 'kich_tinh',
+          video_id: id,
+          owner_id: currentUser.id,
+          owner_email: currentUser.email,
+          title: extractScriptTitle(script, `Phim Kịch Tính #${id}`),
+        });
         return jsonRes({ ok: true, id });
       }
       m = p.match(/^\/api\/kt\/trangthai\/([a-z0-9]+)$/);
-      if (m) return jsonRes(await jobStatus(env, m[1], 'kt', WF_DRAMA));
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'kich_tinh', m[1]))) return errRes('Không có quyền xem tác vụ này.', 403);
+        return jsonRes(await jobStatus(env, m[1], 'kt', WF_DRAMA));
+      }
       m = p.match(/^\/kt\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|ngang|ngang_tai))?$/);
-      if (m) return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'kt');
-      if (p === '/api/kt/ds')
-        return jsonRes(
-          await listReleases(env, url, 'kt-', (i) => ({
-            engine: 'kich_tinh',
-            file_ngang: i.file_ngang,
-            co_doc: i.co_doc,
-            bai: i.bai || '',
-          }))
-        );
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'kich_tinh', m[1]))) return errRes('Không có quyền xem video này.', 403);
+        return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'kt');
+      }
+      if (p === '/api/kt/ds') {
+        const res = await listReleases(env, url, 'kt-', (i) => ({
+          engine: 'kich_tinh',
+          file_ngang: i.file_ngang,
+          co_doc: i.co_doc,
+          bai: i.bai || '',
+        }));
+        return jsonRes(await decorateAndFilterVideos(env, currentUser, res, 'kich_tinh'));
+      }
       if (p === '/api/kt/xoa' && req.method === 'POST') {
-        await deleteRelease(env, 'kt', ((await req.json()) as any).id);
+        const vid = String(((await req.json()) as any).id || '').replace(/[^a-z0-9]/g, '');
+        if (!(await assertCanAccessVideo(currentUser, env, 'kich_tinh', vid))) return errRes('Không có quyền xóa video này.', 403);
+        await deleteRelease(env, 'kt', vid);
+        await Promise.all([
+          catalogDb(env).deleteVideoRecord('kich_tinh', vid),
+          sharesDb(env).deleteSharesByVideo('kich_tinh', vid),
+        ]);
         return jsonRes({ ok: true });
       }
 
@@ -869,16 +1510,37 @@ export default {
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
         if (!r.ok) return ghDispatchError(r, WF_NEWS);
+        await catalogDb(env).registerVideo({
+          engine: 'ban_tin',
+          video_id: id,
+          owner_id: currentUser.id,
+          owner_email: currentUser.email,
+          title: extractScriptTitle(script, `Bản Tin #${id}`),
+        });
         return jsonRes({ ok: true, id });
       }
       m = p.match(/^\/api\/bt\/trangthai\/([a-z0-9]+)$/);
-      if (m) return jsonRes(await jobStatus(env, m[1], 'bt', WF_NEWS));
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'ban_tin', m[1]))) return errRes('Không có quyền xem tác vụ này.', 403);
+        return jsonRes(await jobStatus(env, m[1], 'bt', WF_NEWS));
+      }
       m = p.match(/^\/bt\/v\/([a-z0-9]+)(?:\/(tai|bia))?$/);
-      if (m) return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'bt');
-      if (p === '/api/bt/ds')
-        return jsonRes(await listReleases(env, url, 'bt-', (i) => ({ engine: 'ban_tin', template_id: i.template_id })));
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'ban_tin', m[1]))) return errRes('Không có quyền xem video này.', 403);
+        return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'bt');
+      }
+      if (p === '/api/bt/ds') {
+        const res = await listReleases(env, url, 'bt-', (i) => ({ engine: 'ban_tin', template_id: i.template_id }));
+        return jsonRes(await decorateAndFilterVideos(env, currentUser, res, 'ban_tin'));
+      }
       if (p === '/api/bt/xoa' && req.method === 'POST') {
-        await deleteRelease(env, 'bt', ((await req.json()) as any).id);
+        const vid = String(((await req.json()) as any).id || '').replace(/[^a-z0-9]/g, '');
+        if (!(await assertCanAccessVideo(currentUser, env, 'ban_tin', vid))) return errRes('Không có quyền xóa video này.', 403);
+        await deleteRelease(env, 'bt', vid);
+        await Promise.all([
+          catalogDb(env).deleteVideoRecord('ban_tin', vid),
+          sharesDb(env).deleteSharesByVideo('ban_tin', vid),
+        ]);
         return jsonRes({ ok: true });
       }
 
@@ -933,15 +1595,38 @@ export default {
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
         if (!r.ok) return ghDispatchError(r, WF_ANIME);
+        await catalogDb(env).registerVideo({
+          engine: 'anime',
+          video_id: id,
+          owner_id: currentUser.id,
+          owner_email: currentUser.email,
+          title: String(d.title || shots?.[0]?.scene || d.scene || `Anime 3D #${id}`).slice(0, 120),
+          seconds: totalSec,
+        });
         return jsonRes({ ok: true, id });
       }
       m = p.match(/^\/api\/anime\/trangthai\/([a-z0-9]+)$/);
-      if (m) return jsonRes(await jobStatus(env, m[1], 'an', WF_ANIME));
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'anime', m[1]))) return errRes('Không có quyền xem tác vụ này.', 403);
+        return jsonRes(await jobStatus(env, m[1], 'an', WF_ANIME));
+      }
       m = p.match(/^\/anime\/v\/([a-z0-9]+)(?:\/(tai|bia))?$/);
-      if (m) return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'an');
-      if (p === '/api/anime/ds') return jsonRes(await listReleases(env, url, 'an-', (i) => ({ engine: 'anime', scene: i.scene })));
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'anime', m[1]))) return errRes('Không có quyền xem video này.', 403);
+        return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'an');
+      }
+      if (p === '/api/anime/ds') {
+        const res = await listReleases(env, url, 'an-', (i) => ({ engine: 'anime', scene: i.scene }));
+        return jsonRes(await decorateAndFilterVideos(env, currentUser, res, 'anime'));
+      }
       if (p === '/api/anime/xoa' && req.method === 'POST') {
-        await deleteRelease(env, 'an', ((await req.json()) as any).id);
+        const vid = String(((await req.json()) as any).id || '').replace(/[^a-z0-9]/g, '');
+        if (!(await assertCanAccessVideo(currentUser, env, 'anime', vid))) return errRes('Không có quyền xóa video này.', 403);
+        await deleteRelease(env, 'an', vid);
+        await Promise.all([
+          catalogDb(env).deleteVideoRecord('anime', vid),
+          sharesDb(env).deleteSharesByVideo('anime', vid),
+        ]);
         return jsonRes({ ok: true });
       }
 

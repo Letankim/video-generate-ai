@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Card,
@@ -9,15 +9,26 @@ import {
   Popconfirm,
   Row,
   Segmented,
+  Select,
   Space,
   Tag,
   Typography,
   message,
 } from 'antd';
-import { DeleteOutlined, DownloadOutlined, PlayCircleOutlined, ReloadOutlined } from '@ant-design/icons';
-import { apiFetch, deletePath, VideoItem, videoUrl } from '../lib/api';
+import {
+  DeleteOutlined,
+  DownloadOutlined,
+  LinkOutlined,
+  LockOutlined,
+  PlayCircleOutlined,
+  ReloadOutlined,
+  ShareAltOutlined,
+} from '@ant-design/icons';
+import { apiFetch, deletePath, MeResponse, VideoItem, videoUrl } from '../lib/api';
+import { ShareVideoModal } from '../components/ShareVideoModal';
 
 interface Props {
+  me?: MeResponse | null;
   videos: VideoItem[];
   onRefresh: (all?: boolean) => void;
 }
@@ -30,11 +41,26 @@ const LABELS: Record<VideoItem['engine'], { name: string; color: string }> = {
   anime: { name: 'Anime 3D', color: 'purple' },
 };
 
-export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
+export const MediaLibraryPage: React.FC<Props> = ({ me, videos, onRefresh }) => {
   const [filter, setFilter] = useState<string>('all');
+  const [ownerFilter, setOwnerFilter] = useState<string>('all');
   const [q, setQ] = useState('');
   const [playing, setPlaying] = useState<VideoItem | null>(null);
+  const [sharing, setSharing] = useState<VideoItem | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const isAdmin = me?.user?.role === 'admin';
+
+  const ownerOptions = useMemo(() => {
+    if (!isAdmin) return [];
+    const emails = [...new Set(videos.map((v) => v.ownerEmail).filter(Boolean) as string[])];
+    return [
+      { value: 'all', label: 'Tất cả tài khoản' },
+      ...(me?.user?.email ? [{ value: me.user.email, label: 'Video của tôi' }] : []),
+      ...emails
+        .filter((e) => e !== me?.user?.email)
+        .map((e) => ({ value: e, label: e })),
+    ];
+  }, [isAdmin, videos, me?.user?.email]);
 
   const stopVideo = () => {
     const el = videoRef.current;
@@ -61,6 +87,7 @@ export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
   const list = videos.filter(
     (v) =>
       (filter === 'all' || v.engine === filter) &&
+      (!isAdmin || ownerFilter === 'all' || v.ownerEmail === ownerFilter) &&
       (!q || v.title.toLowerCase().includes(q.toLowerCase()))
   );
 
@@ -94,8 +121,23 @@ export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
             ]}
           />
           <Space wrap>
-            <Input.Search placeholder="Tìm tiêu đề video..." allowClear onChange={(e) => setQ(e.target.value)} style={{ width: '100%', maxWidth: 220 }} />
-            <Button icon={<ReloadOutlined />} onClick={() => onRefresh(false)}>Làm mới</Button>
+            {isAdmin && ownerOptions.length > 1 && (
+              <Select
+                value={ownerFilter}
+                onChange={setOwnerFilter}
+                style={{ width: 190 }}
+                options={ownerOptions}
+              />
+            )}
+            <Input.Search
+              placeholder="Tìm tiêu đề video..."
+              allowClear
+              onChange={(e) => setQ(e.target.value)}
+              style={{ width: '100%', maxWidth: 220 }}
+            />
+            <Button icon={<ReloadOutlined />} onClick={() => onRefresh(false)}>
+              Làm mới
+            </Button>
             <Button onClick={() => onRefresh(true)}>Hiện toàn bộ lịch sử</Button>
           </Space>
         </Space>
@@ -138,6 +180,9 @@ export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
                   <Button type="text" size="small" icon={<PlayCircleOutlined />} onClick={() => setPlaying(v)}>
                     Xem
                   </Button>,
+                  <Button type="text" size="small" icon={<ShareAltOutlined />} onClick={() => setSharing(v)}>
+                    Chia sẻ
+                  </Button>,
                   <Button type="text" size="small" icon={<DownloadOutlined />} href={videoUrl(v.engine, v.id, 'tai')}>
                     Tải
                   </Button>,
@@ -146,16 +191,32 @@ export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
                   </Popconfirm>,
                 ]}
               >
-                <Space style={{ marginBottom: 6 }}>
-                  <Tag color={LABELS[v.engine].color}>{LABELS[v.engine].name}</Tag>
-                  <Tag>{v.seconds}s</Tag>
+                <Space wrap size={[4, 4]} style={{ marginBottom: 6 }}>
+                  <Tag color={LABELS[v.engine].color} style={{ margin: 0 }}>{LABELS[v.engine].name}</Tag>
+                  <Tag style={{ margin: 0 }}>{v.seconds}s</Tag>
+                  {v.shareToken && v.shareActive && (
+                    <Tag
+                      color={v.shareProtected ? 'gold' : 'cyan'}
+                      icon={v.shareProtected ? <LockOutlined /> : <LinkOutlined />}
+                      style={{ margin: 0, fontSize: 11 }}
+                    >
+                      {v.shareProtected ? 'Share (MK)' : 'Đã share'}
+                    </Tag>
+                  )}
                 </Space>
                 <Typography.Title level={5} ellipsis={{ rows: 2 }} style={{ margin: 0, fontSize: 14 }}>
                   {v.title}
                 </Typography.Title>
-                <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-                  {new Date(v.at).toLocaleString('vi-VN')}
-                </Typography.Text>
+                <div style={{ marginTop: 4 }}>
+                  <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
+                    {new Date(v.at).toLocaleString('vi-VN')}
+                  </Typography.Text>
+                  {isAdmin && v.ownerEmail && (
+                    <Typography.Text type="secondary" ellipsis style={{ fontSize: 11, display: 'block' }}>
+                      Chủ sở hữu: {v.ownerEmail}
+                    </Typography.Text>
+                  )}
+                </div>
               </Card>
             </Col>
           ))}
@@ -171,6 +232,13 @@ export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
         width={680}
         footer={
           playing && [
+            <Button
+              key="share"
+              icon={<ShareAltOutlined />}
+              onClick={() => setSharing(playing)}
+            >
+              Chia sẻ link
+            </Button>,
             <Button key="bia" href={videoUrl(playing.engine, playing.id, 'bia')} target="_blank">
               Ảnh bìa
             </Button>,
@@ -191,6 +259,13 @@ export const MediaLibraryPage: React.FC<Props> = ({ videos, onRefresh }) => {
           />
         )}
       </Modal>
+
+      <ShareVideoModal
+        open={!!sharing}
+        video={sharing ? { engine: sharing.engine, id: sharing.id, title: sharing.title } : null}
+        onClose={() => setSharing(null)}
+        onChanged={() => onRefresh(false)}
+      />
     </Space>
   );
 };
