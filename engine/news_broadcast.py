@@ -774,8 +774,17 @@ def make(job: dict, outdir: str) -> dict:
     voice = str(job.get('voice') or 'vina:Hải Đăng').strip()
     speed = float(job.get('toc_do') or 1.0)
     loi = [
-        {'loi': sc['say'] or sc['heading'], 'ai': 'mc', 'cam': 'serious' if meta['template_id'] == 'news/editorial-press-doc' else 'neutral'}
-        for sc in scenes
+        {
+            'loi': sc['say'] or sc['heading'],
+            'ai': 'mc',
+            'cam': GTN.infer_vietnamese_emotion(
+                sc['say'] or sc['heading'],
+                idx=i,
+                total=len(scenes),
+                default='serious' if meta['template_id'] == 'news/editorial-press-doc' else ('curious' if i == 0 else 'neutral'),
+            ),
+        }
+        for i, sc in enumerate(scenes)
     ]
     giong, _ = DP.doc_giong(loi, work, engine='vina' if voice.startswith('vina:') else ('edge' if voice.startswith('edge:') else 'vieneu'), speed=speed, voice=voice)
     wavs = []
@@ -788,7 +797,7 @@ def make(job: dict, outdir: str) -> dict:
         sc['idx'] = i
         sc['t0'] = round(t_cur, 3)
         sc['dur'] = round(dur, 3)
-        sc['t1'] = round(t_cur + dur + 0.18, 3)
+        sc['t1'] = round(t_cur + dur + 0.34, 3)
         sc['clean_say'] = GTN.strip_vina_tags(sc['say'] or sc['heading'])
         t_cur = sc['t1']
 

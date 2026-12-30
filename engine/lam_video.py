@@ -213,7 +213,7 @@ def configure_viewport(show_brand=True):
     SCY = (SAFE_TOP + SAFE_BOT) // 2
 PER_CHAPTER = 8                           # tối đa số ô nội dung trên một bảng
 DEFAULT_PHONE = ''
-GAP = 0.36                                # nghỉ tự nhiên giữa các ô
+GAP = 0.48                                # nghỉ tự nhiên giữa các ô (đủ nhịp thở kể chuyện)
 OVERVIEW = 1.15                           # lùi máy xem toàn cảnh cuối chương (ngắn + có tiếng vút để không bị hẫng)
 LEAD = 0.25
 HANDF = A + 'PatrickHand-Regular.ttf'
@@ -267,8 +267,16 @@ def clean_say(text, keep_vina_tags=False):
     t = t.replace('→', ' sang ').replace('=', ' là ').replace('+', ' cộng ')
     if keep_vina_tags:
         saved = []
-        pause_rx = re.compile(r'\[\s*(?:nghỉ|ngắt)\s+[\d.,]+\s*(?:ms|s)?\s*\]', re.I)
-        t = pause_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
+        keep_rx = re.compile(
+            r'\[\s*(?:nghỉ|nghi|ngắt|ngat|pause)(?:\s+[\d.,]+\s*(?:ms|s)?)?\s*\]|'
+            r'\[\s*(?:vui(?:\s+vẻ)?|buồn(?:\s+bã)?|giận(?:\s+dữ)?|ngạc\s+nhiên|dịu\s+dàng|'
+            r'thở\s+dài|tho\s+dai|sigh|cười\s+nhẹ|cuoi\s+nhe|cười\s+mỉm|cuoi\s+mim|cười\s+lớn|cuoi\s+lon|'
+            r'cười\s+đểu|cuoi\s+deu|cười|cuoi|haha|hihi|chuckle|laugh(?:ter)?|khẩy|khay|'
+            r'hắng\s+giọng|hang\s+giong|khụ|khu|ahem|há\s+hốc|ha\s+hoc|giật\s+mình|gasp|'
+            r'hít\s+thở|hit\s+tho|lấy\s+hơi|breath|inhale)\s*\]',
+            re.I,
+        )
+        t = keep_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
         t = re.sub(r'\[[^\]\n]{1,48}\]', ' ', t)
         t = re.sub(r'[\[\]{}<>#|_~^@]', ' ', t)
         t = re.sub(r'\s*,\s*,+', ', ', t)
@@ -310,7 +318,7 @@ def trim(a, sr=44100):
     idx = np.nonzero(env > thr)[0]
     if len(idx) == 0:
         return a
-    s, e = max(0, idx[0] - int(0.05 * sr)), min(len(a), idx[-1] + int(0.08 * sr))
+    s, e = max(0, idx[0] - int(0.06 * sr)), min(len(a), idx[-1] + int(0.12 * sr))
     return a[s:e]
 
 
@@ -336,7 +344,15 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None):
             edge_v = voice[5:].strip() or 'vi-VN-HoaiMyNeural'
             log(f'Đọc song song bằng Edge Neural TTS (giọng hội thoại tự nhiên): {edge_v} (tốc độ {speed}×)')
             items = [
-                {'text': t, 'out_wav': o, 'voice': edge_v, 'speed': speed, 'idx': i, 'total': len(texts)}
+                {
+                    'text': t,
+                    'out_wav': o,
+                    'voice': edge_v,
+                    'speed': speed,
+                    'emotion': (emotions[i] if emotions and i < len(emotions) else '') or '',
+                    'idx': i,
+                    'total': len(texts),
+                }
                 for i, (t, o) in enumerate(zip(texts, outs))
             ]
             GTN.doc_edge_tts_batch(items, ff=FF, sr=44100, concurrency=8)
@@ -371,7 +387,7 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None):
             items = []
             for i, (t, o) in enumerate(zip(texts, outs)):
                 raw_emo = (emotions[i] if emotions and i < len(emotions) else '') or ''
-                emo = raw_emo if raw_emo else ('curious' if '?' in t else 'neutral')
+                emo = raw_emo if raw_emo else GTN.infer_vietnamese_emotion(t, idx=i, total=len(texts))
                 items.append({
                     'text': t,
                     'out_wav': o,
@@ -1636,8 +1652,9 @@ def make(job, outdir):
             last['say'] = last['say'].rstrip() + ' Thả tim, lưu video và theo dõi kênh để biết thêm nhiều thông tin hữu ích nhé.'
     import giong_tu_nhien as GTN
     chosen_voice = (job.get('voice') or '').strip() or d.get('voice') or 'vina:Hải Đăng'
-    emo_list = [GTN.extract_bracket_emotion(b['say']) for b in blocks]
-    say_txt = [clean_say(b['say'], keep_vina_tags=str(chosen_voice).startswith('vina:')) for b in blocks]
+    emo_list = [GTN.infer_vietnamese_emotion(b['say'], idx=i, total=len(blocks)) for i, b in enumerate(blocks)]
+    keep_tags = str(chosen_voice).startswith(('vina:', 'edge:'))
+    say_txt = [clean_say(b['say'], keep_vina_tags=keep_tags) for b in blocks]
     wavs = tts_all(
         say_txt,
         chosen_voice,

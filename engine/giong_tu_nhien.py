@@ -44,25 +44,25 @@ FEMALE_HINTS = (
     'thư', 'thu', 'nương', 'nuong', 'mẫu', 'mau', 'y tá', 'y ta', 'cung nữ', 'ca sĩ',
 )
 
-# Tốc độ nền hội thoại tự nhiên tiếng Việt cho Edge Neural (giọng mặc định +0% hơi chậm kiểu phát thanh tin tức)
-BASE_VI_EDGE_RATE = 18
+# Tốc độ nền kể chuyện tiếng Việt tự nhiên cho Edge Neural (+4%, ấm rõ có nhịp thở)
+BASE_VI_EDGE_RATE = 4
 
-# Bảng cảm xúc hội thoại tự nhiên (16 trạng thái drama viral): (rate_delta_%, pitch_delta_Hz, gain_dB)
+# Bảng cảm xúc hội thoại tự nhiên (16 trạng thái drama): (rate_delta_%, pitch_delta_Hz, gain_dB)
 EMOTIONS = {
     'neutral':    (0, 0, 0.0),
-    'excited':    (8, 3, 0.9),
-    'curious':    (2, 4, 0.2),
-    'serious':    (-2, -3, 0.4),
-    'warm':       (-3, 1, -0.6),
-    'surprised':  (10, 6, 1.2),
+    'excited':    (7, 4, 1.0),
+    'curious':    (2, 4, 0.3),
+    'serious':    (-4, -3, 0.4),
+    'warm':       (-6, 1, -0.5),
+    'surprised':  (9, 6, 1.3),
     'sad':        (-10, -4, -1.4),
-    'funny':      (7, 3, 0.7),
-    'calm':       (-5, -2, -0.6),
-    'dramatic':   (8, 4, 1.8),
-    'whisper':    (-8, -4, -2.2),
-    'fear':       (5, 6, -0.8),
+    'funny':      (6, 4, 0.8),
+    'calm':       (-8, -2, -0.6),
+    'dramatic':   (8, 5, 1.8),
+    'whisper':    (-10, -4, -2.2),
+    'fear':       (4, 6, -0.8),
     'smug':       (-5, -3, 0.5),
-    'menacing':   (-9, -7, 0.5),
+    'menacing':   (-10, -7, 0.6),
     'shy':        (-6, 4, -1.0),
     'determined': (4, -1, 1.3),
 }
@@ -218,22 +218,22 @@ EMOTION_ALIASES = {
 # Tham số diễn xuất VieNeu-TTS v3-Turbo + FFmpeg Mastering cho từng cảm xúc:
 # (tempo_mul, semitones, eq_mode, max_pause_s, target_pause_s, tremolo_hz, gain_db)
 VIENEU_EMOTION_ACTING = {
-    'dramatic':   (1.08, +0.25, 'shout',   0.22, 0.09, 0.0, +1.8),
-    'surprised':  (1.09, +0.45, 'bright',  0.22, 0.09, 0.0, +1.2),
-    'sad':        (0.96, -0.35, 'soft',    0.38, 0.17, 0.0, -1.4),
-    'fear':       (1.06, +0.40, 'soft',    0.26, 0.11, 0.0, -0.6),
-    'menacing':   (0.96, -0.45, 'dark',    0.34, 0.15, 0.0, +0.5),
-    'smug':       (1.00, -0.20, 'bright',  0.28, 0.12, 0.0, +0.5),
-    'funny':      (1.07, +0.35, 'bright',  0.22, 0.09, 0.0, +0.7),
-    'excited':    (1.08, +0.35, 'bright',  0.22, 0.09, 0.0, +0.9),
-    'determined': (1.05, -0.10, 'shout',   0.24, 0.10, 0.0, +1.3),
-    'warm':       (0.98, +0.10, 'warm',    0.34, 0.15, 0.0, -0.6),
-    'shy':        (0.99, +0.30, 'warm',    0.34, 0.15, 0.0, -0.8),
-    'whisper':    (0.96, -0.25, 'whisper', 0.34, 0.15, 0.0, -2.0),
-    'curious':    (1.04, +0.35, 'bright',  0.26, 0.11, 0.0, +0.2),
-    'serious':    (1.00, -0.25, 'dark',    0.28, 0.12, 0.0, +0.4),
-    'calm':       (0.98, -0.10, 'warm',    0.34, 0.15, 0.0, -0.4),
-    'neutral':    (1.02,  0.00, 'studio',  0.26, 0.11, 0.0,  0.0),
+    'dramatic':   (1.04, +0.25, 'shout',   0.48, 0.24, 0.0, +1.8),
+    'surprised':  (1.05, +0.45, 'bright',  0.48, 0.24, 0.0, +1.2),
+    'sad':        (0.90, -0.35, 'soft',    0.74, 0.38, 0.0, -1.4),
+    'fear':       (1.02, +0.40, 'soft',    0.52, 0.25, 0.0, -0.6),
+    'menacing':   (0.91, -0.45, 'dark',    0.66, 0.34, 0.0, +0.5),
+    'smug':       (0.95, -0.20, 'bright',  0.56, 0.28, 0.0, +0.5),
+    'funny':      (1.02, +0.35, 'bright',  0.50, 0.24, 0.0, +0.8),
+    'excited':    (1.04, +0.35, 'bright',  0.48, 0.24, 0.0, +1.0),
+    'determined': (1.01, -0.10, 'shout',   0.50, 0.25, 0.0, +1.3),
+    'warm':       (0.93, +0.10, 'warm',    0.66, 0.33, 0.0, -0.6),
+    'shy':        (0.94, +0.30, 'warm',    0.64, 0.32, 0.0, -0.8),
+    'whisper':    (0.90, -0.25, 'whisper', 0.68, 0.34, 0.0, -2.1),
+    'curious':    (0.99, +0.35, 'bright',  0.54, 0.26, 0.0, +0.3),
+    'serious':    (0.95, -0.25, 'dark',    0.58, 0.28, 0.0, +0.4),
+    'calm':       (0.92, -0.10, 'warm',    0.68, 0.34, 0.0, -0.4),
+    'neutral':    (0.97,  0.00, 'studio',  0.56, 0.26, 0.0,  0.0),
 }
 
 _EQ_PRESETS = {
@@ -392,26 +392,26 @@ def natural_chunks(sentence: str, max_words: int = 18, min_words: int = 4):
 
 
 def pause_after(s: str, i: int, n: int, is_clause: bool = False) -> float:
-    """Khoảng nghỉ hơi thở nhanh gọn, tự nhiên như người đối thoại thật (giây)."""
+    """Khoảng nghỉ hơi thở tự nhiên như người kể chuyện thật (giây)."""
     if is_clause:
-        return 0.055
+        return 0.14
     if i >= n - 1:
         return 0.0
     st = str(s or '').strip()
     if st.endswith('…') or st.endswith('...'):
-        return 0.32
+        return 0.48
     if st.endswith('?'):
-        return 0.24
+        return 0.38
     if len(st.split()) <= 5:
-        return 0.22
-    return 0.18 if st.endswith('!') else 0.16
+        return 0.32
+    return 0.30 if st.endswith('!') else 0.28
 
 
 def pre_pause_before(text: str, is_first: bool = False) -> float:
-    """Nghỉ nhẹ trước từ chuyển ý tương phản ('Nhưng...', 'Thực tế...', 'Hóa ra...')."""
+    """Nghỉ lấy hơi rõ ràng trước từ chuyển ý tương phản ('Nhưng...', 'Thực tế là...', 'Hóa ra...')."""
     if is_first:
         return 0.0
-    return 0.030 if _CONTRAST_PIVOT_RX.match(str(text or '').strip()) else 0.0
+    return 0.18 if _CONTRAST_PIVOT_RX.match(str(text or '').strip()) else 0.0
 
 
 def _ff(ff=None):
@@ -469,6 +469,42 @@ def chuan_cam_xuc(emotion: str) -> str:
     if low in EMOTIONS:
         return low
     return EMOTION_ALIASES.get(low, 'neutral')
+
+
+_EMO_RULES = [
+    ('surprised', re.compile(r'(\?!|!\?|\b(?:sốc|chấn động|bất ngờ|không thể tin|giật mình|ngỡ ngàng|cái gì|kinh ngạc|vỡ lẽ|hóa ra là)\b)', re.I)),
+    ('dramatic',  re.compile(r'\b(?:cảnh báo|sai lầm|cái bẫy|nguy hiểm|đừng bao giờ|tuyệt đối tránh|phẫn nộ|lừa đảo|bắt giữ|phạm tội|diệt khẩu|ác mộng|đe dọa|bóc trần)\b', re.I)),
+    ('sad',       re.compile(r'\b(?:buồn|khóc|đau lòng|tội lỗi|trì hoãn|kiệt sức|mệt mỏi|uể oải|cô đơn|mất mát|tiếc nuối|thất bại|trằn trọc|đáng tiếc|rỗng túi|áp lực|tổn thương|bất lực|tụt dốc|gục ngã)\b', re.I)),
+    ('excited',   re.compile(r'\b(?:tuyệt vời|chúc mừng|thành công|vỡ òa|kỷ lục|bứt phá|tăng vọt|đột phá|siêu nhanh|xuất sắc|dẫn đầu|chiến thắng|hào hứng|phấn khích)\b', re.I)),
+    ('funny',     re.compile(r'\b(?:hạnh phúc|vui vẻ|mỉm cười|nhẹ nhõm|tươi sáng|hài hước|dí dỏm|buồn cười|ngọt ngào|rạng rỡ|tuyệt hảo)\b', re.I)),
+    ('warm',      re.compile(r'\b(?:tha thứ|chữa lành|bình an|gia đình|yêu thương|dịu dàng|ấm áp|nhẹ nhàng|đừng lo|an yên|biết ơn|tự thương|lưu video|theo dõi kênh|chia sẻ nhé|bình luận nhé)\b', re.I)),
+    ('serious',   re.compile(r'\b(?:tuy nhiên|thực tế là|sự thật là|nguyên nhân|bản chất|quy tắc|bước ngoặt|nghiêm túc|trọng tâm|phân tích|báo cáo)\b', re.I)),
+]
+
+
+def infer_vietnamese_emotion(text: str, idx: int = 0, total: int = 1, default: str = 'neutral') -> str:
+    """Tự suy luận cảm xúc giàu nhịp điệu cho câu tiếng Việt (ưu tiên thẻ [...] -> dấu câu -> từ khóa -> vị trí câu)."""
+    inline = extract_bracket_emotion(text)
+    if inline:
+        return inline
+    clean = strip_vina_tags(text)
+    if not clean:
+        return chuan_cam_xuc(default)
+    for emo, rx in _EMO_RULES:
+        if rx.search(clean):
+            # Nếu là câu kết có chữ 'lưu video'/'theo dõi kênh' thì ưu tiên ấm áp
+            if emo == 'warm' and idx < total - 1 and '?' in clean:
+                continue
+            return emo
+    if '?' in clean:
+        return 'curious'
+    if clean.endswith('!') or clean.count('!') >= 1:
+        return 'excited'
+    if total > 2 and idx == total - 1:
+        return 'warm'
+    if total > 1 and idx == 0:
+        return 'curious' if re.search(r'\b(?:tại sao|vì sao|bạn có biết|có bao giờ|làm thế nào)\b', clean, re.I) else 'excited'
+    return chuan_cam_xuc(default)
 
 
 def tinh_ngu_dieu(
@@ -657,12 +693,13 @@ async def _edge_save_mp3_retry(text: str, mp3_path: str, voice: str, rate: str, 
     last_err = None
     for attempt in range(max(1, retries)):
         try:
-            if attempt >= 3:
+            if attempt >= 2:
                 r_try, p_try = '+0%', '+0Hz'
                 tx_try = re.sub(r'[,;:]+$', '', str(text or '').strip()) or ' '
             else:
                 r_try = rate
-                p_try = f'{max(-12, min(12, base_p + (1 if attempt == 1 else -1 if attempt == 2 else 0))):+d}Hz'
+                p_val = max(-5, min(5, base_p + (1 if attempt == 1 else 0)))
+                p_try = f'{p_val:+d}Hz'
                 tx_try = text
             comm = edge_tts.Communicate(tx_try, voice=voice, rate=r_try, pitch=p_try)
             await comm.save(mp3_path)
@@ -671,7 +708,7 @@ async def _edge_save_mp3_retry(text: str, mp3_path: str, voice: str, rate: str, 
             last_err = RuntimeError('Edge-TTS trả về file rỗng')
         except Exception as e:
             last_err = e
-            await asyncio.sleep(0.25 * (attempt + 1))
+            await asyncio.sleep(0.6 * (attempt + 1))
     raise last_err
 
 
@@ -841,43 +878,69 @@ def doc_edge_tts(
 
 
 def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int = 8):
-    """Tổng hợp song song hàng loạt câu/cụm thoại chuẩn VideoPaint Studio:
-    Tách mỗi block thành câu + cụm hơi thở 3–10 từ → gọi Edge-TTS song song →
-    cắt khoảng lặng chết → nối bằng nhịp nghỉ hơi thở tự nhiên → master phòng thu 1 lần.
-    items: list[dict] với khóa {'text', 'out_wav', 'voice', 'pitch', 'rate', 'speed', 'emotion', 'idx', 'total'}
+    """Tổng hợp song song hàng loạt câu/cụm thoại chuẩn nhịp người kể chuyện thật:
+    - Tách cả thẻ phi ngôn ngữ ([thở dài], [cười], [cười nhẹ], [hắng giọng], [há hốc], [hít thở]) và [nghỉ Xs].
+    - Tự suy luận cảm xúc tiếng Việt cho câu không gắn thẻ để lên xuống vui/buồn/bất ngờ/ấm áp rõ rệt.
+    - Ghép âm thanh hơi thở/thở dài/cười khớp giới tính giọng đọc + khoảng nghỉ tự nhiên + master phòng thu 1 lần.
     """
     if not items:
         return []
-    workers = max(6, min(10, int(concurrency or 8)))
-    flat_chunks = []  # (item_pos, chunk_pos, clean, mp3_tmp, v_id, r_str, p_str, pre_p, post_p, gain_db)
-    item_buckets = [[] for _ in items]
+    import vocal_cues as VC
+    workers = max(1, min(10, int(concurrency or 8)))
+    flat_chunks = []  # (item_pos, seg_pos, clean, mp3_tmp, v_id, r_str, p_str, pre_p, post_p, gain_db)
+    item_timelines = [[] for _ in items]  # list of ('cue', kind) | ('pause', sec) | ('mp3', entry)
     item_gains = [0.0 for _ in items]
+    item_voices = ['' for _ in items]
 
     for pos, it in enumerate(items):
         raw_orig = str(it.get('text') or '').strip()
         inline_emo = extract_bracket_emotion(raw_orig)
-        raw = strip_vina_tags(raw_orig)
         v_id = _normalize_voice_id(it.get('voice', 'vi-VN-HoaiMyNeural'))
+        item_voices[pos] = v_id
         idx = it.get('idx', pos)
         total = it.get('total', len(items))
-        eff_emo = it.get('emotion') or inline_emo or ''
-        units = _plan_speaking_units(
-            raw,
-            emotion=eff_emo,
-            idx=idx,
-            total=total,
-            base_pitch_hz=_parse_int(it.get('pitch', '+0Hz'), 'Hz'),
-            base_rate_pct=_parse_int(it.get('rate', '+0%'), '%'),
-            speed=float(it.get('speed', 1.0) or 1.0),
+        raw_emo = str(it.get('emotion') or '').strip()
+        eff_emo = raw_emo if (raw_emo and raw_emo.lower() not in ('neutral', 'bình thường', 'thuong')) else (
+            inline_emo or infer_vietnamese_emotion(raw_orig, idx=idx, total=total, default='neutral')
         )
-        if units:
-            item_gains[pos] = sum(u[5] for u in units) / len(units)
-        for cpos, (clean, pre_p, post_p, r_str, p_str, gain_db) in enumerate(units):
-            fd, mp3_tmp = tempfile.mkstemp(suffix='.mp3')
-            os.close(fd)
-            entry = (pos, cpos, clean, mp3_tmp, v_id, r_str, p_str, pre_p, post_p, gain_db)
-            flat_chunks.append(entry)
-            item_buckets[pos].append(entry)
+        segs = VC.parse_paralinguistic_segments(raw_orig)
+        if not segs:
+            segs = [('text', strip_vina_tags(raw_orig) or ' ')]
+
+        gains_acc = []
+        active_emo = eff_emo
+        for s_idx, (stype, sval) in enumerate(segs):
+            if stype == 'pause':
+                item_timelines[pos].append(('pause', float(sval)))
+                continue
+            if stype == 'cue':
+                ck = str(sval)
+                item_timelines[pos].append(('cue', ck))
+                hint = VC.cue_mood_hint(ck)
+                if hint:
+                    active_emo = hint
+                continue
+            seg_text = str(sval or '').strip()
+            if not seg_text:
+                continue
+            units = _plan_speaking_units(
+                seg_text,
+                emotion=active_emo,
+                idx=idx if s_idx == 0 else idx + s_idx,
+                total=max(total, len(segs)),
+                base_pitch_hz=_parse_int(it.get('pitch', '+0Hz'), 'Hz'),
+                base_rate_pct=_parse_int(it.get('rate', '+0%'), '%'),
+                speed=float(it.get('speed', 1.0) or 1.0),
+            )
+            for clean, pre_p, post_p, r_str, p_str, gain_db in units:
+                gains_acc.append(gain_db)
+                fd, mp3_tmp = tempfile.mkstemp(suffix='.mp3')
+                os.close(fd)
+                entry = (pos, len(flat_chunks), clean, mp3_tmp, v_id, r_str, p_str, pre_p, post_p, gain_db)
+                flat_chunks.append(entry)
+                item_timelines[pos].append(('mp3', entry))
+        if gains_acc:
+            item_gains[pos] = sum(gains_acc) / len(gains_acc)
 
     async def _run_all():
         sem = asyncio.Semaphore(workers)
@@ -886,23 +949,42 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
             async with sem:
                 await _edge_save_mp3_retry(clean, mp3_tmp, voice=v_id, rate=r_str, pitch=p_str)
 
-        await asyncio.gather(*[_one(c[2], c[3], c[4], c[5], c[6]) for c in flat_chunks])
+        if flat_chunks:
+            await asyncio.gather(*[_one(c[2], c[3], c[4], c[5], c[6]) for c in flat_chunks])
 
     ff_bin = _ff(ff)
 
     def _stitch_and_master(pos: int):
-        bucket = item_buckets[pos]
+        timeline = item_timelines[pos]
         out_wav = items[pos]['out_wav']
+        is_fem = ('HoaiMy' in item_voices[pos])
         pieces = []
-        for _, _, _, mp3_tmp, _, _, _, pre_p, post_p, gain_db in bucket:
-            if pre_p > 0.005:
-                pieces.append(np.zeros(int(pre_p * sr), dtype=np.float32))
-            pcm = _decode_trim_mp3(mp3_tmp, ff_bin, sr=sr)
-            if abs(gain_db - item_gains[pos]) >= 0.15 and len(pcm) > 0:
-                pcm = np.clip(pcm * (10.0 ** ((gain_db - item_gains[pos]) / 20.0)), -1.0, 1.0)
-            pieces.append(pcm)
-            if post_p > 0.005:
-                pieces.append(np.zeros(int(post_p * sr), dtype=np.float32))
+        cue_n = 0
+        for kind, val in timeline:
+            if kind == 'pause':
+                pieces.append(np.zeros(int(float(val) * sr), dtype=np.float32))
+            elif kind == 'cue':
+                # Chuyển sang khoảng thở tự nhiên khớp ngữ cảnh cảm xúc (không chèn tiếng nhiễu DSP giả!)
+                cue_pause = {
+                    'sigh': 0.38,
+                    'chuckle': 0.16,
+                    'laugh': 0.22,
+                    'gasp': 0.20,
+                    'throat_clear': 0.28,
+                    'breath': 0.30,
+                }.get(str(val), 0.24)
+                pieces.append(np.zeros(int(cue_pause * sr), dtype=np.float32))
+                cue_n += 1
+            else:
+                _, _, _, mp3_tmp, _, _, _, pre_p, post_p, gain_db = val
+                if pre_p > 0.005:
+                    pieces.append(np.zeros(int(pre_p * sr), dtype=np.float32))
+                pcm = _decode_trim_mp3(mp3_tmp, ff_bin, sr=sr)
+                if abs(gain_db - item_gains[pos]) >= 0.15 and len(pcm) > 0:
+                    pcm = np.clip(pcm * (10.0 ** ((gain_db - item_gains[pos]) / 20.0)), -1.0, 1.0)
+                pieces.append(pcm)
+                if post_p > 0.005:
+                    pieces.append(np.zeros(int(post_p * sr), dtype=np.float32))
         joined = np.concatenate(pieces) if pieces else np.zeros(int(0.5 * sr), dtype=np.float32)
         fd, raw_wav = tempfile.mkstemp(suffix='.wav')
         os.close(fd)
@@ -1174,20 +1256,18 @@ def _measure_active_speech_sec(wav_np, sr: int) -> float:
 
 def compute_human_cadence_tempo(
     raw_sps: float,
-    anchor_sps: float = 4.95,
+    anchor_sps: float = 4.25,
     syllables: float = 0.0,
     user_speed: float = 1.0,
-    deadband: float = 0.07,
-    max_shift: float = 0.22,
+    deadband: float = 0.09,
+    max_shift: float = 0.18,
 ) -> float:
-    """Ổn định tốc độ hội thoại tự nhiên quanh ~4.95 âm tiết/giây:
-    Câu quá chậm (vd 3.37 syl/s) được kéo mượt lên tối đa 1.22x giữ nguyên cao độ;
-    câu đã tự nhiên (4.6–5.3 syl/s) giữ nguyên 1.00x không méo tiếng."""
+    """Ổn định tốc độ kể chuyện tự nhiên quanh ~4.25 âm tiết/giây (có nhịp thở & chiều sâu cảm xúc)."""
     u = float(user_speed or 1.0)
-    user_mul = 1.0 if abs(u - 1.0) < 0.025 else max(0.78, min(1.30, u))
+    user_mul = 1.0 if abs(u - 1.0) < 0.025 else max(0.76, min(1.28, u))
     if syllables < 4.5 or not math.isfinite(raw_sps) or raw_sps <= 0.5:
-        return max(0.78, min(1.30, user_mul))
-    anchor = max(4.55, min(5.45, anchor_sps if (math.isfinite(anchor_sps) and anchor_sps > 1.0) else 4.95))
+        return max(0.76, min(1.28, user_mul))
+    anchor = max(3.75, min(4.65, anchor_sps if (math.isfinite(anchor_sps) and anchor_sps > 1.0) else 4.25))
     lo = anchor * (1.0 - deadband)
     hi = anchor * (1.0 + deadband)
     if lo <= raw_sps <= hi:
@@ -1407,14 +1487,14 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
 
         raw_results.sort(key=lambda r: r[0])
 
-        # Tính anchor_sps từ trung vị các câu hợp lệ, kẹp [4.85, 5.55] (mặc định 5.15 nhanh gọn tự nhiên)
+        # Tính anchor_sps từ trung vị các câu hợp lệ, kẹp [3.85, 4.55] (mặc định 4.25 kể chuyện tự nhiên)
         valid_sps = sorted(r[3] for r in raw_results if r[4] and r[2] >= 4.5 and math.isfinite(r[3]) and 2.2 <= r[3] <= 8.5)
         if valid_sps:
             mid = len(valid_sps) // 2
             med = valid_sps[mid] if len(valid_sps) % 2 == 1 else 0.5 * (valid_sps[mid - 1] + valid_sps[mid])
-            anchor_sps = max(4.85, min(5.55, med))
+            anchor_sps = max(3.85, min(4.55, med))
         else:
-            anchor_sps = 5.15
+            anchor_sps = 4.25
 
         def _master_one(r):
             pos, raw_wav, syl, sps, ok = r
@@ -1447,25 +1527,25 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
 
 # Ánh xạ đủ 16 sắc thái drama sang (vina_mood, vina_speed, vina_temp, dsp_semitones, eq_mode,
 # max_pause_s, target_pause_s, tremolo_hz, gain_db)
-# Đặt dsp_semitones = 0.0 & tremolo_hz = 0.0 để giữ 100% giọng người thật trong trẻo từ vina-tts,
-# tốc độ nền hội thoại tự nhiên (0.98–1.15), không bị chậm rề hay rung giả!
+# Hiệu chỉnh tốc độ kể chuyện người thật (0.85–1.02), giữ khoảng thở tự nhiên (0.22–0.40s)
+# và nâng/hạ cao độ DSP siêu tinh tế (-0.45..+0.40 bán cung) để giọng giàu hồn vui/buồn/giận/bất ngờ!
 VINA_EMOTION_ACTING = {
-    'dramatic':   ('giận',       1.06, 0.82, 0.0, 'shout',   0.28, 0.12, 0.0, +1.5),
-    'surprised':  ('ngạc nhiên', 1.06, 0.82, 0.0, 'bright',  0.28, 0.12, 0.0, +1.0),
-    'sad':        ('buồn',       0.96, 0.72, 0.0, 'soft',    0.42, 0.20, 0.0, -1.2),
-    'fear':       ('ngạc nhiên', 1.05, 0.80, 0.0, 'soft',    0.30, 0.13, 0.0, -0.6),
-    'menacing':   ('giận',       0.96, 0.72, 0.0, 'dark',    0.40, 0.18, 0.0, +0.5),
-    'smug':       ('vui',        1.01, 0.78, 0.0, 'bright',  0.34, 0.15, 0.0, +0.4),
-    'funny':      ('vui',        1.04, 0.82, 0.0, 'bright',  0.30, 0.13, 0.0, +0.6),
-    'excited':    ('vui',        1.05, 0.82, 0.0, 'bright',  0.30, 0.13, 0.0, +0.8),
-    'determined': ('giận',       1.04, 0.78, 0.0, 'shout',   0.30, 0.13, 0.0, +1.1),
-    'warm':       ('dịu dàng',   0.98, 0.75, 0.0, 'warm',    0.40, 0.18, 0.0, -0.5),
-    'shy':        ('dịu dàng',   0.98, 0.76, 0.0, 'warm',    0.40, 0.18, 0.0, -0.8),
-    'whisper':    ('dịu dàng',   0.96, 0.70, 0.0, 'whisper', 0.40, 0.18, 0.0, -2.0),
-    'curious':    ('ngạc nhiên', 1.02, 0.78, 0.0, 'bright',  0.34, 0.15, 0.0, +0.2),
-    'serious':    (None,         1.00, 0.74, 0.0, 'dark',    0.36, 0.16, 0.0, +0.3),
-    'calm':       ('dịu dàng',   0.98, 0.72, 0.0, 'warm',    0.40, 0.18, 0.0, -0.4),
-    'neutral':    (None,         1.00, 0.76, 0.0, 'studio',  0.36, 0.16, 0.0,  0.0),
+    'dramatic':   ('giận',       1.02, 0.82, +0.20, 'shout',   0.48, 0.22, 0.0, +1.7),
+    'surprised':  ('ngạc nhiên', 1.01, 0.82, +0.40, 'bright',  0.48, 0.22, 0.0, +1.1),
+    'sad':        ('buồn',       0.85, 0.74, -0.35, 'soft',    0.76, 0.40, 0.0, -1.3),
+    'fear':       ('ngạc nhiên', 0.98, 0.80, +0.35, 'soft',    0.52, 0.24, 0.0, -0.5),
+    'menacing':   ('giận',       0.87, 0.74, -0.45, 'dark',    0.68, 0.34, 0.0, +0.6),
+    'smug':       ('vui',        0.93, 0.78, -0.15, 'bright',  0.56, 0.26, 0.0, +0.5),
+    'funny':      ('vui',        0.98, 0.82, +0.30, 'bright',  0.50, 0.24, 0.0, +0.8),
+    'excited':    ('vui',        1.00, 0.82, +0.35, 'bright',  0.48, 0.22, 0.0, +1.0),
+    'determined': ('giận',       0.97, 0.78, -0.05, 'shout',   0.50, 0.24, 0.0, +1.2),
+    'warm':       ('dịu dàng',   0.89, 0.75, +0.10, 'warm',    0.68, 0.34, 0.0, -0.5),
+    'shy':        ('dịu dàng',   0.90, 0.75, +0.25, 'warm',    0.66, 0.32, 0.0, -0.8),
+    'whisper':    ('dịu dàng',   0.86, 0.72, -0.25, 'whisper', 0.72, 0.36, 0.0, -2.2),
+    'curious':    ('ngạc nhiên', 0.95, 0.78, +0.25, 'bright',  0.54, 0.25, 0.0, +0.3),
+    'serious':    (None,         0.91, 0.74, -0.20, 'dark',    0.58, 0.28, 0.0, +0.4),
+    'calm':       ('dịu dàng',   0.88, 0.73, -0.15, 'warm',    0.70, 0.35, 0.0, -0.4),
+    'neutral':    (None,         0.93, 0.75,  0.00, 'studio',  0.56, 0.26, 0.0,  0.0),
 }
 
 PARALINGUISTIC_VIENEU = {
@@ -1570,15 +1650,37 @@ def strip_vina_tags(text: str) -> str:
     return re.sub(r'\s+', ' ', s).strip()
 
 
-def _clean_text_for_vina(text: str, allow_mood_tags: bool = False) -> str:
-    """Chuẩn hóa câu cho vina-tts:
-    - KHÔNG chèn từ giả ('Haizz', 'Ha ha', 'Khụ'...) gây đọc ngớ ngẩn.
-    - Mặc định (`allow_mood_tags=False`): giữ CHỈ thẻ nghỉ `[nghỉ Xs]` và XÓA SẠCH mọi thẻ `[...]` khác
-      để giữ 100% cùng 1 giọng đọc từ đầu tới cuối video.
-    - Khi `allow_mood_tags=True` (chỉ dùng cho demo sắc thái ở nghe_thu.py): giữ thêm 5 mood gốc của Vina."""
+_VINA_FEMALE_VOICES = {
+    'ngọc huyền', 'trúc ly', 'quỳnh anh', 'mai anh', 'ngọc linh', 'đoan trang',
+    'ngọc trân', 'thùy dung', 'thục đoan', 'mỹ duyên', 'kim thanh',
+}
+
+
+def _inject_natural_vina_rhythm(text: str) -> str:
+    """Chèn nhịp nghỉ hơi thở tự nhiên tại dấu `...`/`…` và trước từ chuyển ý tương phản cho Vina-TTS."""
     s = str(text or '').strip()
     if not s:
         return ''
+    s = re.sub(r'\s*(?:\.{3,}|…)\s*(?=\S)', ' [nghỉ 0.42s] ', s)
+    s = re.sub(
+        r'([,;:])\s+(?=(?:nhưng(?:\s+mà)?|tuy\s+nhiên|thực\s+tế(?:\s+là)?|sự\s+thật(?:\s+là)?|hóa\s+ra|ngược\s+lại|đáng\s+tiếc(?:\s+là)?)\b)',
+        r'\1 [nghỉ 0.24s] ',
+        s,
+        flags=re.I,
+    )
+    return re.sub(r'\s{2,}', ' ', s).strip()
+
+
+def _clean_text_for_vina(text: str, allow_mood_tags: bool = True) -> str:
+    """Chuẩn hóa câu cho vina-tts:
+    - KHÔNG chèn từ giả ('Haizz', 'Ha ha', 'Khụ'...) gây đọc ngớ ngẩn.
+    - Giữ 5 mood gốc của Vina (`[vui]`, `[buồn]`, `[giận]`, `[ngạc nhiên]`, `[dịu dàng]`) khi `allow_mood_tags=True`
+      cùng thẻ nghỉ `[nghỉ Xs]` (nhân dạng giọng vẫn khóa cứng qua `voice` + `voice_seed`).
+    - Xóa sạch mọi thẻ đạo diễn lạ còn lại để không bao giờ bị đọc thành tiếng."""
+    s = str(text or '').strip()
+    if not s:
+        return ''
+    s = _inject_natural_vina_rhythm(s)
     s = re.sub(r'\s*[—–]\s*', ', ', s)
     saved_tags = []
 
@@ -1589,10 +1691,7 @@ def _clean_text_for_vina(text: str, allow_mood_tags: bool = False) -> str:
     if allow_mood_tags:
         s = _VINA_NATIVE_MOOD_RE.sub(_save_tag, s)
     s = _VINA_PAUSE_ONLY_RE.sub(_save_tag, s)
-    # Xóa sạch MỌI thẻ [...] còn lại (kể cả [nghiêm túc], [trầm tư], [hào hứng], [thở dài], [cười]...)
     s = _ANY_BRACKET_TAG_RE.sub(' ', s)
-    # Đổi dấu ... / … giữa câu thành dấu phẩy liền mạch (tránh gãy prosody hoặc lặp chữ)
-    s = re.sub(r'\s*(?:\.{3,}|…)\s*(?=\S)', ', ', s)
     s = re.sub(r'(\s*,\s*){2,}', ', ', s)
     s = re.sub(r'\s{2,}', ' ', s).strip(' ,')
     for idx_t, tag in enumerate(saved_tags):
@@ -1680,7 +1779,7 @@ def doc_vina_batch(
     base_url: str = None,
     max_workers: int = 4,
     progress_cb=None,
-    allow_mood_shift: bool = False,
+    allow_mood_shift: bool = True,
 ):
     """Tổng hợp hàng loạt giọng đọc bằng vina-tts (vina-tts-micro Rust, siêu nhanh ~13x + 5 sắc thái gốc):
     - Nếu không truyền `base_url`, tự khởi chạy 1 tiến trình `vina-tts serve` cục bộ trên cổng động localhost.
@@ -1765,52 +1864,50 @@ def doc_vina_batch(
                 clone_ids.append(cid)
 
         def _synth_one(pos: int):
+            import vocal_cues as VC
             it = items[pos]
             out_wav = it['out_wav']
             raw_text = str(it.get('text') or '').strip()
             inline_emo = extract_bracket_emotion(raw_text)
             raw_emo = str(it.get('emotion') or '').strip()
-            eff_emo_in = inline_emo if (inline_emo and (not raw_emo or raw_emo.lower() in ('neutral', 'bình thường', 'thuong'))) else (raw_emo or inline_emo)
+            eff_emo_in = inline_emo if (inline_emo and (not raw_emo or raw_emo.lower() in ('neutral', 'bình thường', 'thuong'))) else (
+                raw_emo if (raw_emo and raw_emo.lower() not in ('neutral', 'bình thường', 'thuong')) else
+                infer_vietnamese_emotion(raw_text, idx=pos, total=len(items), default='neutral')
+            )
             emo_key = chuan_cam_xuc(eff_emo_in)
-            spoken = _clean_text_for_vina(raw_text, allow_mood_tags=allow_mood_shift)
             vina_mood, vina_speed, vina_temp, _, _, max_pause_s, target_pause_s, _, emo_gain = (
                 VINA_EMOTION_ACTING.get(emo_key, VINA_EMOTION_ACTING['neutral'])
             )
-            if not spoken:
-                fd, raw_wav = tempfile.mkstemp(prefix='vina_raw_', suffix='.wav')
-                os.close(fd)
-                tmp_files.append(raw_wav)
-                _write_pcm16_wav(raw_wav, np.zeros(int(0.4 * sr), dtype=np.float32), sr)
-                master_voice_wav(raw_wav, out_wav, speed=1.0, gain_db=0.0, ff=ff_bin, sr=sr, emotion='neutral', engine_mode='vina')
-                return {'out_wav': out_wav, 'ok': True, 'syl': 0.0, 'raw_sps': 0.0, 'tempo': 1.0, 'mood': 'normal'}
 
             ra = str(it.get('ref_audio') or '').strip()
             voice_name = clone_map[ra] if ra in clone_map else (str(it.get('voice') or '').strip() or 'Hải Đăng')
+            is_fem = voice_name.lower() in _VINA_FEMALE_VOICES
             user_speed = float(it.get('speed', 1.0) or 1.0)
-            eff_speed = round(max(0.65, min(1.50, user_speed * vina_speed)), 3)
+            eff_speed = round(max(0.65, min(1.45, user_speed * vina_speed)), 3)
             # Khóa cố định seed theo TÊN GIỌNG để 100% các câu giữ nguyên âm sắc 1 người đọc
             voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
-            base_temp = vina_temp if allow_mood_shift else 0.68
-            payload = {
-                'input': spoken,
-                'voice': voice_name,
-                'speed': eff_speed,
-                'temperature': base_temp,
-                'seed': voice_seed,
-                'loudness': None,
-                'response_format': 'wav',
-                'sample_rate': 48000,
-            }
-            if allow_mood_shift and vina_mood and not _VINA_LEADING_MOOD_RE.match(spoken):
-                payload['mood'] = vina_mood
+            base_temp = max(0.70, min(0.84, vina_temp)) if allow_mood_shift else 0.72
 
-            syl = _estimate_spoken_syllables(strip_vina_tags(spoken))
-            target_sps = max(4.2, min(5.4, 4.75 * vina_speed * user_speed))
+            segs = VC.parse_paralinguistic_segments(raw_text)
+            has_cues = any(sk == 'cue' for sk, _ in segs)
 
-            def _call_vina(seed_val: int, temp_val: float):
-                pl = dict(payload)
-                pl['seed'] = seed_val
-                pl['temperature'] = round(max(0.55, min(0.95, temp_val)), 3)
+            def _call_vina_seg(seg_txt: str, seg_mood: str | None, seg_max_p: float, seg_tgt_p: float):
+                spoken = _clean_text_for_vina(seg_txt, allow_mood_tags=allow_mood_shift)
+                if not spoken:
+                    return np.zeros(0, dtype=np.float32), sr, 0.0, 0.0
+                pl = {
+                    'input': spoken,
+                    'voice': voice_name,
+                    'speed': eff_speed,
+                    'temperature': base_temp,
+                    'seed': voice_seed,
+                    'loudness': None,
+                    'response_format': 'wav',
+                    'sample_rate': 48000,
+                }
+                if allow_mood_shift and seg_mood and not _VINA_LEADING_MOOD_RE.match(spoken):
+                    pl['mood'] = seg_mood
+                syl_s = _estimate_spoken_syllables(strip_vina_tags(spoken))
                 wb, st_code = _http_json(
                     f'{srv_url}/v1/audio/speech',
                     method='POST',
@@ -1822,24 +1919,75 @@ def doc_vina_batch(
                 a_raw, a_sr = _decode_wav_bytes(wb)
                 if a_raw.size < int(a_sr * 0.08):
                     raise RuntimeError(f'vina-tts trả về audio quá ngắn ở câu {pos + 1}')
-                a_comp = compress_long_internal_pauses(a_raw, a_sr, max_pause_s=max_pause_s, target_pause_s=target_pause_s)
+                a_comp = compress_long_internal_pauses(a_raw, a_sr, max_pause_s=seg_max_p, target_pause_s=seg_tgt_p)
                 act_sec = _measure_active_speech_sec(a_comp, a_sr)
-                return a_comp, a_sr, syl / max(act_sec, 0.05)
+                return a_comp, a_sr, syl_s, syl_s / max(act_sec, 0.05)
 
-            arr, src_sr, sps = _call_vina(voice_seed, base_temp)
-            # 1-shot retry nếu câu dài bị đọc chậm/nhanh ngoại lai (giữ nguyên âm sắc)
-            if syl >= 6.0 and (sps < 3.6 or sps > 6.6):
-                try:
-                    arr2, sr2, sps2 = _call_vina(voice_seed + 7, 0.62)
-                    if abs(sps2 - target_sps) < abs(sps - target_sps):
-                        arr, src_sr, sps = arr2, sr2, sps2
-                except Exception:
-                    pass
+            if not segs or (len(segs) == 1 and segs[0][0] == 'text' and not str(segs[0][1]).strip()):
+                fd, raw_wav = tempfile.mkstemp(prefix='vina_raw_', suffix='.wav')
+                os.close(fd)
+                tmp_files.append(raw_wav)
+                _write_pcm16_wav(raw_wav, np.zeros(int(0.4 * sr), dtype=np.float32), sr)
+                master_voice_wav(raw_wav, out_wav, speed=1.0, gain_db=0.0, ff=ff_bin, sr=sr, emotion='neutral', engine_mode='vina')
+                return {'out_wav': out_wav, 'ok': True, 'syl': 0.0, 'raw_sps': 0.0, 'tempo': 1.0, 'mood': 'normal'}
 
-            cadence_tempo = compute_human_cadence_tempo(
-                sps, anchor_sps=target_sps, syllables=syl,
-                user_speed=1.0, deadband=0.16, max_shift=0.10,
-            )
+            if has_cues:
+                # Tổng hợp từng đoạn lời sạch & ghép âm thanh hơi thở/thở dài/cười thật đúng vị trí
+                pieces = []
+                total_syl = 0.0
+                active_mood = vina_mood
+                out_sr = 48000
+                cue_idx = 0
+                for sk, sv in segs:
+                    if sk == 'pause':
+                        pieces.append(np.zeros(int(float(sv) * out_sr), dtype=np.float32))
+                    elif sk == 'cue':
+                        # Dùng khoảng nghỉ tự nhiên + chuyển mood neural gốc Vina cho đoạn sau (không chèn tiếng nhiễu DSP giả!)
+                        cue_pause = {
+                            'sigh': 0.38,
+                            'chuckle': 0.16,
+                            'laugh': 0.22,
+                            'gasp': 0.20,
+                            'throat_clear': 0.28,
+                            'breath': 0.30,
+                        }.get(str(sv), 0.24)
+                        pieces.append(np.zeros(int(cue_pause * out_sr), dtype=np.float32))
+                        hint = VC.cue_mood_hint(str(sv))
+                        if hint:
+                            active_mood = VINA_EMOTION_ACTING.get(hint, VINA_EMOTION_ACTING['neutral'])[0]
+                        cue_idx += 1
+                    else:
+                        a_seg, a_sr, syl_s, _ = _call_vina_seg(str(sv), active_mood, max_pause_s, target_pause_s)
+                        if a_seg.size:
+                            if a_sr != out_sr:
+                                out_sr = a_sr
+                            pieces.append(a_seg)
+                            total_syl += syl_s
+                arr = np.concatenate(pieces) if pieces else np.zeros(int(0.4 * out_sr), dtype=np.float32)
+                src_sr = out_sr
+                syl = total_syl
+                act_all = _measure_active_speech_sec(arr, src_sr)
+                sps = syl / max(act_all, 0.05)
+                used_mood = vina_mood or 'cue+auto'
+                cadence_tempo = 1.0
+            else:
+                target_sps = max(3.6, min(4.65, 4.15 * vina_speed * user_speed))
+                arr, src_sr, syl, sps = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s)
+                if arr.size == 0:
+                    arr = np.zeros(int(0.4 * sr), dtype=np.float32)
+                    src_sr = sr
+                if syl >= 6.0 and (sps < 3.1 or sps > 5.8):
+                    try:
+                        arr2, sr2, _, sps2 = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s)
+                        if abs(sps2 - target_sps) < abs(sps - target_sps):
+                            arr, src_sr, sps = arr2, sr2, sps2
+                    except Exception:
+                        pass
+                cadence_tempo = compute_human_cadence_tempo(
+                    sps, anchor_sps=target_sps, syllables=syl,
+                    user_speed=1.0, deadband=0.18, max_shift=0.10,
+                )
+                used_mood = vina_mood if (allow_mood_shift and vina_mood) else 'normal'
 
             fd, raw_wav = tempfile.mkstemp(prefix='vina_raw_', suffix='.wav')
             os.close(fd)
@@ -1855,7 +2003,7 @@ def doc_vina_batch(
                 'syl': syl,
                 'raw_sps': round(sps, 2),
                 'tempo': round(eff_speed * cadence_tempo, 3),
-                'mood': payload.get('mood') or 'inline/normal',
+                'mood': used_mood,
             }
 
         workers = min(max(1, int(max_workers or 4)), max(1, len(items)))

@@ -38,8 +38,16 @@ def sach(t, rx, mp, keep_vina_tags=False):
     import giong_tu_nhien as GTN
     if keep_vina_tags:
         saved = []
-        pause_rx = re.compile(r'\[\s*(?:nghỉ|ngắt)\s+[\d.,]+\s*(?:ms|s)?\s*\]', re.I)
-        t = pause_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
+        keep_rx = re.compile(
+            r'\[\s*(?:nghỉ|nghi|ngắt|ngat|pause)(?:\s+[\d.,]+\s*(?:ms|s)?)?\s*\]|'
+            r'\[\s*(?:vui(?:\s+vẻ)?|buồn(?:\s+bã)?|giận(?:\s+dữ)?|ngạc\s+nhiên|dịu\s+dàng|'
+            r'thở\s+dài|tho\s+dai|sigh|cười\s+nhẹ|cuoi\s+nhe|cười\s+mỉm|cuoi\s+mim|cười\s+lớn|cuoi\s+lon|'
+            r'cười\s+đểu|cuoi\s+deu|cười|cuoi|haha|hihi|chuckle|laugh(?:ter)?|khẩy|khay|'
+            r'hắng\s+giọng|hang\s+giong|khụ|khu|ahem|há\s+hốc|ha\s+hoc|giật\s+mình|gasp|'
+            r'hít\s+thở|hit\s+tho|lấy\s+hơi|breath|inhale)\s*\]',
+            re.I,
+        )
+        t = keep_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
         t = re.sub(r'\[[^\]\n]{1,48}\]', ' ', t)
         t = t.replace('–', ', ').replace('—', ', ').replace('&', ' và ')
         t = re.sub(r'["“”\[\]{}<>#|_~^@*()]', ' ', t)
@@ -102,9 +110,9 @@ def doc_giong_edge(loi, work, speed=1.0, voice=''):
             role_map[role] = GTN.chon_giong_edge_theo_vai(role, gender_hint=gender_hint, role_index=len(role_map))
         v_id, pitch, rate = role_map[role]
         inline_emo = GTN.extract_bracket_emotion(l['loi'])
-        chu = sach(l['loi'], rx, mp)
+        chu = sach(l['loi'], rx, mp, keep_vina_tags=True)
         p = os.path.join(work, f'edge_{i:03d}.wav')
-        emo = l.get('cam') or l.get('e') or inline_emo or ''
+        emo = l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi))
         items.append({
             'text': chu,
             'out_wav': p,
@@ -194,7 +202,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice=''):
                     gv = gb
                     gv_lbl = gb
                 p = os.path.join(work, f'vina_{i:03d}.wav')
-                emo = l.get('cam') or l.get('e') or inline_emo or ''
+                emo = l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi))
                 v_items.append({
                     'text': chu,
                     'out_wav': p,
