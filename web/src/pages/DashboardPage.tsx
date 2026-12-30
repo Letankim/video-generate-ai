@@ -66,11 +66,11 @@ const ENGINES = [
   {
     key: 'triet_ly',
     title: 'Triết Lý Neon (Motion Essay)',
-    tag: '12 ẩn dụ',
+    tag: '3.600+ cảnh',
     color: '#0891b2',
     icon: <BulbOutlined style={{ fontSize: 22 }} />,
-    desc: 'Không gian wireframe 3D đêm khuya, đồ họa ẩn dụ neon chuyển động, nhân vật tối giản & giọng Radio Đêm Khuya trầm ấm.',
-    features: ['12 cảnh wireframe', '12 ẩn dụ neon', 'Giọng đêm khuya'],
+    desc: 'Không gian wireframe 3D đêm khuya, 24 ẩn dụ neon chuyển động, giọng mẫu & nhạc nền tách riêng từ video gốc.',
+    features: ['3.600+ bối cảnh', '24 ẩn dụ neon', 'Giọng & nhạc riêng'],
   },
   {
     key: 'anime',

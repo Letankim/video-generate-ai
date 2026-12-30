@@ -1572,13 +1572,13 @@ export default {
           id,
           script,
           khung: d.khung === 'doc' ? 'doc' : 'ngang',
-          nhac: String(d.nhac || 'tram_lang').replace(/[^a-z0-9_]/g, '').slice(0, 50),
+          nhac: String(d.nhac || 'triet_ly_dem_khuya').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 42) || 0)),
-          voice: String(d.voice || 'vina:Quang Sơn').slice(0, 80),
+          voice: String(d.voice || 'vina:clone:triet_ly_dem_khuya.wav').slice(0, 80),
           voice_style: ['storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'midnight_essay',
           elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
           toc_do: Math.max(0.8, Math.min(1.25, Number(d.toc_do ?? 0.97) || 0.97)),
-          accent_theme: ['amber_cyan', 'violet_ice', 'crimson_gold', 'emerald_mint', 'monochrome_gold'].includes(d.accent_theme) ? d.accent_theme : 'amber_cyan',
+          accent_theme: ['amber_cyan', 'violet_ice', 'crimson_gold', 'emerald_mint', 'monochrome_gold', 'cobalt_rose'].includes(d.accent_theme) ? d.accent_theme : 'amber_cyan',
           host_style: ['nam_hoodie', 'nam_ao_choang', 'nu_ao_choang', 'nu_len'].includes(d.host_style) ? d.host_style : 'nam_hoodie',
           show_brand: d.show_brand !== false,
           brand: d.show_brand === false ? '' : String(d.brand || 'GÓC SUY NGẪM').trim().slice(0, 42),
@@ -2056,16 +2056,19 @@ Kho 3D IDs: van_phong_ai, quan_cafe_chill, san_thuong_thanh_pho, bai_bien_nang, 
             : engine === 'triet_ly'
             ? `Định dạng kịch bản TRIẾT LÝ NEON (Motion Essay Đêm Khuya — 5 đến 7 cảnh khác nhau):
 TIÊU ĐỀ: <Tiêu đề sâu sắc, chạm cảm xúc>
-NHẠC: tram_lang
+NHẠC: triet_ly_dem_khuya
 NHÂN VẬT: nam_hoodie
 MÀU: amber_cyan
 
-CẢNH: <scene_id> | <metaphor_id> | trái: <khái niệm A> | phải: <khái niệm B> | nhãn: <ý 1; ý 2> | pose: <pose>
+CẢNH: <base_scene_id>[__<variant_id>][__<accent_id>] | <metaphor_id> | trái: <khái niệm A> | phải: <khái niệm B> | nhãn: <ý 1; ý 2> | pose: <pose>
 <1–2 câu luận điểm ngắn, trầm lắng, thấm thía như radio đêm khuya>.
 
-12 scene_id: hanh_lang_vo_tan, can_phong_trong, phong_dem_suy_tu, tram_xe_dem, san_thuong_dem, cau_thang_xoan, thu_vien_bong_toi, ga_tau_dem, cua_so_mua, con_duong_ngan_sao, san_khau_anh_sang, ban_lam_viec_dem.
-12 metaphor_id: con_lac, dau_x, thanh_nang_luong, so_sanh, dien_thoai_dem, ban_co, khoi_lap_phuong, cua_anh_sang, can_bang, vong_lap, do_thi_song, la_ban.
-6 pose: dung, suy_ngam, chi_tay, mo_cua, quay_lung, hai_nguoi.`
+Kho 3.600+ bối cảnh wireframe = 40 kiến trúc × 15 biến thể khí quyển/ánh sáng × 6 bảng màu neon:
+- 40 base_scene_id: hanh_lang_vo_tan, can_phong_trong, phong_dem_suy_tu, tram_xe_dem, san_thuong_dem, cau_thang_xoan, thu_vien_bong_toi, ga_tau_dem, cua_so_mua, con_duong_ngan_sao, san_khau_anh_sang, ban_lam_viec_dem, phong_khach_dem, cau_vuot_anh_den, ben_cang_suong, hanh_lang_guong, san_ga_mua, cua_hang_0h, quan_ca_phe_khuya, ban_cong_thanh_pho, phong_thu_am_dem, rap_chieu_phim_trong, hanh_lang_benh_vien_dem, cong_vien_den_duong, cau_sat_qua_song, phong_hoc_trong, phong_hop_khuya, goc_bep_khuya, tram_xang_dem, bai_do_xe_ngam, vuon_tre_gio, dinh_doi_ngam_sao, bo_bien_dem, nha_ga_metro, hanh_lang_chung_cu, cua_kinh_toa_nha, goc_pho_den_vang, thu_vien_co, phong_ve_tranh, san_khau_trong.
+- 15 variant_id: tinh_lang, ho_phach, trang_xanh, mua_kinh, suong_khuya, goc_rong, can_trung_tam, nguoc_sang, bui_sao, bong_dai, nhip_neon, chan_troi, phan_chieu, den_don_doc, binh_minh.
+- 6 bảng màu neon: amber_cyan, violet_ice, crimson_gold, emerald_mint, monochrome_gold, cobalt_rose.
+- 24 metaphor_id: con_lac, dau_x, thanh_nang_luong, so_sanh, dien_thoai_dem, ban_co, khoi_lap_phuong, cua_anh_sang, can_bang, vong_lap, do_thi_song, la_ban, dong_ho_cat, mat_na, cau_noi, nhiet_ke_cam_xuc, ngon_nen, chiec_long, tam_guong, cuon_so_thoi_gian, con_duong_re_nhanh, vien_pin, tin_nhan_chua_gui, ngoi_nha_noi_tam.
+- 6 pose: dung, suy_ngam, chi_tay, mo_cua, quay_lung, hai_nguoi.`
             : engine === 'ban_tin'
             ? `Định dạng kịch bản BẢN TIN TRUYỀN HÌNH / TÀI LIỆU BÁO CHÍ:
 TIÊU ĐỀ: <Tiêu đề ngắn gọn, giật tít báo chí sắc nét>

@@ -1232,13 +1232,21 @@ def check_neon_philosophy_engine() -> None:
     sys.path.insert(0, os.path.join(ROOT, 'engine'))
     import neon_philosophy as NP
     import giong_tu_nhien as GTN
-    assert len(NP.PHILOSOPHY_SCENES) == 12, f'Expected 12 scenes, got {len(NP.PHILOSOPHY_SCENES)}'
-    assert len(NP.PHILOSOPHY_METAPHORS) == 12, f'Expected 12 metaphors, got {len(NP.PHILOSOPHY_METAPHORS)}'
-    assert len(NP.ACCENT_THEMES) == 5, f'Expected 5 themes, got {len(NP.ACCENT_THEMES)}'
+    assert len(NP.BASE_SCENES_LIST) == 40, f'Expected 40 base scenes, got {len(NP.BASE_SCENES_LIST)}'
+    assert len(NP.VARIANTS_LIST) == 15, f'Expected 15 variants, got {len(NP.VARIANTS_LIST)}'
+    assert len(NP.ACCENT_THEMES) == 6, f'Expected 6 themes, got {len(NP.ACCENT_THEMES)}'
+    assert NP.TOTAL_EXPANDED_SCENES == 3600, f'Expected 3600 expanded scenes, got {NP.TOTAL_EXPANDED_SCENES}'
+    assert len(NP.PHILOSOPHY_METAPHORS) == 24, f'Expected 24 metaphors, got {len(NP.PHILOSOPHY_METAPHORS)}'
     assert len(NP.PHILOSOPHY_OUTFITS) == 4, f'Expected 4 outfits, got {len(NP.PHILOSOPHY_OUTFITS)}'
+    spec = NP.resolve_scene_spec('hanh_lang_guong__mua_kinh__violet_ice')
+    assert spec['base'] == 'hanh_lang_guong' and spec['variant'] == 'mua_kinh' and spec['accent_override'] == 'violet_ice', f'Bad parametric resolve: {spec}'
     assert 'equalizer=f=175' in GTN.build_style_ffmpeg_filter('midnight_essay')
+    voice_ref = os.path.join(ROOT, 'engine', 'assets', 'giong', 'triet_ly_dem_khuya.wav')
+    music_ref = os.path.join(ROOT, 'engine', 'assets', 'nhac', 'triet_ly_dem_khuya.m4a')
+    assert os.path.isfile(voice_ref) and os.path.getsize(voice_ref) > 100_000, f'Missing/small voice clone: {voice_ref}'
+    assert os.path.isfile(music_ref) and os.path.getsize(music_ref) > 100_000, f'Missing/small music track: {music_ref}'
     sample = """TIÊU ĐỀ: Thử nghiệm
-NHẠC: tram_lang
+NHẠC: triet_ly_dem_khuya
 CẢNH: hanh_lang_vo_tan | con_lac | trái: giữ | phải: buông | pose: dung
 Câu một.
 CẢNH: hanh_lang_vo_tan | dau_x | nhãn: a; b | pose: mo_cua
@@ -1248,13 +1256,14 @@ Câu hai."""
     assert parsed['scenes'][0]['scene'] != parsed['scenes'][1]['scene'], 'Adjacent duplicate scene was not deduplicated!'
     wf_p = os.path.join(ROOT, '.github', 'workflows', 'triet-ly.yml')
     assert os.path.isfile(wf_p), 'Missing triet-ly.yml'
-    print('[OK]   Neon Philosophy engine (12 scenes, 12 metaphors, 5 themes, 4 outfits, midnight_essay EQ, dedup, workflow)')
+    print('[OK]   Neon Philosophy engine (3,600 scenes = 40×15×6, 24 metaphors, 4 outfits, extracted voice & music, dedup, workflow)')
 
 
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
     run(['node', 'scripts/build_characters.mjs', '--check'], 'Character catalog sync & integrity (1,200+ chars)')
     run([sys.executable, 'scripts/build_components.py', '--check'], 'Sketch component catalog sync & integrity')
+    run([sys.executable, 'scripts/build_philosophy_catalog.py', '--check'], 'Philosophy catalog sync & integrity')
     run([sys.executable, '-m', 'py_compile', *PY_FILES], f'Python compile ({len(PY_FILES)} files)')
     for jf in JS_FILES:
         run(['node', '--check', jf], f'JS syntax {jf}')

@@ -209,8 +209,19 @@ export function buildVoiceSelectOptions(
   if (clones && clones.length > 0) {
     const cloneOpts: VoiceOptionItem[] = [];
     for (const c of clones) {
-      cloneOpts.push({ value: `vina:clone:${c}`, label: `Giọng nhân bản (Vina-TTS siêu nhanh): ${c}` });
-      cloneOpts.push({ value: `clone:${c}`, label: `Giọng nhân bản (VieNeu): ${c}` });
+      if (c === 'triet_ly_dem_khuya.wav') {
+        cloneOpts.push({
+          value: `vina:clone:${c}`,
+          label: '🎙 Giọng mẫu Triết Lý Đêm Khuya (Nhân bản từ video gốc · Vina-TTS)',
+        });
+        cloneOpts.push({
+          value: `clone:${c}`,
+          label: '🎙 Giọng mẫu Triết Lý Đêm Khuya (Nhân bản · VieNeu Python)',
+        });
+      } else {
+        cloneOpts.push({ value: `vina:clone:${c}`, label: `Giọng nhân bản (Vina-TTS siêu nhanh): ${c}` });
+        cloneOpts.push({ value: `clone:${c}`, label: `Giọng nhân bản (VieNeu): ${c}` });
+      }
     }
     groups.push({
       label: `🧬 Giọng nhân bản của bạn (${clones.length})`,

@@ -1,35 +1,20 @@
 # -*- coding: utf-8 -*-
-"""Engine Triết Lý Neon Studio (`triet_ly`) — Motion Essay Wireframe Đêm Khuya.
+"""Engine Triết Lý Neon Studio (`triet_ly`) — Motion Essay Wireframe Đêm Khuya (3.600+ bối cảnh & 24 ẩn dụ neon).
 
-Phong cách thị giác:
-- Không gian phối cảnh 1 điểm tụ dạng wireframe trên nền đen obsidian (`#000000`–`#05070e`).
-- 12 bối cảnh kiến trúc wireframe + 12 đồ họa ẩn dụ neon chuyển động theo tiến trình câu nói.
-- Nhân vật vector tối giản (4 trang phục × 6 tư thế, chớp mắt & nhép môi theo biên độ giọng thật).
-- Phụ đề trắng in nghiêng sắc nét ở vùng trên trung tâm (giống phong cách video luận điểm đêm khuya).
-- Hồ sơ giọng `midnight_essay` (Radio Đêm Khuya trầm ấm, nén mượt, nhịp lắng sâu 0.36s).
+Quy mô thư viện (tải từ `engine/neon_philosophy_catalog.json`):
+- 40 kiến trúc wireframe 1 điểm tụ gốc (28 họ hình học chuyên biệt)
+- 15 biến thể không khí / ánh sáng / góc máy (depth, rain, stars, fog, reflect, grid, spot)
+- 6 bảng màu neon (`amber_cyan`, `violet_ice`, `crimson_gold`, `emerald_mint`, `monochrome_gold`, `cobalt_rose`)
+=> 40 × 15 × 6 = 3.600 bối cảnh wireframe duy nhất!
+- 24 đồ họa ẩn dụ neon chuyển động đồng bộ theo tiến trình cảnh & nhịp câu.
+- Giọng mặc định: `vina:clone:triet_ly_dem_khuya.wav` (nếu đã tách) + hồ sơ `midnight_essay`.
+- Nhạc mặc định: `triet_ly_dem_khuya` (nếu đã tách), fallback `tram_lang`.
 
 Chạy: python engine/neon_philosophy.py job.json out/
-job.json = {
-  "id": "...",
-  "script": "...",
-  "khung": "ngang" | "doc",
-  "nhac": "tram_lang",
-  "nhac_vol": 42,
-  "voice": "vina:Quang Sơn",
-  "voice_style": "midnight_essay",
-  "elevenlabs_voice_id": "",
-  "toc_do": 0.97,
-  "accent_theme": "amber_cyan" | "violet_ice" | "crimson_gold" | "emerald_mint" | "monochrome_gold",
-  "host_style": "nam_hoodie" | "nam_ao_choang" | "nu_ao_choang" | "nu_len",
-  "show_brand": true,
-  "brand": "GÓC SUY NGẪM",
-  "_frames": [0, 30]   # tùy chọn test nhanh ảnh tĩnh PNG
-}
 """
 from __future__ import annotations
 
 import base64
-import html
 import json
 import math
 import os
@@ -55,6 +40,8 @@ import studio_sfx as SFX  # noqa: E402
 
 SR = 44100
 FPS = 24
+DEFAULT_VOICE_CLONE_FILE = 'triet_ly_dem_khuya.wav'
+DEFAULT_MUSIC_KEY = 'triet_ly_dem_khuya'
 
 
 def _find_ff() -> str:
@@ -78,139 +65,35 @@ def log(*a):
     print(*a, flush=True)
 
 
-PHILOSOPHY_SCENES: Dict[str, str] = {
-    'hanh_lang_vo_tan': 'Hành lang vô tận',
-    'can_phong_trong': 'Căn phòng trống có cửa',
-    'phong_dem_suy_tu': 'Phòng đêm suy tư',
-    'tram_xe_dem': 'Trạm xe đêm',
-    'san_thuong_dem': 'Sân thượng thành phố đêm',
-    'cau_thang_xoan': 'Cầu thang xoắn vô cực',
-    'thu_vien_bong_toi': 'Thư viện bóng tối',
-    'ga_tau_dem': 'Sân ga tàu đêm',
-    'cua_so_mua': 'Cửa sổ đêm mưa',
-    'con_duong_ngan_sao': 'Con đường ngàn sao',
-    'san_khau_anh_sang': 'Sân khấu ánh sáng',
-    'ban_lam_viec_dem': 'Bàn làm việc nửa đêm',
-}
+def _load_catalog() -> Dict[str, Any]:
+    cat_path = os.path.join(HERE, 'neon_philosophy_catalog.json')
+    if os.path.isfile(cat_path):
+        with open(cat_path, 'r', encoding='utf-8') as fh:
+            return json.load(fh)
+    return {'base_scenes': [], 'variants': [], 'accents': [], 'metaphors': [], 'domains': [], 'total_scenes': 0}
 
-PHILOSOPHY_METAPHORS: Dict[str, str] = {
-    'con_lac': 'Con lắc nhị nguyên (trái / phải)',
-    'dau_x': 'Dấu X gạch bỏ lý do',
-    'thanh_nang_luong': 'Thanh năng lượng cạn dần',
-    'so_sanh': 'So sánh đối chiếu 2 khái niệm',
-    'dien_thoai_dem': 'Điện thoại sáng lúc 0:00',
-    'ban_co': 'Bàn cờ bế tắc & thu hồi',
-    'khoi_lap_phuong': 'Khối lập phương danh dự sống',
-    'cua_anh_sang': 'Cánh cửa ánh sáng cuối hành lang',
-    'can_bang': 'Cán cân tâm lý nghiêng lệch',
-    'vong_lap': 'Vòng lặp thói quen vô tận',
-    'do_thi_song': 'Đồ thị sóng cảm xúc',
-    'la_ban': 'La bàn tìm lại phương hướng',
-}
 
+CATALOG = _load_catalog()
+BASE_SCENES_LIST: List[Dict[str, Any]] = list(CATALOG.get('base_scenes') or [])
+VARIANTS_LIST: List[Dict[str, Any]] = list(CATALOG.get('variants') or [])
+ACCENTS_LIST: List[Dict[str, Any]] = list(CATALOG.get('accents') or [])
+METAPHORS_LIST: List[Dict[str, Any]] = list(CATALOG.get('metaphors') or [])
+
+BASE_SCENE_MAP: Dict[str, Dict[str, Any]] = {b['id']: b for b in BASE_SCENES_LIST}
+VARIANT_MAP: Dict[str, Dict[str, Any]] = {v['id']: v for v in VARIANTS_LIST}
+ACCENT_THEMES: Dict[str, Dict[str, str]] = {a['id']: a for a in ACCENTS_LIST}
+PHILOSOPHY_SCENES: Dict[str, str] = {b['id']: b['label'] for b in BASE_SCENES_LIST}
+PHILOSOPHY_METAPHORS: Dict[str, str] = {m['id']: m['label'] for m in METAPHORS_LIST}
 PHILOSOPHY_POSES = {'dung', 'suy_ngam', 'chi_tay', 'mo_cua', 'quay_lung', 'hai_nguoi'}
 PHILOSOPHY_OUTFITS = {'nam_hoodie', 'nam_ao_choang', 'nu_ao_choang', 'nu_len'}
+TOTAL_EXPANDED_SCENES = int(CATALOG.get('total_scenes') or len(BASE_SCENES_LIST) * max(1, len(VARIANTS_LIST)) * max(1, len(ACCENTS_LIST)))
 
-ACCENT_THEMES: Dict[str, Dict[str, str]] = {
-    'amber_cyan': {
-        'name': 'Vàng Hổ Phách & Xanh Băng',
-        'bg': '#000000',
-        'wire': 'rgba(226,232,240,0.46)',
-        'wire_dim': 'rgba(148,163,184,0.22)',
-        'primary': '#eab308',
-        'secondary': '#38bdf8',
-        'pink': '#ec4899',
-        'danger': '#ef4444',
-        'glow': 'rgba(234,179,8,0.28)',
-        'text': '#f8fafc',
-        'muted': '#cbd5e1',
-    },
-    'violet_ice': {
-        'name': 'Tím Đêm & Xanh Băng',
-        'bg': '#03030a',
-        'wire': 'rgba(216,180,254,0.34)',
-        'wire_dim': 'rgba(167,139,250,0.16)',
-        'primary': '#a78bfa',
-        'secondary': '#67e8f9',
-        'pink': '#f472b6',
-        'danger': '#fb7185',
-        'glow': 'rgba(167,139,250,0.30)',
-        'text': '#f8fafc',
-        'muted': '#cbd5e1',
-    },
-    'crimson_gold': {
-        'name': 'Đỏ Điện Ảnh & Vàng Kim',
-        'bg': '#050204',
-        'wire': 'rgba(248,250,252,0.30)',
-        'wire_dim': 'rgba(244,63,94,0.14)',
-        'primary': '#f59e0b',
-        'secondary': '#fb7185',
-        'pink': '#f43f5e',
-        'danger': '#ef4444',
-        'glow': 'rgba(245,158,11,0.26)',
-        'text': '#fff7ed',
-        'muted': '#fed7aa',
-    },
-    'emerald_mint': {
-        'name': 'Xanh Ngọc & Bạc Hà',
-        'bg': '#010605',
-        'wire': 'rgba(209,250,229,0.32)',
-        'wire_dim': 'rgba(52,211,153,0.14)',
-        'primary': '#34d399',
-        'secondary': '#38bdf8',
-        'pink': '#fbbf24',
-        'danger': '#f87171',
-        'glow': 'rgba(52,211,153,0.26)',
-        'text': '#f0fdf4',
-        'muted': '#bbf7d0',
-    },
-    'monochrome_gold': {
-        'name': 'Tối Giản Trắng & Vàng Ấm',
-        'bg': '#000000',
-        'wire': 'rgba(255,255,255,0.40)',
-        'wire_dim': 'rgba(255,255,255,0.16)',
-        'primary': '#fde047',
-        'secondary': '#e2e8f0',
-        'pink': '#fbbf24',
-        'danger': '#ef4444',
-        'glow': 'rgba(253,224,71,0.24)',
-        'text': '#ffffff',
-        'muted': '#d4d4d8',
-    },
+_DEFAULT_VARIANT = VARIANTS_LIST[0] if VARIANTS_LIST else {
+    'id': 'tinh_lang', 'label': 'Tĩnh lặng', 'depth': 1.0, 'rain': 0.0, 'stars': 0.45,
+    'fog': 0.15, 'reflect': 0.0, 'grid': 1.0, 'spot': 0.35,
 }
-
-_SCENE_ALIASES = {
-    'hanh lang vo tan': 'hanh_lang_vo_tan', 'hành lang vô tận': 'hanh_lang_vo_tan', 'hanh_lang': 'hanh_lang_vo_tan',
-    'can phong trong': 'can_phong_trong', 'căn phòng trống': 'can_phong_trong', 'phong trong': 'can_phong_trong',
-    'phong dem suy tu': 'phong_dem_suy_tu', 'phòng đêm suy tư': 'phong_dem_suy_tu', 'phong dem': 'phong_dem_suy_tu',
-    'tram xe dem': 'tram_xe_dem', 'trạm xe đêm': 'tram_xe_dem', 'tram xe buyt': 'tram_xe_dem',
-    'san thuong dem': 'san_thuong_dem', 'sân thượng đêm': 'san_thuong_dem', 'san thuong': 'san_thuong_dem',
-    'cau thang xoan': 'cau_thang_xoan', 'cầu thang xoắn': 'cau_thang_xoan', 'cau thang': 'cau_thang_xoan',
-    'thu vien bong toi': 'thu_vien_bong_toi', 'thư viện bóng tối': 'thu_vien_bong_toi', 'thu vien': 'thu_vien_bong_toi',
-    'ga tau dem': 'ga_tau_dem', 'ga tàu đêm': 'ga_tau_dem', 'san ga': 'ga_tau_dem',
-    'cua so mua': 'cua_so_mua', 'cửa sổ mưa': 'cua_so_mua', 'dem mua': 'cua_so_mua',
-    'con duong ngan sao': 'con_duong_ngan_sao', 'con đường ngàn sao': 'con_duong_ngan_sao', 'con duong': 'con_duong_ngan_sao',
-    'san khau anh sang': 'san_khau_anh_sang', 'sân khấu ánh sáng': 'san_khau_anh_sang', 'san khau': 'san_khau_anh_sang',
-    'ban lam viec dem': 'ban_lam_viec_dem', 'bàn làm việc đêm': 'ban_lam_viec_dem', 'ban lam viec': 'ban_lam_viec_dem',
-}
-
-_METAPHOR_ALIASES = {
-    'con lac': 'con_lac', 'con lắc': 'con_lac',
-    'dau x': 'dau_x', 'dấu x': 'dau_x', 'gach bo': 'dau_x',
-    'thanh nang luong': 'thanh_nang_luong', 'thanh năng lượng': 'thanh_nang_luong', 'nang luong': 'thanh_nang_luong',
-    'so sanh': 'so_sanh', 'so sánh': 'so_sanh',
-    'dien thoai dem': 'dien_thoai_dem', 'điện thoại đêm': 'dien_thoai_dem', 'dien thoai': 'dien_thoai_dem',
-    'ban co': 'ban_co', 'bàn cờ': 'ban_co',
-    'khoi lap phuong': 'khoi_lap_phuong', 'khối lập phương': 'khoi_lap_phuong', 'lap phuong': 'khoi_lap_phuong',
-    'cua anh sang': 'cua_anh_sang', 'cửa ánh sáng': 'cua_anh_sang', 'anh sang': 'cua_anh_sang',
-    'can bang': 'can_bang', 'cân bằng': 'can_bang', 'can can': 'can_bang',
-    'vong lap': 'vong_lap', 'vòng lặp': 'vong_lap',
-    'do thi song': 'do_thi_song', 'đồ thị sóng': 'do_thi_song', 'song': 'do_thi_song',
-    'la ban': 'la_ban', 'la bàn': 'la_ban',
-}
-
-_DEFAULT_SCENE_ORDER = list(PHILOSOPHY_SCENES.keys())
-_DEFAULT_METAPHOR_ORDER = list(PHILOSOPHY_METAPHORS.keys())
+_DEFAULT_SCENE_ORDER = [b['id'] for b in BASE_SCENES_LIST] or ['hanh_lang_vo_tan']
+_DEFAULT_METAPHOR_ORDER = [m['id'] for m in METAPHORS_LIST] or ['con_lac']
 
 
 def _norm_key(s: str) -> str:
@@ -219,19 +102,52 @@ def _norm_key(s: str) -> str:
     return re.sub(r'\s+', ' ', re.sub(r'[^a-z0-9_ ]+', ' ', x)).strip()
 
 
+def resolve_scene_spec(raw: str, fallback_idx: int = 0) -> Dict[str, Any]:
+    """Phân giải bất kỳ ID nào trong 3.600 bối cảnh (`<base>__<variant>__<accent>`, `<base>__<variant>`, `<base>`, hoặc từ khóa tiếng Việt)."""
+    s = str(raw or '').strip()
+    parts = [p.strip().lower() for p in s.split('__') if p.strip()]
+    base_raw = parts[0] if parts else ''
+    var_raw = parts[1] if len(parts) >= 2 else ''
+    acc_raw = parts[2] if len(parts) >= 3 else ''
+
+    base_obj = BASE_SCENE_MAP.get(base_raw)
+    if base_obj is None:
+        nk = _norm_key(base_raw)
+        if nk.replace(' ', '_') in BASE_SCENE_MAP:
+            base_obj = BASE_SCENE_MAP[nk.replace(' ', '_')]
+        else:
+            for b in BASE_SCENES_LIST:
+                kws = [_norm_key(b['label'])] + [_norm_key(k) for k in b.get('keywords', [])]
+                if any(k and (k in nk or nk in k) for k in kws if nk):
+                    base_obj = b
+                    break
+    if base_obj is None:
+        base_obj = BASE_SCENES_LIST[fallback_idx % len(BASE_SCENES_LIST)]
+
+    var_obj = VARIANT_MAP.get(var_raw)
+    if var_obj is None:
+        # Gán tự động biến thể không khí đa dạng nếu người dùng chỉ ghi tên gốc
+        var_obj = VARIANTS_LIST[fallback_idx % len(VARIANTS_LIST)] if VARIANTS_LIST else _DEFAULT_VARIANT
+
+    acc_override = acc_raw if acc_raw in ACCENT_THEMES else ''
+    return {
+        'id': f"{base_obj['id']}__{var_obj['id']}" + (f"__{acc_override}" if acc_override else ''),
+        'base': base_obj['id'],
+        'arch': base_obj['arch'],
+        'variant': var_obj['id'],
+        'accent_override': acc_override,
+        'depth': float(var_obj.get('depth', 1.0)),
+        'rain': float(var_obj.get('rain', 0.0)),
+        'stars': float(var_obj.get('stars', 0.45)),
+        'fog': float(var_obj.get('fog', 0.15)),
+        'reflect': float(var_obj.get('reflect', 0.0)),
+        'grid': float(var_obj.get('grid', 1.0)),
+        'spot': float(var_obj.get('spot', 0.35)),
+    }
+
+
 def resolve_scene_id(raw: str, fallback_idx: int = 0) -> str:
-    k = str(raw or '').strip().lower()
-    if k in PHILOSOPHY_SCENES:
-        return k
-    nk = _norm_key(raw)
-    if nk.replace(' ', '_') in PHILOSOPHY_SCENES:
-        return nk.replace(' ', '_')
-    if nk in _SCENE_ALIASES:
-        return _SCENE_ALIASES[nk]
-    for ak, av in _SCENE_ALIASES.items():
-        if ak in nk or nk in ak:
-            return av
-    return _DEFAULT_SCENE_ORDER[fallback_idx % len(_DEFAULT_SCENE_ORDER)]
+    return resolve_scene_spec(raw, fallback_idx)['id']
 
 
 def resolve_metaphor_id(raw: str, fallback_idx: int = 0) -> str:
@@ -241,25 +157,25 @@ def resolve_metaphor_id(raw: str, fallback_idx: int = 0) -> str:
     nk = _norm_key(raw)
     if nk.replace(' ', '_') in PHILOSOPHY_METAPHORS:
         return nk.replace(' ', '_')
-    if nk in _METAPHOR_ALIASES:
-        return _METAPHOR_ALIASES[nk]
-    for ak, av in _METAPHOR_ALIASES.items():
-        if ak in nk or nk in ak:
-            return av
+    for m in METAPHORS_LIST:
+        ml = _norm_key(m['label'])
+        if nk and (nk in ml or ml in nk or m['id'].replace('_', ' ') in nk):
+            return m['id']
     return _DEFAULT_METAPHOR_ORDER[fallback_idx % len(_DEFAULT_METAPHOR_ORDER)]
 
 
 def parse_philosophy_script(script: str, default_theme: str = 'amber_cyan', default_host: str = 'nam_hoodie') -> Dict[str, Any]:
-    """Phân tích kịch bản Triết Lý Neon thành metadata + danh sách cảnh và nhịp thoại."""
+    """Phân tích kịch bản Triết Lý Neon thành metadata + danh sách cảnh và nhịp thoại (chống lặp liền kề)."""
+    default_mus = DEFAULT_MUSIC_KEY if os.path.isfile(os.path.join(HERE, 'assets', 'nhac', f'{DEFAULT_MUSIC_KEY}.m4a')) else 'tram_lang'
     meta: Dict[str, Any] = {
         'title': 'Góc Suy Ngẫm Đêm Khuya',
-        'music': 'tram_lang',
+        'music': default_mus,
         'host_style': default_host if default_host in PHILOSOPHY_OUTFITS else 'nam_hoodie',
         'accent_theme': default_theme if default_theme in ACCENT_THEMES else 'amber_cyan',
     }
     scenes: List[Dict[str, Any]] = []
     cur: Dict[str, Any] | None = None
-    used_scenes: List[str] = []
+    used_bases: List[str] = []
 
     def _flush():
         nonlocal cur
@@ -298,12 +214,13 @@ def parse_philosophy_script(script: str, default_theme: str = 'amber_cyan', defa
             _flush()
             parts = [p.strip() for p in m_sc.group(1).split('|') if p.strip()]
             sc_idx = len(scenes)
-            sc_id = resolve_scene_id(parts[0] if parts else '', fallback_idx=sc_idx)
-            # Tránh lặp bối cảnh liền kề nếu người dùng vô tình ghi trùng
-            if used_scenes and sc_id == used_scenes[-1]:
-                alts = [k for k in _DEFAULT_SCENE_ORDER if k != used_scenes[-1]]
-                sc_id = alts[sc_idx % len(alts)]
-            used_scenes.append(sc_id)
+            spec = resolve_scene_spec(parts[0] if parts else '', fallback_idx=sc_idx)
+            # Đảm bảo không trùng bối cảnh gốc liền kề
+            if used_bases and spec['base'] == used_bases[-1]:
+                alts = [k for k in _DEFAULT_SCENE_ORDER if k != used_bases[-1]]
+                alt_base = alts[sc_idx % len(alts)]
+                spec = resolve_scene_spec(f"{alt_base}__{spec['variant']}" + (f"__{spec['accent_override']}" if spec['accent_override'] else ''), fallback_idx=sc_idx)
+            used_bases.append(spec['base'])
 
             met_id = resolve_metaphor_id(parts[1] if len(parts) >= 2 else '', fallback_idx=sc_idx)
             opts: Dict[str, Any] = {'left': '', 'right': '', 'labels': [], 'time': '0:00', 'pose': ''}
@@ -328,11 +245,11 @@ def parse_philosophy_script(script: str, default_theme: str = 'amber_cyan', defa
             if not opts['pose']:
                 if met_id == 'cua_anh_sang':
                     opts['pose'] = 'quay_lung'
-                elif met_id == 'ban_co':
+                elif met_id in ('ban_co', 'cau_noi'):
                     opts['pose'] = 'hai_nguoi'
-                elif met_id in ('so_sanh', 'dien_thoai_dem'):
+                elif met_id in ('so_sanh', 'dien_thoai_dem', 'tin_nhan_chua_gui'):
                     opts['pose'] = 'chi_tay'
-                elif sc_id == 'can_phong_trong':
+                elif spec['arch'] == 'empty_room':
                     opts['pose'] = 'mo_cua'
                 elif sc_idx % 3 == 1:
                     opts['pose'] = 'suy_ngam'
@@ -340,7 +257,20 @@ def parse_philosophy_script(script: str, default_theme: str = 'amber_cyan', defa
                     opts['pose'] = 'dung'
 
             cur = {
-                'scene': sc_id,
+                'scene': spec['id'],
+                'base': spec['base'],
+                'arch': spec['arch'],
+                'variant': spec['variant'],
+                'accent_override': spec['accent_override'],
+                'params': {
+                    'depth': spec['depth'],
+                    'rain': spec['rain'],
+                    'stars': spec['stars'],
+                    'fog': spec['fog'],
+                    'reflect': spec['reflect'],
+                    'grid': spec['grid'],
+                    'spot': spec['spot'],
+                },
                 'metaphor': met_id,
                 'left': opts['left'],
                 'right': opts['right'],
@@ -352,30 +282,33 @@ def parse_philosophy_script(script: str, default_theme: str = 'amber_cyan', defa
             continue
 
         if cur is None:
-            sc_id = _DEFAULT_SCENE_ORDER[0]
-            used_scenes.append(sc_id)
+            spec = resolve_scene_spec('hanh_lang_vo_tan', fallback_idx=0)
+            used_bases.append(spec['base'])
             cur = {
-                'scene': sc_id,
+                'scene': spec['id'],
+                'base': spec['base'],
+                'arch': spec['arch'],
+                'variant': spec['variant'],
+                'accent_override': '',
+                'params': {'depth': 1.0, 'rain': 0.0, 'stars': 0.45, 'fog': 0.15, 'reflect': 0.0, 'grid': 1.0, 'spot': 0.35},
                 'metaphor': 'con_lac',
-                'left': '',
-                'right': '',
-                'labels': [],
-                'time': '0:00',
-                'pose': 'dung',
+                'left': '', 'right': '', 'labels': [], 'time': '0:00', 'pose': 'dung',
                 'lines': [],
             }
         cur['lines'].append(line)
 
     _flush()
     if not scenes:
+        spec = resolve_scene_spec('hanh_lang_vo_tan', fallback_idx=0)
         scenes.append({
-            'scene': 'hanh_lang_vo_tan',
+            'scene': spec['id'],
+            'base': spec['base'],
+            'arch': spec['arch'],
+            'variant': spec['variant'],
+            'accent_override': '',
+            'params': {'depth': 1.0, 'rain': 0.0, 'stars': 0.45, 'fog': 0.15, 'reflect': 0.0, 'grid': 1.0, 'spot': 0.35},
             'metaphor': 'con_lac',
-            'left': 'giữ lại',
-            'right': 'buông tay',
-            'labels': ['lưng chừng'],
-            'time': '0:00',
-            'pose': 'dung',
+            'left': 'giữ lại', 'right': 'buông tay', 'labels': ['lưng chừng'], 'time': '0:00', 'pose': 'dung',
             'lines': [meta['title']],
         })
     return {'meta': meta, 'scenes': scenes}
@@ -400,19 +333,17 @@ def _mix_audio(
         if m > 0:
             vo[i0 : i0 + m] += arr[:m]
 
-    # Âm thanh chuyển cảnh rất tinh tế, giữ không khí radio đêm khuya
     for si, sc in enumerate(scenes):
         if si == 0:
-            s_snd = SFX.synth('curtain_swell', SR) * 0.28
+            s_snd = SFX.synth('curtain_swell', SR) * 0.26
             i0 = 0
         else:
-            s_snd = SFX.synth('ui_glass_tick', SR) * 0.22
+            s_snd = SFX.synth('ui_glass_tick', SR) * 0.20
             i0 = max(0, int((sc['t0'] - 0.08) * SR))
         m = min(len(s_snd), n_tot - i0)
         if m > 0:
             fx[i0 : i0 + m] += s_snd[:m]
 
-    # Nhịp hoạt động giọng đọc để duck nhạc nền êm ái
     step = SR // 100
     n_env = n_tot // step
     act = np.zeros(n_env, dtype=np.float32)
@@ -450,7 +381,6 @@ def _mix_audio(
     fo = min(int(1.4 * SR), len(y) // 4)
     if fo > 4:
         y[-fo:] *= np.linspace(1.0, 0.0, fo, dtype=np.float32)
-    # Soft-knee limiter sạch: tuyến tính 1:1 dưới 0.84
     ay = np.abs(y)
     thr = 0.84
     knee = 0.12
@@ -468,11 +398,7 @@ def _mix_audio(
     return out_wav, env
 
 
-def _build_html_doc(
-    data: Dict[str, Any],
-    w: int,
-    h: int,
-) -> str:
+def _build_html_doc(data: Dict[str, Any], w: int, h: int) -> str:
     payload = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
     return f"""<!doctype html>
 <html lang="vi">
@@ -495,7 +421,8 @@ const DATA = {payload};
 const W = {w}, H = {h}, IS_VERT = H > W;
 const C = document.getElementById('c');
 const G = C.getContext('2d', {{ alpha: false }});
-const T = DATA.theme;
+const THEMES = DATA.themes;
+let T = DATA.theme;
 const SCENES = DATA.scenes;
 const BEATS = DATA.beats;
 const ENV = DATA.env || [];
@@ -504,11 +431,7 @@ function clamp(v, a, b) {{ return Math.max(a, Math.min(b, v)); }}
 function lerp(a, b, t) {{ return a + (b - a) * t; }}
 function easeOut(t) {{ t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }}
 function easeInOut(t) {{ t = clamp(t, 0, 1); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2; }}
-
-function getEnv(sec) {{
-  const idx = Math.floor(sec * 60);
-  return (idx >= 0 && idx < ENV.length) ? ENV[idx] : 0;
-}}
+function getEnv(sec) {{ const idx = Math.floor(sec * 60); return (idx >= 0 && idx < ENV.length) ? ENV[idx] : 0; }}
 
 function drawRoundRect(x, y, rw, rh, r) {{
   r = Math.min(r, rw / 2, rh / 2);
@@ -556,50 +479,73 @@ function drawGlowText(text, x, y, size, col, align='center', italic=false, weigh
   G.restore();
 }}
 
-// Bụi sao / hạt ánh sáng lơ lửng rất dịu tạo chiều sâu
-function drawAtmosphere(t, alpha=1.0) {{
-  const rg = G.createRadialGradient(W * 0.5, H * 0.48, Math.min(W, H) * 0.08, W * 0.5, H * 0.5, Math.max(W, H) * 0.68);
+function drawAtmosphere(t, P) {{
+  const rg = G.createRadialGradient(W * 0.5, H * 0.48, Math.min(W, H) * 0.06, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
   rg.addColorStop(0, T.glow);
   rg.addColorStop(0.55, 'rgba(0,0,0,0)');
-  rg.addColorStop(1, 'rgba(0,0,0,0.65)');
+  rg.addColorStop(1, 'rgba(0,0,0,0.72)');
   G.fillStyle = T.bg;
   G.fillRect(0, 0, W, H);
   G.save();
-  G.globalAlpha = 0.25 * alpha;
+  G.globalAlpha = clamp(0.18 + P.spot * 0.30, 0.12, 0.52);
   G.fillStyle = rg;
   G.fillRect(0, 0, W, H);
   G.restore();
 
+  // Sương mù đáy khung hình nếu fog > 0.2
+  if (P.fog > 0.18) {{
+    const fg = G.createLinearGradient(0, H * 0.48, 0, H);
+    fg.addColorStop(0, 'rgba(0,0,0,0)');
+    fg.addColorStop(1, T.glow);
+    G.save();
+    G.globalAlpha = clamp(P.fog * 0.22, 0, 0.22);
+    G.fillStyle = fg;
+    G.fillRect(0, H * 0.48, W, H * 0.52);
+    G.restore();
+  }}
+
+  // Bụi sao điều biến theo biến thể `stars`
+  const nStars = Math.round(18 + P.stars * 52);
   G.save();
-  for (let i = 0; i < 34; i++) {{
-    const px = ((i * 197.3 + t * (4 + (i % 5) * 2.2)) % (W + 40)) - 20;
+  for (let i = 0; i < nStars; i++) {{
+    const px = ((i * 197.3 + t * (3.5 + (i % 5) * 1.9)) % (W + 40)) - 20;
     const py = ((i * 131.7 + Math.sin(t * 0.5 + i) * 18) % H + H) % H;
-    const r = 1.0 + (i % 3) * 0.65;
-    G.globalAlpha = (0.12 + 0.14 * (0.5 + 0.5 * Math.sin(t * 1.4 + i * 2.1))) * alpha;
+    const r = 0.9 + (i % 3) * 0.65;
+    G.globalAlpha = (0.10 + 0.16 * (0.5 + 0.5 * Math.sin(t * 1.4 + i * 2.1))) * clamp(P.stars + 0.3, 0.3, 1.0);
     G.fillStyle = (i % 4 === 0) ? T.primary : '#e2e8f0';
-    G.beginPath();
-    G.arc(px, py, r, 0, Math.PI * 2);
-    G.fill();
+    G.beginPath(); G.arc(px, py, r, 0, Math.PI * 2); G.fill();
   }}
   G.restore();
+
+  // Mưa đêm chéo nếu rain > 0.1
+  if (P.rain > 0.1) {{
+    const nDrops = Math.round(P.rain * 55);
+    G.save();
+    G.strokeStyle = 'rgba(186,230,253,0.34)';
+    G.lineWidth = 1.1;
+    for (let i = 0; i < nDrops; i++) {{
+      const rx = ((i * 93.7 + t * 80) % (W + 60)) - 30;
+      const ry = ((i * 57.3 + t * 420) % (H + 60)) - 30;
+      G.beginPath(); G.moveTo(rx, ry); G.lineTo(rx - 8, ry + 24); G.stroke();
+    }}
+    G.restore();
+  }}
 }}
 
-// ----------------- 12 BỐI CẢNH WIREFRAME 1 ĐIỂM TỤ -----------------
-function drawPerspectiveRoom(cx, cy, bw, bh, alpha=1.0) {{
+function drawPerspectiveRoom(cx, cy, bw, bh, alpha, gridMul=1.0) {{
   G.save();
   G.globalAlpha = alpha;
   G.strokeStyle = T.wire;
-  G.lineWidth = Math.max(1.2, W / 1100);
+  G.lineWidth = Math.max(1.2, W / 1080);
   const bx = cx - bw / 2, by = cy - bh / 2;
   G.strokeRect(bx, by, bw, bh);
-  // 4 đường phối cảnh tới 4 góc màn hình
   [[bx, by, 0, 0], [bx + bw, by, W, 0], [bx, by + bh, 0, H], [bx + bw, by + bh, W, H]].forEach(([x1, y1, x2, y2]) => {{
     G.beginPath(); G.moveTo(x1, y1); G.lineTo(x2, y2); G.stroke();
   }});
-  // Lưới sàn nhẹ
+  const lines = Math.max(4, Math.round(6 * gridMul));
   G.strokeStyle = T.wire_dim;
-  for (let i = 1; i < 6; i++) {{
-    const u = i / 6;
+  for (let i = 1; i < lines; i++) {{
+    const u = i / lines;
     const y = lerp(by + bh, H, u * u);
     const xl = lerp(bx, 0, (y - (by + bh)) / Math.max(1, H - (by + bh)));
     const xr = lerp(bx + bw, W, (y - (by + bh)) / Math.max(1, H - (by + bh)));
@@ -608,188 +554,176 @@ function drawPerspectiveRoom(cx, cy, bw, bh, alpha=1.0) {{
   G.restore();
 }}
 
-function drawSceneBG(sceneId, t, p) {{
+// ----------------- 28 HỌ KIẾN TRÚC WIREFRAME (40 BỐI CẢNH × 15 KHÔNG KHÍ × 6 MÀU = 3.600) -----------------
+function drawSceneBG(sc, t, p) {{
+  const arch = sc.arch || 'corridor';
+  const P = sc.params || {{ depth: 1.0, rain: 0, stars: 0.45, fog: 0.15, reflect: 0, grid: 1.0, spot: 0.35 }};
   const vx = W * 0.5, vy = IS_VERT ? H * 0.45 : H * 0.46;
-  const bw = IS_VERT ? W * 0.62 : W * 0.54;
-  const bh = IS_VERT ? H * 0.36 : H * 0.44;
+  const bw = IS_VERT ? W * 0.62 / P.depth : W * 0.54 / P.depth;
+  const bh = IS_VERT ? H * 0.36 / P.depth : H * 0.44 / P.depth;
   const bx = vx - bw / 2, by = vy - bh / 2;
-  G.save();
-  G.lineWidth = Math.max(1.2, W / 1050);
 
-  if (sceneId === 'hanh_lang_vo_tan') {{
-    const layers = 7;
-    const drift = (t * 0.22) % 1;
+  G.save();
+  G.lineWidth = Math.max(1.2, W / 1040);
+
+  if (arch === 'corridor' || arch === 'mirror_hall' || arch === 'metro_tunnel') {{
+    const layers = arch === 'metro_tunnel' ? 9 : 7;
+    const drift = (t * (arch === 'metro_tunnel' ? 0.42 : 0.22)) % 1;
     for (let i = 0; i < layers; i++) {{
-      const k = ((i + drift) / layers);
+      const k = (i + drift) / layers;
       const s = Math.pow(k, 1.55);
-      const rw = lerp(W * 0.14, W * 1.15, s);
-      const rh = lerp(H * 0.12, H * 1.05, s);
-      G.strokeStyle = T.wire;
-      G.globalAlpha = lerp(0.10, 0.52, s);
-      G.strokeRect(vx - rw / 2, vy - rh / 2, rw, rh);
+      const rw = lerp(W * 0.14 / P.depth, W * 1.15, s);
+      const rh = lerp(H * 0.12 / P.depth, H * 1.05, s);
+      G.strokeStyle = (arch === 'mirror_hall' && i % 2 === 0) ? T.secondary : T.wire;
+      G.globalAlpha = lerp(0.12, 0.56, s);
+      if (arch === 'metro_tunnel') {{
+        G.beginPath(); G.ellipse(vx, vy, rw * 0.52, rh * 0.54, 0, Math.PI * 0.85, Math.PI * 2.15); G.stroke();
+      }} else {{
+        G.strokeRect(vx - rw / 2, vy - rh / 2, rw, rh);
+      }}
     }}
-    G.globalAlpha = 0.26;
-    G.strokeStyle = T.wire_dim;
+    G.globalAlpha = 0.28; G.strokeStyle = T.wire_dim;
     [[0,0],[W,0],[0,H],[W,H]].forEach(([x,y]) => {{ G.beginPath(); G.moveTo(vx, vy); G.lineTo(x, y); G.stroke(); }});
-  }} else if (sceneId === 'can_phong_trong') {{
-    drawPerspectiveRoom(vx, vy, bw, bh, 0.9);
-    // Cửa sổ 4 ô trên tường sau (đặt cao hơn vùng nhãn dấu X)
+  }} else if (arch === 'empty_room') {{
+    drawPerspectiveRoom(vx, vy, bw, bh, 0.9, P.grid);
     const wx = bx + bw * 0.12, wy = by + bh * 0.10, ww = bw * 0.18, wh = bh * 0.26;
     G.strokeStyle = T.wire; G.strokeRect(wx, wy, ww, wh);
     G.beginPath(); G.moveTo(wx + ww/2, wy); G.lineTo(wx + ww/2, wy + wh); G.moveTo(wx, wy + wh/2); G.lineTo(wx + ww, wy + wh/2); G.stroke();
-    // Cánh cửa bên phải hé mở dần theo tiến trình
     const dx = bx + bw + (W - (bx + bw)) * 0.22;
     const dw = (W - (bx + bw)) * 0.58;
-    const dy = by + bh * 0.08;
-    const dh = bh * 1.12;
-    G.strokeStyle = 'rgba(248,250,252,0.72)'; G.lineWidth = 2.2;
-    G.strokeRect(dx, dy, dw, dh);
+    const dy = by + bh * 0.08, dh = bh * 1.12;
+    G.strokeStyle = 'rgba(248,250,252,0.74)'; G.lineWidth = 2.2; G.strokeRect(dx, dy, dw, dh);
     const open = 0.12 + 0.18 * easeInOut(p);
-    G.fillStyle = 'rgba(234,179,8,0.08)';
-    G.fillRect(dx, dy, dw * (1 - open), dh);
-    G.fillStyle = T.primary;
-    G.fillRect(dx + dw * 0.12, dy + dh * 0.52, 16, 4);
-  }} else if (sceneId === 'phong_dem_suy_tu') {{
-    drawPerspectiveRoom(vx, vy, bw, bh, 0.85);
-    // 2 đèn trần ánh vàng ấm
+    G.fillStyle = T.glow; G.globalAlpha = 0.22; G.fillRect(dx, dy, dw * (1 - open), dh); G.globalAlpha = 1;
+    G.fillStyle = T.primary; G.fillRect(dx + dw * 0.12, dy + dh * 0.52, 16, 4);
+  }} else if (arch === 'midnight_lounge' || arch === 'cafe_night') {{
+    drawPerspectiveRoom(vx, vy, bw, bh, 0.85, P.grid);
     [0.34, 0.66].forEach(u => {{
       const lx = bx + bw * u;
       G.strokeStyle = T.wire; G.beginPath(); G.moveTo(lx, 0); G.lineTo(lx, by + bh * 0.14); G.stroke();
-      const rg = G.createRadialGradient(lx, by + bh * 0.16, 4, lx, by + bh * 0.18, bw * 0.16);
+      const rg = G.createRadialGradient(lx, by + bh * 0.16, 4, lx, by + bh * 0.18, bw * 0.18);
       rg.addColorStop(0, T.glow); rg.addColorStop(1, 'rgba(0,0,0,0)');
-      G.fillStyle = rg; G.beginPath(); G.arc(lx, by + bh * 0.18, bw * 0.16, 0, Math.PI*2); G.fill();
+      G.fillStyle = rg; G.beginPath(); G.arc(lx, by + bh * 0.18, bw * 0.18, 0, Math.PI*2); G.fill();
       G.strokeStyle = T.primary; G.beginPath(); G.arc(lx, by + bh * 0.15, 14, Math.PI, 0); G.stroke();
     }});
-    // Cửa sổ xanh neon bên trái
-    const sx = bx * 0.14, sy = by * 0.9, sw = bx * 0.62, sh = bh * 0.88;
-    G.strokeStyle = T.secondary; G.lineWidth = 2.0; G.shadowColor = T.secondary; G.shadowBlur = 12;
-    G.strokeRect(sx, sy, sw, sh);
-    G.shadowBlur = 0;
+    const sx = bx * 0.14, sy = by * 0.9, sw = Math.max(40, bx * 0.62), sh = bh * 0.86;
+    G.strokeStyle = T.secondary; G.lineWidth = 2; G.shadowColor = T.secondary; G.shadowBlur = 12;
+    G.strokeRect(sx, sy, sw, sh); G.shadowBlur = 0;
     G.beginPath(); G.moveTo(sx + sw * 0.5, sy); G.lineTo(sx + sw * 0.5, sy + sh); G.stroke();
-    // Vòng elip mặt sàn
-    G.strokeStyle = 'rgba(248,250,252,0.32)'; G.setLineDash([8, 8]);
-    G.beginPath(); G.ellipse(vx, by + bh + (H - (by + bh)) * 0.34, bw * 0.44, bh * 0.14, 0, 0, Math.PI * 2); G.stroke();
-    G.setLineDash([]);
-  }} else if (sceneId === 'tram_xe_dem') {{
+    if (arch === 'cafe_night') {{
+      G.strokeStyle = 'rgba(248,250,252,0.52)';
+      G.beginPath(); G.ellipse(vx, by + bh + 60, bw * 0.22, 16, 0, 0, Math.PI * 2); G.stroke();
+    }}
+  }} else if (arch === 'bus_stop' || arch === 'street_corner' || arch === 'park_lamps') {{
     const horizon = IS_VERT ? H * 0.60 : H * 0.62;
-    G.strokeStyle = T.wire_dim;
-    G.beginPath(); G.moveTo(0, horizon); G.lineTo(W, horizon); G.stroke();
-    // Tòa nhà xa mờ
-    for (let i = 0; i < 10; i++) {{
-      const rx = (i / 10) * W + 16;
-      const rw = W * 0.055;
-      const rh = H * (0.10 + (i * 37 % 11) * 0.014);
-      G.strokeStyle = T.wire_dim;
-      G.strokeRect(rx, horizon - rh, rw, rh);
+    G.strokeStyle = T.wire_dim; G.beginPath(); G.moveTo(0, horizon); G.lineTo(W, horizon); G.stroke();
+    for (let i = 0; i < 11; i++) {{
+      const rx = (i / 11) * W + 12, rw = W * 0.056, rh = H * (0.09 + ((i * 37) % 12) * 0.015);
+      G.strokeStyle = T.wire_dim; G.strokeRect(rx, horizon - rh, rw, rh);
     }}
-    // Nhà chờ xe buýt wireframe
-    const shw = IS_VERT ? W * 0.78 : W * 0.48;
-    const shh = IS_VERT ? H * 0.24 : H * 0.36;
-    const shx = vx - shw / 2, shy = horizon - shh * 0.72;
-    G.strokeStyle = 'rgba(248,250,252,0.68)'; G.lineWidth = 2.0;
-    G.beginPath(); G.moveTo(shx - 20, shy); G.lineTo(shx + shw + 20, shy); G.stroke();
-    G.beginPath(); G.moveTo(shx, shy); G.lineTo(shx, horizon + 40); G.moveTo(shx + shw, shy); G.lineTo(shx + shw, horizon + 40); G.stroke();
-    // Ghế dài
-    G.strokeRect(shx + shw * 0.16, horizon - 20, shw * 0.68, 20);
-    // Đèn nhỏ dưới mái
-    [0.2, 0.5, 0.8].forEach(u => {{
-      const lx = shx + shw * u;
-      G.fillStyle = T.primary; G.shadowColor = T.primary; G.shadowBlur = 10;
-      G.beginPath(); G.arc(lx, shy + 10, 3.5, 0, Math.PI * 2); G.fill();
-    }});
-    G.shadowBlur = 0;
-  }} else if (sceneId === 'san_thuong_dem') {{
+    if (arch === 'park_lamps') {{
+      [0.24, 0.76].forEach(u => {{
+        const lx = W * u;
+        G.strokeStyle = 'rgba(248,250,252,0.65)'; G.lineWidth = 2;
+        G.beginPath(); G.moveTo(lx, horizon + 44); G.lineTo(lx, horizon - H * 0.26); G.stroke();
+        const lg = G.createRadialGradient(lx, horizon - H * 0.26, 4, lx, horizon - H * 0.26, 90);
+        lg.addColorStop(0, T.glow); lg.addColorStop(1, 'rgba(0,0,0,0)');
+        G.fillStyle = lg; G.beginPath(); G.arc(lx, horizon - H * 0.26, 90, 0, Math.PI * 2); G.fill();
+      }});
+    }} else {{
+      const shw = IS_VERT ? W * 0.78 : W * 0.48, shh = IS_VERT ? H * 0.24 : H * 0.36;
+      const shx = vx - shw / 2, shy = horizon - shh * 0.72;
+      G.strokeStyle = 'rgba(248,250,252,0.68)'; G.lineWidth = 2.0;
+      G.beginPath(); G.moveTo(shx - 20, shy); G.lineTo(shx + shw + 20, shy); G.stroke();
+      G.beginPath(); G.moveTo(shx, shy); G.lineTo(shx, horizon + 40); G.moveTo(shx + shw, shy); G.lineTo(shx + shw, horizon + 40); G.stroke();
+      G.strokeRect(shx + shw * 0.16, horizon - 20, shw * 0.68, 20);
+      [0.2, 0.5, 0.8].forEach(u => {{
+        G.fillStyle = T.primary; G.shadowColor = T.primary; G.shadowBlur = 10;
+        G.beginPath(); G.arc(shx + shw * u, shy + 10, 3.5, 0, Math.PI * 2); G.fill();
+      }});
+      G.shadowBlur = 0;
+    }}
+  }} else if (arch === 'rooftop' || arch === 'balcony_city' || arch === 'bridge_overpass') {{
     const horizon = IS_VERT ? H * 0.58 : H * 0.60;
-    // Lưới chân trời
-    G.strokeStyle = T.wire;
-    G.beginPath(); G.moveTo(0, horizon + H * 0.12); G.lineTo(W, horizon + H * 0.12); G.stroke();
     for (let i = 0; i <= 14; i++) {{
-      const rx = (i / 14) * W;
       G.strokeStyle = T.wire_dim;
-      G.beginPath(); G.moveTo(vx, horizon - H * 0.18); G.lineTo(rx, H); G.stroke();
+      G.beginPath(); G.moveTo(vx, horizon - H * 0.16); G.lineTo((i / 14) * W, H); G.stroke();
     }}
-    // Skyline thành phố đêm
     for (let i = 0; i < 16; i++) {{
-      const bx2 = i * (W / 16) + 8;
-      const bw2 = W / 18;
-      const bh2 = H * (0.08 + ((i * 53) % 13) * 0.016);
-      G.strokeStyle = T.wire;
-      G.strokeRect(bx2, horizon - bh2, bw2, bh2);
-      if (i % 3 === 0) {{
-        G.fillStyle = T.primary; G.globalAlpha = 0.35;
-        G.fillRect(bx2 + bw2 * 0.3, horizon - bh2 + 12, 4, 4);
-        G.globalAlpha = 1;
+      const bx2 = i * (W / 16) + 8, bw2 = W / 18, bh2 = H * (0.08 + ((i * 53) % 13) * 0.017);
+      G.strokeStyle = T.wire; G.strokeRect(bx2, horizon - bh2, bw2, bh2);
+    }}
+    if (arch === 'bridge_overpass') {{
+      G.strokeStyle = T.primary; G.lineWidth = 2;
+      G.beginPath(); G.moveTo(0, horizon - H * 0.18); G.quadraticCurveTo(vx, horizon + H * 0.06, W, horizon - H * 0.18); G.stroke();
+      for (let i = 1; i < 14; i++) {{
+        const x = (i / 14) * W;
+        G.strokeStyle = T.wire_dim; G.beginPath(); G.moveTo(x, horizon - H * 0.12); G.lineTo(x, horizon + 44); G.stroke();
       }}
     }}
-    // Lan can sân thượng
     G.strokeStyle = 'rgba(248,250,252,0.52)'; G.lineWidth = 2;
     G.beginPath(); G.moveTo(0, horizon + 46); G.lineTo(W, horizon + 46); G.stroke();
-  }} else if (sceneId === 'cau_thang_xoan') {{
-    const steps = 14;
-    for (let i = 0; i < steps; i++) {{
-      const u = i / steps;
-      const ang = u * Math.PI * 2.2 + t * 0.3;
+  }} else if (arch === 'spiral_stairs') {{
+    for (let i = 0; i < 16; i++) {{
+      const u = i / 16, ang = u * Math.PI * 2.4 + t * 0.28;
       const r = lerp(Math.min(W, H) * 0.08, Math.min(W, H) * 0.42, u);
-      const sx = vx + Math.cos(ang) * r;
-      const sy = vy + Math.sin(ang) * r * 0.62 - (u - 0.5) * H * 0.32;
-      G.strokeStyle = i % 3 === 0 ? T.primary : T.wire;
-      G.globalAlpha = 0.28 + 0.52 * u;
+      const sx = vx + Math.cos(ang) * r, sy = vy + Math.sin(ang) * r * 0.62 - (u - 0.5) * H * 0.32;
+      G.strokeStyle = i % 3 === 0 ? T.primary : T.wire; G.globalAlpha = 0.28 + 0.52 * u;
       G.strokeRect(sx - 24 * (0.5 + u), sy - 8, 48 * (0.5 + u), 14);
     }}
     G.globalAlpha = 1;
-  }} else if (sceneId === 'thu_vien_bong_toi') {{
-    drawPerspectiveRoom(vx, vy, bw * 0.9, bh, 0.72);
-    // Kệ sách hai bên phối cảnh
-    for (let side of [-1, 1]) {{
+  }} else if (arch === 'library' || arch === 'hospital_corridor' || arch === 'underground_garage') {{
+    drawPerspectiveRoom(vx, vy, bw * 0.9, bh, 0.78, P.grid);
+    for (const side of [-1, 1]) {{
       for (let r = 0; r < 5; r++) {{
-        const y1 = by + bh * (0.14 + r * 0.18);
-        const y2 = lerp(0, H, 0.14 + r * 0.18);
-        const x1 = side < 0 ? bx : bx + bw * 0.9;
-        const x2 = side < 0 ? 0 : W;
-        G.strokeStyle = T.wire_dim;
-        G.beginPath(); G.moveTo(x1, y1); G.lineTo(x2, y2); G.stroke();
+        const y1 = by + bh * (0.14 + r * 0.18), y2 = lerp(0, H, 0.14 + r * 0.18);
+        G.strokeStyle = (arch === 'hospital_corridor' && r === 0) ? T.secondary : T.wire_dim;
+        G.beginPath(); G.moveTo(side < 0 ? bx : bx + bw * 0.9, y1); G.lineTo(side < 0 ? 0 : W, y2); G.stroke();
       }}
     }}
-  }} else if (sceneId === 'ga_tau_dem') {{
-    const horizon = IS_VERT ? H * 0.54 : H * 0.52;
-    G.strokeStyle = T.wire;
-    [-1, 1].forEach(s => {{
-      G.beginPath(); G.moveTo(vx + s * 14, horizon); G.lineTo(vx + s * W * 0.45, H); G.stroke();
-      G.beginPath(); G.moveTo(vx + s * 36, horizon); G.lineTo(vx + s * W * 0.72, H); G.stroke();
-    }});
-    for (let i = 0; i < 10; i++) {{
-      const u = ((i + (t * 0.5) % 1) / 10);
-      const y = lerp(horizon, H, u * u);
-      const hw = lerp(22, W * 0.65, u * u);
+  }} else if (arch === 'train_station' || arch === 'star_road' || arch === 'pier_fog' || arch === 'night_beach') {{
+    const horizon = IS_VERT ? H * 0.54 : H * 0.54;
+    G.strokeStyle = T.wire_dim; G.beginPath(); G.moveTo(0, horizon); G.lineTo(W, horizon); G.stroke();
+    if (arch === 'night_beach') {{
+      for (let r = 0; r < 8; r++) {{
+        const u = (r + (t * 0.3) % 1) / 8;
+        const y = lerp(horizon, H, u * u);
+        G.strokeStyle = r % 2 === 0 ? T.secondary : T.wire_dim;
+        G.beginPath();
+        for (let x = 0; x <= W; x += 36) {{
+          const yy = y + Math.sin(x * 0.015 + t * 2 + r) * 5;
+          if (x === 0) G.moveTo(x, yy); else G.lineTo(x, yy);
+        }}
+        G.stroke();
+      }}
+    }} else {{
+      G.strokeStyle = arch === 'star_road' ? T.primary : T.wire; G.lineWidth = 2;
+      G.beginPath(); G.moveTo(vx - 14, horizon); G.lineTo(vx - W * 0.32, H); G.moveTo(vx + 14, horizon); G.lineTo(vx + W * 0.32, H); G.stroke();
+      for (let i = 0; i < 9; i++) {{
+        const u = (i + (t * 0.55) % 1) / 9, y = lerp(horizon, H, u * u);
+        G.strokeStyle = T.wire_dim; G.beginPath(); G.moveTo(vx - lerp(18, W * 0.45, u * u), y); G.lineTo(vx + lerp(18, W * 0.45, u * u), y); G.stroke();
+      }}
+    }}
+  }} else if (arch === 'rain_window' || arch === 'bamboo_wind' || arch === 'starlit_hill') {{
+    if (arch === 'bamboo_wind') {{
+      for (let i = 0; i < 12; i++) {{
+        const bx2 = (i / 11) * W;
+        const sway = Math.sin(t * 1.4 + i) * 14;
+        G.strokeStyle = i % 3 === 0 ? T.primary : T.wire;
+        G.beginPath(); G.moveTo(bx2, H); G.quadraticCurveTo(bx2 + sway, H * 0.5, bx2 + sway * 1.6, 0); G.stroke();
+      }}
+    }} else if (arch === 'starlit_hill') {{
+      G.strokeStyle = T.primary; G.lineWidth = 2.2;
+      G.beginPath(); G.moveTo(0, H * 0.72); G.quadraticCurveTo(vx, H * 0.48, W, H * 0.76); G.stroke();
       G.strokeStyle = T.wire_dim;
-      G.beginPath(); G.moveTo(vx - hw, y); G.lineTo(vx + hw, y); G.stroke();
+      G.beginPath(); G.arc(W * 0.78, H * 0.24, 34, 0, Math.PI * 2); G.stroke();
+    }} else {{
+      const wx = vx - bw * 0.46, wy = vy - bh * 0.46, ww = bw * 0.92, wh = bh * 0.92;
+      G.strokeStyle = T.secondary; G.lineWidth = 2; G.shadowColor = T.secondary; G.shadowBlur = 10;
+      G.strokeRect(wx, wy, ww, wh); G.shadowBlur = 0;
+      G.beginPath(); G.moveTo(wx + ww * 0.5, wy); G.lineTo(wx + ww * 0.5, wy + wh); G.moveTo(wx, wy + wh * 0.55); G.lineTo(wx + ww, wy + wh * 0.55); G.stroke();
     }}
-  }} else if (sceneId === 'cua_so_mua') {{
-    const wx = vx - bw * 0.46, wy = vy - bh * 0.46, ww = bw * 0.92, wh = bh * 0.92;
-    G.strokeStyle = T.secondary; G.lineWidth = 2; G.shadowColor = T.secondary; G.shadowBlur = 10;
-    G.strokeRect(wx, wy, ww, wh);
-    G.shadowBlur = 0;
-    G.beginPath(); G.moveTo(wx + ww * 0.5, wy); G.lineTo(wx + ww * 0.5, wy + wh); G.moveTo(wx, wy + wh * 0.55); G.lineTo(wx + ww, wy + wh * 0.55); G.stroke();
-    // Hạt mưa rơi chéo
-    G.strokeStyle = 'rgba(186,230,253,0.42)'; G.lineWidth = 1.1;
-    for (let i = 0; i < 36; i++) {{
-      const rx = wx + ((i * 67.3 + t * 55) % ww);
-      const ry = wy + ((i * 41.9 + t * 290) % wh);
-      G.beginPath(); G.moveTo(rx, ry); G.lineTo(rx - 6, ry + 18); G.stroke();
-    }}
-  }} else if (sceneId === 'con_duong_ngan_sao') {{
-    const horizon = IS_VERT ? H * 0.52 : H * 0.54;
-    G.strokeStyle = T.wire_dim;
-    G.beginPath(); G.moveTo(0, horizon); G.lineTo(W, horizon); G.stroke();
-    // Vạch đường hút về chân trời
-    G.strokeStyle = T.primary; G.lineWidth = 2;
-    G.beginPath(); G.moveTo(vx, horizon); G.lineTo(vx - W * 0.28, H); G.moveTo(vx, horizon); G.lineTo(vx + W * 0.28, H); G.stroke();
-    for (let i = 0; i < 9; i++) {{
-      const u = ((i + (t * 0.65) % 1) / 9);
-      const y1 = lerp(horizon, H, u * u), y2 = lerp(horizon, H, Math.min(1, (u + 0.05) ** 2));
-      G.strokeStyle = T.wire; G.beginPath(); G.moveTo(vx, y1); G.lineTo(vx, y2); G.stroke();
-    }}
-  }} else if (sceneId === 'san_khau_anh_sang') {{
+  }} else if (arch === 'stage_spotlight' || arch === 'cinema_empty' || arch === 'studio_mic') {{
     const floorY = IS_VERT ? H * 0.72 : H * 0.76;
     const rg = G.createRadialGradient(vx, 0, 12, vx, floorY, W * 0.45);
     rg.addColorStop(0, T.glow); rg.addColorStop(1, 'rgba(0,0,0,0)');
@@ -797,21 +731,31 @@ function drawSceneBG(sceneId, t, p) {{
     G.beginPath(); G.moveTo(vx - 60, 0); G.lineTo(vx + 60, 0); G.lineTo(vx + W * 0.34, floorY); G.lineTo(vx - W * 0.34, floorY); G.closePath(); G.fill();
     G.strokeStyle = T.primary; G.lineWidth = 1.6;
     G.beginPath(); G.ellipse(vx, floorY, W * 0.28, H * 0.06, 0, 0, Math.PI * 2); G.stroke();
+    if (arch === 'cinema_empty') {{
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) {{
+        G.strokeStyle = T.wire_dim;
+        G.strokeRect(W * 0.14 + c * W * 0.095, floorY + 26 + r * 30, W * 0.065, 18);
+      }}
+    }}
   }} else {{
-    // ban_lam_viec_dem
-    drawPerspectiveRoom(vx, vy, bw, bh, 0.75);
+    // midnight_desk / atelier_canvas
+    drawPerspectiveRoom(vx, vy, bw, bh, 0.78, P.grid);
     const ty = IS_VERT ? H * 0.72 : H * 0.74;
     G.strokeStyle = 'rgba(248,250,252,0.58)'; G.lineWidth = 2;
     G.strokeRect(vx - W * 0.28, ty, W * 0.56, 12);
     G.beginPath(); G.moveTo(vx - W * 0.24, ty + 12); G.lineTo(vx - W * 0.24, H); G.moveTo(vx + W * 0.24, ty + 12); G.lineTo(vx + W * 0.24, H); G.stroke();
-    // Màn hình laptop neon phát sáng nhẹ
     G.strokeStyle = T.secondary; G.strokeRect(vx - 72, ty - 84, 144, 82);
+  }}
+  if (P.reflect > 0.25) {{
+    G.globalAlpha = P.reflect * 0.14;
+    G.fillStyle = T.secondary;
+    G.fillRect(0, H * 0.80, W, H * 0.20);
   }}
   G.restore();
 }}
 
-// ----------------- 12 ĐỒ HỌA ẨN DỤ NEON -----------------
-function drawMetaphor(sc, t, p, bi) {{
+// ----------------- 24 ĐỒ HỌA ẨN DỤ NEON -----------------
+function drawMetaphor(sc, t, p) {{
   const id = sc.metaphor;
   const cx = IS_VERT ? W * 0.5 : (sc.pose === 'mo_cua' ? W * 0.42 : sc.pose === 'chi_tay' ? W * 0.56 : W * 0.5);
   const cy = IS_VERT ? H * 0.47 : H * 0.52;
@@ -823,11 +767,9 @@ function drawMetaphor(sc, t, p, bi) {{
 
   G.save();
   if (id === 'con_lac') {{
-    const pivotY = cy - H * 0.20;
-    const arm = Math.min(W, H) * (IS_VERT ? 0.30 : 0.34);
+    const pivotY = cy - H * 0.20, arm = Math.min(W, H) * (IS_VERT ? 0.30 : 0.34);
     const swing = Math.sin(t * 2.1) * 0.58;
-    const bx = cx + Math.sin(swing) * arm;
-    const by = pivotY + Math.cos(swing) * arm;
+    const bx = cx + Math.sin(swing) * arm, by = pivotY + Math.cos(swing) * arm;
     const bobCol = swing < -0.15 ? T.pink : swing > 0.15 ? T.primary : T.secondary;
     G.strokeStyle = 'rgba(248,250,252,0.85)'; G.lineWidth = 3;
     G.beginPath(); G.moveTo(cx, pivotY); G.lineTo(bx, by); G.stroke();
@@ -839,31 +781,24 @@ function drawMetaphor(sc, t, p, bi) {{
     drawGlowText(rightTxt, cx + Math.min(W, H) * 0.30, cy + H * 0.08, lblSize, swing > 0.1 ? T.primary : T.muted, 'center', false, 700);
     if (labels[0]) drawPill(labels[0], cx, cy - H * 0.06, T.secondary, 'rgba(8,14,26,0.88)', Math.round(lblSize * 0.85));
   }} else if (id === 'dau_x') {{
-    const rows = labels.slice(0, 3);
-    if (rows.length < 2) rows.push('lý do đủ đẹp để ở lại');
-    const gap = Math.round(70 * scale);
-    const startY = cy + 36 * scale - ((rows.length - 1) * gap) / 2;
+    const rows = labels.slice(0, 3); if (rows.length < 2) rows.push('lý do đủ đẹp để ở lại');
+    const gap = Math.round(70 * scale), startY = cy + 36 * scale - ((rows.length - 1) * gap) / 2;
     rows.forEach((tx, idx) => {{
-      const ry = startY + idx * gap;
-      const show = easeOut((p * rows.length * 1.15) - idx * 0.72);
+      const ry = startY + idx * gap, show = easeOut((p * rows.length * 1.15) - idx * 0.72);
       if (show <= 0.02) return;
       G.save(); G.globalAlpha = show;
       drawGlowText(tx, cx - 24 * scale, ry, lblSize, T.text, 'right', false, 600);
       const x0 = cx + 26 * scale, sz = 18 * scale;
-      G.strokeStyle = T.danger; G.lineWidth = 5; G.lineCap = 'round';
-      G.shadowColor = T.danger; G.shadowBlur = 14;
-      G.beginPath(); G.moveTo(x0 - sz, ry - sz); G.lineTo(x0 + sz, ry + sz);
-      G.moveTo(x0 + sz, ry - sz); G.lineTo(x0 - sz, ry + sz); G.stroke();
+      G.strokeStyle = T.danger; G.lineWidth = 5; G.lineCap = 'round'; G.shadowColor = T.danger; G.shadowBlur = 14;
+      G.beginPath(); G.moveTo(x0 - sz, ry - sz); G.lineTo(x0 + sz, ry + sz); G.moveTo(x0 + sz, ry - sz); G.lineTo(x0 - sz, ry + sz); G.stroke();
       G.restore();
     }});
   }} else if (id === 'thanh_nang_luong') {{
-    const rows = labels.slice(0, 3);
-    if (rows.length < 2) rows.push('sự tỉnh táo');
+    const rows = labels.slice(0, 3); if (rows.length < 2) rows.push('sự tỉnh táo');
     const bw2 = Math.min(W * 0.42, 340 * scale), bh2 = 22 * scale, gap = 74 * scale;
     const startY = cy - ((rows.length - 1) * gap) / 2 + 18 * scale;
     rows.forEach((tx, idx) => {{
-      const ry = startY + idx * gap;
-      const lvl = clamp(1.0 - easeInOut(p * 1.05 - idx * 0.14) * 0.88, 0.08, 1.0);
+      const ry = startY + idx * gap, lvl = clamp(1.0 - easeInOut(p * 1.05 - idx * 0.14) * 0.88, 0.08, 1.0);
       const col = idx % 2 === 0 ? T.primary : T.secondary;
       drawGlowText(tx, cx, ry - 26 * scale, Math.round(lblSize * 0.92), T.text, 'center', false, 600);
       drawRoundRect(cx - bw2 / 2, ry - bh2 / 2, bw2, bh2, bh2 / 2);
@@ -873,89 +808,61 @@ function drawMetaphor(sc, t, p, bi) {{
     }});
   }} else if (id === 'so_sanh') {{
     const dist = IS_VERT ? W * 0.24 : 185 * scale;
-    const pop = easeOut(p * 2.2);
-    G.save(); G.globalAlpha = pop;
+    G.save(); G.globalAlpha = easeOut(p * 2.2);
     drawPill(leftTxt, cx - dist, cy + 28 * scale, T.pink, 'rgba(20,6,14,0.9)', Math.round(lblSize * 0.95));
     drawPill(rightTxt, cx + dist, cy + 28 * scale, T.primary, 'rgba(20,16,4,0.9)', Math.round(lblSize * 0.95));
     G.strokeStyle = T.wire; G.setLineDash([7, 7]); G.lineWidth = 2;
-    G.beginPath(); G.moveTo(cx - dist + 85, cy + 28 * scale); G.lineTo(cx + dist - 85, cy + 28 * scale); G.stroke();
-    G.setLineDash([]);
+    G.beginPath(); G.moveTo(cx - dist + 85, cy + 28 * scale); G.lineTo(cx + dist - 85, cy + 28 * scale); G.stroke(); G.setLineDash([]);
     drawGlowText('≠', cx, cy + 26 * scale, Math.round(lblSize * 1.45), T.text, 'center', false, 800);
     G.restore();
   }} else if (id === 'dien_thoai_dem') {{
-    const pw = 112 * scale, ph = 200 * scale;
-    const pulse = 0.7 + 0.3 * Math.sin(t * 3.8);
-    G.save();
+    const pw = 112 * scale, ph = 200 * scale, pulse = 0.7 + 0.3 * Math.sin(t * 3.8);
     G.shadowColor = T.secondary; G.shadowBlur = 28 * pulse;
     drawRoundRect(cx - pw / 2, cy - ph / 2, pw, ph, 18 * scale);
-    G.fillStyle = 'rgba(10,18,32,0.92)'; G.fill();
-    G.strokeStyle = T.secondary; G.lineWidth = 3.2; G.stroke();
-    G.shadowBlur = 0;
+    G.fillStyle = 'rgba(10,18,32,0.92)'; G.fill(); G.strokeStyle = T.secondary; G.lineWidth = 3.2; G.stroke(); G.shadowBlur = 0;
     drawGlowText(sc.time || '0:00', cx, cy - 26 * scale, Math.round(30 * scale), '#ffffff', 'center', false, 800);
-    G.fillStyle = 'rgba(56,189,248,0.22)';
-    drawRoundRect(cx - pw * 0.36, cy + 10 * scale, pw * 0.72, 24 * scale, 6); G.fill();
+    G.fillStyle = 'rgba(56,189,248,0.22)'; drawRoundRect(cx - pw * 0.36, cy + 10 * scale, pw * 0.72, 24 * scale, 6); G.fill();
     if (labels[0]) drawPill(labels[0], cx, cy + ph / 2 + 38 * scale, T.pink, 'rgba(10,12,20,0.9)', Math.round(lblSize * 0.85));
-    G.restore();
   }} else if (id === 'ban_co') {{
     const cols = 6, rows = 3, cw = 54 * scale, ch = 36 * scale;
     const gx = cx - (cols * cw) / 2, gy = cy - (rows * ch) / 2;
-    G.save();
-    for (let r = 0; r < rows; r++) {{
-      for (let c = 0; c < cols; c++) {{
-        G.strokeStyle = (r + c) % 2 === 0 ? T.secondary : T.wire;
-        G.fillStyle = (r + c) % 2 === 0 ? 'rgba(56,189,248,0.12)' : 'rgba(255,255,255,0.03)';
-        G.fillRect(gx + c * cw, gy + r * ch, cw, ch);
-        G.strokeRect(gx + c * cw, gy + r * ch, cw, ch);
-      }}
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {{
+      G.strokeStyle = (r + c) % 2 === 0 ? T.secondary : T.wire;
+      G.fillStyle = (r + c) % 2 === 0 ? 'rgba(56,189,248,0.12)' : 'rgba(255,255,255,0.03)';
+      G.fillRect(gx + c * cw, gy + r * ch, cw, ch); G.strokeRect(gx + c * cw, gy + r * ch, cw, ch);
     }}
-    const fade = 1 - easeInOut((p - 0.55) / 0.4) * 0.65;
-    G.globalAlpha = fade;
+    G.globalAlpha = 1 - easeInOut((p - 0.55) / 0.4) * 0.65;
     [[1, 1, T.primary], [4, 1, T.pink]].forEach(([c, r, col]) => {{
       G.strokeStyle = col; G.lineWidth = 3; G.shadowColor = col; G.shadowBlur = 12;
       G.beginPath(); G.arc(gx + (c + 0.5) * cw, gy + (r + 0.5) * ch, 12 * scale, 0, Math.PI * 2); G.stroke();
     }});
     G.shadowBlur = 0; G.globalAlpha = 1;
     if (labels[0]) drawPill(labels[0], cx, gy + rows * ch + 40 * scale, T.primary, 'rgba(10,12,20,0.9)', Math.round(lblSize * 0.88));
-    G.restore();
   }} else if (id === 'khoi_lap_phuong') {{
-    const s = 66 * scale;
-    const a = t * 0.65;
+    const s = 66 * scale, a = t * 0.65;
     const pts = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(([x,y,z]) => {{
-      const rx = x * Math.cos(a) - z * Math.sin(a);
-      const rz = x * Math.sin(a) + z * Math.cos(a);
-      const ry = y * Math.cos(0.48) - rz * Math.sin(0.48);
-      const fz = y * Math.sin(0.48) + rz * Math.cos(0.48);
-      const persp = 4.2 / (4.2 + fz * 0.55);
-      return [cx + rx * s * persp, cy + ry * s * persp];
+      const rx = x * Math.cos(a) - z * Math.sin(a), rz = x * Math.sin(a) + z * Math.cos(a);
+      const ry = y * Math.cos(0.48) - rz * Math.sin(0.48), fz = y * Math.sin(0.48) + rz * Math.cos(0.48);
+      const persp = 4.2 / (4.2 + fz * 0.55); return [cx + rx * s * persp, cy + ry * s * persp];
     }});
-    const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-    G.save();
     const rg = G.createRadialGradient(cx, cy, 8, cx, cy, s * 1.9);
-    rg.addColorStop(0, 'rgba(56,189,248,0.28)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    rg.addColorStop(0, T.glow); rg.addColorStop(1, 'rgba(0,0,0,0)');
     G.fillStyle = rg; G.beginPath(); G.arc(cx, cy, s * 1.9, 0, Math.PI * 2); G.fill();
     G.strokeStyle = T.secondary; G.lineWidth = 2.6; G.shadowColor = T.secondary; G.shadowBlur = 14;
-    edges.forEach(([i, j]) => {{
+    [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([i, j]) => {{
       G.beginPath(); G.moveTo(pts[i][0], pts[i][1]); G.lineTo(pts[j][0], pts[j][1]); G.stroke();
     }});
     G.shadowBlur = 0;
     if (labels[0]) drawPill(labels[0], cx, cy + s * 1.7, T.secondary, 'rgba(8,14,26,0.92)', Math.round(lblSize * 0.90));
-    G.restore();
   }} else if (id === 'cua_anh_sang') {{
-    const dw = lerp(120, 175, easeOut(p)) * scale;
-    const dh = lerp(90, 130, easeOut(p)) * scale;
+    const dw = lerp(120, 175, easeOut(p)) * scale, dh = lerp(90, 130, easeOut(p)) * scale;
     const px = W * 0.5, py = IS_VERT ? H * 0.45 : H * 0.46;
     const rg = G.createRadialGradient(px, py, 16, px, py, Math.max(dw, dh) * 2.4);
-    rg.addColorStop(0, 'rgba(254,240,138,0.92)');
-    rg.addColorStop(0.28, T.glow);
-    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    rg.addColorStop(0, 'rgba(254,240,138,0.92)'); rg.addColorStop(0.28, T.glow); rg.addColorStop(1, 'rgba(0,0,0,0)');
     G.fillStyle = rg; G.beginPath(); G.arc(px, py, Math.max(dw, dh) * 2.4, 0, Math.PI * 2); G.fill();
-    G.fillStyle = '#fef3c7';
-    G.shadowColor = T.primary; G.shadowBlur = 32;
-    G.fillRect(px - dw / 2, py - dh / 2, dw, dh);
-    G.shadowBlur = 0;
+    G.fillStyle = '#fef3c7'; G.shadowColor = T.primary; G.shadowBlur = 32; G.fillRect(px - dw / 2, py - dh / 2, dw, dh); G.shadowBlur = 0;
   }} else if (id === 'can_bang') {{
-    const tilt = Math.sin(t * 1.3) * 0.14 - 0.12 * easeOut(p);
-    const arm = 175 * scale;
+    const tilt = Math.sin(t * 1.3) * 0.14 - 0.12 * easeOut(p), arm = 175 * scale;
     G.strokeStyle = 'rgba(248,250,252,0.82)'; G.lineWidth = 3;
     G.beginPath(); G.moveTo(cx, cy + 90 * scale); G.lineTo(cx, cy - 35 * scale); G.stroke();
     G.beginPath(); G.moveTo(cx - Math.cos(tilt) * arm, cy - 35 * scale - Math.sin(tilt) * arm);
@@ -963,14 +870,11 @@ function drawMetaphor(sc, t, p, bi) {{
     drawPill(leftTxt, cx - Math.cos(tilt) * arm, cy + 16 * scale - Math.sin(tilt) * arm, T.pink, 'rgba(15,8,18,0.9)', Math.round(lblSize * 0.86));
     drawPill(rightTxt, cx + Math.cos(tilt) * arm, cy + 16 * scale + Math.sin(tilt) * arm, T.primary, 'rgba(16,14,6,0.9)', Math.round(lblSize * 0.86));
   }} else if (id === 'vong_lap') {{
-    const r = 98 * scale;
+    const r = 98 * scale, ang = t * 1.9;
     G.strokeStyle = T.wire_dim; G.lineWidth = 2; G.beginPath(); G.arc(cx, cy, r, 0, Math.PI * 2); G.stroke();
-    const ang = t * 1.9;
     G.strokeStyle = T.primary; G.lineWidth = 5; G.shadowColor = T.primary; G.shadowBlur = 16;
-    G.beginPath(); G.arc(cx, cy, r, ang, ang + Math.PI * 1.25); G.stroke();
-    G.shadowBlur = 0;
-    const dx = cx + Math.cos(ang + Math.PI * 1.25) * r, dy = cy + Math.sin(ang + Math.PI * 1.25) * r;
-    G.fillStyle = T.secondary; G.beginPath(); G.arc(dx, dy, 8 * scale, 0, Math.PI * 2); G.fill();
+    G.beginPath(); G.arc(cx, cy, r, ang, ang + Math.PI * 1.25); G.stroke(); G.shadowBlur = 0;
+    G.fillStyle = T.secondary; G.beginPath(); G.arc(cx + Math.cos(ang + Math.PI * 1.25) * r, cy + Math.sin(ang + Math.PI * 1.25) * r, 8 * scale, 0, Math.PI * 2); G.fill();
     if (labels[0]) drawGlowText(labels[0], cx, cy, Math.round(lblSize * 0.95), T.text, 'center', false, 700);
   }} else if (id === 'do_thi_song') {{
     const gw = 380 * scale, gh = 110 * scale;
@@ -978,30 +882,129 @@ function drawMetaphor(sc, t, p, bi) {{
     G.strokeStyle = T.secondary; G.lineWidth = 3.5; G.shadowColor = T.secondary; G.shadowBlur = 14;
     G.beginPath();
     for (let i = 0; i <= 80; i++) {{
-      const u = i / 80;
-      const x = cx - gw / 2 + u * gw;
-      const amp = lerp(1.0, 0.22, p) * gh * 0.45;
-      const y = cy + Math.sin(u * Math.PI * 6 - t * 3.0) * amp;
+      const u = i / 80, x = cx - gw / 2 + u * gw, y = cy + Math.sin(u * Math.PI * 6 - t * 3.0) * lerp(1.0, 0.22, p) * gh * 0.45;
       if (i === 0) G.moveTo(x, y); else G.lineTo(x, y);
     }}
     G.stroke(); G.shadowBlur = 0;
     if (labels[0]) drawPill(labels[0], cx, cy + gh * 0.72, T.primary, 'rgba(10,12,20,0.9)', Math.round(lblSize * 0.85));
-  }} else {{
-    // la_ban
+  }} else if (id === 'la_ban') {{
     const r = 92 * scale;
     G.strokeStyle = T.wire; G.lineWidth = 2.5; G.beginPath(); G.arc(cx, cy, r, 0, Math.PI * 2); G.stroke();
-    ['B', 'Đ', 'N', 'T'].forEach((ch, idx) => {{
-      const a = -Math.PI / 2 + idx * Math.PI / 2;
-      drawGlowText(ch, cx + Math.cos(a) * (r + 24), cy + Math.sin(a) * (r + 24), Math.round(lblSize * 0.8), T.muted, 'center', false, 700);
-    }});
-    const targetAng = -Math.PI / 2 + Math.sin(t * 2.2) * (1 - p) * 1.4;
-    G.save(); G.translate(cx, cy); G.rotate(targetAng);
-    G.fillStyle = T.primary; G.shadowColor = T.primary; G.shadowBlur = 14;
-    G.beginPath(); G.moveTo(r * 0.78, 0); G.lineTo(-14, -10); G.lineTo(-14, 10); G.closePath(); G.fill();
-    G.shadowBlur = 0; G.fillStyle = T.secondary;
-    G.beginPath(); G.moveTo(-r * 0.65, 0); G.lineTo(0, -8); G.lineTo(0, 8); G.closePath(); G.fill();
-    G.restore();
+    ['B', 'Đ', 'N', 'T'].forEach((ch, idx) => {{ const a = -Math.PI / 2 + idx * Math.PI / 2; drawGlowText(ch, cx + Math.cos(a) * (r + 24), cy + Math.sin(a) * (r + 24), Math.round(lblSize * 0.8), T.muted, 'center', false, 700); }});
+    G.save(); G.translate(cx, cy); G.rotate(-Math.PI / 2 + Math.sin(t * 2.2) * (1 - p) * 1.4);
+    G.fillStyle = T.primary; G.shadowColor = T.primary; G.shadowBlur = 14; G.beginPath(); G.moveTo(r * 0.78, 0); G.lineTo(-14, -10); G.lineTo(-14, 10); G.closePath(); G.fill();
+    G.shadowBlur = 0; G.fillStyle = T.secondary; G.beginPath(); G.moveTo(-r * 0.65, 0); G.lineTo(0, -8); G.lineTo(0, 8); G.closePath(); G.fill(); G.restore();
     if (labels[0]) drawPill(labels[0], cx, cy + r + 52, T.primary, 'rgba(10,12,20,0.9)', Math.round(lblSize * 0.85));
+  }} else if (id === 'dong_ho_cat') {{
+    const w2 = 76 * scale, h2 = 104 * scale;
+    G.strokeStyle = T.primary; G.lineWidth = 3; G.shadowColor = T.primary; G.shadowBlur = 14;
+    G.beginPath(); G.moveTo(cx - w2, cy - h2); G.lineTo(cx + w2, cy - h2); G.lineTo(cx, cy); G.closePath(); G.stroke();
+    G.beginPath(); G.moveTo(cx - w2, cy + h2); G.lineTo(cx + w2, cy + h2); G.lineTo(cx, cy); G.closePath(); G.stroke();
+    G.shadowBlur = 0;
+    const topH = (1 - p) * h2 * 0.82, botH = p * h2 * 0.82;
+    G.fillStyle = T.primary;
+    G.beginPath(); G.moveTo(cx - topH * 0.7, cy - topH); G.lineTo(cx + topH * 0.7, cy - topH); G.lineTo(cx, cy - 2); G.closePath(); G.fill();
+    G.beginPath(); G.moveTo(cx - botH * 0.75, cy + h2 - 3); G.lineTo(cx + botH * 0.75, cy + h2 - 3); G.lineTo(cx, cy + h2 - botH); G.closePath(); G.fill();
+    G.strokeStyle = T.primary; G.lineWidth = 2; G.beginPath(); G.moveTo(cx, cy); G.lineTo(cx, cy + h2 - botH); G.stroke();
+    if (labels[0]) drawPill(labels[0], cx, cy + h2 + 40 * scale, T.primary, 'rgba(10,12,20,0.9)', Math.round(lblSize * 0.85));
+  }} else if (id === 'mat_na') {{
+    const sep = easeInOut(p) * 90 * scale;
+    G.strokeStyle = T.secondary; G.lineWidth = 3; G.shadowColor = T.secondary; G.shadowBlur = 14;
+    G.beginPath(); G.arc(cx - sep * 0.6, cy, 56 * scale, 0, Math.PI * 2); G.stroke();
+    G.strokeStyle = T.pink; G.shadowColor = T.pink;
+    G.beginPath(); G.ellipse(cx + sep * 0.8, cy, 46 * scale, 60 * scale, 0.14, 0, Math.PI * 2); G.stroke();
+    G.shadowBlur = 0;
+    drawGlowText(leftTxt || 'bản thể', cx - sep * 0.6, cy + 88 * scale, Math.round(lblSize * 0.85), T.secondary);
+    drawGlowText(rightTxt || 'mặt nạ', cx + sep * 0.8, cy + 88 * scale, Math.round(lblSize * 0.85), T.pink);
+  }} else if (id === 'cau_noi') {{
+    const span = 210 * scale, gap = lerp(18, 92, easeInOut(p)) * scale;
+    G.strokeStyle = T.secondary; G.lineWidth = 4; G.shadowColor = T.secondary; G.shadowBlur = 14;
+    G.beginPath(); G.moveTo(cx - span, cy); G.lineTo(cx - gap / 2, cy); G.stroke();
+    G.strokeStyle = T.pink; G.shadowColor = T.pink;
+    G.beginPath(); G.moveTo(cx + gap / 2, cy); G.lineTo(cx + span, cy); G.stroke(); G.shadowBlur = 0;
+    drawGlowText(leftTxt, cx - span * 0.65, cy + 44 * scale, Math.round(lblSize * 0.86), T.secondary);
+    drawGlowText(rightTxt, cx + span * 0.65, cy + 44 * scale, Math.round(lblSize * 0.86), T.pink);
+  }} else if (id === 'nhiet_ke_cam_xuc') {{
+    const tw = 30 * scale, th = 160 * scale;
+    drawRoundRect(cx - tw / 2, cy - th / 2, tw, th, tw / 2);
+    G.strokeStyle = 'rgba(248,250,252,0.8)'; G.lineWidth = 2.5; G.stroke();
+    const fillH = (0.2 + 0.72 * easeInOut(p)) * (th - 16);
+    G.fillStyle = T.danger; G.shadowColor = T.danger; G.shadowBlur = 18;
+    drawRoundRect(cx - tw / 2 + 6, cy + th / 2 - 8 - fillH, tw - 12, fillH, 8); G.fill();
+    G.beginPath(); G.arc(cx, cy + th / 2 + 12, 26 * scale, 0, Math.PI * 2); G.fill(); G.shadowBlur = 0;
+    if (labels[0]) drawPill(labels[0], cx + 110 * scale, cy, T.danger, 'rgba(20,8,10,0.9)', Math.round(lblSize * 0.82));
+  }} else if (id === 'ngon_nen') {{
+    const flicker = Math.sin(t * 9.0) * 3.5;
+    const rg = G.createRadialGradient(cx, cy - 30 * scale, 10, cx, cy - 30 * scale, 190 * scale);
+    rg.addColorStop(0, 'rgba(254,240,138,0.58)'); rg.addColorStop(0.45, T.glow); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    G.fillStyle = rg; G.beginPath(); G.arc(cx, cy - 30 * scale, 190 * scale, 0, Math.PI * 2); G.fill();
+    G.strokeStyle = 'rgba(248,250,252,0.8)'; G.lineWidth = 2.5; G.strokeRect(cx - 24 * scale, cy - 12 * scale, 48 * scale, 108 * scale);
+    G.fillStyle = '#fde047'; G.shadowColor = '#f59e0b'; G.shadowBlur = 24;
+    G.beginPath(); G.moveTo(cx, cy - 68 * scale + flicker); G.quadraticCurveTo(cx + 18 * scale, cy - 34 * scale, cx, cy - 16 * scale);
+    G.quadraticCurveTo(cx - 18 * scale, cy - 34 * scale, cx, cy - 68 * scale + flicker); G.fill(); G.shadowBlur = 0;
+    if (labels[0]) drawPill(labels[0], cx, cy + 130 * scale, T.primary, 'rgba(10,12,20,0.9)', Math.round(lblSize * 0.85));
+  }} else if (id === 'chiec_long') {{
+    const cw = 156 * scale, ch = 150 * scale;
+    const lift = easeInOut(p) * 38 * scale;
+    G.strokeStyle = T.secondary; G.lineWidth = 2.4; G.shadowColor = T.secondary; G.shadowBlur = 10;
+    for (let i = -3; i <= 3; i++) {{
+      const x = cx + i * (cw / 6);
+      G.beginPath(); G.moveTo(x, cy - ch / 2 - lift); G.lineTo(x, cy + ch / 2 - lift); G.stroke();
+    }}
+    G.strokeRect(cx - cw / 2, cy - ch / 2 - lift, cw, ch); G.shadowBlur = 0;
+    if (labels[0]) drawPill(labels[0], cx, cy + ch / 2 + 38 * scale, T.primary, 'rgba(10,12,20,0.9)', Math.round(lblSize * 0.85));
+  }} else if (id === 'tam_guong') {{
+    G.strokeStyle = T.secondary; G.lineWidth = 3; G.shadowColor = T.secondary; G.shadowBlur = 16;
+    G.beginPath(); G.ellipse(cx, cy, 88 * scale, 118 * scale, 0, 0, Math.PI * 2); G.stroke(); G.shadowBlur = 0;
+    G.strokeStyle = 'rgba(255,255,255,0.22)'; G.lineWidth = 2;
+    G.beginPath(); G.moveTo(cx - 34 * scale, cy - 66 * scale); G.lineTo(cx + 22 * scale, cy + 56 * scale); G.stroke();
+    if (labels[0]) drawPill(labels[0], cx, cy + 150 * scale, T.secondary, 'rgba(10,12,20,0.9)', Math.round(lblSize * 0.85));
+  }} else if (id === 'cuon_so_thoi_gian') {{
+    const bw2 = 110 * scale, bh2 = 136 * scale, flip = Math.sin(t * 2.0) * 18 * scale;
+    G.strokeStyle = T.primary; G.lineWidth = 2.6; G.shadowColor = T.primary; G.shadowBlur = 12;
+    G.strokeRect(cx - bw2, cy - bh2 / 2, bw2, bh2); G.strokeRect(cx, cy - bh2 / 2, bw2, bh2);
+    G.beginPath(); G.moveTo(cx, cy - bh2 / 2); G.lineTo(cx + flip, cy - bh2 / 2 - 14 * scale); G.lineTo(cx + flip, cy + bh2 / 2 - 14 * scale); G.lineTo(cx, cy + bh2 / 2); G.stroke();
+    G.shadowBlur = 0;
+    if (labels[0]) drawPill(labels[0], cx, cy + bh2 / 2 + 40 * scale, T.primary, 'rgba(10,12,20,0.9)', Math.round(lblSize * 0.85));
+  }} else if (id === 'con_duong_re_nhanh') {{
+    G.strokeStyle = 'rgba(248,250,252,0.8)'; G.lineWidth = 4;
+    G.beginPath(); G.moveTo(cx, cy + 110 * scale); G.lineTo(cx, cy + 10 * scale); G.stroke();
+    G.strokeStyle = T.pink; G.shadowColor = T.pink; G.shadowBlur = 14;
+    G.beginPath(); G.moveTo(cx, cy + 10 * scale); G.quadraticCurveTo(cx - 50 * scale, cy - 20 * scale, cx - 165 * scale, cy - 86 * scale); G.stroke();
+    G.strokeStyle = T.primary; G.shadowColor = T.primary;
+    G.beginPath(); G.moveTo(cx, cy + 10 * scale); G.quadraticCurveTo(cx + 50 * scale, cy - 20 * scale, cx + 165 * scale, cy - 86 * scale); G.stroke();
+    G.shadowBlur = 0;
+    drawPill(leftTxt, cx - 165 * scale, cy - 116 * scale, T.pink, 'rgba(15,8,18,0.9)', Math.round(lblSize * 0.84));
+    drawPill(rightTxt, cx + 165 * scale, cy - 116 * scale, T.primary, 'rgba(16,14,6,0.9)', Math.round(lblSize * 0.84));
+  }} else if (id === 'vien_pin') {{
+    const bw2 = 220 * scale, bh2 = 96 * scale;
+    drawRoundRect(cx - bw2 / 2, cy - bh2 / 2, bw2, bh2, 16 * scale);
+    G.strokeStyle = 'rgba(248,250,252,0.85)'; G.lineWidth = 3; G.stroke();
+    G.fillStyle = 'rgba(248,250,252,0.85)'; G.fillRect(cx + bw2 / 2 + 4, cy - 22 * scale, 12 * scale, 44 * scale);
+    const pct = clamp(1 - easeInOut(p) * 0.86, 0.1, 1.0);
+    const col = pct < 0.3 ? T.danger : T.primary;
+    G.fillStyle = col; G.shadowColor = col; G.shadowBlur = 16;
+    drawRoundRect(cx - bw2 / 2 + 10, cy - bh2 / 2 + 10, (bw2 - 20) * pct, bh2 - 20, 10); G.fill(); G.shadowBlur = 0;
+    drawGlowText(`${{Math.round(pct * 100)}}%`, cx, cy, Math.round(30 * scale), '#ffffff', 'center', false, 800);
+  }} else if (id === 'tin_nhan_chua_gui') {{
+    const bw2 = 340 * scale, bh2 = 76 * scale;
+    drawRoundRect(cx - bw2 / 2, cy - bh2 / 2, bw2, bh2, 38 * scale);
+    G.fillStyle = 'rgba(10,16,28,0.92)'; G.fill(); G.strokeStyle = T.secondary; G.lineWidth = 2.6;
+    G.shadowColor = T.secondary; G.shadowBlur = 14; G.stroke(); G.shadowBlur = 0;
+    const raw = labels[0] || 'Anh có ổn không...';
+    const visLen = Math.max(0, Math.round((p < 0.55 ? p / 0.55 : (1 - p) / 0.45) * raw.length));
+    const shown = raw.slice(0, visLen) + (Math.sin(t * 7) > 0 ? '|' : '');
+    drawGlowText(shown, cx - bw2 * 0.42, cy, Math.round(lblSize * 0.9), T.text, 'left', false, 600);
+  }} else {{
+    // ngoi_nha_noi_tam
+    const s = 92 * scale;
+    G.strokeStyle = T.primary; G.lineWidth = 3; G.shadowColor = T.primary; G.shadowBlur = 16;
+    G.beginPath(); G.moveTo(cx - s, cy); G.lineTo(cx, cy - s * 0.85); G.lineTo(cx + s, cy); G.stroke();
+    G.strokeRect(cx - s * 0.72, cy, s * 1.44, s * 0.95); G.shadowBlur = 0;
+    const rg = G.createRadialGradient(cx, cy + s * 0.46, 6, cx, cy + s * 0.46, s * 0.8);
+    rg.addColorStop(0, 'rgba(254,240,138,0.85)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    G.fillStyle = rg; G.fillRect(cx - s * 0.35, cy + s * 0.25, s * 0.7, s * 0.5);
+    if (labels[0]) drawPill(labels[0], cx, cy + s * 1.32, T.primary, 'rgba(10,12,20,0.9)', Math.round(lblSize * 0.86));
   }}
   G.restore();
 }}
@@ -1023,15 +1026,11 @@ function drawHost(x, footY, scale, style, pose, t, env, alpha=1.0, silhouette=fa
   G.save();
   G.globalAlpha = alpha;
   G.translate(x, footY);
-  if (silhouette) {{
-    G.filter = 'brightness(0.55) saturate(0.2)';
-  }}
+  if (silhouette) G.filter = 'brightness(0.55) saturate(0.2)';
 
-  // Bóng chân dịu
   G.fillStyle = 'rgba(0,0,0,0.45)';
   G.beginPath(); G.ellipse(0, 0, 42 * scale, 9 * scale, 0, 0, Math.PI * 2); G.fill();
 
-  // Chân & giày
   G.fillStyle = pal.pants;
   drawRoundRect(-28 * scale, -112 * scale, 24 * scale, 100 * scale, 8 * scale); G.fill();
   drawRoundRect(4 * scale, -112 * scale, 24 * scale, 100 * scale, 8 * scale); G.fill();
@@ -1042,43 +1041,31 @@ function drawHost(x, footY, scale, style, pose, t, env, alpha=1.0, silhouette=fa
   G.fillRect(-30 * scale, -5 * scale, 26 * scale, 3 * scale);
   G.fillRect(4 * scale, -5 * scale, 26 * scale, 3 * scale);
 
-  // Thân áo khoác + áo trong
   const torsoY = -226 * scale + breath;
   G.fillStyle = pal.coat;
   drawRoundRect(-42 * scale, torsoY, 84 * scale, 122 * scale, 18 * scale); G.fill();
   if (!isBack) {{
     G.fillStyle = pal.inner;
     drawRoundRect(-22 * scale, torsoY + 6 * scale, 44 * scale, 108 * scale, 10 * scale); G.fill();
-    // Khóa kéo / đường chỉ
     G.strokeStyle = 'rgba(255,255,255,0.22)'; G.lineWidth = 2 * scale;
     G.beginPath(); G.moveTo(-22 * scale, torsoY + 6 * scale); G.lineTo(-22 * scale, torsoY + 112 * scale);
     G.moveTo(22 * scale, torsoY + 6 * scale); G.lineTo(22 * scale, torsoY + 112 * scale); G.stroke();
   }}
 
-  // Cánh tay theo tư thế
   G.fillStyle = pal.coat;
   const armW = 20 * scale;
   if (pose === 'chi_tay' || pose === 'mo_cua') {{
-    // Tay trái hạ tự nhiên
     drawRoundRect(-56 * scale, torsoY + 8 * scale, armW, 92 * scale, 10 * scale); G.fill();
     G.fillStyle = pal.skin; G.beginPath(); G.arc(-46 * scale, torsoY + 104 * scale, 9 * scale, 0, Math.PI * 2); G.fill();
-    // Tay phải giơ sang phải chỉ điểm / chạm tay nắm cửa
-    G.save();
-    G.translate(38 * scale, torsoY + 18 * scale);
-    G.rotate(pose === 'mo_cua' ? -0.35 : -0.18);
+    G.save(); G.translate(38 * scale, torsoY + 18 * scale); G.rotate(pose === 'mo_cua' ? -0.35 : -0.18);
     G.fillStyle = pal.coat; drawRoundRect(0, -10 * scale, 92 * scale, armW, 10 * scale); G.fill();
-    G.fillStyle = pal.skin; G.beginPath(); G.arc(96 * scale, 0, 9.5 * scale, 0, Math.PI * 2); G.fill();
-    G.restore();
+    G.fillStyle = pal.skin; G.beginPath(); G.arc(96 * scale, 0, 9.5 * scale, 0, Math.PI * 2); G.fill(); G.restore();
   }} else if (pose === 'suy_ngam') {{
     drawRoundRect(-56 * scale, torsoY + 8 * scale, armW, 92 * scale, 10 * scale); G.fill();
     G.fillStyle = pal.skin; G.beginPath(); G.arc(-46 * scale, torsoY + 104 * scale, 9 * scale, 0, Math.PI * 2); G.fill();
-    // Tay phải đưa lên cằm suy tư
-    G.save();
-    G.translate(34 * scale, torsoY + 26 * scale);
-    G.rotate(-1.85);
+    G.save(); G.translate(34 * scale, torsoY + 26 * scale); G.rotate(-1.85);
     G.fillStyle = pal.coat; drawRoundRect(-8 * scale, -8 * scale, 64 * scale, armW, 10 * scale); G.fill();
-    G.fillStyle = pal.skin; G.beginPath(); G.arc(58 * scale, 2 * scale, 9 * scale, 0, Math.PI * 2); G.fill();
-    G.restore();
+    G.fillStyle = pal.skin; G.beginPath(); G.arc(58 * scale, 2 * scale, 9 * scale, 0, Math.PI * 2); G.fill(); G.restore();
   }} else {{
     drawRoundRect(-56 * scale, torsoY + 8 * scale, armW, 94 * scale, 10 * scale); G.fill();
     drawRoundRect(36 * scale, torsoY + 8 * scale, armW, 94 * scale, 10 * scale); G.fill();
@@ -1087,13 +1074,11 @@ function drawHost(x, footY, scale, style, pose, t, env, alpha=1.0, silhouette=fa
     G.beginPath(); G.arc(46 * scale, torsoY + 106 * scale, 9 * scale, 0, Math.PI * 2); G.fill();
   }}
 
-  // Cổ & đầu
   const headCY = torsoY - 38 * scale;
   G.fillStyle = pal.skin;
   G.fillRect(-10 * scale, torsoY - 12 * scale, 20 * scale, 16 * scale);
   G.beginPath(); G.arc(0, headCY, 34 * scale, 0, Math.PI * 2); G.fill();
 
-  // Tóc (không bao giờ che mắt)
   G.fillStyle = pal.hair;
   if (isBack) {{
     G.beginPath(); G.arc(0, headCY - 2 * scale, 36 * scale, 0, Math.PI * 2); G.fill();
@@ -1102,25 +1087,12 @@ function drawHost(x, footY, scale, style, pose, t, env, alpha=1.0, silhouette=fa
       drawRoundRect(-38 * scale, headCY - 18 * scale, 15 * scale, 64 * scale, 8 * scale); G.fill();
       drawRoundRect(23 * scale, headCY - 18 * scale, 15 * scale, 64 * scale, 8 * scale); G.fill();
     }}
-    // Nắp tóc phía trên trán gọn gàng
-    G.beginPath();
-    G.arc(0, headCY - 11 * scale, 35 * scale, Math.PI * 1.03, Math.PI * 1.97);
-    G.closePath();
-    G.fill();
-    // Vài lọn tóc mái lệch nhẹ
-    G.beginPath();
-    G.moveTo(-24 * scale, headCY - 22 * scale);
-    G.lineTo(-10 * scale, headCY - 10 * scale);
-    G.lineTo(0, headCY - 20 * scale);
-    G.lineTo(14 * scale, headCY - 11 * scale);
-    G.lineTo(26 * scale, headCY - 22 * scale);
-    G.closePath();
-    G.fill();
-    // Tai nhỏ hai bên
+    G.beginPath(); G.arc(0, headCY - 11 * scale, 35 * scale, Math.PI * 1.03, Math.PI * 1.97); G.closePath(); G.fill();
+    G.beginPath(); G.moveTo(-24 * scale, headCY - 22 * scale); G.lineTo(-10 * scale, headCY - 10 * scale);
+    G.lineTo(0, headCY - 20 * scale); G.lineTo(14 * scale, headCY - 11 * scale); G.lineTo(26 * scale, headCY - 22 * scale); G.closePath(); G.fill();
     G.fillStyle = pal.skin;
     G.beginPath(); G.arc(-34 * scale, headCY + 2 * scale, 5.5 * scale, 0, Math.PI * 2); G.fill();
     G.beginPath(); G.arc(34 * scale, headCY + 2 * scale, 5.5 * scale, 0, Math.PI * 2); G.fill();
-    // Lông mày & mắt biểu cảm rõ nét
     G.fillStyle = '#1e1612';
     drawRoundRect(-19 * scale, headCY - 8 * scale, 13 * scale, 3.2 * scale, 2 * scale); G.fill();
     drawRoundRect(6 * scale, headCY - 8 * scale, 13 * scale, 3.2 * scale, 2 * scale); G.fill();
@@ -1138,7 +1110,6 @@ function drawHost(x, footY, scale, style, pose, t, env, alpha=1.0, silhouette=fa
       G.beginPath(); G.arc(-10.2 * scale, headCY + 0.6 * scale, 1.3 * scale, 0, Math.PI * 2); G.fill();
       G.beginPath(); G.arc(13.8 * scale, headCY + 0.6 * scale, 1.3 * scale, 0, Math.PI * 2); G.fill();
     }}
-    // Miệng nhép theo biên độ giọng đọc thật
     const mouthOpen = clamp(env * 10.0, 0, 8.5) * scale;
     if (mouthOpen > 1.8 * scale) {{
       G.fillStyle = '#5b2323';
@@ -1151,18 +1122,14 @@ function drawHost(x, footY, scale, style, pose, t, env, alpha=1.0, silhouette=fa
   G.restore();
 }}
 
-// ----------------- HEADER & PHỤ ĐỀ -----------------
 function drawTopBrand() {{
   if (!DATA.show_brand || !DATA.brand) return;
-  const txt = DATA.brand.toUpperCase();
   G.save();
   const sz = IS_VERT ? 38 : 34;
   G.font = `900 ${{sz}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
-  G.textAlign = 'center';
-  G.textBaseline = 'middle';
-  G.lineWidth = 2.2;
+  G.textAlign = 'center'; G.textBaseline = 'middle'; G.lineWidth = 2.2;
   G.strokeStyle = 'rgba(248,250,252,0.88)';
-  G.strokeText(txt, W / 2, IS_VERT ? H * 0.055 : H * 0.068);
+  G.strokeText(DATA.brand.toUpperCase(), W / 2, IS_VERT ? H * 0.055 : H * 0.068);
   G.restore();
 }}
 
@@ -1174,8 +1141,7 @@ function wrapBalanced(text, font, maxW, maxLines=2) {{
   if (G.measureText(full).width <= maxW || maxLines <= 1) return [full];
   let bestIdx = 1, bestDiff = 1e9;
   for (let i = 1; i < words.length; i++) {{
-    const l1 = words.slice(0, i).join(' ');
-    const l2 = words.slice(i).join(' ');
+    const l1 = words.slice(0, i).join(' '), l2 = words.slice(i).join(' ');
     const w1 = G.measureText(l1).width, w2 = G.measureText(l2).width;
     if (w1 <= maxW && w2 <= maxW) {{
       const d = Math.abs(w1 - w2);
@@ -1187,97 +1153,63 @@ function wrapBalanced(text, font, maxW, maxLines=2) {{
 
 function drawSubtitle(beatText, alpha=1.0) {{
   if (!beatText) return;
-  G.save();
-  G.globalAlpha = alpha;
+  G.save(); G.globalAlpha = alpha;
   const sz = IS_VERT ? 38 : 32;
   const font = `italic 700 ${{sz}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
   const lines = wrapBalanced(beatText, font, W * (IS_VERT ? 0.84 : 0.66), 2);
-  const y0 = IS_VERT ? H * 0.16 : H * 0.175;
-  const lh = sz * 1.32;
-  G.font = font;
-  G.textAlign = 'center';
-  G.textBaseline = 'middle';
+  const y0 = IS_VERT ? H * 0.16 : H * 0.175, lh = sz * 1.32;
+  G.font = font; G.textAlign = 'center'; G.textBaseline = 'middle';
   lines.forEach((ln, i) => {{
     const yy = y0 + i * lh;
-    G.lineWidth = Math.max(5, sz * 0.18);
-    G.strokeStyle = 'rgba(0,0,0,0.92)';
-    G.lineJoin = 'round';
-    G.strokeText(ln, W / 2, yy);
-    G.fillStyle = '#ffffff';
-    G.fillText(ln, W / 2, yy);
+    G.lineWidth = Math.max(5, sz * 0.18); G.strokeStyle = 'rgba(0,0,0,0.92)'; G.lineJoin = 'round';
+    G.strokeText(ln, W / 2, yy); G.fillStyle = '#ffffff'; G.fillText(ln, W / 2, yy);
   }});
   G.restore();
 }}
 
 function ve(t) {{
   let scIdx = 0;
-  for (let i = 0; i < SCENES.length; i++) {{
-    if (t >= SCENES[i].t0) scIdx = i;
-  }}
+  for (let i = 0; i < SCENES.length; i++) if (t >= SCENES[i].t0) scIdx = i;
   const sc = SCENES[scIdx];
+  T = (sc.accent_override && THEMES[sc.accent_override]) ? THEMES[sc.accent_override] : DATA.theme;
+  const P = sc.params || {{ depth: 1.0, rain: 0, stars: 0.45, fog: 0.15, reflect: 0, grid: 1.0, spot: 0.35 }};
   const p = clamp((t - sc.t0) / Math.max(0.2, sc.t1 - sc.t0), 0, 1);
 
-  let beat = null, bi = 0;
-  for (let i = 0; i < BEATS.length; i++) {{
-    if (t >= BEATS[i].t0 && t < BEATS[i].t1 + 0.2) {{
-      beat = BEATS[i]; bi = i; break;
-    }}
-  }}
+  let beat = null;
+  for (let i = 0; i < BEATS.length; i++) if (t >= BEATS[i].t0 && t < BEATS[i].t1 + 0.2) {{ beat = BEATS[i]; break; }}
   const env = getEnv(t);
 
-  drawAtmosphere(t, 1.0);
-  drawSceneBG(sc.scene, t, p);
-  drawMetaphor(sc, t, p, bi);
+  drawAtmosphere(t, P);
+  drawSceneBG(sc, t, p);
+  drawMetaphor(sc, t, p);
 
-  // Nhân vật bố trí gọn, không che biểu đồ trung tâm
-  const hostScale = IS_VERT ? 0.96 : 0.98;
-  const footY = IS_VERT ? H * 0.89 : H * 0.90;
+  const hostScale = IS_VERT ? 0.96 : 0.98, footY = IS_VERT ? H * 0.89 : H * 0.90;
   let hx = W * 0.5;
-  if (sc.pose === 'quay_lung') {{
-    hx = W * 0.5;
-  }} else if (sc.pose === 'mo_cua') {{
-    hx = IS_VERT ? W * 0.72 : W * 0.74;
-  }} else if (sc.pose === 'hai_nguoi') {{
+  if (sc.pose === 'quay_lung') hx = W * 0.5;
+  else if (sc.pose === 'mo_cua') hx = IS_VERT ? W * 0.72 : W * 0.74;
+  else if (sc.pose === 'hai_nguoi') {{
     hx = IS_VERT ? W * 0.24 : W * 0.28;
     const partnerAlpha = clamp(1 - easeInOut((p - 0.50) / 0.38), 0, 0.88);
     if (partnerAlpha > 0.04) {{
-      const pStyle = DATA.host_style.startsWith('nu') ? 'nam_ao_choang' : 'nu_ao_choang';
-      drawHost(IS_VERT ? W * 0.76 : W * 0.72, footY, hostScale, pStyle, 'dung', t, 0, partnerAlpha, true);
+      drawHost(IS_VERT ? W * 0.76 : W * 0.72, footY, hostScale, DATA.host_style.startsWith('nu') ? 'nam_ao_choang' : 'nu_ao_choang', 'dung', t, 0, partnerAlpha, true);
     }}
-  }} else if (sc.pose === 'chi_tay' || sc.pose === 'suy_ngam') {{
-    hx = IS_VERT ? W * 0.22 : W * 0.16;
-  }} else {{
-    hx = IS_VERT ? W * 0.22 : (scIdx % 2 === 0 ? W * 0.16 : W * 0.82);
-  }}
+  }} else if (sc.pose === 'chi_tay' || sc.pose === 'suy_ngam') hx = IS_VERT ? W * 0.22 : W * 0.16;
+  else hx = IS_VERT ? W * 0.22 : (scIdx % 2 === 0 ? W * 0.16 : W * 0.82);
+
   drawHost(hx, footY, hostScale, DATA.host_style, sc.pose, t, env, 1.0, false);
-
   drawTopBrand();
-  if (beat) {{
-    const ba = clamp(Math.min((t - beat.t0) / 0.22, (beat.t1 + 0.12 - t) / 0.18), 0, 1);
-    drawSubtitle(beat.clean_text, ba);
-  }}
-
-  // Fade chuyển cảnh mượt đầu/cuối cảnh
+  if (beat) drawSubtitle(beat.clean_text, clamp(Math.min((t - beat.t0) / 0.22, (beat.t1 + 0.12 - t) / 0.18), 0, 1));
   const fadeEdge = Math.min(clamp((t - sc.t0) / 0.32, 0, 1), clamp((sc.t1 - t) / 0.25, 0, 1));
-  if (fadeEdge < 0.99) {{
-    G.fillStyle = `rgba(0,0,0,${{(1 - fadeEdge) * 0.72}})`;
-    G.fillRect(0, 0, W, H);
-  }}
+  if (fadeEdge < 0.99) {{ G.fillStyle = `rgba(0,0,0,${{(1 - fadeEdge) * 0.72}})`; G.fillRect(0, 0, W, H); }}
 }}
 
 window.ve = ve;
 window.renderBatch = (a, n, fps) => {{
   const out = [];
-  for (let i = a; i < n; i++) {{
-    ve(i / fps);
-    out.push(C.toDataURL('image/jpeg', 0.88));
-  }}
+  for (let i = a; i < n; i++) {{ ve(i / fps); out.push(C.toDataURL('image/jpeg', 0.88)); }}
   return out;
 }};
-window.renderFrame = (t) => {{
-  ve(t);
-  return C.toDataURL('image/png');
-}};
+window.renderFrame = (t) => {{ ve(t); return C.toDataURL('image/png'); }};
 ve(0);
 </script>
 </body>
@@ -1310,14 +1242,18 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
         host_style = 'nam_hoodie'
     show_brand = job.get('show_brand', True) is not False
     brand_text = str(job.get('brand') or 'GÓC SUY NGẪM').strip()[:42] if show_brand else ''
-    music_key = str(job.get('nhac') or meta['music'] or 'tram_lang').strip()
+
+    has_custom_mus = os.path.isfile(os.path.join(HERE, 'assets', 'nhac', f'{DEFAULT_MUSIC_KEY}.m4a'))
+    music_key = str(job.get('nhac') or meta['music'] or (DEFAULT_MUSIC_KEY if has_custom_mus else 'tram_lang')).strip()
     music_vol = float(job.get('nhac_vol', 42))
-    voice = str(job.get('voice') or 'vina:Quang Sơn').strip()
+
+    has_custom_voice = os.path.isfile(os.path.join(HERE, 'assets', 'giong', DEFAULT_VOICE_CLONE_FILE))
+    default_voice = f'vina:clone:{DEFAULT_VOICE_CLONE_FILE}' if has_custom_voice else 'vina:Quang Sơn'
+    voice = str(job.get('voice') or default_voice).strip()
     voice_style = str(job.get('voice_style') or 'midnight_essay').strip()
     custom_el = str(job.get('elevenlabs_voice_id') or '').strip()
     speed = float(job.get('toc_do') or 0.97)
 
-    # Tạo danh sách câu thoại phẳng theo từng cảnh
     loi_items = []
     beat_meta = []
     for si, sc in enumerate(scenes):
@@ -1331,7 +1267,7 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
 
     import dung_phim as DP
     v_eng = 'elevenlabs' if voice.startswith('elevenlabs:') else ('vina' if voice.startswith('vina:') else ('edge' if voice.startswith('edge:') else 'vieneu'))
-    log(f"Triết Lý Neon: {meta['title']} | {len(scenes)} cảnh | {len(loi_items)} câu | {voice} ({voice_style})")
+    log(f"Triết Lý Neon: {meta['title']} | {len(scenes)} cảnh/{TOTAL_EXPANDED_SCENES} kho | {len(loi_items)} câu | {voice} ({voice_style})")
     giong, _ = DP.doc_giong(
         loi_items, work,
         engine=v_eng, speed=speed, voice=voice,
@@ -1356,8 +1292,7 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
             't1': round(t_cur + dur, 3),
             'clean_text': GTN.strip_vina_tags(raw_txt),
         })
-        extra_pause = 0.48 if raw_txt.rstrip().endswith(('...', '…')) else base_gap
-        t_cur += dur + extra_pause
+        t_cur += dur + (0.48 if raw_txt.rstrip().endswith(('...', '…')) else base_gap)
         scenes[si]['t1'] = round(t_cur, 3)
 
     total_s = max(3.0, t_cur + 1.0)
@@ -1367,6 +1302,7 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
     html_doc = _build_html_doc(
         {
             'theme': ACCENT_THEMES[accent_id],
+            'themes': ACCENT_THEMES,
             'host_style': host_style,
             'show_brand': show_brand,
             'brand': brand_text,
@@ -1400,21 +1336,17 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
             for fi in req_frames:
                 t_sec = max(0.0, min(total_s - 0.05, float(fi) / FPS))
                 uri = pg.evaluate('t => window.renderFrame(t)', t_sec)
-                out_png = os.path.join(out, f'frame_{int(fi):04d}.png')
-                with open(out_png, 'wb') as fh:
+                with open(os.path.join(out, f'frame_{int(fi):04d}.png'), 'wb') as fh:
                     fh.write(base64.b64decode(uri.split(',', 1)[1]))
             br.close()
             if js_errs:
                 raise RuntimeError('Lỗi vẽ JS: ' + js_errs[0])
             return {'ok': True, 'loai': 'triet_ly', 'frames': len(req_frames), 'seconds': round(total_s, 1)}
 
-        # Ảnh bìa ở khoảng 12% video
         cover_uri = pg.evaluate('t => window.renderFrame(t)', min(total_s * 0.14, total_s - 0.2))
-        with open(os.path.join(out, 'bia.jpg'), 'wb') as fh:
-            # Convert PNG data URI -> jpg via ffmpeg or save directly
-            tmp_png = os.path.join(work, 'cover.png')
-            open(tmp_png, 'wb').write(base64.b64decode(cover_uri.split(',', 1)[1]))
-            subprocess.run([FF, '-v', 'error', '-y', '-i', tmp_png, '-q:v', '3', os.path.join(out, 'bia.jpg')], check=True)
+        tmp_png = os.path.join(work, 'cover.png')
+        open(tmp_png, 'wb').write(base64.b64decode(cover_uri.split(',', 1)[1]))
+        subprocess.run([FF, '-v', 'error', '-y', '-i', tmp_png, '-q:v', '3', os.path.join(out, 'bia.jpg')], check=True)
 
         vid_tmp = os.path.join(work, 'vid.mp4')
         ff_proc = subprocess.Popen(
@@ -1428,9 +1360,8 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
             ],
             stdin=subprocess.PIPE,
         )
-        batch = 24
-        for a in range(0, n_frames, batch):
-            urls = pg.evaluate('([a, n, fps]) => window.renderBatch(a, n, fps)', [a, min(n_frames, a + batch), FPS])
+        for a in range(0, n_frames, 24):
+            urls = pg.evaluate('([a, n, fps]) => window.renderBatch(a, n, fps)', [a, min(n_frames, a + 24), FPS])
             for u in urls:
                 ff_proc.stdin.write(base64.b64decode(u.split(',', 1)[1]))
         ff_proc.stdin.close()

@@ -82,5 +82,11 @@
   "mo_ta": "Staccato tưng tửng bắt tai. Hợp review ẩm thực, bắt trend, đời thường.",
   "giay": 34.3,
   "tu_soan": true
+ },
+ "triet_ly_dem_khuya": {
+  "ten": "Triết Lý Đêm Khuya (Nhạc nền chuyên dụng)",
+  "mo_ta": "Piano & pad trầm lắng tách sạch chuẩn luận điểm đêm khuya.",
+  "giay": 46.8,
+  "tu_soan": false
  }
 }
