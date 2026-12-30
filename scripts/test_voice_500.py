@@ -1,0 +1,826 @@
+# -*- coding: utf-8 -*-
+"""Bộ kiểm thử chuẩn chất lượng giọng đọc quy mô lớn (>500 test cases) cho AI Video Studio Pro.
+
+Kiểm tra toàn diện 12 hạng mục từ logic, chuẩn hóa tiếng Việt, diễn xuất câu/cụm,
+âm học DSP, FFmpeg broadcast mastering, giả lập Vina-TTS & ElevenLabs v3/v2,
+tới bộ trộn âm thanh cuối (`tron_tieng`) và hiệu chuẩn hồ sơ giọng mẫu (`train_voice_style.py`).
+
+Chạy: python scripts/test_voice_500.py
+"""
+from __future__ import annotations
+
+import http.server
+import io
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import wave
+from pathlib import Path
+from typing import Callable, Dict, List, Tuple
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'engine'))
+sys.path.insert(0, str(ROOT / 'ke_chuyen'))
+
+import giong_tu_nhien as GTN  # noqa: E402
+import vocal_cues as VC  # noqa: E402
+import dung_phim as DP  # noqa: E402
+import lam_video as LV  # noqa: E402
+
+
+SR = 44100
+
+
+class TestRunner:
+    def __init__(self) -> None:
+        self.total = 0
+        self.passed = 0
+        self.failed = 0
+        self.cat_stats: Dict[str, List[int]] = {}
+        self.failures: List[Tuple[str, str, str]] = []
+
+    def check(self, category: str, name: str, cond: bool, detail: str = '') -> None:
+        self.total += 1
+        st = self.cat_stats.setdefault(category, [0, 0])
+        if cond:
+            self.passed += 1
+            st[0] += 1
+        else:
+            self.failed += 1
+            st[1] += 1
+            if len(self.failures) < 40:
+                self.failures.append((category, name, detail))
+
+    def run_fn(self, category: str, name: str, fn: Callable[[], None]) -> None:
+        try:
+            fn()
+            self.check(category, name, True)
+        except Exception as exc:
+            self.check(category, name, False, f'{type(exc).__name__}: {exc}')
+
+    def summary(self) -> int:
+        print('\n' + '=' * 72)
+        print('BÁO CÁO KIỂM THỬ GIỌNG ĐỌC TOÀN DIỆN (AI VIDEO STUDIO PRO)')
+        print('=' * 72)
+        for cat, (ok, bad) in self.cat_stats.items():
+            mark = 'PASS' if bad == 0 else 'FAIL'
+            print(f'[{mark}] {cat:<44} {ok:>4}/{ok + bad:<4}')
+        print('-' * 72)
+        print(f'TỔNG CỘNG: {self.passed}/{self.total} PASS | {self.failed} FAIL')
+        if self.failures:
+            print('\nCHI TIẾT LỖI:')
+            for cat, name, detail in self.failures:
+                print(f'  - [{cat}] {name}: {detail}')
+        if self.total < 500:
+            print(f'[FAIL] Số lượng test ({self.total}) nhỏ hơn mục tiêu 500!')
+            return 1
+        return 0 if self.failed == 0 else 1
+
+
+def _make_wav_bytes(samples: np.ndarray, sr: int = SR) -> bytes:
+    buf = io.BytesIO()
+    with wave.open(buf, 'wb') as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes((np.clip(samples, -1.0, 1.0) * 32767.0).astype(np.int16).tobytes())
+    return buf.getvalue()
+
+
+def _write_wav_file(path: str, samples: np.ndarray, sr: int = SR) -> None:
+    with wave.open(path, 'wb') as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes((np.clip(samples, -1.0, 1.0) * 32767.0).astype(np.int16).tobytes())
+
+
+def _read_wav_f32(path: str) -> Tuple[np.ndarray, int]:
+    with wave.open(path, 'rb') as wf:
+        sr = wf.getframerate()
+        raw = wf.readframes(wf.getnframes())
+    arr = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    return arr, int(sr)
+
+
+def test_01_emotion_matrix(tr: TestRunner) -> None:
+    cat = '01. Emotion & Alias Matrix'
+    valid_moods = {None, 'vui', 'buồn', 'giận', 'ngạc nhiên', 'dịu dàng'}
+    canon_keys = list(GTN.EMOTIONS.keys())
+    for ek in canon_keys:
+        tr.check(cat, f'canon:{ek}:vina_key', ek in GTN.VINA_EMOTION_ACTING, ek)
+        tr.check(cat, f'canon:{ek}:vieneu_key', ek in GTN.VIENEU_EMOTION_ACTING, ek)
+        tr.check(cat, f'canon:{ek}:elevenlabs_key', ek in GTN.ELEVENLABS_EMOTION_SETTINGS, ek)
+        v_cfg = GTN.VINA_EMOTION_ACTING[ek]
+        tr.check(
+            cat,
+            f'canon:{ek}:vina_contract',
+            len(v_cfg) == 9 and v_cfg[0] in valid_moods and 0.94 <= v_cfg[1] <= 1.20 and abs(v_cfg[3]) <= 0.45 and v_cfg[7] == 0.0,
+            str(v_cfg),
+        )
+        el_cfg = GTN.ELEVENLABS_EMOTION_SETTINGS[ek]
+        tr.check(
+            cat,
+            f'canon:{ek}:el_contract',
+            len(el_cfg) == 5 and 0.0 <= el_cfg[1] <= 1.0 and 0.0 <= el_cfg[2] <= 1.0 and 0.0 <= el_cfg[3] <= 1.0 and 0.85 <= el_cfg[4] <= 1.15,
+            str(el_cfg),
+        )
+
+    # Alias tests (all aliases in EMOTION_ALIASES)
+    for alias, expected in list(GTN.EMOTION_ALIASES.items()):
+        got = GTN.chuan_cam_xuc(alias)
+        tr.check(cat, f'alias:{alias}', got == expected and got in GTN.EMOTIONS, f'{alias} -> {got} (exp {expected})')
+
+    # Target RMS hierarchy
+    tr.check(cat, 'rms:dramatic>neutral', GTN.emotion_target_rms('dramatic') > GTN.emotion_target_rms('neutral'))
+    tr.check(cat, 'rms:neutral>sad', GTN.emotion_target_rms('neutral') > GTN.emotion_target_rms('sad'))
+    tr.check(cat, 'rms:sad>whisper', GTN.emotion_target_rms('sad') > GTN.emotion_target_rms('whisper'))
+
+
+def test_02_auto_emotion_inference(tr: TestRunner) -> None:
+    cat = '02. Vietnamese Auto-Emotion Inference'
+    cases = [
+        ('Cái gì?! Ông dám lừa cả công ty sao?!', 'surprised'),
+        ('Thật không thể tin nổi vào mắt mình nữa!', 'surprised'),
+        ('Chấn động sáng nay tại trung tâm thành phố!', 'surprised'),
+        ('Tôi giật mình đánh rơi cả chén trà trên tay.', 'surprised'),
+        ('Ngỡ ngàng phát hiện bí mật sau bức tường.', 'surprised'),
+        ('Sốc nặng khi mở bản sao kê tài khoản.', 'surprised'),
+        ('Hóa ra là người quen lâu năm đứng sau.', 'surprised'),
+        ('Cảnh báo! Đừng bao giờ ký vào giấy tờ này!', 'dramatic'),
+        ('Sai lầm lớn nhất là tin nhầm người xấu.', 'dramatic'),
+        ('Cái bẫy tài chính đang chờ bạn phía trước.', 'dramatic'),
+        ('Nguy hiểm lắm, tuyệt đối tránh xa khu vực đó!', 'dramatic'),
+        ('Cả hội trường phẫn nộ đứng bật dậy.', 'dramatic'),
+        ('Đường dây lừa đảo vừa bị cơ quan bóc trần.', 'dramatic'),
+        ('Hôm nay tôi thật sự mệt mỏi và kiệt sức.', 'sad'),
+        ('Cô ấy khóc nức nở suốt cả đêm mưa.', 'sad'),
+        ('Nỗi đau lòng khó ai có thể hiểu nổi.', 'sad'),
+        ('Tội lỗi lớn nhất là bỏ mặc gia đình.', 'sad'),
+        ('Tôi cảm thấy cô đơn giữa thành phố đông người.', 'sad'),
+        ('Thật đáng tiếc vì chúng ta đã lỡ mất cơ hội.', 'sad'),
+        ('Áp lực công việc khiến tôi uể oải mỗi sáng.', 'sad'),
+        ('Chúc mừng bạn đã thành công rực rỡ!', 'excited'),
+        ('Cả khán phòng vỡ òa trong tiếng vỗ tay!', 'excited'),
+        ('Doanh thu tăng vọt lập kỷ lục mới!', 'excited'),
+        ('Một bước đột phá tuyệt vời trong năm nay!', 'excited'),
+        ('Kết quả thật xuất sắc vượt xa mong đợi!', 'excited'),
+        ('Chúng ta đã giành chiến thắng thuyết phục!', 'excited'),
+        ('Câu chuyện hài hước làm ai cũng bật cười.', 'funny'),
+        ('Cả xóm cười nghiêng ngả vì màn dí dỏm của ảnh.', 'funny'),
+        ('Không khí buổi gặp mặt thật vui vẻ và nhẹ nhõm.', 'funny'),
+        ('Khoảnh khắc hạnh phúc rạng rỡ nhất trong đời.', 'funny'),
+        ('Cậu bạn kể lại màn hiểu lầm buồn cười lắm.', 'funny'),
+        ('Nụ cười ngọt ngào làm tan biến mọi lo âu.', 'funny'),
+        ('Hãy tha thứ và yêu thương bản thân nhiều hơn nhé.', 'warm'),
+        ('Bình an lớn nhất vẫn là trở về bên gia đình.', 'warm'),
+        ('Đừng lo lắng nữa, có mình ở đây rồi.', 'warm'),
+        ('Luôn biết ơn những người đã giúp đỡ ta.', 'warm'),
+        ('Cảm giác ấm áp dịu dàng lan tỏa khắp căn phòng.', 'warm'),
+        ('Nhớ lưu video và theo dõi kênh để xem tiếp nhé.', 'warm'),
+        ('Tại sao càng cố gắng bạn lại càng mệt?', 'curious'),
+        ('Bạn có biết bí mật phía sau cánh cửa kia?', 'curious'),
+        ('Làm thế nào để thoát khỏi vòng lặp này?', 'curious'),
+        ('Chuyện này rốt cuộc bắt đầu từ bao giờ?', 'curious'),
+        ('Tuy nhiên thực tế lại hoàn toàn trái ngược.', 'serious'),
+        ('Phân tích báo cáo quý này cho thấy rõ nguyên nhân.', 'serious'),
+        ('Quy tắc quan trọng nhất là kiểm chứng dữ liệu.', 'serious'),
+        ('Bản chất sự việc nằm ở bản hợp đồng phụ.', 'serious'),
+        ('Đây là bước ngoặt lớn của toàn bộ thị trường.', 'serious'),
+        ('Chúng ta cần nhìn nhận vấn đề một cách nghiêm túc.', 'serious'),
+        ('Hôm nay trời mát mẻ và đường phố khá thông thoáng.', 'neutral'),
+        ('Chiều qua tôi ghé quán cà phê gần công ty.', 'neutral'),
+    ]
+    for i, (line, exp) in enumerate(cases):
+        idx = 0 if exp == 'curious' and i == 38 else (1 if i < 48 else 1)
+        tot = 4 if exp == 'warm' and 'lưu video' in line else 3
+        got = GTN.infer_vietnamese_emotion(line, idx=idx if tot == 3 else 3, total=tot)
+        tr.check(cat, f'emo_{i:02d}:{exp}', got == exp, f'{line!r} -> {got} (exp {exp})')
+
+
+def test_03_bracket_zero_leak(tr: TestRunner) -> None:
+    cat = '03. Bracket Tag Zero-Leak & Mapping'
+    samples = [
+        '[vui] Xin chào mọi người!',
+        '[buồn] Hôm nay mưa rơi suốt đêm.',
+        '[giận] DỪNG LẠI NGAY!',
+        '[ngạc nhiên] Cái gì cơ?!',
+        '[dịu dàng] Ngủ ngon nhé em.',
+        '[thở dài] Mệt mỏi quá rồi.',
+        '[cười nhẹ] Đúng là tính anh ấy.',
+        '[cười] Chuyện này vui thật đó!',
+        '[há hốc] Không thể tin nổi!',
+        '[thì thầm] Nghe kỹ nè, đừng nói ai biết.',
+        '[hắng giọng] Xin mời cả lớp trật tự.',
+        '[hít thở] Bắt đầu phần quan trọng nhất.',
+        '[nghỉ 0.5s] Rồi bước ngoặt xảy ra.',
+        '[nghiêm túc] [trầm tư] Dữ liệu đã được xác minh.',
+        '[cười đểu] Cô nghĩ mình thắng sao? [thở dài]',
+        '[bất kỳ thẻ lạ nào] Nội dung chính vẫn giữ nguyên!',
+    ]
+    for i, s in enumerate(samples):
+        # 1. strip_vina_tags: ZERO brackets
+        st = GTN.strip_vina_tags(s)
+        tr.check(cat, f's{i:02d}:strip_no_bracket', '[' not in st and ']' not in st and len(st) > 2, st)
+
+        # 2. _clean_text_for_vina(allow_mood_tags=False): only [nghỉ ...] allowed, no fake words
+        vn_f = GTN._clean_text_for_vina(s, allow_mood_tags=False)
+        no_pause_vn_f = re.sub(r'\[\s*(?:nghỉ|ngắt)\s+[\d.,]+\s*(?:ms|s)?\s*\]', '', vn_f, flags=re.I)
+        tr.check(cat, f's{i:02d}:vina_locked_clean', '[' not in no_pause_vn_f and ']' not in no_pause_vn_f and 'haizz' not in vn_f.lower() and 'ha ha' not in vn_f.lower(), vn_f)
+
+        # 3. _clean_text_for_vieneu: only [cười], [thở dài], [hắng giọng] allowed
+        vi = GTN._clean_text_for_vieneu(s)
+        no_native_vi = re.sub(r'\[(?:cười|thở dài|hắng giọng)\]', '', vi, flags=re.I)
+        tr.check(cat, f's{i:02d}:vieneu_clean', '[' not in no_native_vi and ']' not in no_native_vi, vi)
+
+        # 4. _format_text_for_elevenlabs(use_v3_tags=False): ZERO brackets
+        el2 = GTN._format_text_for_elevenlabs(s, emotion='neutral', use_v3_tags=False)
+        tr.check(cat, f's{i:02d}:el_v2_no_bracket', '[' not in el2 and ']' not in el2, el2)
+
+        # 5. parse_paralinguistic_segments: ZERO brackets inside ('text', ...) segments
+        segs = VC.parse_paralinguistic_segments(s)
+        bad_seg = [sv for sk, sv in segs if sk == 'text' and ('[' in str(sv) or ']' in str(sv))]
+        tr.check(cat, f's{i:02d}:vc_segs_clean', len(bad_seg) == 0, str(bad_seg))
+
+    # Specific tag conversions
+    tr.check(cat, 'whisper:extract_emo', GTN.extract_bracket_emotion('[thì thầm] Bí mật') == 'whisper')
+    tr.check(cat, 'whisper:el_v3', '[whispers]' in GTN._format_text_for_elevenlabs('[thì thầm] Bí mật nhé', use_v3_tags=True))
+    tr.check(cat, 'whisper:dp_sach_keep', '[thì thầm]' in DP.sach('[thì thầm] Bí mật', None, {}, keep_vina_tags=True))
+    tr.check(cat, 'whisper:lv_clean_keep', '[thì thầm]' in LV.clean_say('[thì thầm] Bí mật', keep_vina_tags=True))
+    tr.check(cat, 'quote:dp_sach_keep', '"' in DP.sach('Hắn hỏi: "Ai vậy mày?" rồi cười.', None, {}, keep_vina_tags=True))
+    tr.check(cat, 'laugh:el_v3', '[laughs]' in GTN._format_text_for_elevenlabs('[cười] Quá vui luôn', use_v3_tags=True))
+    tr.check(cat, 'chuckle:el_v3', '[chuckles]' in GTN._format_text_for_elevenlabs('[cười nhẹ] Khá đấy', use_v3_tags=True))
+    tr.check(cat, 'sigh:el_v3', '[sighs]' in GTN._format_text_for_elevenlabs('[thở dài] Buồn ghê', use_v3_tags=True))
+    tr.check(cat, 'gasp:el_v3', '[gasps]' in GTN._format_text_for_elevenlabs('[há hốc] Trời ơi!', use_v3_tags=True))
+    tr.check(cat, 'throat:el_v3', '[clears throat]' in GTN._format_text_for_elevenlabs('[hắng giọng] Bắt đầu nào', use_v3_tags=True))
+
+
+def test_04_vietnamese_normalization(tr: TestRunner) -> None:
+    cat = '04. Vietnamese Speech Normalization'
+    edge_cases = [
+        ('Hẹn lúc 8h30 sáng nhé', '8 giờ 30'),
+        ('Đúng 20h tối nay mở bán', '20 giờ'),
+        ('Chỉ còn 500k thôi ạ', '500 nghìn'),
+        ('Giá thuê nhà 2tr5 mỗi tháng', '2 triệu 5'),
+        ('Thưởng nóng 15tr cuối quý', '15 triệu'),
+        ('Cốc cà phê 35đ ngày xưa', '35 đồng'),
+        ('Tăng trưởng đạt 95% kế hoạch', '95 phần trăm'),
+        ('Học trong 3-5 tháng là ổn', '3 đến 5'),
+        ('Chi nhánh tại TP.HCM mở cửa', 'thành phố Hồ Chí Minh'),
+        ('Thị trường BĐS hồi phục mạnh', 'bất động sản'),
+        ('Hỗ trợ khách hàng 24/7 nhé', 'hai mươi tư trên bảy'),
+        ('Đơn vị tính bằng VNĐ rõ ràng', 'việt nam đồng'),
+        ('Tỷ giá USD hôm nay tăng nhẹ', 'đô la Mỹ'),
+        ('Sản phẩm ứng dụng AI mới', 'ây ai'),
+        ('CEO công ty vừa phát biểu', 'xi i ô'),
+        ('Hoàn thành KPI đúng hạn', 'cây pi ai'),
+        ('Chỉ số ROI vượt mong đợi', 'a ô ai'),
+        ('Phim hoạt hình 3D cực đẹp', 'ba đê'),
+        ('Bối cảnh 2D đậm chất Việt', 'hai đê'),
+        ('Hàng xuất khẩu từ VN sang EU', 'Việt Nam'),
+        ('**Quan trọng** lắm đấy!', 'Quan trọng'),
+        ('Chúc mừng thành công 🔥🎉❤️!', 'Chúc mừng thành công'),
+        ('Anh ấy nói "không sao đâu"', 'không sao đâu'),
+        ('Thật sự — quá bất ngờ… phải không?', ','),
+        ('Quá mệt... thôi đi ngủ.', ','),
+    ]
+    for i, (inp, must_have) in enumerate(edge_cases):
+        out = GTN.chuan_hoa_tu_nhien(inp)
+        bad_chars = any(ch in out for ch in ('*', '"', '“', '”', '🔥', '🎉', '❤️'))
+        tr.check(cat, f'edge_{i:02d}', (must_have in out) and not bad_chars, f'{inp!r} -> {out!r} (need {must_have!r})')
+
+    neural_cases = [
+        ('CEO dùng AI lúc 14h30 tại TP.HCM', ['CEO', 'AI', '14 giờ 30', 'thành phố Hồ Chí Minh']),
+        ('BĐS tăng 12% trong 2-3 năm', ['bất động sản', '12 phần trăm', '2 đến 3']),
+        ('Đặt phòng 1tr2 / đêm 24/7 🔥', ['1 triệu 2', 'hai mươi tư trên bảy']),
+        ('[cười] Quá đỉnh luôn 500k thôi!', ['[cười]', '500 nghìn']),
+        ('[thở dài] **Đau đầu** quá 23h rồi.', ['[thở dài]', '23 giờ']),
+        ('[whispers] Bí mật của USB này', ['[whispers]', 'USB']),
+    ]
+    for i, (inp, reqs) in enumerate(neural_cases):
+        out = GTN.normalize_vietnamese_speech(inp, preserve_english=True)
+        for req in reqs:
+            tr.check(cat, f'neural_{i:02d}:{req}', req in out, f'{inp!r} -> {out!r}')
+        tr.check(cat, f'neural_{i:02d}:no_emoji_md', not any(c in out for c in ('*', '🔥', '"')), out)
+
+    # Extra edge guards: normal words with 'h' must not be altered
+    tr.check(cat, 'guard:no_hex_mangle', 'nhanh' in GTN.normalize_vietnamese_speech('chạy nhanh lắm'))
+    tr.check(cat, 'guard:preserve_vn_word', 'hơn' in GTN.normalize_vietnamese_speech('nhiều hơn hôm qua'))
+    tr.check(cat, 'guard:keep_pause_tag', '[nghỉ 0.5s]' in GTN.normalize_vietnamese_speech('Dừng lại [nghỉ 0.5s] rồi nói'))
+    tr.check(cat, 'guard:empty', GTN.normalize_vietnamese_speech('') == '')
+    tr.check(cat, 'guard:whitespace', GTN.normalize_vietnamese_speech('   ') == '')
+
+
+def test_05_clause_acting_splitter(tr: TestRunner) -> None:
+    cat = '05. Clause-Level Expressive Acting'
+    quote_cases = [
+        'Thằng bạn hỏi: "Sao hôm nay mày vui dữ vậy?!" rồi cười phá lên.',
+        'Ba nhìn tui và nói: "Có gì đâu mà mắc cỡ con ơi" thật ấm áp.',
+        'Chị Bảy la lớn: "Chạy ngay đi đừng quay lại!" giữa con hẻm tối.',
+        'Ông sếp lạnh lùng đáp: "Hợp đồng này hủy từ sáng nay rồi." trước cả phòng.',
+        'Cô y tá thì thầm bên tai: "Đừng uống viên thuốc màu xanh đó nhé." rồi vội đi.',
+        'Cả lớp bỗng im bặt khi thầy hỏi: "Ai đã nộp bài này sớm nhất?" đầy ngạc nhiên.',
+        'Tôi mở điện thoại đọc tin nhắn: "Con về nhà ăn cơm mẹ chờ." mà cay mắt.',
+        'Hắn cười nhếch mép: "Cô nghĩ mình thoát khỏi tay tôi sao?" đầy thách thức.',
+        'Người lái xe nhắc nhở: "Tối nay mưa lớn đường trơn lắm đấy." trước khi rời đi.',
+        'Bà ngoại khẽ cười hiền từ: "Đời người quan trọng nhất vẫn là bình an." bên bếp lửa.',
+    ]
+    for i, s in enumerate(quote_cases):
+        cl = GTN.split_expressive_clauses(s, base_emotion='neutral')
+        tr.check(cat, f'quote_{i:02d}:split>=2', len(cl) >= 2, str(cl))
+        tr.check(cat, f'quote_{i:02d}:last_pause_0', cl[-1][2] == 0.0, str(cl))
+        joined = ' '.join(c[0] for c in cl)
+        tr.check(cat, f'quote_{i:02d}:preserve_words', len(joined.split()) >= len(s.split()) - 2, f'{s} -> {joined}')
+
+    shout_cases = [
+        'Ông ấy hét lên giữa sân trường rộng lớn BA THƯƠNG CON! khiến ai cũng lặng người.',
+        'Giữa căn phòng họp căng thẳng, anh đập bàn DỪNG LẠI NGAY! không cho ai bước ra.',
+        'Đám đông phía sau đồng thanh gào thật lớn CỨU NGƯỜI MAU! giữa trời mưa gió.',
+        'Trước lúc tàu rời bến, cậu em chạy theo gọi VỀ SỚM NHÉ! rồi vẫy tay mãi.',
+        'Cả sân vận động rung chuyển bởi tiếng reo hò VIỆT NAM VÔ ĐỊCH! đầy tự hào.',
+    ]
+    for i, s in enumerate(shout_cases):
+        cl = GTN.split_expressive_clauses(s, base_emotion='neutral')
+        tr.check(cat, f'shout_{i:02d}:split>=2', len(cl) >= 2, str(cl))
+        tr.check(cat, f'shout_{i:02d}:has_boost_emo', any(c[1] in ('dramatic', 'excited') for c in cl), str(cl))
+
+    pivot_cases = [
+        ('Tôi cứ tưởng mình bị bỏ rơi hoàn toàn. Thì ra mọi người đang chuẩn bị bất ngờ cho tôi.', 'sad'),
+        ('Ban đầu ai cũng tin kế hoạch thành công. Ai ngờ đến phút cuối dữ liệu lại đảo ngược.', 'neutral'),
+        ('Mọi thứ trong phòng tối om và im lìm. Bỗng nhiên tiếng chuông cửa vang lên dồn dập.', 'calm'),
+        ('Cậu ấy luôn tỏ vẻ lạnh lùng khó gần. Hóa ra âm thầm giúp đỡ cả nhóm suốt nhiều năm.', 'serious'),
+        ('Tôi muốn bỏ cuộc ngay lúc trời đổ mưa. Nhưng mà nghĩ đến gia đình tôi lại đứng dậy.', 'sad'),
+    ]
+    for i, (s, base_e) in enumerate(pivot_cases):
+        cl = GTN.split_expressive_clauses(s, base_emotion=base_e)
+        tr.check(cat, f'pivot_{i:02d}:split_2', len(cl) == 2 and cl[1][1] != base_e, str(cl))
+
+    # Acronym guard & short-line guard
+    acro = GTN.split_expressive_clauses('Chúng tôi đang triển khai hệ thống AI CEO USB VIP mới nhất trong quý này.', base_emotion='neutral')
+    tr.check(cat, 'guard:acronym_no_shout_split', len(acro) == 1, str(acro))
+    short_lines = [
+        'Xin chào mọi người.',
+        'Ổn rồi đấy!',
+        'Đi ăn cơm thôi.',
+        'Tôi hiểu rồi.',
+        'Cảm ơn bạn nhiều.',
+        'Không có gì đâu.',
+        'Hẹn gặp lại nhé.',
+        'Tất cả đã sẵn sàng.',
+    ]
+    for i, s in enumerate(short_lines):
+        tr.check(cat, f'guard:short_{i:02d}', len(GTN.split_expressive_clauses(s, 'neutral')) == 1, s)
+
+
+def test_06_vocal_cues_dsp(tr: TestRunner) -> None:
+    cat = '06. Vocal Cues DSP Standards'
+    cues = ('sigh', 'chuckle', 'laugh', 'gasp', 'throat_clear', 'breath')
+    for ck in cues:
+        for fem in (False, True):
+            for si in range(4):
+                tgt = 0.055 + si * 0.015
+                w = VC.synth_vocal_cue(ck, sr=SR, female=fem, target_rms=tgt, seed=100 + si)
+                dur = w.size / float(SR)
+                ok_basic = w.size > 0 and bool(np.isfinite(w).all()) and float(np.max(np.abs(w))) <= 0.90
+                tr.check(cat, f'{ck}:{"F" if fem else "M"}:s{si}:finite_peak', ok_basic, f'pk={np.max(np.abs(w)) if w.size else 0}')
+                ok_env = (0.15 <= dur <= 1.10) and float(abs(w[0])) < 0.05 and float(abs(w[-1])) < 0.05 and float(abs(np.mean(w))) < 0.015
+                tr.check(cat, f'{ck}:{"F" if fem else "M"}:s{si}:dur_fade_dc', ok_env, f'dur={dur:.2f}, e0={w[0]:.3f}, e1={w[-1]:.3f}, dc={np.mean(w):.4f}')
+
+
+def test_07_edge_prosody_and_units(tr: TestRunner) -> None:
+    cat = '07. Edge Prosody & Non-Monotony'
+    parse_val = lambda s, suf: int(str(s).replace(suf, '').replace('+', ''))
+
+    # Check all 16 emotions return bounded valid strings
+    for ek in GTN.EMOTIONS:
+        r_s, p_s, g_d = GTN.tinh_ngu_dieu('Hôm nay chúng ta bàn về một câu chuyện đặc biệt.', emotion=ek, idx=1, total=5)
+        rv, pv = parse_val(r_s, '%'), parse_val(p_s, 'Hz')
+        tr.check(cat, f'bounds:{ek}', -18 <= rv <= 42 and -11 <= pv <= 11 and -2.8 <= g_d <= 2.5, f'{r_s} {p_s} {g_d}')
+
+    # Speed scaling
+    r_slow, _, _ = GTN.tinh_ngu_dieu('Một câu thử tốc độ.', emotion='neutral', idx=1, total=4, speed=0.88)
+    r_norm, _, _ = GTN.tinh_ngu_dieu('Một câu thử tốc độ.', emotion='neutral', idx=1, total=4, speed=1.00)
+    r_fast, _, _ = GTN.tinh_ngu_dieu('Một câu thử tốc độ.', emotion='neutral', idx=1, total=4, speed=1.16)
+    tr.check(cat, 'speed_order', parse_val(r_slow, '%') < parse_val(r_norm, '%') < parse_val(r_fast, '%'), f'{r_slow} < {r_norm} < {r_fast}')
+
+    # Contrast: surprised > neutral > menacing
+    rs, ps, gs = GTN.tinh_ngu_dieu('Thật không thể tin nổi?!', emotion='surprised', idx=1, total=5)
+    rn, pn, gn = GTN.tinh_ngu_dieu('Mọi việc diễn ra bình thường.', emotion='neutral', idx=1, total=5)
+    rm, pm, gm = GTN.tinh_ngu_dieu('Cô nghĩ mình thoát sao...', emotion='menacing', idx=1, total=5)
+    tr.check(cat, 'contrast:pitch', parse_val(ps, 'Hz') > parse_val(pn, 'Hz') > parse_val(pm, 'Hz'), f'{ps}/{pn}/{pm}')
+    tr.check(cat, 'contrast:rate', parse_val(rs, '%') > parse_val(rn, '%') > parse_val(rm, '%'), f'{rs}/{rn}/{rm}')
+    tr.check(cat, 'contrast:gain', gs > gn, f'{gs}/{gn}')
+
+    # Punctuation lifts
+    _, pq, _ = GTN.tinh_ngu_dieu('Anh có biết điều đó không?', emotion='neutral', idx=2, total=5)
+    _, pe, ge = GTN.tinh_ngu_dieu('Anh đã hoàn thành xuất sắc!', emotion='neutral', idx=2, total=5)
+    _, pd, _ = GTN.tinh_ngu_dieu('Anh không chắc lắm đâu...', emotion='neutral', idx=2, total=5)
+    tr.check(cat, 'punct:q_vs_dots', parse_val(pq, 'Hz') > parse_val(pd, 'Hz'), f'{pq}/{pd}')
+    tr.check(cat, 'punct:excl_gain', ge > 0.0, str(ge))
+
+    # Hash variation across 10 distinct neutral sentences
+    combos = {
+        GTN.tinh_ngu_dieu(f'Câu chuyện số {i} diễn ra tại phòng họp nhỏ trên tầng năm.', emotion='neutral', idx=i, total=12)
+        for i in range(10)
+    }
+    tr.check(cat, 'non_monotony_variety', len(combos) >= 3, f'unique combos={len(combos)}')
+
+    # Speaking unit splitting tests (15 lines)
+    unit_lines = [
+        'Không thể nào... ông ấy đã phản bội tôi!',
+        'Sáng nay chúng tôi họp bàn kế hoạch mới, sau đó thống nhất ngân sách quý ba và bắt tay triển khai ngay trong tuần tới để kịp tiến độ ra mắt sản phẩm.',
+        'Tại sao? Bạn hãy nói thật đi!',
+        'Cảm ơn mọi người đã đồng hành suốt thời gian qua.',
+        'Đừng lo nhé, mọi chuyện rồi sẽ ổn thôi.',
+        '8h30 sáng mai hẹn gặp tại TP.HCM.',
+        'Chỉ với 500k bạn đã trải nghiệm trọn gói.',
+        'Nhưng thực tế lại khác hoàn toàn!',
+        'Giá tăng 25% so với tháng trước.',
+        'Liệu đây có phải là cơ hội cuối cùng?',
+        'Hãy hít thở thật sâu rồi bước tiếp.',
+        'Cô ấy lặng lẽ gấp lại bức thư cũ...',
+        'Và kết quả làm cả khán phòng vỡ òa!',
+        'Nhớ lưu lại bài viết này nhé.',
+        'Đó chính là bài học đắt giá nhất đời tôi.',
+    ]
+    for i, ul in enumerate(unit_lines):
+        us = GTN._plan_speaking_units(ul, emotion='neutral')
+        tr.check(cat, f'units_{i:02d}', len(us) >= 1 and all(len(u[0]) > 0 and u[1] >= 0 and u[2] >= 0 for u in us), str(us))
+    tr.check(cat, 'units:ellipsis_pause', GTN._plan_speaking_units('Không thể nào... ông ấy đã phản bội tôi!', 'surprised')[0][2] >= 0.25)
+    tr.check(cat, 'units:long_split', len(GTN._plan_speaking_units(unit_lines[1], 'neutral')) >= 2)
+    tr.check(cat, 'units:role_gender_f', GTN.chon_giong_edge_theo_vai('Mẹ Lan')[0] == 'vi-VN-HoaiMyNeural')
+    tr.check(cat, 'units:role_gender_m', GTN.chon_giong_edge_theo_vai('Tổng tài')[0] == 'vi-VN-NamMinhNeural')
+
+
+def test_08_pause_and_cadence(tr: TestRunner) -> None:
+    cat = '08. Pause Compression & Cadence'
+    t_b = np.arange(int(0.42 * SR), dtype=np.float32) / SR
+    burst = (0.30 * np.sin(2 * np.pi * 210 * t_b)).astype(np.float32)
+    for gap_s in (0.10, 0.25, 0.55, 0.90, 1.30, 1.60):
+        sil = np.zeros(int(gap_s * SR), dtype=np.float32)
+        sig = np.concatenate([burst, sil, burst])
+        for sname in ('storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'):
+            pr = GTN.get_voice_style_profile(sname)
+            comp = GTN.compress_long_internal_pauses(
+                sig, SR,
+                max_pause_s=float(pr['target_max_pause_s']),
+                target_pause_s=float(pr['target_pause_s']),
+            )
+            ok = bool(np.isfinite(comp).all()) and comp.size > 0
+            if gap_s >= 0.55:
+                ok = ok and (comp.size < sig.size * 0.92)
+            else:
+                ok = ok and (comp.size <= sig.size + 100)
+            tr.check(cat, f'comp:gap{gap_s:.2f}:{sname}', ok, f'in={sig.size} out={comp.size}')
+
+    # Cadence stabilizer across speaking rates
+    for raw_sps in (2.2, 3.0, 3.6, 4.25, 4.9, 5.6, 6.5, 7.4):
+        tmp = GTN.compute_human_cadence_tempo(raw_sps, anchor_sps=4.25, syllables=12.0, user_speed=1.0)
+        tr.check(cat, f'cadence:sps{raw_sps:.1f}:bounds', 0.78 <= tmp <= 1.32, str(tmp))
+    tr.check(cat, 'cadence:slow_boosted', GTN.compute_human_cadence_tempo(2.5, 4.25, 12.0) > 1.05)
+    tr.check(cat, 'cadence:fast_slowed', GTN.compute_human_cadence_tempo(6.8, 4.25, 12.0) < 0.95)
+    tr.check(cat, 'cadence:sweet_spot_1', abs(GTN.compute_human_cadence_tempo(4.25, 4.25, 12.0) - 1.0) < 0.01)
+    tr.check(cat, 'cadence:short_ignored', abs(GTN.compute_human_cadence_tempo(2.0, 4.25, 3.0) - 1.0) < 0.01)
+
+
+def test_09_ffmpeg_mastering(tr: TestRunner) -> None:
+    cat = '09. FFmpeg Broadcast Mastering'
+    with tempfile.TemporaryDirectory() as td:
+        # Prepare 3 source sample rates: 24k, 44.1k, 48k
+        in_paths = {}
+        for sr_in in (24000, 44100, 48000):
+            t = np.arange(int(1.2 * sr_in), dtype=np.float32) / sr_in
+            tone = (0.30 * np.sin(2 * np.pi * 200 * t) + 0.14 * np.sin(2 * np.pi * 420 * t) + 0.05 * np.sin(2 * np.pi * 3000 * t)).astype(np.float32)
+            p = os.path.join(td, f'src_{sr_in}.wav')
+            _write_wav_file(p, tone, sr=sr_in)
+            in_paths[sr_in] = p
+
+        # Test all 4 acting styles x key emotions
+        rms_map = {}
+        spec_low = {}
+        for st_name in ('storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'):
+            for emo in ('dramatic', 'neutral', 'sad', 'whisper'):
+                out_p = os.path.join(td, f'{st_name}_{emo}.wav')
+                spd, _, _, _, _, _, g_db = GTN.VIENEU_EMOTION_ACTING[GTN.chuan_cam_xuc(emo)]
+                GTN.master_voice_wav(in_paths[44100], out_p, speed=spd, gain_db=g_db, sr=SR, emotion=emo, acting_style=st_name)
+                arr, o_sr = _read_wav_f32(out_p)
+                pk = float(np.max(np.abs(arr))) if arr.size else 0.0
+                tr.check(cat, f'{st_name}:{emo}:sr_finite_pk', o_sr == SR and arr.size > 0 and bool(np.isfinite(arr).all()) and pk <= 0.96, f'sr={o_sr} pk={pk:.3f}')
+                arr_d = DP.doc_wav(out_p, target_rms=GTN.emotion_target_rms(emo))
+                rms_map[(st_name, emo)] = float(np.sqrt(np.mean(arr_d * arr_d)))
+                if emo == 'neutral':
+                    spec = np.abs(np.fft.rfft(arr))
+                    freqs = np.fft.rfftfreq(arr.size, d=1.0 / SR)
+                    low_e = float(np.mean(spec[(freqs >= 140) & (freqs <= 280)]))
+                    spec_low[st_name] = low_e
+            tr.check(
+                cat,
+                f'{st_name}:rms_hierarchy',
+                rms_map[(st_name, 'dramatic')] > rms_map[(st_name, 'neutral')] > rms_map[(st_name, 'sad')] > rms_map[(st_name, 'whisper')],
+                str({e: round(rms_map[(st_name, e)], 3) for e in ('dramatic', 'neutral', 'sad', 'whisper')}),
+            )
+
+        # Warm chest EQ check: storyteller_pro >= natural in 140-280Hz band
+        tr.check(cat, 'eq:storyteller_warmer_than_natural', spec_low['storyteller_pro'] >= spec_low['natural'], f'{spec_low}')
+
+        # Sample rate conversion duration accuracy (24kHz & 48kHz -> 44.1kHz)
+        for sr_in in (24000, 48000):
+            out_sr = os.path.join(td, f'conv_{sr_in}.wav')
+            GTN.master_voice_wav(in_paths[sr_in], out_sr, speed=1.0, gain_db=0.0, sr=SR, emotion='dramatic', acting_style='storyteller_pro')
+            arr_sr, o_sr = _read_wav_f32(out_sr)
+            dur = arr_sr.size / float(o_sr)
+            tr.check(cat, f'sr_{sr_in}->44100:dur_drift', abs(dur - 1.2) / 1.2 <= 0.04, f'dur={dur:.3f}s')
+
+
+def test_10_vina_mock_batch(tr: TestRunner) -> None:
+    cat = '10. Vina-TTS Mock E2E Batch'
+    t48 = np.arange(int(0.8 * 48000), dtype=np.float32) / 48000
+    tone48 = (0.30 * np.sin(2 * np.pi * 220 * t48)).astype(np.float32)
+    wav48 = _make_wav_bytes(tone48, sr=48000)
+
+    seen = {'payloads': []}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            ln = int(self.headers.get('Content-Length', 0))
+            pl = json.loads(self.rfile.read(ln).decode('utf-8'))
+            seen['payloads'].append(pl)
+            self.send_response(200)
+            self.send_header('Content-Type', 'audio/wav')
+            self.send_header('Content-Length', str(len(wav48)))
+            self.end_headers()
+            self.wfile.write(wav48)
+
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            emos = list(GTN.EMOTIONS.keys())
+            items = []
+            # 16 emotion lines + 8 cue/clause/southern lines = 24 batch items -> 32+ checks
+            for i, ek in enumerate(emos):
+                items.append({
+                    'text': f'Câu thử cảm xúc số {i + 1} có nội dung rõ ràng và tự nhiên.',
+                    'out_wav': os.path.join(td, f'v_{i:02d}.wav'),
+                    'voice': 'Quang Sơn',
+                    'emotion': ek,
+                    'speed': 1.0,
+                })
+            extras = [
+                ('[cười] Thằng bạn hỏi: "Sao mày vui vậy?!" làm cả xóm bật cười.', 'Quang Sơn', 'funny'),
+                ('[thở dài] Hóa ra mọi chuyện lại không như mình nghĩ đâu.', 'Ngọc Trân', 'sad'),
+                ('[thì thầm] Nghe kỹ nè, đừng nói với ai cả.', 'Ngọc Trân', 'whisper'),
+                ('[há hốc] Ông ấy hét lên DỪNG LẠI NGAY! giữa sân.', 'Quang Sơn', 'surprised'),
+                ('[cười nhẹ] 8h30 sáng mai gặp ở TP.HCM nhé!', 'Ngọc Trân', 'funny'),
+                ('[hắng giọng] Báo cáo quý này tăng 25% vượt chỉ tiêu.', 'Quang Sơn', 'serious'),
+                ('[hít thở] Tôi cứ tưởng mình thua rồi. Thì ra vẫn còn cơ hội.', 'Ngọc Trân', 'warm'),
+                ('[nghiêm túc] Không có thẻ lạ nào được phép lọt qua đâu.', 'Quang Sơn', 'neutral'),
+            ]
+            for j, (tx, vn, em) in enumerate(extras):
+                items.append({
+                    'text': tx,
+                    'out_wav': os.path.join(td, f'vx_{j:02d}.wav'),
+                    'voice': vn,
+                    'emotion': em,
+                    'speed': 1.0,
+                })
+            meta = GTN.doc_vina_batch(items, sr=SR, base_url=f'http://127.0.0.1:{port}', max_workers=2, acting_style='storyteller_pro')
+            tr.check(cat, 'batch:count_ok', len(meta) == len(items) and all(m['ok'] for m in meta), f'{len(meta)}')
+
+            # Seed lock per voice
+            seeds_by_voice: Dict[str, set] = {}
+            for pl in seen['payloads']:
+                seeds_by_voice.setdefault(pl['voice'], set()).add(pl['seed'])
+                tr.check(cat, f'payload_loudness_none:{pl["voice"]}', pl.get('loudness') is None, str(pl))
+            # Check clean input (no leaked brackets except internal [nghỉ ...])
+            leaks = 0
+            for pl in seen['payloads']:
+                stripped = re.sub(r'\[\s*(?:nghỉ|ngắt)\s+[\d.,]+\s*(?:ms|s)?\s*\]', '', pl['input'], flags=re.I)
+                stripped = re.sub(r'\[\s*(?:vui|buồn|giận|ngạc nhiên|dịu dàng|bình thường)\s*\]', '', stripped, flags=re.I)
+                if '[' in stripped or ']' in stripped:
+                    leaks += 1
+            tr.check(cat, 'payloads:zero_leaked_brackets', leaks == 0, f'leaks={leaks}')
+            tr.check(cat, 'seed_lock:QuangSon', len(seeds_by_voice.get('Quang Sơn', set())) == 1, str(seeds_by_voice))
+            tr.check(cat, 'seed_lock:NgocTran', len(seeds_by_voice.get('Ngọc Trân', set())) == 1, str(seeds_by_voice))
+
+            # Cue energy check on vx_00 ([cười])
+            arr_laugh = DP.doc_wav(items[16]['out_wav'])
+            head_rms = float(np.sqrt(np.mean(arr_laugh[: int(0.25 * SR)] ** 2)))
+            tr.check(cat, 'cue:laugh_nonzero_energy', head_rms > 0.01, f'head_rms={head_rms:.4f}')
+            # Southern combo cue + quote clause split produced >1 request
+            tr.check(cat, 'cue+clause:split_active', len(seen['payloads']) > len(items), f'calls={len(seen["payloads"])} > items={len(items)}')
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_11_elevenlabs_mock_batch(tr: TestRunner) -> None:
+    cat = '11. ElevenLabs v3/v2 Mock Batch'
+    t44 = np.arange(int(0.65 * SR), dtype=np.float32) / SR
+    tone44 = (0.28 * np.sin(2 * np.pi * 230 * t44)).astype(np.float32)
+    wav44 = _make_wav_bytes(tone44, sr=SR)
+
+    seen = {'reqs': [], 'retry_once': False, 'v3_fail_once': False}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            ln = int(self.headers.get('Content-Length', 0))
+            pl = json.loads(self.rfile.read(ln).decode('utf-8'))
+            seen['reqs'].append((self.path, self.headers.get('xi-api-key'), pl))
+            if 'retry_me' in pl.get('text', '') and not seen['retry_once']:
+                seen['retry_once'] = True
+                self.send_response(429)
+                self.end_headers()
+                self.wfile.write(b'{"error":"rate limit"}')
+                return
+            if pl.get('model_id') == 'eleven_v3' and 'force_v2' in pl.get('text', '') and not seen['v3_fail_once']:
+                seen['v3_fail_once'] = True
+                self.send_response(400)
+                self.end_headers()
+                self.wfile.write(b'{"error":"v3 unavailable"}')
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', 'audio/mpeg')
+            self.send_header('Content-Length', str(len(wav44)))
+            self.end_headers()
+            self.wfile.write(wav44)
+
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            presets = list(GTN.ELEVENLABS_PRESETS.keys())
+            items = []
+            for i, p_name in enumerate(presets):
+                items.append({
+                    'text': f'[cười nhẹ] Mẫu giọng ElevenLabs preset {p_name} rất tự nhiên.',
+                    'out_wav': os.path.join(td, f'el_p_{i}.wav'),
+                    'voice': p_name,
+                    'emotion': 'funny',
+                    'speed': 1.0,
+                })
+            # All 16 emotions + retry + v3->v2 fallback
+            for j, ek in enumerate(GTN.EMOTIONS.keys()):
+                txt = f'Kiểm tra cảm xúc {ek} trong môi trường thực tế.'
+                if j == 1:
+                    txt = 'Kiểm tra retry_me cho lỗi mạng tạm thời.'
+                items.append({
+                    'text': txt,
+                    'out_wav': os.path.join(td, f'el_e_{j}.wav'),
+                    'voice': 'storyteller',
+                    'emotion': ek,
+                    'speed': 1.0,
+                })
+            items.append({
+                'text': '[thở dài] Thử chuyển force_v2 khi tài khoản chưa bật v3.',
+                'out_wav': os.path.join(td, 'el_fb.wav'),
+                'voice': 'custom_voice_abc123',
+                'emotion': 'sad',
+                'speed': 1.0,
+            })
+
+            meta = GTN.doc_elevenlabs_batch(
+                items, sr=SR, api_key='sk_test_500', base_url=f'http://127.0.0.1:{port}',
+                max_workers=1, acting_style='storyteller_pro',
+            )
+            tr.check(cat, 'batch:all_ok', len(meta) == len(items) and all(m['ok'] for m in meta), f'{len(meta)}')
+            tr.check(cat, 'batch:api_key_sent', all(k == 'sk_test_500' for _, k, _ in seen['reqs']))
+            tr.check(cat, 'batch:retry_429_worked', seen['retry_once'])
+            tr.check(cat, 'batch:v3_to_v2_fallback', seen['v3_fail_once'] and meta[-1]['model'] == 'eleven_multilingual_v2', str(meta[-1]))
+            for i, p_name in enumerate(presets):
+                exp_id = GTN.ELEVENLABS_PRESETS[p_name]
+                tr.check(cat, f'preset:{p_name}', f'/{exp_id}?' in seen['reqs'][i][0], seen['reqs'][i][0])
+            tr.check(cat, 'custom_voice_id_used', '/custom_voice_abc123?' in seen['reqs'][-1][0], seen['reqs'][-1][0])
+            # v2 payload must NOT contain brackets
+            v2_pl = seen['reqs'][-1][2]
+            tr.check(cat, 'v2:no_brackets', '[' not in v2_pl['text'] and ']' not in v2_pl['text'], str(v2_pl))
+            # First preset used v3 [chuckles]
+            tr.check(cat, 'v3:chuckles_tag', '[chuckles]' in seen['reqs'][0][2]['text'], seen['reqs'][0][2]['text'])
+            # Mastered output wav checks
+            for it in items[:10]:
+                arr, o_sr = _read_wav_f32(it['out_wav'])
+                tr.check(cat, f'out:{os.path.basename(it["out_wav"])}', o_sr == SR and arr.size > 0 and float(np.max(np.abs(arr))) <= 0.96)
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_12_mixer_and_calibration(tr: TestRunner) -> None:
+    cat = '12. Mixer, Soft-Limiter & Calibration'
+    # 1. Soft-breath preservation in doc_wav
+    with tempfile.TemporaryDirectory() as td:
+        t_head = np.arange(int(0.20 * SR), dtype=np.float32) / SR
+        t_main = np.arange(int(0.80 * SR), dtype=np.float32) / SR
+        soft_breath = (0.015 * np.sin(2 * np.pi * 600 * t_head)).astype(np.float32)
+        main_sig = (0.35 * np.sin(2 * np.pi * 220 * t_main)).astype(np.float32)
+        p_b = os.path.join(td, 'breath_head.wav')
+        _write_wav_file(p_b, np.concatenate([soft_breath, main_sig]), sr=SR)
+        arr_b = DP.doc_wav(p_b, target_rms=0.17)
+        tr.check(cat, 'doc_wav:keeps_soft_breath', arr_b.size >= int(0.92 * SR), f'len={arr_b.size / SR:.3f}s')
+
+        # 2. Clean tron_tieng mix (loud shout + quiet whisper + SFX + ambience)
+        loud = (0.95 * np.sin(2 * np.pi * 220 * t_main)).astype(np.float32)
+        quiet = (0.08 * np.sin(2 * np.pi * 260 * t_main)).astype(np.float32)
+        tl = {
+            'T': 4.0,
+            'noi': [{'t': 0.2}, {'t': 1.8}],
+            'am': [{'ten': 'ting', 't': 0.1, 'to': 0.6}, {'ten': 'bua_toa', 't': 1.5, 'to': 0.7}],
+            'canh': [{'t0': 0.0, 't1': 4.0, 'amb': 'cafe'}],
+            'shots': [{'co': 'noi', 't0': 0.0, 't1': 4.0}],
+        }
+        mix_p, env = DP.tron_tieng(tl, [loud, quiet], 'tat', 50, td)
+        mix, m_sr = _read_wav_f32(mix_p)
+        pk = float(np.max(np.abs(mix)))
+        tr.check(cat, 'tron_tieng:sr_44100', m_sr == SR)
+        tr.check(cat, 'tron_tieng:finite', bool(np.isfinite(mix).all()))
+        tr.check(cat, 'tron_tieng:no_hard_clip', pk <= 0.96, f'pk={pk:.3f}')
+        tr.check(cat, 'tron_tieng:env_len', len(env) >= 200, f'env={len(env)}')
+
+        # Dynamic purity check: loud section must stay significantly louder than quiet section
+        rms_loud = float(np.sqrt(np.mean(mix[int(0.35 * SR) : int(0.85 * SR)] ** 2)))
+        rms_quiet = float(np.sqrt(np.mean(mix[int(1.95 * SR) : int(2.45 * SR)] ** 2)))
+        tr.check(cat, 'tron_tieng:dynamic_contrast_preserved', rms_loud > rms_quiet * 3.0, f'loud={rms_loud:.3f}, quiet={rms_quiet:.3f}')
+
+        # Normal speech linearity check (no tanh fuzz on normal speech <= 0.35 peak)
+        pure = (0.30 * np.sin(2 * np.pi * 440 * t_main)).astype(np.float32)
+        tl_lin = {'T': 2.0, 'noi': [{'t': 0.1}], 'am': [], 'canh': [], 'shots': []}
+        lin_p, _ = DP.tron_tieng(tl_lin, [pure], 'tat', 0, td)
+        lin_arr, _ = _read_wav_f32(lin_p)
+        seg = lin_arr[int(0.25 * SR) : int(0.75 * SR)]
+        spec = np.abs(np.fft.rfft(seg * np.hanning(seg.size)))
+        freqs = np.fft.rfftfreq(seg.size, d=1.0 / SR)
+        f1 = float(np.max(spec[(freqs >= 420) & (freqs <= 460)])) + 1e-9
+        f3 = float(np.max(spec[(freqs >= 1300) & (freqs <= 1340)]))
+        thd3 = f3 / f1
+        tr.check(cat, 'tron_tieng:no_tanh_3rd_harmonic', thd3 < 0.005, f'3rd harmonic ratio={thd3:.5f}')
+
+        # 3. Southern voice preservation
+        for sv in DP.GIONG_NAM_BO_NAM + DP.GIONG_NAM_BO_NU:
+            tr.check(cat, f'south_keep:{sv}', DP.giong_bac(sv, allow_south=True) == sv)
+
+        # 4. voice_style_profiles.json invariants
+        prof_path = ROOT / 'engine' / 'voice_style_profiles.json'
+        profs = json.loads(prof_path.read_text(encoding='utf-8'))
+        for pn in ('storyteller_pro', 'cinematic_drama', 'news_anchor', 'natural'):
+            p = profs.get(pn, {})
+            tr.check(cat, f'profile:{pn}:valid', 0.18 <= float(p.get('target_max_pause_s', 0)) <= 0.45 and 0.08 <= float(p.get('target_pause_s', 0)) <= 0.22, str(p))
+
+        # 5. train_voice_style.py CLI on synthetic audio
+        t_b = np.arange(int(0.40 * SR), dtype=np.float32) / SR
+        burst = (0.32 * np.sin(2 * np.pi * 220 * t_b)).astype(np.float32)
+        sil = np.zeros(int(0.15 * SR), dtype=np.float32)
+        cal_wav = os.path.join(td, 'cal_in.wav')
+        cal_json = os.path.join(td, 'cal_out.json')
+        _write_wav_file(cal_wav, np.concatenate([burst, sil] * 6 + [burst]), sr=SR)
+        cp = subprocess.run(
+            [sys.executable, str(ROOT / 'scripts' / 'train_voice_style.py'), '--input', cal_wav, '--profile', 'qa_prof', '--out', cal_json],
+            capture_output=True, text=True, check=False,
+        )
+        tr.check(cat, 'train_voice_style:exit0', cp.returncode == 0, cp.stderr[-200:])
+        cal_d = json.loads(Path(cal_json).read_text(encoding='utf-8'))
+        tr.check(cat, 'train_voice_style:pauses_detected', cal_d.get('qa_prof', {}).get('measured', {}).get('pause_count', 0) >= 4, str(cal_d.get('qa_prof')))
+
+
+def main() -> int:
+    t0 = time.time()
+    tr = TestRunner()
+    for fn in (
+        test_01_emotion_matrix,
+        test_02_auto_emotion_inference,
+        test_03_bracket_zero_leak,
+        test_04_vietnamese_normalization,
+        test_05_clause_acting_splitter,
+        test_06_vocal_cues_dsp,
+        test_07_edge_prosody_and_units,
+        test_08_pause_and_cadence,
+        test_09_ffmpeg_mastering,
+        test_10_vina_mock_batch,
+        test_11_elevenlabs_mock_batch,
+        test_12_mixer_and_calibration,
+    ):
+        fn(tr)
+    rc = tr.summary()
+    print(f'Thời gian chạy: {time.time() - t0:.2f}s')
+    return rc
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

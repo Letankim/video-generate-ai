@@ -52,7 +52,8 @@ def sach(t, rx, mp, keep_vina_tags=False):
         t = keep_rx.sub(lambda m: (saved.append(m.group(0)), f'\x01{len(saved) - 1}\x02')[1], t)
         t = re.sub(r'\[[^\]\n]{1,48}\]', ' ', t)
         t = t.replace('–', ', ').replace('—', ', ').replace('&', ' và ')
-        t = re.sub(r'["“”\[\]{}<>#|_~^@*()]', ' ', t)
+        # Giữ nguyên dấu ngoặc kép ("...") để split_expressive_clauses() tách lời thoại trực tiếp
+        t = re.sub(r'[\[\]{}<>#|_~^@*()]', ' ', t)
         t = re.sub(r'\s+', ' ', t).strip(' ,')
         for i_s, tg in enumerate(saved):
             t = t.replace(f'\x01{i_s}\x02', tg)
@@ -453,7 +454,7 @@ def doc_wav(p, target_rms=0.17):
         from math import gcd
         k = gcd(r, SR); x = resample_poly(x, SR // k, r // k)
     if len(x) < 2000 or np.abs(x).max() < 1e-4: return np.zeros(max(len(x), SR), np.float32)
-    e = np.convolve(np.abs(x), np.ones(441) / 441, 'same'); w = np.nonzero(e > max(.003, .02 * e.max()))[0]
+    e = np.convolve(np.abs(x), np.ones(441) / 441, 'same'); w = np.nonzero(e > max(.002, .012 * e.max()))[0]
     if len(w) == 0: return np.zeros(max(len(x), SR), np.float32)
     x = x[max(0, w[0] - 700): w[-1] + 1100].copy(); n = min(350, len(x) // 4); x[:n] *= np.linspace(0, 1, n); n = min(450, len(x) // 3); x[-n:] *= np.linspace(1, 0, n)
     act = np.abs(x) > .03 * np.abs(x).max()
@@ -548,12 +549,19 @@ def tron_tieng(tl, giong, nhac, vol, work):
     mu = np.zeros_like(vo); f = next((os.path.join(GOC, 'engine', 'assets', 'nhac', nhac + e) for e in ('.m4a', '.mp3', '.wav') if os.path.exists(os.path.join(GOC, 'engine', 'assets', 'nhac', nhac + e))), None)
     if f and nhac != 'tat':
         raw = subprocess.run([FF, '-v', 'error', '-i', f, '-f', 's16le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True).stdout; m = np.frombuffer(raw, np.int16).astype(np.float64) / 32768
-        m = m / (np.sqrt((m ** 2).mean()) + 1e-9) * .17 * 10 ** ((-13.5 + (vol - 50) * .24) / 20); mu = np.tile(m, len(mu) // len(m) + 1)[:len(mu)] * (1 - .5 * noi)
+        m = m / (np.sqrt((m ** 2).mean()) + 1e-9) * .17 * 10 ** ((-13.5 + (vol - 50) * .24) / 20); mu = np.tile(m, len(mu) // len(m) + 1)[:len(mu)] * (1 - .62 * noi)
         k = SR; mu[:k] *= np.linspace(0, 1, k)
     for s in tl['shots']:                                        # màn chữ và chỗ "lặng": nhạc lùi xuống
         if s['co'] == 'chu': mu *= 1 - .75 * np.clip((T - s['t0'] + .2) / .4, 0, 1) * np.clip((s['t1'] - T) / .6, 0, 1)
-    y = (vo * 1.5 + fx * .85 * (1 - .25 * noi) + am * (1 - .35 * noi) + mu)[:N]; k = int(1.1 * SR); y[-k:] *= np.linspace(1, 0, k); y = np.tanh(y); p = os.path.join(work, 'tieng.wav')
-    wavfile.write(p, SR, (y / (np.abs(y).max() + 1e-9) * .9 * 32767).astype(np.int16)); h = SR // 60; e = np.sqrt(np.add.reduceat(vo[:N] ** 2, np.arange(0, N, h)) / h)
+    y = (vo * 1.05 + fx * .78 * (1 - .28 * noi) + am * (1 - .42 * noi) + mu)[:N]; k = min(int(1.1 * SR), len(y) // 3); y[-k:] *= np.linspace(1, 0, k)
+    # Soft-knee limiter sạch: tuyến tính 1:1 dưới 0.84, chỉ nén mượt đỉnh > 0.84 (không méo tiếng tanh toàn cục)
+    ay = np.abs(y); thr = 0.84; knee = 0.12
+    y = np.where(ay <= thr, y, np.sign(y) * (thr + knee * np.tanh((ay - thr) / knee)))
+    pk = float(np.abs(y).max()) if len(y) else 0.0
+    if pk > 0.92: y = y * (0.92 / pk)
+    elif pk > 1e-6: y = y * min(1.0, 0.92 / max(pk, 0.92))
+    p = os.path.join(work, 'tieng.wav')
+    wavfile.write(p, SR, (np.clip(y, -0.98, 0.98) * 32767).astype(np.int16)); h = SR // 60; e = np.sqrt(np.add.reduceat(vo[:N] ** 2, np.arange(0, N, h)) / h)
     return p, [round(float(z), 2) for z in np.clip(e / .22, 0, 1.1)]
 
 # ---------------- dựng hình ----------------

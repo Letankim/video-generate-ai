@@ -696,24 +696,51 @@ def _parse_int(val, suffix: str) -> int:
         return 0
 
 
-def chuan_hoa_tu_nhien(text: str) -> str:
-    """Chuyển viết tắt, số, đơn vị tiếng Việt sang dạng đọc mượt mà như người nói chuyện."""
+_EMOJI_RX = re.compile(r'[\U00010000-\U0010FFFF\u2600-\u27BF\uFE0F\u200D]+')
+
+
+def normalize_vietnamese_speech(text: str, preserve_english: bool = False) -> str:
+    """Chuẩn hóa giờ, tiền tệ, viết tắt VN, markdown & emoji cho giọng đọc tiếng Việt mượt mà.
+    - Bảo toàn nguyên vẹn thẻ `[...]` (gọi trước hoặc sau bước xử lý tag đều an toàn).
+    - preserve_english=False (Edge): phiên âm AI/CEO/KPI/ROI/3D/2D sang tiếng Việt.
+    - preserve_english=True (Vina/VieNeu/ElevenLabs): giữ nguyên từ tiếng Anh công nghệ.
+    """
     t = str(text or '').strip()
+    if not t:
+        return ''
+    saved_tags = []
+    def _save_tg(m):
+        saved_tags.append(m.group(0))
+        return f'\x05{len(saved_tags) - 1}\x06'
+    t = re.sub(r'\[[^\]\n]{1,48}\]', _save_tg, t)
+    # Xóa emoji / markdown nhấn mạnh / dấu ngoặc kép thừa (chỉ gọi SAU khi split_expressive_clauses đã tách xong)
+    t = _EMOJI_RX.sub(' ', t)
+    t = re.sub(r'\*\*|__|~~|`', '', t)
+    t = re.sub(r'["“”]', ' ', t)
+    # Giờ giấc tiếng Việt: 8h30 -> 8 giờ 30, 20h -> 20 giờ
+    t = re.sub(r'\b(\d{1,2})\s*[hH]\s*(\d{2})\b', r'\1 giờ \2', t)
+    t = re.sub(r'\b(\d{1,2})[hH](?=\s|$|[,.!?;:])', r'\1 giờ', t)
+    # Tiền tệ & viết tắt Việt Nam
+    t = re.sub(r'\b(\d+)\s*tr\s*(\d+)\b', r'\1 triệu \2', t, flags=re.I)
     t = re.sub(r'\b(\d+)\s*tr\b', r'\1 triệu', t, flags=re.I)
     t = re.sub(r'\b(\d+)\s*tỷ\b', r'\1 tỷ', t, flags=re.I)
     t = re.sub(r'\b(\d+)\s*k\b', r'\1 nghìn', t, flags=re.I)
     t = re.sub(r'\b(\d+)\s*đ\b', r'\1 đồng', t, flags=re.I)
-    t = re.sub(r'\b(\d+)\s*[–-]\s*(\d+)\b', r'\1 đến \2', t)
-    t = re.sub(r'\b24\s*/\s*7\b', 'hai mươi tư trên bảy', t)
+    t = re.sub(r'\bTP\.?\s*HCM\b', 'thành phố Hồ Chí Minh', t, flags=re.I)
+    t = re.sub(r'\bBĐS\b', 'bất động sản', t)
     t = re.sub(r'\bVNĐ\b|\bVND\b', 'việt nam đồng', t)
+    t = re.sub(r'\bVN\b', 'Việt Nam', t)
     t = re.sub(r'\bUSD\b', 'đô la Mỹ', t)
-    t = re.sub(r'\bGDP\b', 'gi đi pi', t)
-    t = re.sub(r'\bAI\b', 'ây ai', t)
-    t = re.sub(r'\bCEO\b', 'xi i ô', t)
-    t = re.sub(r'\bKPI\b', 'cây pi ai', t)
-    t = re.sub(r'\bROI\b', 'a ô ai', t)
-    t = re.sub(r'\b3D\b', 'ba đê', t)
-    t = re.sub(r'\b2D\b', 'hai đê', t)
+    t = re.sub(r'\b24\s*/\s*7\b', 'hai mươi tư trên bảy', t)
+    if not preserve_english:
+        t = re.sub(r'\bGDP\b', 'gi đi pi', t)
+        t = re.sub(r'\bAI\b', 'ây ai', t)
+        t = re.sub(r'\bCEO\b', 'xi i ô', t)
+        t = re.sub(r'\bKPI\b', 'cây pi ai', t)
+        t = re.sub(r'\bROI\b', 'a ô ai', t)
+        t = re.sub(r'\b3D\b', 'ba đê', t)
+        t = re.sub(r'\b2D\b', 'hai đê', t)
+    t = re.sub(r'\b(\d+)\s*[–-]\s*(\d+)\b', r'\1 đến \2', t)
     t = re.sub(r'(\d)\s*%', r'\1 phần trăm', t)
     t = re.sub(r'\s*[—–]\s*', ', ', t)
     t = re.sub(r'\s*\.{3,}\s*', ', ', t)
@@ -721,7 +748,14 @@ def chuan_hoa_tu_nhien(text: str) -> str:
     t = re.sub(r'\s*,\s*([.!?])', r'\1', t)
     t = re.sub(r'(\s*,\s*){2,}', ', ', t)
     t = re.sub(r'\s+', ' ', t).strip(' ,')
+    for i_t, tg in enumerate(saved_tags):
+        t = t.replace(f'\x05{i_t}\x06', tg)
     return t
+
+
+def chuan_hoa_tu_nhien(text: str) -> str:
+    """Chuyển viết tắt, số, đơn vị tiếng Việt sang dạng đọc mượt mà như người nói chuyện (Edge Neural)."""
+    return normalize_vietnamese_speech(text, preserve_english=False)
 
 
 def chuan_cam_xuc(emotion: str) -> str:
@@ -734,7 +768,7 @@ def chuan_cam_xuc(emotion: str) -> str:
 _EMO_RULES = [
     ('surprised', re.compile(r'(\?!|!\?|\b(?:sốc|chấn động|bất ngờ|không thể tin|giật mình|ngỡ ngàng|cái gì|kinh ngạc|vỡ lẽ|hóa ra là)\b)', re.I)),
     ('dramatic',  re.compile(r'\b(?:cảnh báo|sai lầm|cái bẫy|nguy hiểm|đừng bao giờ|tuyệt đối tránh|phẫn nộ|lừa đảo|bắt giữ|phạm tội|diệt khẩu|ác mộng|đe dọa|bóc trần)\b', re.I)),
-    ('sad',       re.compile(r'\b(?:buồn|khóc|đau lòng|tội lỗi|trì hoãn|kiệt sức|mệt mỏi|uể oải|cô đơn|mất mát|tiếc nuối|thất bại|trằn trọc|đáng tiếc|rỗng túi|áp lực|tổn thương|bất lực|tụt dốc|gục ngã)\b', re.I)),
+    ('sad',       re.compile(r'\b(?:buồn(?!\s+cười)|khóc|đau lòng|tội lỗi|trì hoãn|kiệt sức|mệt mỏi|uể oải|cô đơn|mất mát|tiếc nuối|thất bại|trằn trọc|đáng tiếc|rỗng túi|áp lực|tổn thương|bất lực|tụt dốc|gục ngã)\b', re.I)),
     ('excited',   re.compile(r'\b(?:tuyệt vời|chúc mừng|thành công|vỡ òa|kỷ lục|bứt phá|tăng vọt|đột phá|siêu nhanh|xuất sắc|dẫn đầu|chiến thắng|hào hứng|phấn khích)\b', re.I)),
     ('funny',     re.compile(r'\b(?:hạnh phúc|vui vẻ|mỉm cười|nhẹ nhõm|tươi sáng|hài hước|dí dỏm|buồn cười|ngọt ngào|rạng rỡ|tuyệt hảo)\b', re.I)),
     ('warm',      re.compile(r'\b(?:tha thứ|chữa lành|bình an|gia đình|yêu thương|dịu dàng|ấm áp|nhẹ nhàng|đừng lo|an yên|biết ơn|tự thương|lưu video|theo dõi kênh|chia sẻ nhé|bình luận nhé)\b', re.I)),
@@ -1366,6 +1400,8 @@ def _clean_text_for_vieneu(text: str) -> str:
     s = re.sub(r'\s*(\[(?:cười|thở dài|hắng giọng)\])\s*', r' \1 ', s, flags=re.I)
     s = re.sub(r'\s*,\s*([.!?])', r'\1', s)
     s = re.sub(r'(\s*,\s*){2,}', ', ', s)
+    s = normalize_vietnamese_speech(s, preserve_english=True)
+    s = re.sub(r'\s*(\[(?:cười|thở dài|hắng giọng)\])\s*', r' \1 ', s, flags=re.I)
     s = re.sub(r'\s{2,}', ' ', s).strip(' ,')
     return s
 
@@ -1965,6 +2001,7 @@ def _clean_text_for_vina(text: str, allow_mood_tags: bool = True) -> str:
     s = str(text or '').strip()
     if not s:
         return ''
+    s = normalize_vietnamese_speech(s, preserve_english=True)
     s = _inject_natural_vina_rhythm(s)
     s = re.sub(r'\s*[—–]\s*', ', ', s)
     saved_tags = []
@@ -2243,12 +2280,18 @@ def doc_vina_batch(
                             active_mood = VINA_EMOTION_ACTING.get(hint, VINA_EMOTION_ACTING['neutral'])[0]
                         cue_idx += 1
                     else:
-                        a_seg, a_sr, syl_s, _ = _call_vina_seg(str(sv), active_mood, max_pause_s, target_pause_s)
-                        if a_seg.size:
-                            if a_sr != out_sr:
-                                out_sr = a_sr
-                            pieces.append(a_seg)
-                            total_syl += syl_s
+                        t_seg = str(sv)
+                        sub_clauses = split_expressive_clauses(t_seg, emo_key) if use_clause_split else [(t_seg, emo_key, 0.0)]
+                        for sc_txt, sc_emo, sc_pause in sub_clauses:
+                            sc_mood = VINA_EMOTION_ACTING.get(sc_emo, VINA_EMOTION_ACTING['neutral'])[0] if len(sub_clauses) >= 2 else active_mood
+                            a_seg, a_sr, syl_s, _ = _call_vina_seg(sc_txt, sc_mood, max_pause_s, target_pause_s)
+                            if a_seg.size:
+                                if a_sr != out_sr:
+                                    out_sr = a_sr
+                                pieces.append(a_seg)
+                                total_syl += syl_s
+                            if sc_pause > 0.01:
+                                pieces.append(np.zeros(int(sc_pause * out_sr), dtype=np.float32))
                 arr = _concat_crossfade(pieces, sr=out_sr, fade_ms=18.0) if pieces else np.zeros(int(0.4 * out_sr), dtype=np.float32)
                 if arr.size == 0:
                     arr = np.zeros(int(0.4 * out_sr), dtype=np.float32)
@@ -2458,13 +2501,14 @@ def _format_text_for_elevenlabs(text: str, emotion: str = 'neutral', use_v3_tags
     if use_v3_tags:
         for i_t, tg in enumerate(saved_v3):
             s = s.replace(f'\x03{i_t}\x04', tg)
+        s = normalize_vietnamese_speech(s, preserve_english=True)
         s = re.sub(r'\s+', ' ', s).strip()
         emo_key = chuan_cam_xuc(emotion)
         prefix_tag = ELEVENLABS_EMOTION_SETTINGS.get(emo_key, ELEVENLABS_EMOTION_SETTINGS['neutral'])[0]
         if prefix_tag and len(strip_vina_tags(s)) >= 12 and not s.startswith('['):
             s = f'{prefix_tag} {s}'
     else:
-        s = strip_vina_tags(s)
+        s = normalize_vietnamese_speech(strip_vina_tags(s), preserve_english=True)
     return s
 
 
