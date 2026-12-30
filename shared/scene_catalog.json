@@ -192,6 +192,30 @@
       "label": "Biệt thự, Chung cư & Rooftop",
       "icon": "🌇",
       "ambDefault": "phong"
+    },
+    {
+      "id": "co_trang_cung_dinh",
+      "label": "Cổ trang, Cung đình & Dân gian Việt",
+      "icon": "🏯",
+      "ambDefault": "que"
+    },
+    {
+      "id": "cho_dem_le_hoi",
+      "label": "Chợ truyền thống, Chợ đêm & Lễ hội Việt",
+      "icon": "🏮",
+      "ambDefault": "pho"
+    },
+    {
+      "id": "hoc_duong_sinh_vien",
+      "label": "Trường học, Ký túc xá & Đời sống sinh viên",
+      "icon": "🎓",
+      "ambDefault": "phong"
+    },
+    {
+      "id": "chua_benh_dong_y",
+      "label": "Đông y, Thiền định & Chữa lành",
+      "icon": "🪷",
+      "ambDefault": "que"
     }
   ],
   "scenes": [
@@ -18289,6 +18313,2326 @@
         "phòng ngủ tối giản",
         "phòng ngủ tối giản chiều",
         "phòng ngủ tối giản góc trái"
+      ]
+    },
+    {
+      "id": "ct_vuon_truc_cung_dinh",
+      "ten": "Vườn trúc cổ trang thanh tĩnh",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "sang",
+      "angle": "wide",
+      "floor": "grass",
+      "pal": [
+        "#ecfdf5",
+        "#065f46",
+        "#064e3b"
+      ],
+      "sign": "VƯỜN TRÚC CỔ",
+      "props": [
+        "lotus_pond",
+        "pagoda_roof",
+        "lantern_row",
+        "potted_plant"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "vườn trúc cổ",
+        "rừng trúc xưa",
+        "khu vườn cổ trang"
+      ]
+    },
+    {
+      "id": "ct_lau_tra_co",
+      "ten": "Lầu trà cổ bên hồ sen",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "chieu",
+      "angle": "balcony",
+      "floor": "wood",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "LẦU TRÀ CỔ",
+      "props": [
+        "lotus_pond",
+        "cafe_tables",
+        "lantern_string",
+        "balcony_rail"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "lầu trà cổ",
+        "trà quán xưa",
+        "uống trà cổ trang"
+      ]
+    },
+    {
+      "id": "ct_thu_phong_co",
+      "ten": "Thư phòng quan lại xưa",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "sang",
+      "angle": "left",
+      "floor": "wood",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "THƯ PHÒNG CỔ",
+      "props": [
+        "bookshelf",
+        "exec_desk",
+        "lantern_row",
+        "wall_clock"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "thư phòng cổ",
+        "phòng đọc sách xưa",
+        "thư phòng quan"
+      ]
+    },
+    {
+      "id": "ct_ben_do_co",
+      "ten": "Bến đò cổ sương sớm",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "sang",
+      "angle": "exterior",
+      "floor": "water",
+      "pal": [
+        "#ecfdf5",
+        "#065f46",
+        "#064e3b"
+      ],
+      "sign": "BẾN ĐÒ CỔ",
+      "props": [
+        "boats_river",
+        "moon_mist",
+        "village_gate",
+        "lantern_row"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "bến đò cổ",
+        "bến sông xưa",
+        "sông nước cổ trang"
+      ]
+    },
+    {
+      "id": "ct_cong_thanh_xua",
+      "ten": "Cổng thành cổ rêu phong",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "hoang_hon",
+      "angle": "exterior",
+      "floor": "asphalt",
+      "pal": [
+        "#fef3c7",
+        "#991b1b",
+        "#78350f"
+      ],
+      "sign": "CỔNG THÀNH XƯA",
+      "props": [
+        "village_gate",
+        "pagoda_roof",
+        "flag_banner",
+        "street_lamp"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "cổng thành xưa",
+        "thành cổ",
+        "cổng kinh thành"
+      ]
+    },
+    {
+      "id": "ct_tuu_lau_xua",
+      "ten": "Tửu lầu đèn lồng đêm",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "dem",
+      "angle": "wide",
+      "floor": "wood",
+      "pal": [
+        "#1e293b",
+        "#334155",
+        "#0f172a"
+      ],
+      "sign": "TỬU LẦU CỔ",
+      "props": [
+        "lantern_string",
+        "dining_table",
+        "bar_stools",
+        "pendant_lights"
+      ],
+      "amb": "cafe",
+      "dark": 1,
+      "k": [
+        "tửu lầu xưa",
+        "quán rượu cổ",
+        "tửu quán đêm"
+      ]
+    },
+    {
+      "id": "ct_dinh_lang_co",
+      "ten": "Đình làng cổ kính Việt",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "chieu",
+      "angle": "wide",
+      "floor": "tile",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "ĐÌNH LÀNG CỔ",
+      "props": [
+        "pagoda_roof",
+        "altar_decor",
+        "flag_banner",
+        "lantern_row"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "đình làng cổ",
+        "sân đình xưa",
+        "mái đình việt"
+      ]
+    },
+    {
+      "id": "ct_phu_quan_xua",
+      "ten": "Công đường phủ quan xưa",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "sang",
+      "angle": "wide",
+      "floor": "tile",
+      "pal": [
+        "#fef3c7",
+        "#991b1b",
+        "#78350f"
+      ],
+      "sign": "PHỦ QUAN XƯA",
+      "props": [
+        "gavel_bench",
+        "altar_decor",
+        "lantern_row",
+        "flag_banner"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "phủ quan xưa",
+        "công đường cổ",
+        "sảnh xử án xưa"
+      ]
+    },
+    {
+      "id": "ct_cau_da_co",
+      "ten": "Cầu đá cổ qua hồ sen",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "hoang_hon",
+      "angle": "right",
+      "floor": "water",
+      "pal": [
+        "#fef3c7",
+        "#991b1b",
+        "#78350f"
+      ],
+      "sign": "CẦU ĐÁ CỔ",
+      "props": [
+        "lotus_pond",
+        "bridge_lights",
+        "moon_mist",
+        "lantern_row"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "cầu đá cổ",
+        "cầu vòm xưa",
+        "hồ sen hoàng hôn"
+      ]
+    },
+    {
+      "id": "ct_cong_phu_xua",
+      "ten": "Cổng phủ đệ đêm mưa",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "mua",
+      "angle": "exterior",
+      "floor": "tile",
+      "pal": [
+        "#1e293b",
+        "#334155",
+        "#0f172a"
+      ],
+      "sign": "CỔNG PHỦ ĐỆ",
+      "props": [
+        "village_gate",
+        "lantern_row",
+        "street_lamp",
+        "moon_mist"
+      ],
+      "amb": "mua",
+      "dark": 1,
+      "k": [
+        "cổng phủ đệ",
+        "nhà quan đêm mưa",
+        "cửa phủ xưa"
+      ]
+    },
+    {
+      "id": "ct_san_luyen_vo",
+      "ten": "Sân luyện võ cổ truyền",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "sang",
+      "angle": "wide",
+      "floor": "concrete",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "VÕ ĐƯỜNG CỔ",
+      "props": [
+        "flag_banner",
+        "pagoda_roof",
+        "boxing_ring",
+        "potted_plant"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "sân luyện võ",
+        "võ đường xưa",
+        "luyện võ cổ"
+      ]
+    },
+    {
+      "id": "ct_hien_nha_co",
+      "ten": "Hiên nhà gỗ cổ nghe mưa",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "mua",
+      "angle": "corner",
+      "floor": "wood",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "HIÊN NHÀ CỔ",
+      "props": [
+        "balcony_rail",
+        "cafe_tables",
+        "lantern_row",
+        "potted_plant"
+      ],
+      "amb": "mua",
+      "dark": 1,
+      "k": [
+        "hiên nhà cổ",
+        "hiên gỗ mưa",
+        "nhà cổ ngày mưa"
+      ]
+    },
+    {
+      "id": "ct_pho_den_long_xua",
+      "ten": "Phố đèn lồng cổ tích đêm",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "dem",
+      "angle": "hallway",
+      "floor": "tile",
+      "pal": [
+        "#fff7ed",
+        "#dc2626",
+        "#7c2d12"
+      ],
+      "sign": "PHỐ ĐÈN LỒNG XƯA",
+      "props": [
+        "lantern_string",
+        "vn_shophouses",
+        "street_lamp",
+        "flower_stand"
+      ],
+      "amb": "pho",
+      "dark": 1,
+      "k": [
+        "phố đèn lồng xưa",
+        "con phố cổ đêm",
+        "chợ đèn lồng cổ"
+      ]
+    },
+    {
+      "id": "ct_vuon_mai_cung",
+      "ten": "Vườn mai vàng mùa xuân",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "sang",
+      "angle": "left",
+      "floor": "grass",
+      "pal": [
+        "#fef3c7",
+        "#991b1b",
+        "#78350f"
+      ],
+      "sign": "VƯỜN MAI XUÂN",
+      "props": [
+        "tet_blossom",
+        "lotus_pond",
+        "pagoda_roof",
+        "lantern_row"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "vườn mai cung",
+        "vườn xuân cổ",
+        "hoa mai nở rộ"
+      ]
+    },
+    {
+      "id": "ct_khach_diem_co",
+      "ten": "Khách điếm cổ đường xa",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "chieu",
+      "angle": "counter",
+      "floor": "wood",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "KHÁCH ĐIẾM",
+      "props": [
+        "reception_desk",
+        "lantern_row",
+        "dining_table",
+        "bookshelf"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "khách điếm cổ",
+        "quán trọ xưa",
+        "nhà trọ cổ trang"
+      ]
+    },
+    {
+      "id": "ct_phong_nghi_xua",
+      "ten": "Buồng gỗ rèm lụa cổ",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "dem",
+      "angle": "corner",
+      "floor": "wood",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "BUỒNG GỖ CỔ",
+      "props": [
+        "bed_modern",
+        "vanity_mirror",
+        "lantern_row",
+        "wardrobe"
+      ],
+      "amb": "dem",
+      "dark": 1,
+      "k": [
+        "buồng gỗ cổ",
+        "phòng nghỉ xưa",
+        "phòng ngủ cổ trang"
+      ]
+    },
+    {
+      "id": "ct_dai_sanh_co",
+      "ten": "Đại sảnh tiệc cung đình",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "dem",
+      "angle": "wide",
+      "floor": "marble",
+      "pal": [
+        "#fef3c7",
+        "#991b1b",
+        "#78350f"
+      ],
+      "sign": "SẢNH TIỆC XƯA",
+      "props": [
+        "chandelier",
+        "dining_table",
+        "altar_decor",
+        "tet_blossom"
+      ],
+      "amb": "hoi_truong",
+      "dark": 1,
+      "k": [
+        "đại sảnh cổ",
+        "sảnh tiệc xưa",
+        "yến tiệc cung đình"
+      ]
+    },
+    {
+      "id": "ct_cua_ai_bien_cuong",
+      "ten": "Cửa ải biên cương chiều tà",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "hoang_hon",
+      "angle": "exterior",
+      "floor": "sand",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "CỬA ẢI XƯA",
+      "props": [
+        "village_gate",
+        "flag_banner",
+        "tents_camp",
+        "moon_mist"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "cửa ải xưa",
+        "biên cương cổ",
+        "trại lính xưa"
+      ]
+    },
+    {
+      "id": "ct_thuyen_rong_ho",
+      "ten": "Thuyền hoa trên hồ đêm trăng",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "dem",
+      "angle": "wide",
+      "floor": "water",
+      "pal": [
+        "#1e293b",
+        "#334155",
+        "#0f172a"
+      ],
+      "sign": "THUYỀN HOA ĐÊM",
+      "props": [
+        "boats_river",
+        "lantern_string",
+        "lotus_pond",
+        "moon_mist"
+      ],
+      "amb": "dem",
+      "dark": 1,
+      "k": [
+        "thuyền hoa đêm",
+        "du ngoạn hồ đêm",
+        "thuyền cổ trang"
+      ]
+    },
+    {
+      "id": "ct_gieng_lang_xua",
+      "ten": "Giếng làng xưa dưới gốc đa",
+      "niche": "co_trang_cung_dinh",
+      "group": "Cổ trang & Cung đình Việt",
+      "arch": "nature_rural_vn",
+      "time": "chieu",
+      "angle": "corner",
+      "floor": "tile",
+      "pal": [
+        "#ecfdf5",
+        "#065f46",
+        "#064e3b"
+      ],
+      "sign": "GIẾNG LÀNG XƯA",
+      "props": [
+        "village_gate",
+        "lotus_pond",
+        "potted_plant",
+        "street_tables"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "giếng làng xưa",
+        "bờ giếng cổ",
+        "làng cổ việt"
+      ]
+    },
+    {
+      "id": "cd_cho_ben_thanh",
+      "ten": "Chợ Bến Thành nhộn nhịp sáng",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "sang",
+      "angle": "wide",
+      "floor": "tile",
+      "pal": [
+        "#fff7ed",
+        "#dc2626",
+        "#7c2d12"
+      ],
+      "sign": "CHỢ BẾN THÀNH",
+      "props": [
+        "market_canopy",
+        "vn_signboard",
+        "flower_stand",
+        "street_tables"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "chợ bến thành",
+        "chợ trung tâm",
+        "chợ lớn sài gòn"
+      ]
+    },
+    {
+      "id": "cd_cho_dong_xuan",
+      "ten": "Chợ Đồng Xuân sầm uất",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "sang",
+      "angle": "hallway",
+      "floor": "tile",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "CHỢ ĐỒNG XUÂN",
+      "props": [
+        "market_canopy",
+        "vn_shophouses",
+        "fashion_rack",
+        "pendant_lights"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "chợ đồng xuân",
+        "chợ hà nội",
+        "chợ phố cổ"
+      ]
+    },
+    {
+      "id": "cd_cho_noi_mien_tay",
+      "ten": "Chợ nổi miền Tây sáng sớm",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "sang",
+      "angle": "exterior",
+      "floor": "water",
+      "pal": [
+        "#ecfdf5",
+        "#065f46",
+        "#064e3b"
+      ],
+      "sign": "CHỢ NỔI MIỀN TÂY",
+      "props": [
+        "boats_river",
+        "market_canopy",
+        "palm_beach",
+        "flower_stand"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "chợ nổi miền tây",
+        "chợ nổi cái răng",
+        "ghe thuyền chợ nổi"
+      ]
+    },
+    {
+      "id": "cd_cho_hoa_tet",
+      "ten": "Chợ hoa Tết rực rỡ sắc xuân",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "chieu",
+      "angle": "wide",
+      "floor": "asphalt",
+      "pal": [
+        "#fef3c7",
+        "#991b1b",
+        "#78350f"
+      ],
+      "sign": "CHỢ HOA TẾT",
+      "props": [
+        "tet_blossom",
+        "flower_stand",
+        "lantern_string",
+        "market_canopy"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "chợ hoa tết",
+        "chợ hoa xuân",
+        "phố bán hoa tết"
+      ]
+    },
+    {
+      "id": "cd_cho_hai_san_sang",
+      "ten": "Chợ hải sản sớm ven biển",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "sang",
+      "angle": "counter",
+      "floor": "concrete",
+      "pal": [
+        "#eff6ff",
+        "#2563eb",
+        "#1e3a8a"
+      ],
+      "sign": "CHỢ HẢI SẢN",
+      "props": [
+        "market_canopy",
+        "boats_river",
+        "street_tables",
+        "palm_beach"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "chợ hải sản",
+        "chợ cá sáng",
+        "làng chài buổi sáng"
+      ]
+    },
+    {
+      "id": "cd_pho_di_bo_nguyen_hue",
+      "ten": "Phố đi bộ Nguyễn Huệ đêm",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "dem",
+      "angle": "wide",
+      "floor": "marble",
+      "pal": [
+        "#1e293b",
+        "#334155",
+        "#0f172a"
+      ],
+      "sign": "PHỐ ĐI BỘ",
+      "props": [
+        "bridge_lights",
+        "street_lamp",
+        "vn_shophouses",
+        "stage_led"
+      ],
+      "amb": "pho",
+      "dark": 1,
+      "k": [
+        "phố đi bộ nguyễn huệ",
+        "phố đi bộ sài gòn",
+        "quảng trường đi bộ"
+      ]
+    },
+    {
+      "id": "cd_pho_di_bo_ho_guom",
+      "ten": "Phố đi bộ Hồ Gươm chiều",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "chieu",
+      "angle": "exterior",
+      "floor": "asphalt",
+      "pal": [
+        "#ecfdf5",
+        "#065f46",
+        "#064e3b"
+      ],
+      "sign": "HỒ GƯƠM CHIỀU",
+      "props": [
+        "lotus_pond",
+        "flag_banner",
+        "street_lamp",
+        "potted_plant"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "phố đi bộ hồ gươm",
+        "hồ hoàn kiếm",
+        "bờ hồ cuối tuần"
+      ]
+    },
+    {
+      "id": "cd_cho_dem_da_lat",
+      "ten": "Chợ đêm Đà Lạt se lạnh",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "dem",
+      "angle": "wide",
+      "floor": "asphalt",
+      "pal": [
+        "#1e293b",
+        "#334155",
+        "#0f172a"
+      ],
+      "sign": "CHỢ ĐÊM ĐÀ LẠT",
+      "props": [
+        "market_canopy",
+        "pine_trees",
+        "pho_stall",
+        "lantern_string"
+      ],
+      "amb": "pho",
+      "dark": 1,
+      "k": [
+        "chợ đêm đà lạt",
+        "chợ âm phủ đà lạt",
+        "phố nướng đà lạt"
+      ]
+    },
+    {
+      "id": "cd_cho_dem_phu_quoc",
+      "ten": "Chợ đêm Phú Quốc gió biển",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "dem",
+      "angle": "right",
+      "floor": "tile",
+      "pal": [
+        "#fff7ed",
+        "#dc2626",
+        "#7c2d12"
+      ],
+      "sign": "CHỢ ĐÊM PHÚ QUỐC",
+      "props": [
+        "market_canopy",
+        "palm_beach",
+        "lantern_string",
+        "street_tables"
+      ],
+      "amb": "pho",
+      "dark": 1,
+      "k": [
+        "chợ đêm phú quốc",
+        "chợ đêm biển",
+        "ẩm thực đảo"
+      ]
+    },
+    {
+      "id": "cd_hoi_cho_am_thuc",
+      "ten": "Hội chợ ẩm thực đường phố",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "hoang_hon",
+      "angle": "wide",
+      "floor": "asphalt",
+      "pal": [
+        "#fff7ed",
+        "#dc2626",
+        "#7c2d12"
+      ],
+      "sign": "HỘI CHỢ ẨM THỰC",
+      "props": [
+        "pho_stall",
+        "market_canopy",
+        "street_tables",
+        "flag_banner"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "hội chợ ẩm thực",
+        "lễ hội món ăn",
+        "gian hàng ẩm thực"
+      ]
+    },
+    {
+      "id": "cd_san_khau_mua_lan",
+      "ten": "Sân khấu múa lân đón Tết",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "dem",
+      "angle": "wide",
+      "floor": "stage",
+      "pal": [
+        "#fef3c7",
+        "#991b1b",
+        "#78350f"
+      ],
+      "sign": "ĐÊM HỘI MÚA LÂN",
+      "props": [
+        "stage_led",
+        "lantern_string",
+        "tet_blossom",
+        "flag_banner"
+      ],
+      "amb": "hoi_truong",
+      "dark": 1,
+      "k": [
+        "múa lân đón tết",
+        "sân khấu lễ hội",
+        "đêm hội xuân"
+      ]
+    },
+    {
+      "id": "cd_dem_hoa_dang",
+      "ten": "Đêm thả hoa đăng sông Hoài",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "dem",
+      "angle": "exterior",
+      "floor": "water",
+      "pal": [
+        "#1e293b",
+        "#334155",
+        "#0f172a"
+      ],
+      "sign": "ĐÊM HOA ĐĂNG",
+      "props": [
+        "boats_river",
+        "lantern_row",
+        "lantern_string",
+        "moon_mist"
+      ],
+      "amb": "dem",
+      "dark": 1,
+      "k": [
+        "đêm hoa đăng",
+        "thả đèn sông hoài",
+        "lễ hội đèn lồng"
+      ]
+    },
+    {
+      "id": "cd_cho_phien_vung_cao",
+      "ten": "Chợ phiên vùng cao sương mù",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "sang",
+      "angle": "wide",
+      "floor": "concrete",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "CHỢ PHIÊN",
+      "props": [
+        "market_canopy",
+        "pine_trees",
+        "tents_camp",
+        "moon_mist"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "chợ phiên vùng cao",
+        "chợ phiên tây bắc",
+        "chợ dân tộc"
+      ]
+    },
+    {
+      "id": "cd_tiem_tap_hoa_ngo",
+      "ten": "Tiệm tạp hóa đầu ngõ quen",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "chieu",
+      "angle": "counter",
+      "floor": "tile",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "TẠP HÓA NGÕ NHỎ",
+      "props": [
+        "supermarket_aisle",
+        "vn_alley",
+        "street_tables",
+        "vn_signboard"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "tiệm tạp hóa",
+        "tạp hóa đầu ngõ",
+        "cửa hàng nhỏ vn"
+      ]
+    },
+    {
+      "id": "cd_sap_trai_cay_viet",
+      "ten": "Sạp trái cây nhiệt đới tươi",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "sang",
+      "angle": "left",
+      "floor": "tile",
+      "pal": [
+        "#f0fdf4",
+        "#15803d",
+        "#14532d"
+      ],
+      "sign": "TRÁI CÂY TƯƠI",
+      "props": [
+        "market_canopy",
+        "flower_stand",
+        "potted_plant",
+        "street_tables"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "sạp trái cây",
+        "chợ trái cây",
+        "gian hoa quả"
+      ]
+    },
+    {
+      "id": "cd_pho_long_den_trung_thu",
+      "ten": "Phố lồng đèn Trung thu rực sáng",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "dem",
+      "angle": "hallway",
+      "floor": "tile",
+      "pal": [
+        "#fff7ed",
+        "#dc2626",
+        "#7c2d12"
+      ],
+      "sign": "PHỐ TRUNG THU",
+      "props": [
+        "lantern_string",
+        "lantern_row",
+        "vn_alley",
+        "street_lamp"
+      ],
+      "amb": "pho",
+      "dark": 1,
+      "k": [
+        "phố lồng đèn trung thu",
+        "hàng mã trung thu",
+        "đêm trung thu"
+      ]
+    },
+    {
+      "id": "cd_cong_chao_le_hoi",
+      "ten": "Cổng chào lễ hội văn hóa",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "sang",
+      "angle": "exterior",
+      "floor": "asphalt",
+      "pal": [
+        "#fff7ed",
+        "#dc2626",
+        "#7c2d12"
+      ],
+      "sign": "LỄ HỘI VĂN HÓA",
+      "props": [
+        "village_gate",
+        "flag_banner",
+        "flower_stand",
+        "tet_blossom"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "cổng chào lễ hội",
+        "khai mạc lễ hội",
+        "đường lễ hội"
+      ]
+    },
+    {
+      "id": "cd_quang_truong_dem",
+      "ten": "Quảng trường ánh sáng cuối tuần",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "dem",
+      "angle": "wide",
+      "floor": "marble",
+      "pal": [
+        "#1e293b",
+        "#334155",
+        "#0f172a"
+      ],
+      "sign": "QUẢNG TRƯỜNG ĐÊM",
+      "props": [
+        "bridge_lights",
+        "stage_led",
+        "street_lamp",
+        "flag_banner"
+      ],
+      "amb": "pho",
+      "dark": 1,
+      "k": [
+        "quảng trường đêm",
+        "nhạc nước quảng trường",
+        "đêm nhạc ngoài trời"
+      ]
+    },
+    {
+      "id": "cd_cho_do_cu_cuoi_tuan",
+      "ten": "Chợ đồ cũ & thủ công cuối tuần",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "chieu",
+      "angle": "corner",
+      "floor": "asphalt",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "CHỢ PHIÊN CUỐI TUẦN",
+      "props": [
+        "market_canopy",
+        "gallery_frames",
+        "fashion_rack",
+        "potted_plant"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "chợ đồ cũ",
+        "chợ thủ công",
+        "flea market việt"
+      ]
+    },
+    {
+      "id": "cd_pho_am_thuc_dem",
+      "ten": "Phố ẩm thực đêm sáng đèn",
+      "niche": "cho_dem_le_hoi",
+      "group": "Chợ & Lễ hội Việt",
+      "arch": "street_urban_vn",
+      "time": "dem",
+      "angle": "hallway",
+      "floor": "asphalt",
+      "pal": [
+        "#fff7ed",
+        "#dc2626",
+        "#7c2d12"
+      ],
+      "sign": "PHỐ ẨM THỰC ĐÊM",
+      "props": [
+        "pho_stall",
+        "street_tables",
+        "vn_signboard",
+        "lantern_string"
+      ],
+      "amb": "pho",
+      "dark": 1,
+      "k": [
+        "phố ẩm thực đêm",
+        "phố ăn vặt đêm",
+        "phố ăn uống"
+      ]
+    },
+    {
+      "id": "hd_san_truong_ra_choi",
+      "ten": "Sân trường giờ ra chơi nắng ấm",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "sang",
+      "angle": "wide",
+      "floor": "concrete",
+      "pal": [
+        "#eff6ff",
+        "#2563eb",
+        "#1e3a8a"
+      ],
+      "sign": "SÂN TRƯỜNG",
+      "props": [
+        "flag_banner",
+        "potted_plant",
+        "court_net",
+        "city_window"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "sân trường",
+        "giờ ra chơi",
+        "sân trường học"
+      ]
+    },
+    {
+      "id": "hd_hanh_lang_lop_hoc",
+      "ten": "Hành lang lớp học buổi sáng",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "sang",
+      "angle": "hallway",
+      "floor": "tile",
+      "pal": [
+        "#eff6ff",
+        "#2563eb",
+        "#1e3a8a"
+      ],
+      "sign": "HÀNH LANG LỚP",
+      "props": [
+        "city_window",
+        "bookshelf",
+        "potted_plant",
+        "wall_clock"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "hành lang lớp học",
+        "hành lang trường",
+        "dãy phòng học"
+      ]
+    },
+    {
+      "id": "hd_giang_duong_lon",
+      "ten": "Giảng đường đại học lớn",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "sang",
+      "angle": "wide",
+      "floor": "carpet",
+      "pal": [
+        "#eff6ff",
+        "#2563eb",
+        "#1e3a8a"
+      ],
+      "sign": "GIẢNG ĐƯỜNG",
+      "props": [
+        "whiteboard",
+        "open_desks",
+        "cinema_screen",
+        "pendant_lights"
+      ],
+      "amb": "hoi_truong",
+      "dark": 0,
+      "k": [
+        "giảng đường lớn",
+        "giảng đường đại học",
+        "hội trường lớp học"
+      ]
+    },
+    {
+      "id": "hd_phong_thi_nghiem_truong",
+      "ten": "Phòng thí nghiệm hóa lý trường",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "sang",
+      "angle": "left",
+      "floor": "tile",
+      "pal": [
+        "#eff6ff",
+        "#2563eb",
+        "#1e3a8a"
+      ],
+      "sign": "PHÒNG THÍ NGHIỆM",
+      "props": [
+        "whiteboard",
+        "pantry_bar",
+        "bookshelf",
+        "wall_clock"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "phòng thí nghiệm trường",
+        "phòng thực hành hóa",
+        "lab học đường"
+      ]
+    },
+    {
+      "id": "hd_thu_vien_sinh_vien",
+      "ten": "Thư viện sinh viên yên tĩnh",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "chieu",
+      "angle": "wide",
+      "floor": "wood",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "THƯ VIỆN TRƯỜNG",
+      "props": [
+        "bookshelf",
+        "open_desks",
+        "pendant_lights",
+        "city_window"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "thư viện sinh viên",
+        "góc đọc thư viện",
+        "thư viện đại học"
+      ]
+    },
+    {
+      "id": "hd_cang_tin_truong",
+      "ten": "Căng tin trường giờ ăn trưa",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "sang",
+      "angle": "counter",
+      "floor": "tile",
+      "pal": [
+        "#fff7ed",
+        "#dc2626",
+        "#7c2d12"
+      ],
+      "sign": "CĂNG TIN TRƯỜNG",
+      "props": [
+        "dining_table",
+        "bakery_case",
+        "coffee_machine",
+        "vn_signboard"
+      ],
+      "amb": "cafe",
+      "dark": 0,
+      "k": [
+        "căng tin trường",
+        "nhà ăn sinh viên",
+        "ăn trưa ở trường"
+      ]
+    },
+    {
+      "id": "hd_phong_ky_tuc_xa",
+      "ten": "Góc giường tầng ký túc xá",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "chieu",
+      "angle": "corner",
+      "floor": "tile",
+      "pal": [
+        "#fefce8",
+        "#0284c7",
+        "#334155"
+      ],
+      "sign": "KÝ TÚC XÁ",
+      "props": [
+        "bunk_bed",
+        "bookshelf",
+        "open_desks",
+        "wardrobe"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "phòng ký túc xá",
+        "ktx sinh viên",
+        "ở ghép ký túc"
+      ]
+    },
+    {
+      "id": "hd_san_bong_ro_truong",
+      "ten": "Sân bóng rổ trường chiều muộn",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "hoang_hon",
+      "angle": "exterior",
+      "floor": "asphalt",
+      "pal": [
+        "#fff7ed",
+        "#dc2626",
+        "#7c2d12"
+      ],
+      "sign": "SÂN BÓNG RỔ",
+      "props": [
+        "court_net",
+        "flag_banner",
+        "street_lamp",
+        "pine_trees"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "sân bóng rổ trường",
+        "sân thể thao trường",
+        "bóng rổ chiều"
+      ]
+    },
+    {
+      "id": "hd_phong_doan_hoi",
+      "ten": "Phòng câu lạc bộ & Đoàn hội",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "chieu",
+      "angle": "left",
+      "floor": "wood",
+      "pal": [
+        "#fefce8",
+        "#0284c7",
+        "#334155"
+      ],
+      "sign": "PHÒNG CLB",
+      "props": [
+        "whiteboard",
+        "sofa_lounge",
+        "flag_banner",
+        "bookshelf"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "phòng đoàn hội",
+        "phòng câu lạc bộ",
+        "họp clb sinh viên"
+      ]
+    },
+    {
+      "id": "hd_phong_thi_cuoi_ky",
+      "ten": "Phòng thi cuối kỳ căng thẳng",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "sang",
+      "angle": "wide",
+      "floor": "tile",
+      "pal": [
+        "#eff6ff",
+        "#2563eb",
+        "#1e3a8a"
+      ],
+      "sign": "PHÒNG THI",
+      "props": [
+        "open_desks",
+        "whiteboard",
+        "wall_clock",
+        "city_window"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "phòng thi cuối kỳ",
+        "giờ thi căng thẳng",
+        "phòng kiểm tra"
+      ]
+    },
+    {
+      "id": "hd_cong_truong_tan_hoc",
+      "ten": "Cổng trường giờ tan học chiều",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "chieu",
+      "angle": "exterior",
+      "floor": "asphalt",
+      "pal": [
+        "#eff6ff",
+        "#2563eb",
+        "#1e3a8a"
+      ],
+      "sign": "CỔNG TRƯỜNG",
+      "props": [
+        "village_gate",
+        "street_lamp",
+        "vn_shophouses",
+        "potted_plant"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "cổng trường tan học",
+        "tan trường",
+        "đón con cổng trường"
+      ]
+    },
+    {
+      "id": "hd_tra_da_cong_truong",
+      "ten": "Quán trà đá cổng trường",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "chieu",
+      "angle": "corner",
+      "floor": "asphalt",
+      "pal": [
+        "#f0fdf4",
+        "#15803d",
+        "#14532d"
+      ],
+      "sign": "TRÀ ĐÁ CỔNG TRƯỜNG",
+      "props": [
+        "street_tables",
+        "market_canopy",
+        "potted_plant",
+        "vn_signboard"
+      ],
+      "amb": "cafe",
+      "dark": 0,
+      "k": [
+        "trà đá cổng trường",
+        "trà chanh học sinh",
+        "tụ tập sau giờ học"
+      ]
+    },
+    {
+      "id": "hd_phong_may_thuc_hanh",
+      "ten": "Phòng máy tính thực hành IT",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "sang",
+      "angle": "right",
+      "floor": "carpet",
+      "pal": [
+        "#1e293b",
+        "#334155",
+        "#0f172a"
+      ],
+      "sign": "PHÒNG MÁY IT",
+      "props": [
+        "esports_desks",
+        "whiteboard",
+        "server_racks",
+        "pendant_lights"
+      ],
+      "amb": "phong",
+      "dark": 1,
+      "k": [
+        "phòng máy tính trường",
+        "phòng thực hành it",
+        "phòng tin học"
+      ]
+    },
+    {
+      "id": "hd_goc_tu_hoc_dem",
+      "ten": "Góc tự học ôn thi ban đêm",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "dem",
+      "angle": "corner",
+      "floor": "wood",
+      "pal": [
+        "#1e293b",
+        "#334155",
+        "#0f172a"
+      ],
+      "sign": "GÓC ÔN THI",
+      "props": [
+        "bookshelf",
+        "bunk_bed",
+        "city_window",
+        "pendant_lights"
+      ],
+      "amb": "dem",
+      "dark": 1,
+      "k": [
+        "góc tự học đêm",
+        "thức khuya ôn thi",
+        "học bài khuya"
+      ]
+    },
+    {
+      "id": "hd_le_khai_giang",
+      "ten": "Lễ khai giảng năm học mới",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "sang",
+      "angle": "wide",
+      "floor": "stage",
+      "pal": [
+        "#fef3c7",
+        "#991b1b",
+        "#78350f"
+      ],
+      "sign": "LỄ KHAI GIẢNG",
+      "props": [
+        "stage_led",
+        "flag_banner",
+        "flower_stand",
+        "potted_plant"
+      ],
+      "amb": "hoi_truong",
+      "dark": 0,
+      "k": [
+        "lễ khai giảng",
+        "chào cờ đầu năm",
+        "tựu trường"
+      ]
+    },
+    {
+      "id": "hd_san_khau_van_nghe",
+      "ten": "Đêm văn nghệ sinh viên sôi động",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "dem",
+      "angle": "wide",
+      "floor": "stage",
+      "pal": [
+        "#1e293b",
+        "#334155",
+        "#0f172a"
+      ],
+      "sign": "ĐÊM VĂN NGHỆ",
+      "props": [
+        "stage_led",
+        "chandelier",
+        "flag_banner",
+        "camera_rig"
+      ],
+      "amb": "hoi_truong",
+      "dark": 1,
+      "k": [
+        "văn nghệ sinh viên",
+        "gala trường",
+        "hội diễn văn nghệ"
+      ]
+    },
+    {
+      "id": "hd_bai_giu_xe_truong",
+      "ten": "Bãi giữ xe học sinh tan tầm",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "chieu",
+      "angle": "exterior",
+      "floor": "concrete",
+      "pal": [
+        "#fefce8",
+        "#0284c7",
+        "#334155"
+      ],
+      "sign": "BÃI GIỮ XE",
+      "props": [
+        "parking_pillars",
+        "market_canopy",
+        "street_lamp",
+        "wall_clock"
+      ],
+      "amb": "pho",
+      "dark": 0,
+      "k": [
+        "bãi giữ xe trường",
+        "nhà xe sinh viên",
+        "gửi xe trường"
+      ]
+    },
+    {
+      "id": "hd_bang_tin_hoc_duong",
+      "ten": "Góc bảng tin thông báo trường",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "sang",
+      "angle": "left",
+      "floor": "tile",
+      "pal": [
+        "#eff6ff",
+        "#2563eb",
+        "#1e3a8a"
+      ],
+      "sign": "BẢNG TIN TRƯỜNG",
+      "props": [
+        "evidence_board",
+        "potted_plant",
+        "bookshelf",
+        "wall_clock"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "bảng tin học đường",
+        "bảng thông báo",
+        "sảnh thông báo trường"
+      ]
+    },
+    {
+      "id": "hd_van_phong_khoa",
+      "ten": "Văn phòng giáo vụ & khoa",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "sang",
+      "angle": "counter",
+      "floor": "wood",
+      "pal": [
+        "#f5e6d3",
+        "#92400e",
+        "#451a03"
+      ],
+      "sign": "VĂN PHÒNG KHOA",
+      "props": [
+        "reception_desk",
+        "bookshelf",
+        "glass_partition",
+        "potted_plant"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "văn phòng khoa",
+        "phòng giáo vụ",
+        "nộp hồ sơ trường"
+      ]
+    },
+    {
+      "id": "hd_le_tot_nghiep_san_truong",
+      "ten": "Lễ tốt nghiệp rực hoa sân trường",
+      "niche": "hoc_duong_sinh_vien",
+      "group": "Trường học & Sinh viên",
+      "arch": "education_campus",
+      "time": "sang",
+      "angle": "exterior",
+      "floor": "concrete",
+      "pal": [
+        "#fff7ed",
+        "#dc2626",
+        "#7c2d12"
+      ],
+      "sign": "LỄ TỐT NGHIỆP",
+      "props": [
+        "wedding_arch",
+        "flower_stand",
+        "flag_banner",
+        "camera_rig"
+      ],
+      "amb": "hoi_truong",
+      "dark": 0,
+      "k": [
+        "lễ tốt nghiệp sân trường",
+        "chụp ảnh kỷ yếu",
+        "ngày ra trường"
+      ]
+    },
+    {
+      "id": "dy_phong_kham_dong_y",
+      "ten": "Phòng khám Đông y cổ truyền",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "sang",
+      "angle": "wide",
+      "floor": "wood",
+      "pal": [
+        "#fdf8f0",
+        "#a16207",
+        "#422006"
+      ],
+      "sign": "PHÒNG KHÁM ĐÔNG Y",
+      "props": [
+        "herb_cabinets",
+        "exec_desk",
+        "potted_plant",
+        "lantern_row"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "phòng khám đông y",
+        "bắt mạch đông y",
+        "thầy thuốc đông y"
+      ]
+    },
+    {
+      "id": "dy_quay_thuoc_bac",
+      "ten": "Quầy bốc thuốc Bắc gỗ mun",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "chieu",
+      "angle": "counter",
+      "floor": "wood",
+      "pal": [
+        "#fdf8f0",
+        "#a16207",
+        "#422006"
+      ],
+      "sign": "TIỆM THUỐC BẮC",
+      "props": [
+        "herb_cabinets",
+        "reception_desk",
+        "lantern_row",
+        "bookshelf"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "quầy thuốc bắc",
+        "tiệm thuốc nam",
+        "bốc thuốc đông y"
+      ]
+    },
+    {
+      "id": "dy_vuon_thao_duoc",
+      "ten": "Vườn thảo dược xanh ngát",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "sang",
+      "angle": "exterior",
+      "floor": "grass",
+      "pal": [
+        "#f0fdf4",
+        "#15803d",
+        "#14532d"
+      ],
+      "sign": "VƯỜN THẢO DƯỢC",
+      "props": [
+        "greenhouse_rows",
+        "potted_plant",
+        "village_gate",
+        "pine_trees"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "vườn thảo dược",
+        "vườn thuốc nam",
+        "trồng thảo mộc"
+      ]
+    },
+    {
+      "id": "dy_phong_cham_cuu",
+      "ten": "Phòng châm cứu & trị liệu ấm",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "chieu",
+      "angle": "left",
+      "floor": "wood",
+      "pal": [
+        "#fdf8f0",
+        "#a16207",
+        "#422006"
+      ],
+      "sign": "PHÒNG CHÂM CỨU",
+      "props": [
+        "spa_bed",
+        "herb_cabinets",
+        "pendant_lights",
+        "potted_plant"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "phòng châm cứu",
+        "trị liệu đông y",
+        "bấm huyệt"
+      ]
+    },
+    {
+      "id": "dy_tra_dao_thien",
+      "ten": "Phòng trà đạo thiền yên ả",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "chieu",
+      "angle": "corner",
+      "floor": "wood",
+      "pal": [
+        "#f0fdf4",
+        "#15803d",
+        "#14532d"
+      ],
+      "sign": "TRÀ ĐẠO THIỀN",
+      "props": [
+        "cafe_tables",
+        "lotus_pond",
+        "potted_plant",
+        "lantern_row"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "phòng trà đạo",
+        "trà đạo việt",
+        "uống trà tĩnh tâm"
+      ]
+    },
+    {
+      "id": "dy_phong_yoga_nang",
+      "ten": "Phòng Yoga đón nắng bình minh",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "sang",
+      "angle": "wide",
+      "floor": "wood",
+      "pal": [
+        "#f0fdf4",
+        "#15803d",
+        "#14532d"
+      ],
+      "sign": "YOGA BÌNH MINH",
+      "props": [
+        "yoga_mats",
+        "city_window",
+        "potted_plant",
+        "pendant_lights"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "phòng yoga nắng",
+        "tập yoga sáng",
+        "lớp yoga thiền"
+      ]
+    },
+    {
+      "id": "dy_suoi_khoang_nong",
+      "ten": "Suối khoáng nóng giữa núi rừng",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "hoang_hon",
+      "angle": "exterior",
+      "floor": "water",
+      "pal": [
+        "#ecfdf5",
+        "#065f46",
+        "#064e3b"
+      ],
+      "sign": "SUỐI KHOÁNG NÓNG",
+      "props": [
+        "pool_infinity",
+        "pine_trees",
+        "moon_mist",
+        "lantern_row"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "suối khoáng nóng",
+        "tắm khoáng nóng",
+        "nghỉ dưỡng suối nóng"
+      ]
+    },
+    {
+      "id": "dy_tri_lieu_am_thanh",
+      "ten": "Phòng trị liệu chuông xoay",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "chieu",
+      "angle": "corner",
+      "floor": "carpet",
+      "pal": [
+        "#f0fdf4",
+        "#15803d",
+        "#14532d"
+      ],
+      "sign": "CHỮA LÀNH ÂM THANH",
+      "props": [
+        "yoga_mats",
+        "pendant_lights",
+        "lotus_pond",
+        "potted_plant"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "trị liệu âm thanh",
+        "chuông xoay thiền",
+        "thư giãn tâm trí"
+      ]
+    },
+    {
+      "id": "dy_goc_doc_sach_an_yen",
+      "ten": "Góc đọc sách chữa lành nắng nhẹ",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "sang",
+      "angle": "left",
+      "floor": "wood",
+      "pal": [
+        "#fdf8f0",
+        "#a16207",
+        "#422006"
+      ],
+      "sign": "GÓC AN YÊN",
+      "props": [
+        "bookshelf",
+        "sofa_lounge",
+        "potted_plant",
+        "city_window"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "góc đọc sách an yên",
+        "đọc sách chữa lành",
+        "góc tĩnh lặng"
+      ]
+    },
+    {
+      "id": "dy_nha_go_ven_ho",
+      "ten": "Nhà gỗ ven hồ sương mai",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "sang",
+      "angle": "balcony",
+      "floor": "wood",
+      "pal": [
+        "#ecfdf5",
+        "#065f46",
+        "#064e3b"
+      ],
+      "sign": "NHÀ GỖ VEN HỒ",
+      "props": [
+        "lotus_pond",
+        "balcony_rail",
+        "pine_trees",
+        "moon_mist"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "nhà gỗ ven hồ",
+        "homestay ven hồ",
+        "nhà nghỉ dưỡng"
+      ]
+    },
+    {
+      "id": "dy_xong_hoi_thao_moc",
+      "ten": "Phòng xông hơi thảo mộc gỗ thông",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "chieu",
+      "angle": "right",
+      "floor": "wood",
+      "pal": [
+        "#fdf8f0",
+        "#a16207",
+        "#422006"
+      ],
+      "sign": "XÔNG HƠI THẢO MỘC",
+      "props": [
+        "spa_bed",
+        "herb_cabinets",
+        "potted_plant",
+        "lantern_row"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "xông hơi thảo mộc",
+        "spa thảo dược",
+        "phòng xông hơi"
+      ]
+    },
+    {
+      "id": "dy_san_thien_ngoai_troi",
+      "ten": "Sân thiền ngoài trời bên hồ sen",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "sang",
+      "angle": "wide",
+      "floor": "grass",
+      "pal": [
+        "#f0fdf4",
+        "#15803d",
+        "#14532d"
+      ],
+      "sign": "SÂN THIỀN",
+      "props": [
+        "lotus_pond",
+        "yoga_mats",
+        "pagoda_roof",
+        "potted_plant"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "sân thiền ngoài trời",
+        "ngồi thiền sáng",
+        "thiền bên hồ sen"
+      ]
+    },
+    {
+      "id": "dy_resort_rung_thong",
+      "ten": "Khu nghỉ dưỡng giữa rừng thông",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "hoang_hon",
+      "angle": "exterior",
+      "floor": "grass",
+      "pal": [
+        "#ecfdf5",
+        "#065f46",
+        "#064e3b"
+      ],
+      "sign": "RỪNG THÔNG CHỮA LÀNH",
+      "props": [
+        "pine_trees",
+        "tents_camp",
+        "balcony_rail",
+        "moon_mist"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "resort rừng thông",
+        "chữa lành đà lạt",
+        "nhà giữa rừng thông"
+      ]
+    },
+    {
+      "id": "dy_phong_tam_an",
+      "ten": "Phòng tâm an & tham vấn nhẹ",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "chieu",
+      "angle": "left",
+      "floor": "carpet",
+      "pal": [
+        "#f0fdf4",
+        "#15803d",
+        "#14532d"
+      ],
+      "sign": "PHÒNG TÂM AN",
+      "props": [
+        "sofa_lounge",
+        "bookshelf",
+        "potted_plant",
+        "city_window"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "phòng tâm an",
+        "lắng nghe tâm lý",
+        "góc chia sẻ"
+      ]
+    },
+    {
+      "id": "dy_hien_nha_nghe_mua",
+      "ten": "Hiên nhà gỗ ngắm mưa rơi tĩnh",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "mua",
+      "angle": "balcony",
+      "floor": "wood",
+      "pal": [
+        "#1e293b",
+        "#334155",
+        "#0f172a"
+      ],
+      "sign": "HIÊN MƯA TĨNH",
+      "props": [
+        "balcony_rail",
+        "sofa_lounge",
+        "pine_trees",
+        "pendant_lights"
+      ],
+      "amb": "mua",
+      "dark": 1,
+      "k": [
+        "hiên nhà nghe mưa",
+        "ngắm mưa chữa lành",
+        "chiều mưa tĩnh lặng"
+      ]
+    },
+    {
+      "id": "dy_goc_viet_nhat_ky",
+      "ten": "Góc viết nhật ký bên cửa sổ",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "chieu",
+      "angle": "corner",
+      "floor": "wood",
+      "pal": [
+        "#fdf8f0",
+        "#a16207",
+        "#422006"
+      ],
+      "sign": "NHẬT KÝ MỖI NGÀY",
+      "props": [
+        "open_desks",
+        "city_window",
+        "potted_plant",
+        "wall_clock"
+      ],
+      "amb": "phong",
+      "dark": 0,
+      "k": [
+        "góc viết nhật ký",
+        "bàn viết buổi tối",
+        "sổ tay chữa lành"
+      ]
+    },
+    {
+      "id": "dy_vuon_tre_xanh",
+      "ten": "Lối nhỏ vườn tre gió mát",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "sang",
+      "angle": "hallway",
+      "floor": "tile",
+      "pal": [
+        "#f0fdf4",
+        "#15803d",
+        "#14532d"
+      ],
+      "sign": "VƯỜN TRE XANH",
+      "props": [
+        "potted_plant",
+        "lantern_row",
+        "pagoda_roof",
+        "lotus_pond"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "vườn tre xanh",
+        "lối đi rừng tre",
+        "dạo bộ vườn tre"
+      ]
+    },
+    {
+      "id": "dy_phong_mat_xa_vai_gay",
+      "ten": "Phòng trị liệu cổ vai gáy ấm",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "dem",
+      "angle": "right",
+      "floor": "wood",
+      "pal": [
+        "#1e293b",
+        "#334155",
+        "#0f172a"
+      ],
+      "sign": "TRỊ LIỆU VAI GÁY",
+      "props": [
+        "spa_bed",
+        "lantern_row",
+        "herb_cabinets",
+        "pendant_lights"
+      ],
+      "amb": "dem",
+      "dark": 1,
+      "k": [
+        "phòng mát xa vai gáy",
+        "dưỡng sinh vai gáy",
+        "spa buổi tối"
+      ]
+    },
+    {
+      "id": "dy_quan_tra_thao_moc",
+      "ten": "Quán trà thảo mộc mộc mạc",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "chieu",
+      "angle": "counter",
+      "floor": "wood",
+      "pal": [
+        "#fdf8f0",
+        "#a16207",
+        "#422006"
+      ],
+      "sign": "TRÀ THẢO MỘC",
+      "props": [
+        "cafe_tables",
+        "herb_cabinets",
+        "potted_plant",
+        "pendant_lights"
+      ],
+      "amb": "cafe",
+      "dark": 0,
+      "k": [
+        "quán trà thảo mộc",
+        "tiệm trà dưỡng sinh",
+        "trà hoa cúc"
+      ]
+    },
+    {
+      "id": "dy_hanh_lang_tinh_tam",
+      "ten": "Hành lang gỗ hướng vườn sen",
+      "niche": "chua_benh_dong_y",
+      "group": "Đông y & Chữa lành",
+      "arch": "sports_wellness",
+      "time": "sang",
+      "angle": "hallway",
+      "floor": "wood",
+      "pal": [
+        "#f0fdf4",
+        "#15803d",
+        "#14532d"
+      ],
+      "sign": "HÀNH LANG TĨNH TÂM",
+      "props": [
+        "lotus_pond",
+        "balcony_rail",
+        "lantern_row",
+        "potted_plant"
+      ],
+      "amb": "que",
+      "dark": 0,
+      "k": [
+        "hành lang tĩnh tâm",
+        "hành lang thiền viện",
+        "lối đi an nhiên"
       ]
     }
   ]

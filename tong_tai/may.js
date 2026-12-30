@@ -293,18 +293,20 @@ const maVai = (s, allowFallback = false) => {
 };
 const maNoi = s => {
   s = bo(s);
-  let b = null, d = 0;
+  let b = null, d = 0, bIsVar = true;
   for (const [ma, L] of Object.entries(NOI)) {
+    const isVar = ma.includes('__');
     for (const n of [ma, ...L]) {
-      if (n && s.includes(n) && n.length > d) { d = n.length; b = ma; }
+      if (n && s.includes(n) && (n.length > d || (n.length === d && bIsVar && !isVar))) { d = n.length; b = ma; bIsVar = isVar; }
     }
   }
   if (b) return b;
   const sd = boDau(s);
   for (const [ma, L] of Object.entries(NOI)) {
+    const isVar = ma.includes('__');
     for (const n of [ma, ...L]) {
       const nd = boDau(n);
-      if (nd && nd.length >= 3 && sd.includes(nd) && nd.length > d) { d = nd.length; b = ma; }
+      if (nd && nd.length >= 3 && sd.includes(nd) && (nd.length > d || (nd.length === d && bIsVar && !isVar))) { d = nd.length; b = ma; bIsVar = isVar; }
     }
   }
   if (b) return b;
@@ -312,13 +314,15 @@ const maNoi = s => {
   if (toks.length >= 2) {
     let bestScore = 0;
     for (const [ma, L] of Object.entries(NOI)) {
+      const isVar = ma.includes('__');
       for (const n of L) {
         const ntoks = boDau(n).split(/[^a-z0-9]+/).filter(w => w.length >= 2);
         if (!ntoks.length) continue;
         const hit = ntoks.filter(w => toks.includes(w)).length;
         const ratio = hit / ntoks.length;
-        if (hit >= 2 && ratio >= 0.65 && hit * 10 + ratio > bestScore) {
-          bestScore = hit * 10 + ratio;
+        const sc = hit * 10 + ratio + (isVar ? 0 : 0.05);
+        if (hit >= 2 && ratio >= 0.65 && sc > bestScore) {
+          bestScore = sc;
           b = ma;
         }
       }

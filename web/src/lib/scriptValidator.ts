@@ -7,7 +7,7 @@ import {
   MUSIC_OPTIONS_FALLBACK,
   STORY_SCENES_CATALOG,
 } from '../data/templates';
-import { SCENE_CATALOG } from '../data/sceneCatalog';
+import { BASE_SCENE_CATALOG } from '../data/sceneCatalog';
 import { ILLUSTRATED_SCENES } from '../data/illustratedScenes';
 
 export interface ValidationReport {
@@ -35,7 +35,7 @@ const DRAMA_SCENE_INDEX: { id: string; label: string; keys: string[] }[] = [
     label: s.label,
     keys: [bo(s.id), bo(s.keyword), bo(s.label)],
   })),
-  ...SCENE_CATALOG.map((s) => ({
+  ...BASE_SCENE_CATALOG.map((s) => ({
     id: `proc/${s.id}`,
     label: s.ten,
     keys: [bo(s.id), bo(s.ten), ...s.k.map(bo)],
@@ -406,6 +406,20 @@ export function validateDramaScript(script: string, musicKey: string): Validatio
   return { ok: errors.length === 0, errors, warnings, summary, matchedScenes, matchedRoles };
 }
 
+const _STORY_EXTRA_ALIASES = ['phòng khách', 'phòng ngủ', 'phố đêm', 'bệnh viện', 'quán trà đá', 'sân khấu', 'bếp quán', 'công viên', 'sân bay', 'thư viện', 'phòng họp', 'lớp học', 'phòng lab ai', 'rừng thông đà lạt', 'trường quay thời sự', 'tòa án', 'showroom ô tô', 'căn hộ penthouse', 'sân vận động', 'phòng thu âm', 'thành phố tương lai', 'phòng gym', 'cửa hàng thời trang', 'nhà hàng sang', 'bãi biển hoàng hôn', 'phòng livestream', 'quán cà phê hiện đại', 'văn phòng hiện đại', 'studio quay phim', 'sàn giao dịch', 'nhà sách', 'văn phòng đêm', 'văn phòng mở', 'open space', 'hành lang văn phòng', 'sảnh lễ tân', 'pantry văn phòng', 'pantry', 'ban công văn phòng', 'phòng họp kính', 'phòng họp hội đồng', 'phòng họp nhỏ', 'phòng phỏng vấn', 'quán cà phê mưa', 'cà phê sân vườn', 'quầy cà phê', 'hành lang bệnh viện đêm', 'phòng khám bác sĩ', 'chung cư hiện đại', 'bếp hiện đại', 'phòng làm việc tại nhà', 'home office', 'trong xe hơi', 'hẻm nhỏ đêm', 'phòng thẩm vấn', 'đại điện', 'hoàng cung', 'ngự hoa viên', 'nhà lao', 'khuê phòng', 'sân hoàng cung', 'phố cổ', 'đạo quán', 'hiệu thuốc nam'];
+const STORY_MATCH_KEYS_NORM: string[] = Array.from(
+  new Set(
+    [
+      ...ILLUSTRATED_SCENES.flatMap((s) => [bo(s.id), bo(s.keyword), bo(s.label)]),
+      ...STORY_SCENES_CATALOG.filter((s) => !s.id.includes('__')).flatMap((s) => [bo(s.id), bo(s.label.split('/')[0]), bo(s.label)]),
+      ...BASE_SCENE_CATALOG.flatMap((s) => [bo(s.id), bo(s.ten), ...s.k.map(bo)]),
+      ..._STORY_EXTRA_ALIASES,
+    ]
+      .map(boDau)
+      .filter(Boolean)
+  )
+);
+
 export function validateStoryScript(script: string, musicKey: string): ValidationReport {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -418,14 +432,7 @@ export function validateStoryScript(script: string, musicKey: string): Validatio
     warnings.push(`Mã nhạc "${musicKey}" không có trong 14 bài mặc định.`);
   }
 
-  const knownKeywords = [
-    ...ILLUSTRATED_SCENES.flatMap((s) => [bo(s.id), bo(s.keyword), bo(s.label)]),
-    ...STORY_SCENES_CATALOG.flatMap((s) => [bo(s.id), bo(s.label.split('/')[0]), bo(s.label)]),
-    ...SCENE_CATALOG.flatMap((s) => [bo(s.id), bo(s.ten), ...s.k.map(bo)]),
-  ];
-  const extraAliases = ['phòng khách', 'phòng ngủ', 'phố đêm', 'bệnh viện', 'quán trà đá', 'sân khấu', 'bếp quán', 'công viên', 'sân bay', 'thư viện', 'phòng họp', 'lớp học', 'phòng lab ai', 'rừng thông đà lạt', 'trường quay thời sự', 'tòa án', 'showroom ô tô', 'căn hộ penthouse', 'sân vận động', 'phòng thu âm', 'thành phố tương lai', 'phòng gym', 'cửa hàng thời trang', 'nhà hàng sang', 'bãi biển hoàng hôn', 'phòng livestream', 'quán cà phê hiện đại', 'văn phòng hiện đại', 'studio quay phim', 'sàn giao dịch', 'nhà sách', 'văn phòng đêm', 'văn phòng mở', 'open space', 'hành lang văn phòng', 'sảnh lễ tân', 'pantry văn phòng', 'pantry', 'ban công văn phòng', 'phòng họp kính', 'phòng họp hội đồng', 'phòng họp nhỏ', 'phòng phỏng vấn', 'quán cà phê mưa', 'cà phê sân vườn', 'quầy cà phê', 'hành lang bệnh viện đêm', 'phòng khám bác sĩ', 'chung cư hiện đại', 'bếp hiện đại', 'phòng làm việc tại nhà', 'home office', 'trong xe hơi', 'hẻm nhỏ đêm', 'phòng thẩm vấn', 'đại điện', 'hoàng cung', 'ngự hoa viên', 'nhà lao', 'khuê phòng', 'sân hoàng cung', 'phố cổ', 'đạo quán', 'hiệu thuốc nam'];
-  const allMatchKeys = [...knownKeywords, ...extraAliases];
-  const allMatchKeysNorm = allMatchKeys.map(boDau);
+  const allMatchKeysNorm = STORY_MATCH_KEYS_NORM;
 
   (script || '').split(/\r?\n/).forEach((rawLine, idx) => {
     const l = rawLine.trim();

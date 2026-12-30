@@ -736,8 +736,29 @@ def check_templates_sync() -> None:
     sc_txt = open(os.path.join(ROOT, 'shared', 'scene_catalog.json'), encoding='utf-8').read()
     import json
     sc = json.loads(sc_txt)
-    assert len(sc['niches']) >= 32 and len(sc['scenes']) >= 640, 'Scene catalog below target'
-    print(f"[OK]   Templates & scene scale (4 WB templates, 8 distinct Editorial layouts, {len(sc['scenes'])} scenes / {len(sc['niches'])} niches)")
+    assert len(sc['niches']) >= 36 and len(sc['scenes']) >= 720, 'Scene catalog below target'
+    exp_check = (
+        "const fs=require('fs'),vm=require('vm');"
+        "const sb={console,Math,Object,Array,String,Number,Set,Map,RegExp,JSON};sb.window=sb;sb.globalThis=sb;"
+        "vm.createContext(sb);"
+        "vm.runInContext(fs.readFileSync('shared/scene_data.js','utf8'),sb);"
+        "vm.runInContext(fs.readFileSync('shared/scene_engine.js','utf8'),sb);"
+        "const n=sb.VP_SCENE_CATALOG.length;"
+        "if(n<10000) throw new Error('Expected >=10000 expanded scenes, got '+n);"
+        "for(const pref of ['ct_vuon_truc_cung_dinh','ct_vuon_truc_cung_dinh__t_','ct_vuon_truc_cung_dinh__a_','ct_vuon_truc_cung_dinh__s_','ct_vuon_truc_cung_dinh__c_']){"
+        "  const hit=sb.VP_SCENE_CATALOG.find(x=>x.id===pref||x.id.startsWith(pref));"
+        "  if(!hit||!sb.VP_SCENES.has(hit.id)||!sb.VP_SCENES.get(hit.id)) throw new Error('Missing expanded variant: '+pref);"
+        "}"
+        "for(const nid of ['co_trang_cung_dinh','cho_dem_le_hoi','hoc_duong_sinh_vien','chua_benh_dong_y']){"
+        "  const cnt=sb.VP_SCENE_CATALOG.filter(x=>x.niche===nid).length;"
+        "  if(cnt<300) throw new Error('Niche '+nid+' expanded count too low: '+cnt);"
+        "}"
+        "console.log(n);"
+    )
+    r_exp = subprocess.run(['node', '-e', exp_check], cwd=ROOT, capture_output=True, text=True)
+    assert r_exp.returncode == 0, f'Expanded scene engine check failed: {r_exp.stderr}'
+    exp_n = r_exp.stdout.strip().splitlines()[-1]
+    print(f"[OK]   Templates & scene scale (4 WB templates, 8 distinct Editorial layouts, {exp_n} expanded scenes / {len(sc['scenes'])} base / {len(sc['niches'])} niches)")
 
 
 def main() -> None:

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Card, Drawer, Empty, Input, Pagination, Segmented, Space, Tag, Typography } from 'antd';
 import { EyeOutlined, PlusOutlined } from '@ant-design/icons';
-import { SCENE_TIME_LABELS, SceneTime } from '../data/sceneCatalog';
+import { SCENE_ANGLE_LABELS, SCENE_TIME_LABELS, SceneAngle, SceneTime } from '../data/sceneCatalog';
 
 export interface SceneBrowserItem {
   id: string;
@@ -9,6 +9,7 @@ export interface SceneBrowserItem {
   group: string;
   keyword?: string;
   time?: SceneTime;
+  angle?: SceneAngle;
   illustrated?: boolean;
   thumbUrl?: string;
   isNew?: boolean;
@@ -75,6 +76,7 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
   const [group, setGroup] = useState('Tất cả');
   const [kindFilter, setKindFilter] = useState<'all' | 'art'>('all');
   const [timeFilter, setTimeFilter] = useState<'all' | SceneTime>('all');
+  const [angleFilter, setAngleFilter] = useState<'all' | SceneAngle>('all');
   const [page, setPage] = useState(1);
   const [previewItem, setPreviewItem] = useState<SceneBrowserItem | null>(null);
   const [engineReady, setEngineReady] = useState(false);
@@ -107,6 +109,7 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
       if (kindFilter === 'art' && !sc.illustrated) return false;
       if (group !== 'Tất cả' && sc.group !== group) return false;
       if (timeFilter !== 'all' && sc.time !== timeFilter) return false;
+      if (angleFilter !== 'all' && sc.angle !== angleFilter) return false;
       if (!q) return true;
       return (
         sc.label.toLowerCase().includes(q) ||
@@ -115,11 +118,11 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
         sc.id.toLowerCase().includes(q)
       );
     });
-  }, [scenes, kindFilter, group, timeFilter, search]);
+  }, [scenes, kindFilter, group, timeFilter, angleFilter, search]);
 
   useEffect(() => {
     setPage(1);
-  }, [search, kindFilter, group, timeFilter]);
+  }, [search, kindFilter, group, timeFilter, angleFilter]);
 
   useEffect(() => {
     if (!open || !engineReady || !previewItem || !canvasRef.current || !window.VP_SCENES) return;
@@ -145,7 +148,7 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
       title={
         <Space>
           <span>{title}</span>
-          <Tag color="blue">{filtered.length}/{scenes.length} bối cảnh</Tag>
+          <Tag color="blue">{filtered.length.toLocaleString('vi-VN')}/{scenes.length.toLocaleString('vi-VN')} bối cảnh</Tag>
         </Space>
       }
       open={open}
@@ -167,7 +170,7 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
             value={kindFilter}
             onChange={(v) => setKindFilter(v as 'all' | 'art')}
             options={[
-              { value: 'all', label: `Tất cả bối cảnh (${scenes.length})` },
+              { value: 'all', label: `Tất cả bối cảnh (${scenes.length.toLocaleString('vi-VN')})` },
               { value: 'art', label: `🎨 Tranh vẽ tay HD (${artCount})` },
             ]}
           />
@@ -187,6 +190,26 @@ export const SceneBrowserDrawer: React.FC<Props> = ({
             { value: 'mua', label: 'Mưa' },
           ]}
         />
+
+        <div className="scene-group-strip">
+          <Tag.CheckableTag
+            checked={angleFilter === 'all'}
+            onChange={() => setAngleFilter('all')}
+            style={{ border: '1px solid rgba(148,163,184,.35)', borderRadius: 999, padding: '2px 9px', margin: 0, whiteSpace: 'nowrap' }}
+          >
+            Mọi góc
+          </Tag.CheckableTag>
+          {(Object.keys(SCENE_ANGLE_LABELS) as SceneAngle[]).map((ak) => (
+            <Tag.CheckableTag
+              key={ak}
+              checked={angleFilter === ak}
+              onChange={() => setAngleFilter(ak)}
+              style={{ border: '1px solid rgba(148,163,184,.35)', borderRadius: 999, padding: '2px 9px', margin: 0, whiteSpace: 'nowrap' }}
+            >
+              {SCENE_ANGLE_LABELS[ak]}
+            </Tag.CheckableTag>
+          ))}
+        </div>
 
         <div className="scene-group-strip">
           {groups.map((grp) => (

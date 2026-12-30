@@ -48,7 +48,7 @@ const ENGINES = [
   {
     key: 'ke_chuyen',
     title: 'Kể Chuyện 2D (Người que)',
-    tag: `${SCENE_CATALOG.length}+ cảnh · 14 mẫu`,
+    tag: `${SCENE_CATALOG.length.toLocaleString('vi-VN')}+ cảnh · 14 mẫu`,
     color: '#16a34a',
     icon: <BgColorsOutlined style={{ fontSize: 22 }} />,
     desc: 'Hoạt hình Canvas 2D đa cảnh, 14 kịch bản mẫu sáng tạo + trình sinh kịch bản ngẫu nhiên không lặp.',
