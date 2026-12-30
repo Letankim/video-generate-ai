@@ -38,7 +38,7 @@ export interface Anime3DPreset {
 export const MUSIC_OPTIONS_FALLBACK = [
   { key: 'nhe_nhang', ten: 'Nhẹ nhàng (Piano ấm)', mo_ta: 'Giáo dục, giải thích, chia sẻ kiến thức' },
   { key: 'tuoi_sang', ten: 'Tươi sáng (Ukulele)', mo_ta: 'Tin vui, mẹo hay, du lịch, đời sống' },
-  { key: 'triet_ly_dem_khuya', ten: 'Triết Lý Đêm Khuya (Nhạc nền chuyên dụng)', mo_ta: 'Piano & pad trầm lắng tách sạch chuẩn luận điểm đêm khuya' },
+  { key: 'triet_ly_dem_khuya', ten: 'Triết Lý Đêm Khuya (Nhạc nền gốc)', mo_ta: 'Nhạc nền điện ảnh sâu lắng chuẩn phong cách Triết Lý Đêm Khuya' },
   { key: 'tram_lang', ten: 'Trầm lắng (Ambient)', mo_ta: 'Cảnh báo, phân tích sâu, chuyện thật' },
   { key: 'kich_tinh', ten: 'Kịch tính (Bass & Arp)', mo_ta: 'Tổng tài, plot twist, cao trào' },
   { key: 'cong_nghe', ten: 'Công nghệ & Kinh doanh', mo_ta: 'AI, tài chính, khởi nghiệp, review' },

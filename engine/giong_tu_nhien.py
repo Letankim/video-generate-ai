@@ -115,12 +115,12 @@ _DEFAULT_STYLE_PROFILES = {
         'pause_scale': 0.96,
         'clause_split': True,
         'cue_mix_ratio': 0.44,
-        'eq_low_db': 3.0,
-        'eq_pres_db': 1.4,
-        'deess_db': -2.2,
-        'comp_threshold_db': -16.0,
-        'comp_ratio': 3.1,
-        'comp_makeup': 1.65,
+        'eq_low_db': 2.2,
+        'eq_pres_db': 1.5,
+        'deess_db': -2.0,
+        'comp_threshold_db': -19.5,
+        'comp_ratio': 2.15,
+        'comp_makeup': 1.25,
     },
 }
 

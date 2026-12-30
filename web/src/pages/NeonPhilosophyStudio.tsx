@@ -305,8 +305,8 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
     if (!base.some((m) => m.key === DEFAULT_MUSIC_KEY)) {
       base.unshift({
         key: DEFAULT_MUSIC_KEY,
-        ten: 'Triết Lý Đêm Khuya (Nhạc nền chuyên dụng)',
-        mo_ta: 'Piano & pad trầm lắng tách sạch chuẩn luận điểm đêm khuya',
+        ten: 'Triết Lý Đêm Khuya (Nhạc nền gốc)',
+        mo_ta: 'Nhạc nền điện ảnh sâu lắng chuẩn phong cách Triết Lý Đêm Khuya',
       });
     }
     return base.map((m) => ({ value: m.key, label: m.ten }));
@@ -432,7 +432,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
               showIcon
               style={{ marginBottom: 12 }}
               message="Âm thanh & bối cảnh chuyên biệt cho Triết Lý Đêm Khuya"
-              description={`Mặc định dùng giọng mẫu nhân bản (${DEFAULT_CLONE_FILE}) & nhạc nền tách riêng từ video gốc. Kết xuất từ ${PHILOSOPHY_BASE_COUNT} kiến trúc wireframe × ${PHILOSOPHY_VARIANT_COUNT} biến thể khí quyển × ${PHILOSOPHY_ACCENTS.length} bảng màu = ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} bối cảnh khác nhau cùng ${PHILOSOPHY_METAPHOR_COUNT} đồ họa ẩn dụ neon chuyển động.`}
+              description={`Mặc định dùng giọng mẫu khô sạch (${DEFAULT_CLONE_FILE}), nhạc nền gốc Triết Lý Đêm Khuya stereo và không chèn âm thanh chuyển cảnh để giữ mạch cảm xúc liền mạch. Kết xuất từ ${PHILOSOPHY_BASE_COUNT} kiến trúc wireframe × ${PHILOSOPHY_VARIANT_COUNT} biến thể khí quyển × ${PHILOSOPHY_ACCENTS.length} bảng màu = ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} bối cảnh cùng ${PHILOSOPHY_METAPHOR_COUNT} ẩn dụ neon chuyển động.`}
             />
 
             <Space wrap size={[6, 6]} style={{ marginBottom: 10 }}>

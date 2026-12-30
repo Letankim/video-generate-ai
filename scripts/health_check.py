@@ -1241,10 +1241,31 @@ def check_neon_philosophy_engine() -> None:
     spec = NP.resolve_scene_spec('hanh_lang_guong__mua_kinh__violet_ice')
     assert spec['base'] == 'hanh_lang_guong' and spec['variant'] == 'mua_kinh' and spec['accent_override'] == 'violet_ice', f'Bad parametric resolve: {spec}'
     assert 'equalizer=f=175' in GTN.build_style_ffmpeg_filter('midnight_essay')
+    import wave
+    import numpy as np
+    import subprocess, tempfile, imageio_ffmpeg
     voice_ref = os.path.join(ROOT, 'engine', 'assets', 'giong', 'triet_ly_dem_khuya.wav')
     music_ref = os.path.join(ROOT, 'engine', 'assets', 'nhac', 'triet_ly_dem_khuya.m4a')
     assert os.path.isfile(voice_ref) and os.path.getsize(voice_ref) > 100_000, f'Missing/small voice clone: {voice_ref}'
     assert os.path.isfile(music_ref) and os.path.getsize(music_ref) > 100_000, f'Missing/small music track: {music_ref}'
+    with wave.open(voice_ref, 'rb') as wf:
+        v_sr, v_ch, v_n = wf.getframerate(), wf.getnchannels(), wf.getnframes()
+        v_arr = np.frombuffer(wf.readframes(v_n), dtype=np.int16).astype(np.float32) / 32768.0
+    v_dur = v_n / float(v_sr)
+    v_pk = float(np.max(np.abs(v_arr)))
+    assert v_ch == 1 and v_sr == 24000, f'Voice clone must be mono 24kHz, got ch={v_ch}, sr={v_sr}'
+    assert 8.0 <= v_dur <= 15.0, f'Voice clone duration out of range: {v_dur:.2f}s'
+    assert v_pk <= 0.90, f'Voice clone peak too high: {v_pk:.3f}'
+    ff_bin = imageio_ffmpeg.get_ffmpeg_exe()
+    with tempfile.TemporaryDirectory() as td:
+        mw = os.path.join(td, 'm.wav')
+        subprocess.run([ff_bin, '-v', 'error', '-y', '-i', music_ref, '-ac', '1', '-ar', '8000', mw], check=True)
+        with wave.open(mw, 'rb') as wf:
+            m_dur = wf.getnframes() / float(wf.getframerate())
+    assert m_dur >= 50.0, f'Music track too short ({m_dur:.1f}s), expected >= 50s replacement track'
+    np_src = open(os.path.join(ROOT, 'engine', 'neon_philosophy.py'), encoding='utf-8').read()
+    for banned in ('SFX.synth', 'curtain_swell', 'ui_glass_tick'):
+        assert banned not in np_src, f'Found banned transition SFX token in neon_philosophy.py: {banned}'
     sample = """TIÊU ĐỀ: Thử nghiệm
 NHẠC: triet_ly_dem_khuya
 CẢNH: hanh_lang_vo_tan | con_lac | trái: giữ | phải: buông | pose: dung

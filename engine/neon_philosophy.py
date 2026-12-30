@@ -36,7 +36,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(GOC, 'ke_chuyen'))
 
 import giong_tu_nhien as GTN  # noqa: E402
-import studio_sfx as SFX  # noqa: E402
+import wave
 
 SR = 44100
 FPS = 24
@@ -314,6 +314,22 @@ def parse_philosophy_script(script: str, default_theme: str = 'amber_cyan', defa
     return {'meta': meta, 'scenes': scenes}
 
 
+def _write_stereo_pcm16_wav(path: str, y_lr: np.ndarray, sr: int = SR) -> None:
+    arr = np.asarray(y_lr, dtype=np.float32)
+    if arr.ndim == 1:
+        arr = np.stack([arr, arr], axis=1)
+    pk = float(np.max(np.abs(arr))) if arr.size else 0.0
+    if pk > 0.95:
+        arr = arr * (0.92 / pk)
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    pcm16 = (np.clip(arr, -1.0, 1.0) * 32767.0).astype(np.int16)
+    with wave.open(path, 'wb') as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(int(sr))
+        wf.writeframes(pcm16.tobytes())
+
+
 def _mix_audio(
     beats: List[Dict[str, Any]],
     wavs: List[np.ndarray],
@@ -325,7 +341,6 @@ def _mix_audio(
 ) -> Tuple[str, List[float]]:
     n_tot = int(math.ceil(total_s * SR)) + SR
     vo = np.zeros(n_tot, dtype=np.float32)
-    fx = np.zeros(n_tot, dtype=np.float32)
 
     for b, arr in zip(beats, wavs):
         i0 = max(0, int(b['t0'] * SR))
@@ -333,17 +348,7 @@ def _mix_audio(
         if m > 0:
             vo[i0 : i0 + m] += arr[:m]
 
-    for si, sc in enumerate(scenes):
-        if si == 0:
-            s_snd = SFX.synth('curtain_swell', SR) * 0.26
-            i0 = 0
-        else:
-            s_snd = SFX.synth('ui_glass_tick', SR) * 0.20
-            i0 = max(0, int((sc['t0'] - 0.08) * SR))
-        m = min(len(s_snd), n_tot - i0)
-        if m > 0:
-            fx[i0 : i0 + m] += s_snd[:m]
-
+    # Không chèn bất kỳ âm thanh chuyển cảnh (SFX) nào để giữ mạch cảm xúc sâu lắng thuần khiết.
     step = SR // 100
     n_env = n_tot // step
     act = np.zeros(n_env, dtype=np.float32)
@@ -354,7 +359,7 @@ def _mix_audio(
     t_axis = np.arange(n_tot, dtype=np.float32) / float(SR)
     noi = np.clip(np.interp(t_axis, np.arange(n_env, dtype=np.float32) * 0.01, act) * 1.45, 0.0, 1.0)
 
-    mu = np.zeros(n_tot, dtype=np.float32)
+    mu = np.zeros((n_tot, 2), dtype=np.float32)
     m_file = next(
         (os.path.join(GOC, 'engine', 'assets', 'nhac', music_key + ext)
          for ext in ('.m4a', '.mp3', '.wav')
@@ -363,33 +368,36 @@ def _mix_audio(
     )
     if m_file and music_key != 'tat' and music_vol > 0:
         raw = subprocess.run(
-            [FF, '-v', 'error', '-i', m_file, '-f', 's16le', '-ac', '1', '-ar', str(SR), '-'],
+            [FF, '-v', 'error', '-i', m_file, '-f', 's16le', '-ac', '2', '-ar', str(SR), '-'],
             capture_output=True,
             check=True,
         ).stdout
-        m_arr = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
-        if m_arr.size > 100:
+        m_arr = np.frombuffer(raw, dtype=np.int16).astype(np.float32).reshape(-1, 2) / 32768.0
+        if m_arr.shape[0] > 100:
             m_rms = float(np.sqrt(np.mean(m_arr * m_arr) + 1e-12))
             gain = 0.16 * (10.0 ** ((-13.0 + (float(music_vol) - 50.0) * 0.24) / 20.0))
-            m_norm = m_arr / m_rms * gain
-            mu = np.tile(m_norm, (n_tot // m_norm.size) + 1)[:n_tot] * (1.0 - 0.62 * noi)
+            m_norm = (m_arr / m_rms) * gain
+            reps = (n_tot // m_norm.shape[0]) + 1
+            duck = (1.0 - 0.68 * noi)[:, None]
+            mu = np.tile(m_norm, (reps, 1))[:n_tot] * duck
             fi = min(int(1.2 * SR), n_tot // 4)
-            mu[:fi] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)
+            mu[:fi] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)[:, None]
 
     n_out = int(total_s * SR)
-    y = (vo * 1.05 + fx * 0.65 + mu)[:n_out].astype(np.float32)
-    fo = min(int(1.4 * SR), len(y) // 4)
+    vo_c = (vo[:n_out] * 1.04)[:, None]
+    y = (np.concatenate([vo_c, vo_c], axis=1) + mu[:n_out]).astype(np.float32)
+    fo = min(int(1.4 * SR), y.shape[0] // 4)
     if fo > 4:
-        y[-fo:] *= np.linspace(1.0, 0.0, fo, dtype=np.float32)
+        y[-fo:] *= np.linspace(1.0, 0.0, fo, dtype=np.float32)[:, None]
     ay = np.abs(y)
-    thr = 0.84
-    knee = 0.12
+    thr = 0.86
+    knee = 0.10
     y = np.where(ay <= thr, y, np.sign(y) * (thr + knee * np.tanh((ay - thr) / knee)))
     pk = float(np.max(np.abs(y))) if y.size else 0.0
     if pk > 0.92:
         y = y * (0.92 / pk)
     out_wav = os.path.join(work, 'tl_mix.wav')
-    GTN._write_pcm16_wav(out_wav, y, SR)
+    _write_stereo_pcm16_wav(out_wav, y, SR)
 
     hop = max(1, SR // 60)
     k_hop = max(1, len(vo[:n_out]) // hop)
