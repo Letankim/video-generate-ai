@@ -14,3 +14,4 @@ tmp/
 scratch/
 *.bak
 .pytest_cache/
+snaptik*.mp4

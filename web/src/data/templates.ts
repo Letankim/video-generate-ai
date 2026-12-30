@@ -2466,3 +2466,99 @@ CẢNH: TẦM NHÌN | Bán thương hiệu thay vì chỉ bán nguyên liệu th
 Khi mỗi đặc sản vùng miền gắn với câu chuyện văn hóa riêng, giá trị giữ lại cho người nông dân sẽ tăng lên gấp nhiều lần.`,
   },
 ];
+
+// ================= HOẠT HÌNH GIẤY CẮT 2.5D (CHIBI STICKMAN DIORAMA) =================
+export const PAPER_CUTOUT_TEMPLATES: ScriptTemplate[] = [
+  {
+    id: 'pc_xom_giay_mong',
+    name: 'Xóm Giấy Mỏng & Ông Bố Mặt Dày',
+    category: 'Giấy Cắt 2.5D · Hài Cảm Động',
+    engine: 'kich_tinh',
+    music: 'vui_nhon_hai',
+    description: 'Chuyện hài ấm áp tình cha con giữa xóm làng nắng gió: người hay mắc cỡ mỏng như tờ giấy, người tự tin dày cả bảy sắc cầu vồng.',
+    script: `TÊN: Xóm Giấy Mỏng Và Ông Bố Mặt Dày
+NHẠC: vui_nhon_hai
+VAI: Bo = Bố (áo bà ba); Con = Học sinh (băng dán má); Co = Cô giáo; Ban = Học sinh (kính tròn)
+
+CẢNH: cổng trường tan học
+CÓ: Bo (vênh); Con (đỏ mặt)
+KỂ: Ở cái xóm nhỏ đầy gió này, ai hay mắc cỡ thì người mỏng dính như tờ giấy.
+Bo (vênh, vẫy tay): Có gì đâu mà mắc cỡ! Bố con mình vô mua bó rau xin thêm hành thôi mà.
+Con (đỏ mặt, ôm đầu): Kỳ quá ba ơi! Cả lớp đang nhìn kìa!
+
+CẢNH: chợ bến thành
+CÓ: Bo (cười); Con (lo)
+KỂ: Sáng nay đi chợ, ba mua một trái ớt mà vẫn tươi cười xin thêm cả bó ngò.
+Bo (cười, đưa tay): Cô ơi, cho tui xin thêm cọng hành nấu canh cho thơm nha!
+Con (đỏ mặt, lùi lại): Trời ơi, gió thổi bay con luôn rồi ba ơi!
+
+CẢNH: hành lang lớp học
+CÓ: Bo (vênh); Con (sốc); Ban (ngơ)
+KỂ: Chưa hết đâu, bữa họp phụ huynh ba còn mang hẳn cặp lồng cơm tới cổng lớp.
+Ban (ngơ, chỉ tay): Ủa ai đứng vẫy tay ngoài cửa kia vậy mày?
+Con (sốc, che miệng): Ai… ai biết đâu!
+Bo (ấm áp, gật đầu): Không sao con trai, điểm thấp thì mình thi lại thôi.
+
+CẢNH: sân trường giờ ra chơi
+CÓ: Bo (khóc); Con (khóc)
+KỂ: Giữa sân trường ồn ào, lần đầu tiên ba bỏ hết tự ái, đứng thẳng hét thật to.
+Bo (cười, giơ tay): BA THƯƠNG CON!
+KỂ: ẦM!
+Con (khóc, bước tới): Con cũng thương ba nhất xóm luôn!
+
+KẾT: Mặt dày vì thương con | Là điều đẹp nhất trên đời`,
+  },
+  {
+    id: 'pc_tra_gia_cho_sang',
+    name: 'Bí Kíp Trả Giá Ở Chợ Sáng',
+    category: 'Giấy Cắt 2.5D · Đời Thường',
+    engine: 'kich_tinh',
+    music: 'tuoi_sang',
+    description: 'Màn đấu trí trả giá cười ra nước mắt giữa cô bán hàng lanh lợi và bà chị tiết kiệm vô địch.',
+    script: `TÊN: Bí Kíp Trả Giá Ở Chợ Sáng
+NHẠC: tuoi_sang
+VAI: Chi = Chị bán hàng (tạp dề); Khach = Cô hàng xóm (khăn); Ong = Ông cụ (kính tròn)
+
+CẢNH: chợ bến thành
+CÓ: Chi (cười); Khach (vênh)
+KỂ: Bảy giờ sáng, trận chiến trả giá kinh điển ở đầu chợ chính thức khai màn!
+Chi (cười, vẫy tay): Rau tươi mới hái sáng nay, ba mươi nghìn một bó thôi chị ơi!
+Khach (vênh, khoanh tay): Ba mươi à? Bán mười lăm đi chị mua ủng hộ hai bó luôn!
+Chi (sốc, lùi lại): Trời đất! Em bán thế thì chiều nay em ăn cơm với gió mất!
+
+CẢNH: sạp trái cây nhiệt đới tươi
+CÓ: Chi (gian); Khach (cười đểu); Ong (ngơ)
+KỂ: Hai bên giằng co suốt mười phút không ai chịu nhường nửa bước.
+Khach (cười đểu, bước tới): Thôi chốt hai mươi nghìn, tặng thêm trái chanh là đôi bên cùng vui!
+Ong (ngơ, gật đầu): Hai cô trả giá hay hơn cả chương trình hỏi đáp tối qua!
+Chi (đỏ mặt, vỗ tay): RỒI LUÔN! Chị thắng rồi đó, cầm về giùm em!
+
+KẾT: Trả giá cho vui chợ | Tặng nhau thêm nụ cười sáng sớm`,
+  },
+  {
+    id: 'pc_van_phong_sieu_lay',
+    name: 'Ngày Đầu Đi Làm Ở Văn Phòng Siêu Lầy',
+    category: 'Giấy Cắt 2.5D · Công Sở Hài',
+    engine: 'kich_tinh',
+    music: 'cong_nghe',
+    description: 'Tình huống dở khóc dở cười khi nhân viên mới gặp sếp hài hước ngay buổi sáng đầu tiên.',
+    script: `TÊN: Ngày Đầu Đi Làm Siêu Lầy
+NHẠC: cong_nghe
+VAI: Sep = Tổng tài (ghim áo); Nam = Nhân viên mới (thẻ); Lan = Trợ lý (kính tròn)
+
+CẢNH: sảnh lễ tân công ty
+CÓ: Nam (lo); Lan (cười)
+KỂ: Tám giờ sáng ngày đầu đi làm, Nam run như cầy sấy vì sợ trễ giờ.
+Lan (cười, vẫy tay): Bình tĩnh đi em, sếp mình dễ tính nhất công ty luôn!
+Nam (đỏ mặt, gật đầu): Dạ em chỉ sợ nói lỡ lời là bị đuổi luôn!
+
+CẢNH: phòng họp kính
+CÓ: Sep (vênh); Nam (sốc); Lan (cười)
+KỂ: Vừa bước vào phòng họp, Nam lỡ buột miệng khen cà phê pha ngon như quán vỉa hè.
+Nam (sốc, che miệng): CHẾT RỒI!
+Sep (cười, đập bàn): Haha! Đúng gu anh đấy, ly đó anh tự pha bằng bí kíp gia truyền!
+Lan (cười, vỗ tay): CHÚC MỪNG! Em qua vòng thử việc trong ba giây!
+
+KẾT: Đi làm bằng sự chân thành | Đồng nghiệp vui cả tuần`,
+  },
+];

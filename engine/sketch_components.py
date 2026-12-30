@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Hệ thống sinh 7.600+ thành phần minh họa vẽ tay (40 lĩnh vực đời sống & thương mại).
+"""Hệ thống sinh 10.240+ thành phần minh họa vẽ tay (40 lĩnh vực đời sống & thương mại).
 
 Đặc điểm:
 - Vẽ supersampling 2x (1200x1200 RGBA -> downsample LANCZOS về `size x size`) để nét mực siêu mượt.
 - Nét mực chì/bút dạ hữu cơ rung nhẹ tự nhiên (#1E1B18) + mảng màu nước pastel lệch nhẹ kiểu editorial.
 - Tương thích 100% với `VP.extract_3stage()` & `stroke.plan()` để bàn tay vẽ từng nét + tô màu nước thật.
-- 72 motif nền tảng đa lớp × 12 trạng thái ngữ nghĩa × 20 bảng màu lĩnh vực × huy hiệu viết tay tùy chọn.
+- 72 motif nền tảng đa lớp × 16 trạng thái ngữ nghĩa × 20 bảng màu lĩnh vực × huy hiệu viết tay tùy chọn.
 """
 from __future__ import annotations
 
@@ -1514,11 +1514,36 @@ def _apply_state_overlay(sk: _Sketch, state: str, p: dict) -> None:
         for x0, y0, sx, sy in ((210, 210, 1, 1), (990, 210, -1, 1), (210, 990, 1, -1), (990, 990, -1, -1)):
             sk.line((x0, y0), (x0 + 85 * sx, y0), col=p['accent'], w=12, amp=0.5)
             sk.line((x0, y0), (x0, y0 + 85 * sy), col=p['accent'], w=12, amp=0.5)
+    elif state == 'paper_cut':
+        # Viền giấy cắt 2.5D sticker + 3 mảnh tam giác giấy nổi bật
+        sk.rrect(165, 165, 1035, 1035, r=64, fill=None, col=(255, 253, 246, 255), w=22)
+        sk.rrect(165, 165, 1035, 1035, r=64, fill=None, col=p['accent'], w=7)
+        sk.polyline([(920, 175), (995, 225), (915, 265)], fill=(252, 206, 62, 255), col=INK, w=8, close=True)
+        sk.polyline([(205, 865), (275, 825), (285, 915)], fill=p['main'], col=INK, w=8, close=True)
+        sk.polyline([(930, 880), (995, 850), (975, 945)], fill=p['dark'], col=INK, w=8, close=True)
+    elif state == 'speech':
+        # Bong bóng thoại truyện tranh 3 chấm góc phải trên
+        sk.ellipse(905, 265, 118, 86, fill=WHITE, col=INK, w=11)
+        sk.polyline([(825, 325), (790, 395), (875, 345)], fill=WHITE, col=INK, w=10, close=True, off=(0, 0))
+        for dx in (-42, 0, 42):
+            sk.ellipse(905 + dx, 265, 14, 14, fill=p['accent'], col=INK, w=4, off=(0, 0))
+    elif state == 'crown':
+        # Vương miện vàng nghiêng nhẹ góc phải trên
+        pts = [(815, 330), (800, 205), (868, 258), (912, 180), (956, 258), (1022, 205), (998, 330)]
+        sk.polyline(pts, fill=(250, 204, 21, 255), col=INK, w=11, close=True)
+        sk.rrect(818, 320, 995, 355, r=10, fill=p['accent'], col=INK, w=8)
+        sk.sparkle(912, 138, 24, (254, 240, 138, 255))
+    elif state == 'stamp':
+        # Con dấu chứng thực đỏ nghiêng góc phải trên
+        sk.ellipse(905, 285, 96, 96, fill=(254, 242, 242, 240), col=(212, 48, 48, 255), w=14)
+        sk.ellipse(905, 285, 70, 70, fill=None, col=(212, 48, 48, 255), w=6, off=(0, 0))
+        sk.polyline([(870, 285), (898, 316), (946, 256)], col=(212, 48, 48, 255), w=13, amp=0.5)
 
 
 STATE_NAMES = (
     'default', 'rise', 'drop', 'alert', 'loop', 'lock',
     'spark', 'timer', 'split', 'shield', 'drain', 'target',
+    'paper_cut', 'speech', 'crown', 'stamp',
 )
 
 
@@ -1663,7 +1688,7 @@ _GENERIC_VAR_KWS = {
 
 
 def match_component(text_big: str, text_say: str, used=()) -> tuple[str | None, float]:
-    """Khớp ngữ nghĩa siêu nhanh (<2ms) trên 7.500+ thành phần nhờ inverted token index."""
+    """Khớp ngữ nghĩa siêu nhanh (<2ms) trên 10.240+ thành phần nhờ inverted token index."""
     load_catalog()
     if not _NORM_LIST or not _TOKEN_INDEX:
         return None, 0.0

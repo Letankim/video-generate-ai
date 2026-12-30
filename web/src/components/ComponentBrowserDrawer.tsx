@@ -45,6 +45,10 @@ const STATE_LABEL: Record<string, { label: string; color: string }> = {
   shield: { label: 'Bảo vệ', color: 'lime' },
   drain: { label: 'Suy giảm', color: 'magenta' },
   target: { label: 'Trọng tâm', color: 'gold' },
+  paper_cut: { label: 'Giấy cắt 2.5D', color: 'gold' },
+  speech: { label: 'Hội thoại', color: 'cyan' },
+  crown: { label: 'Đỉnh cao', color: 'orange' },
+  stamp: { label: 'Chứng thực', color: 'red' },
 };
 
 const PAGE_SIZE = 48;

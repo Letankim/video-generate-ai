@@ -1,6 +1,6 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Col, Drawer, Form, Input, Modal, Row, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
-import { CheckCircleOutlined, CopyOutlined, PictureOutlined, RocketOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CopyOutlined, EyeOutlined, PictureOutlined, RocketOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
 import { apiFetch, MeResponse, MusicTrack } from '../lib/api';
 import {
   DRAMA_CHARACTERS,
@@ -9,6 +9,7 @@ import {
   DramaGenreKey,
   generateCreativeDramaScript,
   MUSIC_OPTIONS_FALLBACK,
+  PAPER_CUTOUT_TEMPLATES,
 } from '../data/templates';
 import { validateDramaScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
@@ -19,6 +20,7 @@ import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
 import { SceneBrowserDrawer } from '../components/SceneBrowserDrawer';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
+import { TOTAL_COMPONENTS } from '../data/componentStats';
 
 interface Props {
   me: MeResponse | null;
@@ -41,6 +43,7 @@ export const DramaStudio: React.FC<Props> = ({
   onJobReset,
   onVideoCreated,
 }) => {
+  const [templateStyle, setTemplateStyle] = useState<'drama_classic' | 'paper_cutout_25d'>('drama_classic');
   const [script, setScript] = useState(DRAMA_TEMPLATES[0].script);
   const [music, setMusic] = useState(DRAMA_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
@@ -49,6 +52,9 @@ export const DramaStudio: React.FC<Props> = ({
   const [showBrand, setShowBrand] = useState(true);
   const [studioStyle, setStudioStyle] = useState<StudioStyleState>(DEFAULT_STUDIO_STYLE);
   const [aiModal, setAiModal] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewReady, setPreviewReady] = useState(false);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [genOpen, setGenOpen] = useState(false);
   const [genGenre, setGenGenre] = useState<DramaGenreKey>('auto');
   const [genTopic, setGenTopic] = useState('');
@@ -99,6 +105,83 @@ export const DramaStudio: React.FC<Props> = ({
     message.success(`Đã chép Prompt kèm đủ ${totalRoles} nhân vật, ${DRAMA_SCENES.length} bối cảnh & 14 nhạc nền!`);
   };
 
+  const activePresets = templateStyle === 'paper_cutout_25d' ? PAPER_CUTOUT_TEMPLATES : DRAMA_TEMPLATES;
+
+  useEffect(() => {
+    if (!previewOpen) return;
+    const load = (src: string) =>
+      new Promise<void>((resolve, reject) => {
+        const ex = document.querySelector(`script[src="${src}"]`) as HTMLScriptElement | null;
+        if (ex) {
+          if (ex.dataset.loaded === '1') resolve();
+          else ex.addEventListener('load', () => resolve(), { once: true });
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = false;
+        s.onload = () => {
+          s.dataset.loaded = '1';
+          resolve();
+        };
+        s.onerror = () => reject(new Error(`Không tải được ${src}`));
+        document.head.appendChild(s);
+      });
+    load('/shared/scene_data.js')
+      .then(() => load('/shared/scene_engine.js'))
+      .then(() => load('/kt/nhan_vat.js'))
+      .then(() => load('/kt/kho.js'))
+      .then(() => load('/kt/do_vat.js'))
+      .then(() => load('/kt/paper_cutout.js'))
+      .then(() => load('/kt/may.js'))
+      .then(() => setPreviewReady(true))
+      .catch(() => message.error('Không tải được trình xem trước trực tiếp.'));
+  }, [previewOpen]);
+
+  useEffect(() => {
+    if (!previewOpen || !previewReady || !previewCanvasRef.current) return;
+    const w = window as any;
+    if (typeof w.doc !== 'function' || typeof w.dung !== 'function' || typeof w.ve !== 'function') return;
+    let raf = 0;
+    let stopped = false;
+    (async () => {
+      try {
+        w.TEMPLATE_STYLE = templateStyle;
+        w.SHOW_BRAND = showBrand;
+        w.STUDIO_LOOK = studioStyle.look;
+        w.STUDIO_TRANS = studioStyle.transition;
+        w.SUB_STYLE = studioStyle.subStyle;
+        w.STUDIO_FX = studioStyle.studioFx;
+        const kb = w.doc(script);
+        w.kb = kb;
+        const dai = kb.loi.map((l: any) => Math.max(1.2, String(l.loi || '').split(/\s+/).length / 4.2));
+        const tl = w.dung(kb, dai);
+        w.ENV = new Array(Math.max(10, Math.ceil(tl.T * 60))).fill(0.55);
+        await w.nap(kb);
+        const start = performance.now();
+        const dst = previewCanvasRef.current;
+        const dctx = dst?.getContext('2d');
+        const loop = () => {
+          if (stopped || !dst || !dctx) return;
+          const t = ((performance.now() - start) / 1000) % Math.max(1, tl.T);
+          w.ve(t, 0);
+          if (w.C) {
+            dctx.clearRect(0, 0, dst.width, dst.height);
+            dctx.drawImage(w.C, 0, 0, dst.width, dst.height);
+          }
+          raf = requestAnimationFrame(loop);
+        };
+        loop();
+      } catch {
+        // Bỏ qua lỗi kịch bản tạm thời khi xem trước
+      }
+    })();
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(raf);
+    };
+  }, [previewOpen, previewReady, script, templateStyle, showBrand, studioStyle]);
+
   const handleRender = async () => {
     if (!report.ok) {
       message.warning('Hãy sửa các mục báo đỏ ở thẻ "Kiểm tra chuẩn kịch bản" trước khi kết xuất.');
@@ -111,6 +194,7 @@ export const DramaStudio: React.FC<Props> = ({
         method: 'POST',
         body: JSON.stringify({
           script,
+          template_style: templateStyle,
           nhac: music,
           nhac_vol: musicVol,
           khung: aspect,
@@ -125,7 +209,7 @@ export const DramaStudio: React.FC<Props> = ({
         }),
       });
       onJobStarted(res.id);
-      message.success(`Đã gửi lệnh dựng Phim Kịch Tính #${res.id}`);
+      message.success(`Đã gửi lệnh dựng #${res.id}`);
     } catch (e: any) {
       setSubmitErr(e.message);
       message.error('Không gửi được lệnh dựng — xem chi tiết lỗi bên trên.');
@@ -141,28 +225,128 @@ export const DramaStudio: React.FC<Props> = ({
         <JobProgressCard engine="kich_tinh" jobId={activeJob} onDone={onVideoCreated} onReset={onJobReset} onRetry={handleRender} />
       )}
 
+      {/* Visual Template Picker */}
+      <Row gutter={[16, 16]}>
+        <Col xs={24} md={12}>
+          <div
+            role="button"
+            tabIndex={0}
+            className={`template-pick-card ${templateStyle === 'drama_classic' ? 'active' : ''}`}
+            onClick={() => {
+              setTemplateStyle('drama_classic');
+              setShowBrand(true);
+              setSpeed(1.0);
+              setScript(DRAMA_TEMPLATES[0].script);
+              setMusic(DRAMA_TEMPLATES[0].music || 'cong_nghe');
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && setTemplateStyle('drama_classic')}
+          >
+            <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+              <div
+                style={{
+                  width: 96,
+                  height: 64,
+                  borderRadius: 10,
+                  flexShrink: 0,
+                  background: 'linear-gradient(135deg, #1e1b4b 0%, #db2777 100%)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#fef08a',
+                  fontWeight: 900,
+                  fontSize: 11,
+                  boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.2)',
+                }}
+              >
+                DRAMA 2D
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <Space size={6} wrap style={{ marginBottom: 4 }}>
+                  <Typography.Text strong style={{ fontSize: 15 }}>Phim Kịch Tính Điện Ảnh</Typography.Text>
+                  <Tag color="magenta" style={{ margin: 0, fontSize: 10 }}>71 vai</Tag>
+                </Space>
+                <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
+                  Nhân vật đầu bánh bao biểu cảm, màu phim điện ảnh, góc máy cắt đôi VS & phụ đề hộp dưới.
+                </Typography.Text>
+              </div>
+            </div>
+          </div>
+        </Col>
+        <Col xs={24} md={12}>
+          <div
+            role="button"
+            tabIndex={0}
+            className={`template-pick-card ${templateStyle === 'paper_cutout_25d' ? 'active' : ''}`}
+            onClick={() => {
+              setTemplateStyle('paper_cutout_25d');
+              setShowBrand(false);
+              setSpeed(1.08);
+              setScript(PAPER_CUTOUT_TEMPLATES[0].script);
+              setMusic(PAPER_CUTOUT_TEMPLATES[0].music || 'vui_nhon_hai');
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && setTemplateStyle('paper_cutout_25d')}
+          >
+            <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+              <div
+                style={{
+                  width: 96,
+                  height: 64,
+                  borderRadius: 10,
+                  flexShrink: 0,
+                  background: 'linear-gradient(135deg, #0ea5e9 0%, #facc15 58%, #f97316 100%)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#17120e',
+                  fontWeight: 900,
+                  fontSize: 11,
+                  border: '2px solid #fffdf6',
+                  boxShadow: '0 4px 12px rgba(249,115,22,0.28)',
+                }}
+              >
+                <span>GIẤY CẮT</span>
+                <span style={{ fontSize: 13 }}>2.5D</span>
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <Space size={6} wrap style={{ marginBottom: 4 }}>
+                  <Typography.Text strong style={{ fontSize: 15 }}>Hoạt Hình Giấy Cắt 2.5D</Typography.Text>
+                  <Tag color="gold" style={{ margin: 0, fontSize: 10 }}>{DRAMA_SCENES.length.toLocaleString('vi-VN')}+ cảnh · {TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ hình</Tag>
+                </Space>
+                <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
+                  Sticker chibi người que viền giấy trắng, bóng đổ nắng 2.5D, diều/giấy bay, mặt dày cầu vồng & chữ vàng ẦM!
+                </Typography.Text>
+              </div>
+            </div>
+          </div>
+        </Col>
+      </Row>
+
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={15}>
           <Card
-            title="Biên kịch Phim Kịch Tính"
-            extra={<Tag color="magenta">{DRAMA_TEMPLATES.length} chủ đề · {totalRoles} nhân vật · {hdSceneCount} tranh HD</Tag>}
+            title={templateStyle === 'paper_cutout_25d' ? 'Biên kịch Hoạt Hình Giấy Cắt 2.5D' : 'Biên kịch Phim Kịch Tính'}
+            extra={<Tag color={templateStyle === 'paper_cutout_25d' ? 'gold' : 'magenta'}>{activePresets.length} mẫu · {totalRoles} vai · {DRAMA_SCENES.length.toLocaleString('vi-VN')} cảnh</Tag>}
           >
             <div className="studio-toolbar">
               <Select
-                placeholder={`Chọn 1 trong ${DRAMA_TEMPLATES.length} kịch bản`}
+                placeholder={`Chọn 1 trong ${activePresets.length} kịch bản mẫu`}
                 style={{ minWidth: 230, flex: '1 1 230px' }}
                 showSearch
                 optionFilterProp="label"
                 onChange={(id) => {
-                  const t = DRAMA_TEMPLATES.find((x) => x.id === id);
+                  const t = activePresets.find((x) => x.id === id);
                   if (t) {
                     setScript(t.script);
                     if (t.music) setMusic(t.music);
                     message.success(`Đã nạp kịch bản: ${t.name}`);
                   }
                 }}
-                options={DRAMA_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
+                options={activePresets.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
               />
+              <Button icon={<EyeOutlined />} onClick={() => setPreviewOpen(true)}>
+                Xem trước
+              </Button>
               <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
                 Đạo diễn AI
               </Button>
@@ -339,6 +523,26 @@ export const DramaStudio: React.FC<Props> = ({
           if (res.recommendedMusic) setMusic(res.recommendedMusic);
         }}
       />
+
+      <Modal
+        title={templateStyle === 'paper_cutout_25d' ? 'Xem trước Hoạt Hình Giấy Cắt 2.5D' : 'Xem trước Phim Kịch Tính'}
+        open={previewOpen}
+        onCancel={() => setPreviewOpen(false)}
+        footer={null}
+        width={420}
+      >
+        <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <canvas
+            ref={previewCanvasRef}
+            width={360}
+            height={640}
+            style={{ width: 340, height: 604, borderRadius: 14, background: '#0f172a', boxShadow: '0 12px 32px rgba(0,0,0,0.35)' }}
+          />
+        </div>
+        <Typography.Text type="secondary" style={{ display: 'block', textAlign: 'center', marginTop: 10, fontSize: 12 }}>
+          Đang mô phỏng chuyển động trực tiếp trên trình duyệt (chưa kèm giọng đọc thật).
+        </Typography.Text>
+      </Modal>
 
       <Drawer title={`Kho ${totalRoles} nhân vật (bấm để chèn thoại)`} open={charDrawer} onClose={() => setCharDrawer(false)} width={460}>
         <Space direction="vertical" size={14} style={{ width: '100%' }}>

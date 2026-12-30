@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Sinh kho 7.600+ thành phần minh họa vẽ tay phủ 40 lĩnh vực đời sống & thương mại.
+"""Sinh kho 10.240+ thành phần minh họa vẽ tay phủ 40 lĩnh vực đời sống & thương mại.
 
 Chạy:
   python scripts/build_components.py          # tạo engine/component_catalog.json + web/src/data/componentCatalog.ts
-  python scripts/build_components.py --check  # kiểm tra đồng bộ, >=7500 mục, 40 lĩnh vực, 72 motif, 20 palette, 0 CJK, 0 trùng
+  python scripts/build_components.py --check  # kiểm tra đồng bộ, >=10000 mục, 40 lĩnh vực, 72 motif, 20 palette, 16 trạng thái, 0 CJK, 0 trùng
 """
 from __future__ import annotations
 
@@ -809,7 +809,7 @@ EXTRA_CONCEPTS_BY_DOMAIN: dict[str, list[tuple[str, str, list[str], str]]] = {
     ],
 }
 
-# 12 biến thể sắc thái ngữ nghĩa phủ kín 12 trạng thái (40 lĩnh vực × 16 khái niệm × 12 = 7.680 thành phần!)
+# 16 biến thể sắc thái ngữ nghĩa phủ kín 16 trạng thái (40 lĩnh vực × 16 khái niệm × 16 = 10.240 thành phần!)
 VARIANTS = [
     ('', 'default', []),
     ('tăng trưởng', 'rise', ['tăng', 'tốt hơn', 'hiệu quả', 'bứt phá']),
@@ -823,6 +823,10 @@ VARIANTS = [
     ('bảo vệ', 'shield', ['an toàn', 'che chở', 'phòng ngừa', 'bền vững']),
     ('hao hụt', 'drain', ['cạn kiệt', 'rò rỉ', 'kiệt sức', 'thất thoát']),
     ('trọng tâm', 'target', ['cốt lõi', 'ưu tiên', 'mấu chốt', 'đích đến']),
+    ('giấy cắt 2.5D', 'paper_cut', ['giấy cắt', 'sticker', 'nổi bật', 'hoạt hình']),
+    ('hội thoại', 'speech', ['thoại', 'nhắn nhủ', 'chia sẻ', 'trò chuyện']),
+    ('đỉnh cao', 'crown', ['dẫn đầu', 'xuất sắc', 'vượt trội', 'tinh hoa']),
+    ('chứng thực', 'stamp', ['xác nhận', 'chuẩn mực', 'chính thức', 'uy tín']),
 ]
 
 
@@ -955,7 +959,7 @@ def write_outputs(items: list[dict], domains_meta: list[dict]) -> None:
 
 
 def check_catalog(items: list[dict], domains_meta: list[dict]) -> None:
-    assert len(items) >= 7500, f'Expected >=7500 components, got {len(items)}'
+    assert len(items) >= 10000, f'Expected >=10000 components, got {len(items)}'
     assert len(domains_meta) == 40, f'Expected 40 domains, got {len(domains_meta)}'
     assert len(SC.MOTIF_DRAWERS) >= 72, f'Expected >=72 motifs, got {len(SC.MOTIF_DRAWERS)}'
     assert len(SC.PALETTES) >= 20, f'Expected >=20 palettes, got {len(SC.PALETTES)}'
@@ -973,7 +977,7 @@ def check_catalog(items: list[dict], domains_meta: list[dict]) -> None:
     assert len(used_motifs) == len(SC.MOTIF_DRAWERS), f'Unused motifs: {set(SC.MOTIF_DRAWERS) - used_motifs}'
     assert os.path.isfile(JSON_OUT) and os.path.isfile(TS_OUT) and os.path.isfile(STATS_OUT), 'Missing generated catalog files'
     sz_json = os.path.getsize(JSON_OUT)
-    assert sz_json < 2_500_000, f'JSON catalog too large: {sz_json:,} bytes'
+    assert sz_json < 3_000_000, f'JSON catalog too large: {sz_json:,} bytes'
     disk_json = json.load(open(JSON_OUT, encoding='utf-8'))
     assert disk_json.get('v') == 2 and disk_json.get('total') == len(items), f"JSON out of sync: {disk_json.get('total')} vs {len(items)}"
     disk_ids = [x[0] for x in disk_json.get('items', [])]

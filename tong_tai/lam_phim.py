@@ -21,7 +21,7 @@ anh = lambda pg, js, *a: base64.b64decode(pg.evaluate(js, *a).split(',')[1])
 def phan(tam, n, a, b):  # một tiến trình dựng một khúc hình
     d = json.load(open(f'{tam}/du_lieu.json', encoding='utf-8')); ng = int(n == 'ngang'); ra = f'{tam}/{n}_{a:06d}.mp4'
     with sync_playwright() as p:
-        br, pg, loi, _ = mo(p, d['script']); pg.evaluate('async ([d,e,sb,st])=>{window.SHOW_BRAND=sb;window.STUDIO_LOOK=st.look;window.STUDIO_TRANS=st.transition;window.SUB_STYLE=st.sub_style;window.STUDIO_FX=st.studio_fx;dung(kb,d);ENV=e;await nap(kb)}', [d['dai'], d['env'], d.get('show_brand', True), d.get('studio', {'look': 'studio_paint', 'transition': 'auto', 'sub_style': 'cinema_pill', 'studio_fx': True})]); pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920;const sc=document.createElement("canvas");sc.width=n?1280:720;sc.height=n?720:1280;window._SC=sc;window._SG=sc.getContext("2d",{alpha:false})}', ng)
+        br, pg, loi, _ = mo(p, d['script']); pg.evaluate('async ([d,e,sb,st])=>{window.SHOW_BRAND=sb;window.TEMPLATE_STYLE=st.template_style||"drama_classic";window.STUDIO_LOOK=st.look;window.STUDIO_TRANS=st.transition;window.SUB_STYLE=st.sub_style;window.STUDIO_FX=st.studio_fx;dung(kb,d);ENV=e;await nap(kb)}', [d['dai'], d['env'], d.get('show_brand', True), d.get('studio', {'template_style': 'drama_classic', 'look': 'studio_paint', 'transition': 'auto', 'sub_style': 'cinema_pill', 'studio_fx': True})]); pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920;const sc=document.createElement("canvas");sc.width=n?1280:720;sc.height=n?720:1280;window._SC=sc;window._SG=sc.getContext("2d",{alpha:false})}', ng)
         tw, th = (1920, 1080) if ng else (1080, 1920)
         f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={tw}:{th}:flags=bilinear,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '21', '-preset', 'ultrafast', '-threads', '2', ra + '.t.mp4'], stdin=subprocess.PIPE)
         for i in range(a, b, 30):
@@ -34,13 +34,14 @@ def lam(job, out, gd=None, che='ca'):
     t0 = time.time(); os.makedirs(out, exist_ok=True); tam = f'{out}/_tam'; os.makedirs(tam, exist_ok=True); kt = []
     show_brand = job.get('show_brand', True) is not False
     studio_cfg = {
+        'template_style': 'paper_cutout_25d' if job.get('template_style') == 'paper_cutout_25d' else 'drama_classic',
         'look': str(job.get('look') or 'studio_paint'),
         'transition': str(job.get('transition') or 'auto'),
         'sub_style': str(job.get('sub_style') or 'cinema_pill'),
         'studio_fx': job.get('studio_fx', True) is not False,
     }
     with sync_playwright() as p:
-        br, pg, loi, kb = mo(p, job['script']); pg.evaluate('([v,st])=>{window.SHOW_BRAND=v;window.STUDIO_LOOK=st.look;window.STUDIO_TRANS=st.transition;window.SUB_STYLE=st.sub_style;window.STUDIO_FX=st.studio_fx}', [show_brand, studio_cfg]); D.log('Phim:', kb['ten'], len(kb['loi']), 'câu | Look:', studio_cfg['look'], '| Trans:', studio_cfg['transition'], '| Sub:', studio_cfg['sub_style'], '| Hiện kênh:', show_brand, 'Lưu ý:', kb['bao'], loi)
+        br, pg, loi, kb = mo(p, job['script']); pg.evaluate('([v,st])=>{window.SHOW_BRAND=v;window.TEMPLATE_STYLE=st.template_style||"drama_classic";window.STUDIO_LOOK=st.look;window.STUDIO_TRANS=st.transition;window.SUB_STYLE=st.sub_style;window.STUDIO_FX=st.studio_fx}', [show_brand, studio_cfg]); D.log('Phim:', kb['ten'], len(kb['loi']), 'câu | Style:', studio_cfg['template_style'], '| Look:', studio_cfg['look'], '| Trans:', studio_cfg['transition'], '| Sub:', studio_cfg['sub_style'], '| Hiện kênh:', show_brand, 'Lưu ý:', kb['bao'], loi)
         if not kb['loi']: raise RuntimeError('Kịch bản chưa có câu thoại nào đúng dạng "Tên (nét mặt): lời". Hãy xem kịch bản mẫu.')
         if gd: giong = [D.doc_wav(f'{gd}/{i:02d}.wav') for i in range(len(kb['loi']))]
         else: giong, kt = D.doc_giong(kb['loi'], tam, engine=job.get('voice_engine', 'vieneu'), speed=float(job.get('toc_do') or 1.0), voice=job.get('voice', ''))

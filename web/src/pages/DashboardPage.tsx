@@ -56,12 +56,12 @@ const ENGINES = [
   },
   {
     key: 'kich_tinh',
-    title: 'Phim Kịch Tính & Hội Thoại',
-    tag: `71 nhân vật · ${ILLUSTRATED_SCENES.length} tranh HD`,
+    title: 'Kịch Tính & Giấy Cắt 2.5D',
+    tag: `Giấy Cắt 2.5D · ${SCENE_CATALOG.length.toLocaleString('vi-VN')}+ cảnh`,
     color: '#db2777',
     icon: <VideoCameraOutlined style={{ fontSize: 22 }} />,
-    desc: '12 kịch bản thương chiến, tổng tài, truyền thống Việt, điều tra, tâm lý & hàng không với hơn 70 nhân vật.',
-    features: ['Góc máy tự động', 'Lồng tiếng đa vai', 'Nhân vật đa dạng'],
+    desc: '2 phong cách: Phim Kịch Tính điện ảnh & Hoạt Hình Giấy Cắt 2.5D chibi viền sticker trắng, bóng đổ nắng, diều/giấy bay & chữ vàng ẦM!',
+    features: ['Giấy Cắt 2.5D', '71 nhân vật', `${ILLUSTRATED_SCENES.length} tranh HD`],
   },
   {
     key: 'anime',

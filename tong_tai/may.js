@@ -737,7 +737,7 @@ function paintFinishBg(src, key) {
 }
 function quay(s, t) { // chọn khung: 6 kiểu cú máy & 5 hướng chuyển động để không lặp nhàm
   const u = t - s.t0, k = kep(u / Math.max(0.1, s.t1 - s.t0)), P = s.P, min = Math.max(W / BW, H / BH) * 1.001; let L = Object.keys(P).filter(a => P[a].vao <= s.t1 && P[a].ra > s.t0);
-  const kieu = s.kieu === 'nghieng' ? 'trung' : s.kieu;
+  const kieu = (window.TEMPLATE_STYLE === 'paper_cutout_25d' && s.k === 'ke') ? 'toan' : (s.kieu === 'nghieng' ? 'trung' : s.kieu);
   if (kieu === 'doi') L = [s.ai, s.voi || L.filter(a => a !== s.ai).sort((a, b) => Math.abs(P[a].x - P[s.ai].x) - Math.abs(P[b].x - P[s.ai].x))[0]].filter(Boolean); if (['trung', 'can'].includes(kieu)) L = [s.ai || L[0]].filter(Boolean);
   if (!L.length) L = Object.keys(P); const RG = NG || VU, x = L.map(a => { const pp = P[a], base = XX(s, a); if (!pp || !pp.cu) return base; const sgn = pp.lat ? -1 : 1; if (pp.cu.includes('lùi lại')) return base - 72 * (s.cs || .84) * sgn; if (pp.cu.includes('bước tới')) return base + 68 * (s.cs || .84) * sgn; return base; }), a = Math.min(...x), b = Math.max(...x), ph = P[s.ai] || P[L[0]], cs = s.cs || .84, cao = 470 * cs, le = (NG ? 340 : kieu === 'doi' ? 430 : 345) * cs, vua = W / (b - a + le); let cx = (a + b) / 2;
   const tl = { toan: RG ? .46 : .32, doi: RG ? .56 : .42, trung: RG ? .66 : .47, can: RG ? .86 : .58 }[kieu] || .5; let z = tl * H / cao, chan = RG ? .86 : .72; if (kieu === 'toan' || kieu === 'doi') z = Math.min(z, vua);
@@ -760,7 +760,8 @@ function quay(s, t) { // chọn khung: 6 kiểu cú máy & 5 hướng chuyển �
   return { z, rot, cx: kep(cx, hx, BW - hx) + (S_(t * 91) * rung + driftX) / z, cy: kep(cy, hy, BH - hy) + (S_(t * 113) * rung + driftY) / z };
 }
 function ngvai(g, s, a, t) { // một người trong cú máy (chống đè hình + phản ứng sống động + 41 cử chỉ & đạo cụ)
-  const p = s.P[a], u = t - s.t0; if (!(s.k === 'ke' && a === s.ai) && (p.vao > t + .001 || p.ra + 1 < t) || !thay(s, a)) return;
+  const isPC = window.TEMPLATE_STYLE === 'paper_cutout_25d' && !!window.PAPER_CUTOUT;
+  const p = s.P[a], u = t - s.t0; if (!(s.k === 'ke' && (a === s.ai || isPC)) && (p.vao > t + .001 || p.ra + 1 < t) || (!isPC && !thay(s, a))) return;
   const lang = s.k !== 'ke1' && s.k !== 'vao' && (s.i === undefined || s.k === 'ke' || s.ai !== a);
   let e = !lang || s.k === 'mat' || s.k === 'tat' ? p.e : p.e === 'cuoi' ? 'n' : p.e === 'soc' ? (s.k === 'ke' ? 'thuong' : t - p.tg > 5 ? 'ngo' : 'soc') : p.e;
   const spP = s.ai && s.ai !== a ? s.P[s.ai] : null;
@@ -799,8 +800,20 @@ function ngvai(g, s, a, t) { // một người trong cú máy (chống đè hìn
   const lat = d.flip ? (p.lat ? 0 : 1) : p.lat;
   const cam = d.camKey && typeof CAM_DO !== 'undefined' ? CAM_DO[d.camKey] : undefined;
   const o = { x, y, s: cs, e, m, t: t + p.x * .013, lat, di, ...d, dau: (d.dau || 0) + listenNod, cam };
-  if (p.nam) { g.save(); g.translate(440, 700); g.rotate(-1.3); g.translate(0, 326 * .8); nguoi(g, p.ma, { ...o, x: 0, y: 0, s: .8, bay: 1, lat: 0, tayP: [.2, .1], tayT: [.2, .1] }); g.restore(); duong(g, 'M560 662C700 640 860 690 992 748L1010 862C860 884 690 866 580 838C556 780 548 720 560 662Z', '#f4f7fb', 8); co(g, 640, 700, 760, 726, 900, 744, 6, '#b9c4d2'); co(g, 650, 790, 780, 814, 910, 812, 6, '#b9c4d2'); return; }
-  if (d.quy) { g.save(); g.beginPath(); g.rect(x - 400, 0, 800, y + 10); g.clip(); nguoi(g, p.ma, { ...o, y: y + 60 * cs * d.quy }); g.restore(); } else nguoi(g, p.ma, o);
+  if (p.nam) {
+    g.save(); g.translate(440, 700); g.rotate(-1.3); g.translate(0, 326 * .8);
+    if (isPC) window.PAPER_CUTOUT.drawChar(g, p.ma, { ...o, x: 0, y: 0, s: .8, bay: 1, lat: 0, tayP: [.2, .1], tayT: [.2, .1] });
+    else nguoi(g, p.ma, { ...o, x: 0, y: 0, s: .8, bay: 1, lat: 0, tayP: [.2, .1], tayT: [.2, .1] });
+    g.restore(); duong(g, 'M560 662C700 640 860 690 992 748L1010 862C860 884 690 866 580 838C556 780 548 720 560 662Z', '#f4f7fb', 8); co(g, 640, 700, 760, 726, 900, 744, 6, '#b9c4d2'); co(g, 650, 790, 780, 814, 910, 812, 6, '#b9c4d2'); return;
+  }
+  if (d.quy) {
+    g.save(); g.beginPath(); g.rect(x - 400, 0, 800, y + 10); g.clip();
+    if (isPC) window.PAPER_CUTOUT.drawChar(g, p.ma, { ...o, y: y + 60 * cs * d.quy });
+    else nguoi(g, p.ma, { ...o, y: y + 60 * cs * d.quy });
+    g.restore();
+  } else if (isPC) {
+    window.PAPER_CUTOUT.drawChar(g, p.ma, o);
+  } else nguoi(g, p.ma, o);
   if (p.do_) { g.save(); g.globalAlpha = .55; g.translate(x + (lat ? 54 : -54) * cs, y - 304 * cs); g.scale(cs / 1.3, cs / 1.3); for (let i = 0; i < 4; i++) elip(g, -16 + i * 11, -14, 5, 17, '#e0485a'); elip(g, 0, 12, 21, 15, '#e0485a'); g.restore(); }
 }
 function vach(t, a = .7) { G.save(); G.globalAlpha = a; const R = Math.hypot(W, H); for (let i = 0; i < 46; i++) { const k = i / 46 * TAU + S_(i * 9 + Math.floor(t * 14) * 3) * .06, r = .36 + .08 * Math.abs(S_(i * 5 + Math.floor(t * 14))); G.fillStyle = i % 2 ? '#fff' : DEN; G.beginPath(); G.moveTo(W / 2 + Math.cos(k) * r * W * 1.15, H * .45 + S_(k) * r * H * 1.1); G.lineTo(W / 2 + Math.cos(k - .025) * R, H * .45 + S_(k - .025) * R); G.lineTo(W / 2 + Math.cos(k + .025) * R, H * .45 + S_(k + .025) * R); G.fill(); } G.restore(); }
@@ -810,6 +823,10 @@ function viem(a) { const q = G.createRadialGradient(W / 2, H * .45, Math.min(W, 
 function xoay(s, t) { const u = t - s.t0; G.fillStyle = '#1a1046'; G.fillRect(0, 0, W, H); G.save(); G.translate(W / 2, H * .5); G.rotate(u * 2.4); for (let i = 26; i > 0; i--) { const r = i * i * 3.4; G.rotate(.33); G.fillStyle = ['#5b2bd6', '#ff5fa2', '#22c1ee', '#2a1878'][i % 4]; G.beginPath(); G.ellipse(0, 0, r, r * .82, 0, 0, TAU); G.fill(); } G.restore(); const z = tron(1.3, .3, kep(u / (s.dai || 2.3))) * (NG ? .8 : 1.1); nguoi(G, s.ma, { x: W / 2 + S_(u * 5) * 90, y: H * .5 + 230 * z, s: z, e: 'soc', t, bay: 1, xoay: u * 4.4, tayT: [2.3, .3], tayP: [2.3, .3], m: 1 }); const k = nay((u - .3) / .35); if (u > .3) { G.save(); G.translate(W / 2, H * (NG ? .2 : .24)); G.scale(k, k); let cx_ = 130; G.font = CHU(cx_); cx_ *= Math.min(1, W * .84 / G.measureText(s.s).width); vien(G, s.s, 0, 0, cx_, '#ffd93b', 28); G.restore(); } const het = (s.dai || 2.3) - .2; if (u > het) { G.fillStyle = `rgba(255,255,255,${kep((u - het) / .18)})`; G.fillRect(0, 0, W, H); } }
 function phude(t) {
   const p = TL.phude.find(p => t >= p.a && t < p.b + .04); if (!p) return;
+  if (window.TEMPLATE_STYLE === 'paper_cutout_25d' && window.PAPER_CUTOUT) {
+    window.PAPER_CUTOUT.drawSub(G, p, t, W, H, NG, VU);
+    return;
+  }
   const style = window.SUB_STYLE || 'cinema_pill';
   const k = nay((t - p.a) / .14), co_ = NG ? 58 : VU ? 60 : 68, toi = NG ? 1480 : VU ? 980 : 910;
   G.font = CHU(co_); let D = [p.tu];
@@ -877,6 +894,9 @@ function phude(t) {
   G.restore();
 }
 function veStageFX(g, s, u, t, q) {
+  if (window.TEMPLATE_STYLE === 'paper_cutout_25d' && window.PAPER_CUTOUT) {
+    window.PAPER_CUTOUT.drawDioramaFX(g, s, u, t, W, H);
+  }
   if (window.STUDIO_FX === false) return;
   const vpMeta = window.VP_SCENES ? window.VP_SCENES.get(s.nen) : null;
   const isRain = ['cong_biet_thu_mua', 'cafe_mua_dem', 'proc/cafe_cua_so_mua', 'cu/pho_mua_bao'].includes(s.nen) || (vpMeta && vpMeta.time === 'mua');
@@ -1197,7 +1217,7 @@ function veSceneCore(targetG, s, t) {
     for (let i = 0; i < 16; i++) { targetG.rotate(TAU / 16); targetG.fillStyle = '#ffb52e'; targetG.beginPath(); targetG.moveTo(0, 0); targetG.lineTo(-170, -1800); targetG.lineTo(170, -1800); targetG.fill(); }
     targetG.restore(); T(targetG);
   } else {
-    const useDof = window.STUDIO_FX !== false && ANH_BLUR[s.nen] && ['can', 'trung'].includes(s.kieu);
+    const useDof = window.STUDIO_FX !== false && ANH_BLUR[s.nen] && !(window.TEMPLATE_STYLE === 'paper_cutout_25d' && s.k === 'ke') && ['can', 'trung'].includes(s.kieu);
     targetG.drawImage(useDof ? ANH_BLUR[s.nen] : ANH[s.nen], 0, 0, BW, BH);
   }
   const A = Object.keys(s.P).sort((a, b) => s.P[a].y - s.P[b].y || (a === s.ai) - (b === s.ai)), toi = TOI[s.nen];
@@ -1238,7 +1258,7 @@ function ve_(t, ng) {
     veSceneCore(G, s, t);
   }
   G.resetTransform();
-  if (s.k !== 'xoay' && s.k !== 'hinh' && s.k !== 'thoigian' && s.k !== 'tach_doi' && s.kieu !== 'tach_doi') veStudioGrade(G, t);
+  if (window.TEMPLATE_STYLE !== 'paper_cutout_25d' && s.k !== 'xoay' && s.k !== 'hinh' && s.k !== 'thoigian' && s.k !== 'tach_doi' && s.kieu !== 'tach_doi') veStudioGrade(G, t);
   if (s.chu && s.k !== 'hinh') dau(s.chu, W / 2, NG ? 150 : 430, u - .25, '#d3222f', NG ? 84 : 100);
   if (s.k === 'ket') {
     const c = kep((u - .2) / .4);

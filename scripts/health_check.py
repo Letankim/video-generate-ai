@@ -37,6 +37,7 @@ JS_FILES = [
     'tong_tai/nhan_vat.js',
     'tong_tai/kho.js',
     'tong_tai/do_vat.js',
+    'tong_tai/paper_cutout.js',
     'tong_tai/may.js',
     'ke_chuyen/may_dien.js',
 ]
@@ -645,11 +646,12 @@ def check_sketch_components() -> None:
     import kichban as KB
 
     cat = SC.load_catalog()
-    assert len(cat) >= 7500, f'Expected >=7500 components, got {len(cat)}'
+    assert len(cat) >= 10000, f'Expected >=10000 components, got {len(cat)}'
     assert len(SC.MOTIF_DRAWERS) >= 72, f'Expected >=72 motifs, got {len(SC.MOTIF_DRAWERS)}'
     assert len(SC.PALETTES) >= 20, f'Expected >=20 palettes, got {len(SC.PALETTES)}'
+    assert len(SC.STATE_NAMES) >= 16, f'Expected >=16 states, got {len(SC.STATE_NAMES)}'
 
-    # Verify both original & new motifs render cleanly and pass VP.extract_3stage()
+    # Verify both original, new motifs & 2.5D paper-cut state render cleanly and pass VP.extract_3stage()
     sample_ids = [
         'tl_tri_hoan_cam_xuc', 'tc_lai_kep_tang_truong', 'cn_tri_tue_nhan_tao_ai',
         'sk_ngu_sau_8_tieng', 'vh_bieu_tuong_hoa_sen_viet', 'vh_ao_dai_va_non_la_truyen_thong',
@@ -657,6 +659,7 @@ def check_sketch_components() -> None:
         'fl_lam_viec_tu_do_tai_nha', 'cm_giay_phut_tinh_tam_buoi_sang',
         'ck_phan_tich_nen_ky_thuat_chuyen_sau', 'xd_tram_sac_nhanh_cho_xe_dien_do_thi',
         'ks_phong_livestream_ban_hang_chuyen_nghiep', 'ts_nghi_dinh_moi_co_hieu_luc',
+        'tl_tri_hoan_cam_xuc_giay_cat_2_5d',
     ]
     for cid in sample_ids:
         im = SC.render_component(cid, size=600)
@@ -667,7 +670,7 @@ def check_sketch_components() -> None:
         lm, sk, wash, fin = VP.extract_3stage(arr, is_dark_bg=False)
         assert int(lm.sum()) > 500, f'VP.extract_3stage found too few lines for {cid}: {int(lm.sum())}'
 
-    # Benchmark inverted index speed across 7,600+ items
+    # Benchmark inverted index speed across 10,240+ items
     t0 = time.perf_counter()
     for _ in range(5):
         SC.match_component('Trì hoãn cảm xúc', 'não bộ tự vệ trước cảm xúc tiêu cực')
@@ -675,7 +678,7 @@ def check_sketch_components() -> None:
         SC.match_component('Lãi kép chứng khoán', 'tích lũy tài chính dài hạn')
         SC.match_component('Bảo hiểm xã hội', 'tiền lương và hợp đồng lao động')
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
-    assert elapsed_ms < 300.0, f'match_component too slow over {len(cat)} items: {elapsed_ms:.1f}ms for 20 queries'
+    assert elapsed_ms < 350.0, f'match_component too slow over {len(cat)} items: {elapsed_ms:.1f}ms for 20 queries'
 
     # Auto-matching accuracy check across 4 non-study-abroad topics
     cases = [
@@ -689,7 +692,7 @@ def check_sketch_components() -> None:
         im_id = KB.pick_image({'big': big, 'small': '', 'say': say, 'img': None}, used=picked)
         assert im_id.startswith('comp/'), f'Expected multi-domain component for {big!r}, got {im_id!r}'
         picked.append(im_id)
-    print(f'[OK]   Sketch components ({len(cat)} items, 40 domains, {len(SC.MOTIF_DRAWERS)} motifs, {len(SC.PALETTES)} palettes, 20 lookups in {elapsed_ms:.1f}ms, VP3stage valid)')
+    print(f'[OK]   Sketch components ({len(cat)} items, 40 domains, {len(SC.MOTIF_DRAWERS)} motifs, {len(SC.PALETTES)} palettes, {len(SC.STATE_NAMES)} states, 20 lookups in {elapsed_ms:.1f}ms, VP3stage valid)')
 
 
 def check_long_scene_motion() -> None:

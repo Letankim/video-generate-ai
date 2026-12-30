@@ -771,7 +771,7 @@ export default {
       }
 
       // ---------- DRAMA ENGINE ----------
-      m = p.match(/^\/kt\/(nhan_vat|kho|do_vat|may)\.js$/);
+      m = p.match(/^\/kt\/(nhan_vat|kho|do_vat|paper_cutout|may)\.js$/);
       if (m || p === '/kt/mau.txt' || p === '/kt/mau_ke.txt' || p === '/kt/mau_du_hoc.txt') {
         const target = m
           ? `tong_tai/${m[1]}.js`
@@ -803,6 +803,7 @@ export default {
           khung: ['doc', 'ngang', 'ca'].includes(d.khung) ? d.khung : 'doc',
           nhac: String(d.nhac || 'kich_tinh').replace(/[^a-z0-9_]/g, '').slice(0, 50),
           nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
+          template_style: d.template_style === 'paper_cutout_25d' ? 'paper_cutout_25d' : 'drama_classic',
           voice_engine: d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : d.voice_engine === 'vina' || String(d.voice || '').startsWith('vina:') ? 'vina' : 'vieneu',
           voice: String(d.voice || '').slice(0, 80),
           toc_do: Math.max(0.8, Math.min(1.3, Number(d.toc_do ?? 1.0) || 1.0)),
