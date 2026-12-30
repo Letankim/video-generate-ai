@@ -13,6 +13,9 @@ import {
   VideoCameraOutlined,
 } from '@ant-design/icons';
 import { MeResponse, RenderRun, VideoItem } from '../lib/api';
+import { TOTAL_COMPONENTS, TOTAL_DOMAINS } from '../data/componentStats';
+import { SCENE_CATALOG } from '../data/sceneCatalog';
+import { ILLUSTRATED_SCENES } from '../data/illustratedScenes';
 
 interface Props {
   me: MeResponse | null;
@@ -27,25 +30,25 @@ const ENGINES = [
   {
     key: 'vetay',
     title: 'HD Vẽ Tay & Sketch Cards',
-    tag: '1.344+ hình · 24 lĩnh vực',
+    tag: `${TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ hình · 4 mẫu`,
     color: '#2563eb',
     icon: <EditOutlined style={{ fontSize: 22 }} />,
-    desc: 'Bàn tay cầm bút vẽ nét chì & màu nước 3 tầng, tự chọn từ 1.344+ thành phần minh họa phủ 24 lĩnh vực & mẫu Sketch Cards Explainer.',
-    features: ['1.344+ hình vẽ', '24 lĩnh vực', 'Sketch Cards'],
+    desc: `Bàn tay cầm bút vẽ nét chì & màu nước 3 tầng, tự chọn từ ${TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ thành phần minh họa phủ ${TOTAL_DOMAINS} lĩnh vực cùng 4 phong cách.`,
+    features: [`${TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ hình vẽ`, `${TOTAL_DOMAINS} lĩnh vực`, '4 mẫu trình bày'],
   },
   {
     key: 'ban_tin',
     title: 'Bản Tin & Tài Liệu Báo Chí',
-    tag: '2 template · AI tìm ảnh',
+    tag: '12 chủ đề · 8 bố cục',
     color: '#dc2626',
     icon: <GlobalOutlined style={{ fontSize: 22 }} />,
-    desc: 'Modern TV Breaking News (TRỰC TIẾP) & Hồ sơ tài liệu báo chí tương phản mạnh, AI tự tìm ảnh tư liệu thật từng cảnh.',
-    features: ['6 bảng màu TV', '8 bố cục báo chí', 'Ticker chạy dưới'],
+    desc: 'Modern TV Breaking News (TRỰC TIẾP) & Hồ sơ tài liệu báo chí tương phản mạnh, kết hợp ảnh tư liệu thật và đồ họa vẽ tay sắc nét.',
+    features: ['8 bảng màu TV', '8 bố cục khác biệt', 'Đồ họa vẽ tay'],
   },
   {
     key: 'ke_chuyen',
     title: 'Kể Chuyện 2D (Người que)',
-    tag: '105+ cảnh · 14 mẫu',
+    tag: `${SCENE_CATALOG.length}+ cảnh · 14 mẫu`,
     color: '#16a34a',
     icon: <BgColorsOutlined style={{ fontSize: 22 }} />,
     desc: 'Hoạt hình Canvas 2D đa cảnh, 14 kịch bản mẫu sáng tạo + trình sinh kịch bản ngẫu nhiên không lặp.',
@@ -54,10 +57,10 @@ const ENGINES = [
   {
     key: 'kich_tinh',
     title: 'Phim Kịch Tính & Hội Thoại',
-    tag: '71 nhân vật · 48 tranh HD',
+    tag: `71 nhân vật · ${ILLUSTRATED_SCENES.length} tranh HD`,
     color: '#db2777',
     icon: <VideoCameraOutlined style={{ fontSize: 22 }} />,
-    desc: '12 kịch bản thương chiến, tổng tài, truyền thống Việt, điều tra, tâm lý & hàng không với hơn 60 nhân vật.',
+    desc: '12 kịch bản thương chiến, tổng tài, truyền thống Việt, điều tra, tâm lý & hàng không với hơn 70 nhân vật.',
     features: ['Góc máy tự động', 'Lồng tiếng đa vai', 'Nhân vật đa dạng'],
   },
   {

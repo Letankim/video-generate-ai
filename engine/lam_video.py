@@ -47,52 +47,64 @@ def _sketch_pill_item(text, fs=56, bg=(250, 243, 200, 255), border=(30, 27, 24, 
     return np.asarray(im).copy()
 
 
-def _sketch_top_hud(step_idx, total_steps, heading_text, prog=1.0):
-    """Vẽ Top HUD của creative/sketch-cards-explainer: pill badge đỏ góc trái + chấm tiến độ cam góc phải + tiêu đề viết tay gạch chân cong."""
-    key = (step_idx, total_steps, heading_text)
+def _template_top_hud(step_idx, total_steps, heading_text, tpl_id):
+    """Vẽ Top HUD theo template (`creative/sketch-cards-explainer`, `creative/editorial-mindmap`, `creative/dark-chalk-explainer`)."""
+    key = (step_idx, total_steps, heading_text, tpl_id)
     if key in _SKETCH_HUD_CACHE:
         return _SKETCH_HUD_CACHE[key]
     hud_h = 280
     im = Image.new('RGBA', (W, hud_h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    # Nền kem mờ ở vùng trên để chữ luôn tách rõ khi bảng cuộn
+    if tpl_id == 'creative/dark-chalk-explainer':
+        bg_rgb = (22, 30, 34)
+        badge_bg, badge_bd, badge_fg = (42, 54, 58, 215), (250, 204, 21, 255), (250, 204, 21, 255)
+        dot_act, dot_done, dot_idle, dot_bd = (250, 204, 21, 255), (226, 232, 240, 255), (34, 46, 52, 255), (241, 245, 249, 255)
+        title_col, line_col = (248, 250, 252), (250, 204, 21, 255)
+    elif tpl_id == 'creative/editorial-mindmap':
+        bg_rgb = (232, 220, 196)
+        badge_bg, badge_bd, badge_fg = (255, 248, 232, 235), (154, 52, 18, 255), (154, 52, 18, 255)
+        dot_act, dot_done, dot_idle, dot_bd = (194, 65, 12, 255), (154, 52, 18, 255), (245, 235, 215, 255), (56, 40, 26, 255)
+        title_col, line_col = (46, 30, 18), (194, 65, 12, 255)
+    else:
+        bg_rgb = (244, 240, 226)
+        badge_bg, badge_bd, badge_fg = (250, 243, 200, 190), (201, 74, 56, 255), (201, 74, 56, 255)
+        dot_act, dot_done, dot_idle, dot_bd = (232, 122, 46, 255), (201, 74, 56, 255), (244, 240, 226, 255), (30, 27, 24, 255)
+        title_col, line_col = (30, 27, 24), (232, 122, 46, 255)
+
     for yy in range(hud_h):
         al = 248 if yy < 215 else int(248 * (1.0 - (yy - 215) / float(hud_h - 215)))
-        d.line([(0, yy), (W, yy)], fill=(244, 240, 226, max(0, al)))
-    # Pill badge trái: BƯỚC 1 / N
-    badge_txt = f'BƯỚC {step_idx + 1} / {max(1, total_steps)}'
+        d.line([(0, yy), (W, yy)], fill=(*bg_rgb, max(0, al)))
+    badge_txt = f'{"Ý CHÍNH" if tpl_id == "creative/editorial-mindmap" else "PHẦN" if tpl_id == "creative/dark-chalk-explainer" else "BƯỚC"} {step_idx + 1} / {max(1, total_steps)}'
     fb = F(28, 'Bold')
     btw = d.textlength(badge_txt, font=fb)
     px0, py0 = 56, 54
-    d.rounded_rectangle((px0, py0, px0 + btw + 46, py0 + 54), radius=27, fill=(250, 243, 200, 190), outline=(201, 74, 56, 255), width=3)
-    d.text((px0 + 23, py0 + 11), badge_txt, font=fb, fill=(201, 74, 56, 255))
-    # Chấm tròn tiến độ góc phải (cam đậm cho bước đã/đang tới)
+    d.rounded_rectangle((px0, py0, px0 + btw + 46, py0 + 54), radius=27, fill=badge_bg, outline=badge_bd, width=3)
+    d.text((px0 + 23, py0 + 11), badge_txt, font=fb, fill=badge_fg)
     n_dots = min(max(1, total_steps), 8)
     dot_gap = 34
     start_x = W - 56 - (n_dots - 1) * dot_gap
     dot_y = py0 + 27
     for di in range(n_dots):
         cur_active = di <= min(step_idx, n_dots - 1)
-        fill_c = (232, 122, 46, 255) if di == min(step_idx, n_dots - 1) else ((201, 74, 56, 255) if cur_active else (244, 240, 226, 255))
+        fill_c = dot_act if di == min(step_idx, n_dots - 1) else (dot_done if cur_active else dot_idle)
         d.ellipse((start_x + di * dot_gap - 11, dot_y - 11, start_x + di * dot_gap + 11, dot_y + 11),
-                  fill=fill_c, outline=(30, 27, 24, 255), width=3)
-    # Tiêu đề viết tay căn trái
+                  fill=fill_c, outline=dot_bd, width=3)
     if heading_text:
-        ht = hand_text(heading_text[:34], 88, (30, 27, 24), W - 120)
+        ht = hand_text(heading_text[:34], 88, title_col, W - 120)
         im.alpha_composite(Image.fromarray(ht), (56, 122))
         uw = min(W - 112, ht.shape[1] + 24)
     else:
         uw = 460
-    # Gạch chân cong vẽ tay màu cam #E87A2E
     uy = 224
-    pts = []
-    for k_p in range(28):
-        u_p = k_p / 27.0
-        pts.append((54 + uw * u_p, uy + math.sin(u_p * math.pi) * 6 + math.sin(u_p * 11.0) * 1.8))
-    d.line(pts, fill=(232, 122, 46, 255), width=7, joint='curve')
+    pts = [(54 + uw * (k_p / 27.0), uy + math.sin((k_p / 27.0) * math.pi) * 6 + math.sin((k_p / 27.0) * 11.0) * 1.8) for k_p in range(28)]
+    d.line(pts, fill=line_col, width=7, joint='curve')
     arr = np.asarray(im).copy()
     _SKETCH_HUD_CACHE[key] = arr
     return arr
+
+
+def _sketch_top_hud(step_idx, total_steps, heading_text, prog=1.0):
+    return _template_top_hud(step_idx, total_steps, heading_text, TEMPLATE_ID[0])
 
 
 def apply_theme(style='paper'):
@@ -723,37 +735,88 @@ def build_cell(b, k, ox, oy, used_color):
     """Trả về (items, focus_box_items, focus_trigger_items)."""
     if b.get('kind'):
         return build_special(b, k, ox, oy)
-    is_sketch = TEMPLATE_ID[0] == 'creative/sketch-cards-explainer'
+    tpl = TEMPLATE_ID[0]
+    is_sketch = tpl == 'creative/sketch-cards-explainer'
+    is_mindmap = tpl == 'creative/editorial-mindmap'
+    is_chalk = tpl == 'creative/dark-chalk-explainer'
+    is_creative = is_sketch or is_mindmap or is_chalk
     if b['cta']:
         its, (iw, ih) = logo_items()
     elif b['image'].startswith('truong/'):
         its, (iw, ih) = photo_items(b['image'], k)
     else:
-        its, (iw, ih) = kho_items(b['image'], 560 if is_sketch else 600, color=used_color)
-    ix, iy = ox + (CW - iw) // 2, oy + (24 if is_sketch else 40) + ((530 if is_sketch else 560) - ih) // 2
+        its, (iw, ih) = kho_items(b['image'], 540 if is_creative else 600, color=used_color)
+    ix, iy = ox + (CW - iw) // 2, oy + (28 if is_creative else 40) + ((530 if is_creative else 560) - ih) // 2
     for it in its:
         it.x, it.y = ix, iy
     tl = []
-    if b['num'] and not is_sketch:
+    if is_mindmap:
+        # Khung thẻ giấy kem viền nét đôi + đinh ghim tròn đỏ cam kiểu Editorial Mindmap
+        card_im = Image.new('RGBA', (CW - 28, CH - 24), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(card_im)
+        cd.rounded_rectangle((8, 10, CW - 34, CH - 30), radius=34, fill=(46, 30, 18, 36))
+        cd.rounded_rectangle((2, 2, CW - 42, CH - 38), radius=34, fill=(252, 246, 232, 232), outline=(120, 74, 42, 255), width=5)
+        cd.rounded_rectangle((14, 14, CW - 54, CH - 50), radius=26, outline=(194, 65, 12, 110), width=3)
+        cd.ellipse((CW // 2 - 30, -2, CW // 2 + 2, 30), fill=(194, 65, 12, 255), outline=(56, 34, 20, 255), width=4)
+        card_arr = np.asarray(card_im).copy()
+        ch_h, ch_w = card_arr.shape[:2]
+        yy_c, xx_c = np.mgrid[0:ch_h, 0:ch_w]
+        c_rev = np.where(card_arr[:, :, 3] > 6, (yy_c / float(ch_h)) * 0.5 + (xx_c / float(ch_w)) * 0.5, np.inf).astype(np.float32)
+        c_pen = np.array([[0, 0, 0], [1, ch_w, ch_h]], np.float32)
+        tl.append(Item(card_arr, ox + 14, oy + 12, c_rev, c_pen, kind='color', weight=0.14, hand=False))
+    elif is_chalk:
+        # Khung phấn nét đứt bo góc vàng phấn trên bảng đen để thành phần nổi bật tối đa
+        chalk_im = Image.new('RGBA', (CW - 32, CH - 32), (0, 0, 0, 0))
+        kd = ImageDraw.Draw(chalk_im)
+        kd.rounded_rectangle((6, 6, CW - 40, CH - 40), radius=34, fill=(32, 46, 52, 145), outline=(250, 204, 21, 185), width=5)
+        chalk_arr = np.asarray(chalk_im).copy()
+        kh_h, kh_w = chalk_arr.shape[:2]
+        yy_k, xx_k = np.mgrid[0:kh_h, 0:kh_w]
+        k_rev = np.where(chalk_arr[:, :, 3] > 6, xx_k / max(1.0, float(kh_w)), np.inf).astype(np.float32)
+        k_pen = np.array([[0, 0, 0], [1, kh_w, kh_h]], np.float32)
+        tl.append(Item(chalk_arr, ox + 16, oy + 16, k_rev, k_pen, kind='color', weight=0.12, hand=False))
+    if b['num'] and not is_creative:
         c = rough_circle(130, 130, OR, 9, k)
         tl.append(mk(c, ox + 70, oy + 50, weight=0.35))
         ni = text_item(b['num'], 100, OR); ni.weight = 0.25
         ni.x, ni.y = ox + 135 - ni.layer.shape[1] // 2, oy + 115 - ni.layer.shape[0] // 2 - 6
         tl.append(ni)
-    ty = oy + (592 if is_sketch else 620)
+    ty = oy + (592 if is_creative else 620)
     if is_sketch:
-        # Nhãn dán vàng kem bo tròn chuẩn Sketch Cards Explainer
         lbl_lay = _sketch_pill_item(b['big'], fs=68 if len(b['big']) <= 20 else 56, max_w=920)
         lh, lw = lbl_lay.shape[:2]
         big = mk(lbl_lay, ox + (CW - lw) // 2, ty, 'text', weight=0.36)
         tl.append(big)
         ty += lh + 18
-        small = None
         if b['small']:
             sm_lay = _sketch_pill_item(b['small'], fs=52 if len(b['small']) <= 28 else 44, bg=(255, 255, 255, 235), max_w=880)
             small = mk(sm_lay, ox + (CW - sm_lay.shape[1]) // 2, ty, 'text', weight=0.28)
             tl.append(small)
         items = its[:1] + tl + its[1:]
+        return items, [big], [big]
+    if is_mindmap:
+        lbl_lay = _sketch_pill_item(b['big'], fs=66 if len(b['big']) <= 20 else 54, bg=(254, 240, 206, 255), border=(154, 52, 18, 255), ink=(46, 30, 18, 255), max_w=900)
+        lh, lw = lbl_lay.shape[:2]
+        big = mk(lbl_lay, ox + (CW - lw) // 2, ty, 'text', weight=0.36)
+        tl.append(big)
+        ty += lh + 16
+        if b['small']:
+            sm_lay = _sketch_pill_item(b['small'], fs=50 if len(b['small']) <= 28 else 42, bg=(255, 252, 244, 245), border=(120, 74, 42, 255), ink=(64, 42, 26, 255), max_w=860)
+            tl.append(mk(sm_lay, ox + (CW - sm_lay.shape[1]) // 2, ty, 'text', weight=0.28))
+        bg_card, rest_tl = tl[:1], tl[1:]
+        items = bg_card + its + rest_tl
+        return items, [big], [big]
+    if is_chalk:
+        lbl_lay = _sketch_pill_item(b['big'], fs=66 if len(b['big']) <= 20 else 54, bg=(38, 52, 58, 245), border=(250, 204, 21, 255), ink=(250, 204, 21, 255), max_w=900)
+        lh, lw = lbl_lay.shape[:2]
+        big = mk(lbl_lay, ox + (CW - lw) // 2, ty, 'text', weight=0.36)
+        tl.append(big)
+        ty += lh + 16
+        if b['small']:
+            sm_lay = _sketch_pill_item(b['small'], fs=50 if len(b['small']) <= 28 else 42, bg=(24, 34, 38, 240), border=(226, 232, 240, 200), ink=(248, 250, 252, 255), max_w=860)
+            tl.append(mk(sm_lay, ox + (CW - sm_lay.shape[1]) // 2, ty, 'text', weight=0.28))
+        bg_card, rest_tl = tl[:1], tl[1:]
+        items = bg_card + its + rest_tl
         return items, [big], [big]
     bigsz = 150 if len(b['big']) <= 10 else (124 if len(b['big']) <= 16 else 100)
     big = text_item(b['big'], bigsz, RED, 960)
@@ -1411,13 +1474,29 @@ def make(job, outdir):
     os.makedirs(outdir, exist_ok=True)
     work = os.path.join(outdir, 'tmp'); os.makedirs(work, exist_ok=True)
     TEMPLATE_ID[0] = str(job.get('template_id') or 'classic_whiteboard')
-    is_sketch_cards = TEMPLATE_ID[0] == 'creative/sketch-cards-explainer'
+    is_sketch_cards = TEMPLATE_ID[0] in (
+        'creative/sketch-cards-explainer',
+        'creative/editorial-mindmap',
+        'creative/dark-chalk-explainer',
+    )
     _SKETCH_HUD_CACHE.clear()
-    apply_theme('sketch_cream' if is_sketch_cards else job.get('paper_style', 'paper'))
+    if TEMPLATE_ID[0] == 'creative/sketch-cards-explainer':
+        auto_paper = 'sketch_cream'
+        auto_sub = 'clean_hand'
+    elif TEMPLATE_ID[0] == 'creative/editorial-mindmap':
+        auto_paper = 'kraft'
+        auto_sub = 'highlighter'
+    elif TEMPLATE_ID[0] == 'creative/dark-chalk-explainer':
+        auto_paper = 'chalkboard'
+        auto_sub = 'clean_stroke'
+    else:
+        auto_paper = job.get('paper_style', 'paper')
+        auto_sub = str(job.get('sub_style') or 'cinema_pill')
+    apply_theme(auto_paper)
     PAINTER_MODE[0] = 'classic' if job.get('painter_mode') == 'classic' else 'vp3stage'
     look = str(job.get('look') or 'studio_paint')
     transition = str(job.get('transition') or 'auto')
-    sub_style = 'clean_hand' if is_sketch_cards else str(job.get('sub_style') or 'cinema_pill')
+    sub_style = auto_sub
     studio_fx = job.get('studio_fx', True) is not False
     show_brand = (False if is_sketch_cards else job.get('show_brand', True) is not False)
     configure_viewport(show_brand)

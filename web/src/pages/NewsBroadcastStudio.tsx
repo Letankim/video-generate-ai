@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -17,6 +17,7 @@ import {
   message,
 } from 'antd';
 import {
+  AppstoreOutlined,
   CopyOutlined,
   FileImageOutlined,
   GlobalOutlined,
@@ -34,6 +35,11 @@ import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
+import { TOTAL_COMPONENTS } from '../data/componentStats';
+
+const ComponentBrowserDrawer = lazy(() =>
+  import('../components/ComponentBrowserDrawer').then((m) => ({ default: m.ComponentBrowserDrawer }))
+);
 
 interface Props {
   me: MeResponse | null;
@@ -85,6 +91,7 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
+  const [compDrawer, setCompDrawer] = useState(false);
   const taRef = useRef<any>(null);
 
   const stats = useMemo(() => parseNewsStats(script), [script]);
@@ -306,6 +313,9 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
               >
                 Chép Prompt AI
               </Button>
+              <Button icon={<AppstoreOutlined />} onClick={() => setCompDrawer(true)}>
+                {TOTAL_COMPONENTS.toLocaleString('vi-VN')} Đồ họa
+              </Button>
               <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
                 Đạo diễn AI
               </Button>
@@ -472,6 +482,21 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
           </Card>
         </Col>
       </Row>
+
+      {compDrawer && (
+        <Suspense fallback={null}>
+          <ComponentBrowserDrawer
+            open={compDrawer}
+            onClose={() => setCompDrawer(false)}
+            onInsert={(it) => {
+              const snippet = ` | keyword: ${it.keywords.split(',')[0]?.trim() || it.name}`;
+              handleInsertTag(snippet);
+              setCompDrawer(false);
+              message.success(`Đã gợi ý đồ họa "${it.name}" cho cảnh bản tin`);
+            }}
+          />
+        </Suspense>
+      )}
 
       <AIDirectorModal
         open={aiModal}

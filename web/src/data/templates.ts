@@ -2187,6 +2187,8 @@ export const BROADCAST_COLOR_THEMES: BroadcastColorTheme[] = [
   { id: 'indigo_cyan', label: 'Indigo & Cyan Công Nghệ', primary: '#0e174a', accent: '#0284c7', badge: '#38bdf8' },
   { id: 'burgundy_gold', label: 'Đỏ Đô & Vàng Quốc Tế', primary: '#2e0a18', accent: '#dc2626', badge: '#f5b82e' },
   { id: 'royal_violet', label: 'Tím & Hồng Truyền Thông', primary: '#1c1045', accent: '#7c3aed', badge: '#f472b6' },
+  { id: 'graphite_coral', label: 'Xám & San Hô Khởi Nghiệp', primary: '#1e2430', accent: '#f97316', badge: '#fdba74' },
+  { id: 'sapphire_gold', label: 'Sapphire & Vàng Thời Sự', primary: '#0c2d5e', accent: '#eab308', badge: '#fde047' },
 ];
 
 export const NEWS_TEMPLATES: ScriptTemplate[] = [
@@ -2333,5 +2335,134 @@ Việc kết nối các tuyến tàu điện hiện đại hứa hẹn giảm t�
 
 CẢNH: DƯ ÂM | Năng động nhưng vẫn đầy nghĩa tình | keyword: vietnam street sunset
 Dù cao ốc vươn cao tới đâu, ly trà đá miễn phí và nụ cười buổi sáng vẫn là linh hồn không thể thay thế của thành phố này.`,
+  },
+  {
+    id: 'bt_modern_digital_vn',
+    name: 'TRỰC TIẾP: Doanh nghiệp Việt tăng tốc chuyển đổi số',
+    category: 'Bản Tin Công Nghệ',
+    engine: 'ban_tin',
+    template_id: 'news/broadcast-modern',
+    music: 'cong_nghe',
+    description: 'Bản tin trực tiếp về hạ tầng số, thanh toán QR và AI ứng dụng tại doanh nghiệp vừa và nhỏ',
+    script: `TIÊU ĐỀ: Doanh nghiệp Việt tăng tốc chuyển đổi số
+NGUỒN: BẢN TIN KINH TẾ SỐ
+TICKER: Thanh toán không tiền mặt tăng 42% | Doanh nghiệp nhỏ ưu tiên tự động hóa | Nhu cầu nhân sự hiểu dữ liệu tăng cao
+
+CẢNH: TOÀN CẢNH | Hơn 70% cửa hàng tích hợp thanh toán số | keyword: digital payment vietnam
+Chỉ sau hai năm, thanh toán quét mã QR đã trở thành thói quen phổ biến từ siêu thị lớn tới gánh hàng ăn sáng đầu ngõ.
+
+CẢNH: SỐ LIỆU | Tiết kiệm 30% chi phí vận hành nhờ tự động hóa | keyword: analytics dashboard screen
+Các đơn vị áp dụng phần mềm quản lý tồn kho và chăm sóc khách hàng tự động đều rút ngắn rõ rệt thời gian xử lý đơn mỗi ngày.
+
+CẢNH: XU HƯỚNG | Ai đi sớm sẽ giữ trọn tệp khách trung thành | keyword: modern office team
+Theo dõi kênh để đón xem các case study chuyển đổi số thực tế mỗi tuần.`,
+  },
+  {
+    id: 'bt_modern_health',
+    name: 'TIN NHANH: Cảnh báo thiếu ngủ ở người trẻ đi làm',
+    category: 'Bản Tin Sức Khỏe',
+    engine: 'ban_tin',
+    template_id: 'news/broadcast-modern',
+    music: 'nhe_nhang',
+    description: 'Bản tin sức khỏe cộng đồng về giấc ngủ sâu, ánh sáng xanh và nhịp sinh học',
+    script: `TIÊU ĐỀ: Cảnh báo thiếu ngủ ở người trẻ đô thị
+NGUỒN: BẢN TIN SỨC KHỎE 24H
+TICKER: Ngủ dưới 6 tiếng làm giảm 35% tập trung | Ánh sáng xanh ức chế melatonin | Tắt màn hình trước ngủ 45 phút
+
+CẢNH: TIÊU ĐIỂM | Hơn một nửa dân văn phòng ngủ sau 12 giờ đêm | keyword: tired office worker night
+Khảo sát mới nhất cho thấy thói quen lướt điện thoại khuya là nguyên nhân hàng đầu khiến cơ thể uể oải dù sáng vẫn uống cà phê đậm.
+
+CẢNH: GIẢI PHÁP | Ba thói quen phục hồi giấc ngủ sau 7 ngày | keyword: peaceful bedroom morning
+Thứ nhất là giữ giờ thức dậy cố định, thứ hai là giảm ánh sáng phòng lúc 22 giờ và thứ ba là tránh caffeine sau 15 giờ chiều.
+
+CẢNH: KẾT LUẬN | Ngủ sâu là khoản đầu tư lợi nhất cho hiệu suất | keyword: healthy lifestyle morning
+Lưu bản tin này để bắt đầu đổi lại nhịp sinh học ngay từ tối nay.`,
+  },
+  {
+    id: 'bt_modern_green',
+    name: 'TRỰC TIẾP: Năng lượng xanh & điện mặt trời mái nhà',
+    category: 'Bản Tin Môi Trường',
+    engine: 'ban_tin',
+    template_id: 'news/broadcast-modern',
+    music: 'hao_hung',
+    description: 'Bản tin về xu hướng năng lượng tái tạo, giảm phát thải và hóa đơn tiền điện hộ gia đình',
+    script: `TIÊU ĐỀ: Làn sóng năng lượng xanh tại Việt Nam
+NGUỒN: BẢN TIN NĂNG LƯỢNG & XANH
+TICKER: Điện mặt trời áp mái hút vốn mới | Doanh nghiệp xuất khẩu đáp ứng tiêu chuẩn xanh | Giảm chi phí điện giờ cao điểm
+
+CẢNH: BÁO CÁO | Nhu cầu điện sạch tăng vọt trong khu công nghiệp | keyword: solar panels factory
+Nhiều nhà máy sản xuất lớn đã chủ động lắp đặt hệ thống điện mặt trời mái nhà nhằm tối ưu chi phí dài hạn và đạt chứng nhận xuất khẩu.
+
+CẢNH: LỢI ÍCH | Hộ gia đình hoàn vốn nhanh hơn trước đây | keyword: solar roof modern house
+Nhờ giá tấm pin và bộ lưu trữ giảm mạnh, nhiều gia đình ở miền Nam đã cắt giảm đáng kể tiền điện mùa nắng nóng.
+
+CẢNH: ĐỊNH HƯỚNG | Chuyển đổi xanh không còn là lựa chọn phụ | keyword: wind turbine renewable energy
+Theo dõi bản tin để cập nhật thêm chính sách mới về năng lượng sạch.`,
+  },
+  {
+    id: 'bt_press_edu',
+    name: 'Tài liệu báo chí: Kỹ năng nào lên ngôi ở đại học 2026?',
+    category: 'Tài Liệu Báo Chí',
+    engine: 'ban_tin',
+    template_id: 'news/editorial-press-doc',
+    music: 'tram_lang',
+    description: 'Phóng sự báo chí phân tích sự dịch chuyển của tuyển dụng và giáo dục đại học',
+    script: `TIÊU ĐỀ: Kỹ năng nào thực sự giúp sinh viên vượt trội?
+NGUỒN: HỒ SƠ GIÁO DỤC & NGHỀ NGHIỆP
+DATELINE: HÀ NỘI · 2026
+TICKER: Nhà tuyển dụng ưu tiên tư duy giải quyết vấn đề | Khả năng kiểm chứng thông tin lên ngôi | Học suốt đời là lợi thế bền vững
+
+CẢNH: VẤN ĐỀ | Bằng giỏi có còn đủ đảm bảo công việc tốt? | keyword: university students library
+Khi công cụ số xử lý nhanh hầu hết bài tập ghi nhớ, thị trường lao động bắt đầu hỏi thẳng: bạn giải được bài toán thực tế nào?
+
+CẢNH: BƯỚC NGOẶT | Ba năng lực cốt lõi không lỗi thời | keyword: workshop presentation team
+Tư duy đặt câu hỏi đúng, khả năng làm việc đa ngành và năng lực trình bày ý tưởng rõ ràng đang tạo nên khoảng cách thu nhập rất lớn.
+
+CẢNH: HÀNH ĐỘNG | Xây dự án thật ngay từ năm hai đại học | keyword: laptop coding student
+Một sản phẩm thực tế có người dùng thật luôn thuyết phục nhà tuyển dụng hơn hàng trang lý thuyết sáo rỗng.`,
+  },
+  {
+    id: 'bt_press_labor',
+    name: 'Tài liệu báo chí: Bài toán tiền lương, BHXH và hưu trí sớm',
+    category: 'Tài Liệu Báo Chí',
+    engine: 'ban_tin',
+    template_id: 'news/editorial-press-doc',
+    music: 'kinh_di_bi_an',
+    description: 'Hồ sơ phân tích tài chính lao động, quyền lợi BHXH và kế hoạch tích lũy dài hạn',
+    script: `TIÊU ĐỀ: Tiền lương, BHXH và bài toán tuổi hưu
+NGUỒN: HỒ SƠ LAO ĐỘNG & TÀI CHÍNH
+DATELINE: TP.HCM · 2026
+TICKER: Quyền lợi hưu trí phụ thuộc thời gian đóng | Tránh rút bảo hiểm nóng vội | Kết hợp quỹ dự phòng cá nhân 3 lớp
+
+CẢNH: THỰC TẾ | Nhiều người trẻ chưa hiểu hết quyền lợi BHXH | keyword: salary payslip finance
+Không ít nhân sự chỉ kiểm tra bảng đóng bảo hiểm khi sắp nghỉ việc, dẫn tới bỏ sót quyền lợi chính đáng suốt nhiều năm.
+
+CẢNH: ĐỐI CHIẾU | Rút một lần hay tích lũy lương hưu dài hạn? | keyword: retirement planning senior
+Nhận tiền ngay giải quyết khó khăn trước mắt, nhưng đánh đổi bằng nguồn thu ổn định và thẻ bảo hiểm y tế khi về già.
+
+CẢNH: CHIẾN LƯỢC | Dựng ba lớp lá chắn tài chính cá nhân | keyword: savings jar budget
+Kết hợp bảo hiểm bắt buộc, quỹ khẩn cấp sáu tháng và tích sản dài hạn là cách chắc chắn nhất để an tâm trước mọi biến động.`,
+  },
+  {
+    id: 'bt_press_agri',
+    name: 'Tài liệu báo chí: Hành trình nông sản Việt vào siêu thị thế giới',
+    category: 'Tài Liệu Báo Chí',
+    engine: 'ban_tin',
+    template_id: 'news/editorial-press-doc',
+    music: 'co_trang',
+    description: 'Phóng sự báo chí về sầu riêng, gạo ST25, hạt điều và tiêu chuẩn xuất khẩu toàn cầu',
+    script: `TIÊU ĐỀ: Nông sản Việt chinh phục thị trường tỷ đô
+NGUỒN: PHÓNG SỰ KINH TẾ NÔNG NGHIỆP
+DATELINE: ĐBSCL · 2026
+TICKER: Kim ngạch xuất khẩu nông sản lập kỷ lục | Truy xuất nguồn gốc là tấm vé vàng | Nông dân liên kết theo chuỗi chuẩn quốc tế
+
+CẢNH: KHỞI SẮC | Từ hạt gạo thơm tới trái cây đặc sản | keyword: vietnam rice terrace field
+Nhờ kiên trì nâng chuẩn chất lượng và bảo hộ chỉ dẫn địa lý, nông sản Việt đang xuất hiện ngày càng nhiều trên kệ siêu thị cao cấp toàn cầu.
+
+CẢNH: CHÌA KHÓA | Mã số vùng trồng mở cửa xuất khẩu chính ngạch | keyword: agriculture quality inspection
+Chuyển từ sản xuất nhỏ lẻ sang canh tác sạch có nhật ký điện tử giúp giá thu mua ổn định và giảm hẳn cảnh được mùa mất giá.
+
+CẢNH: TẦM NHÌN | Bán thương hiệu thay vì chỉ bán nguyên liệu thô | keyword: tropical fruit market export
+Khi mỗi đặc sản vùng miền gắn với câu chuyện văn hóa riêng, giá trị giữ lại cho người nông dân sẽ tăng lên gấp nhiều lần.`,
   },
 ];

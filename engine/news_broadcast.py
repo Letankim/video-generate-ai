@@ -40,6 +40,7 @@ sys.path.insert(0, os.path.join(GOC, 'ke_chuyen'))
 
 import giong_tu_nhien as GTN  # noqa: E402
 import media_fetcher as MF  # noqa: E402
+import sketch_components as SC  # noqa: E402
 import studio_sfx as SFX  # noqa: E402
 
 SR = 44100
@@ -110,6 +111,20 @@ BROADCAST_THEMES: dict[str, dict[str, str]] = {
         'accent': '#7c3aed', 'accent_fg': '#ffffff', 'gold': '#f472b6',
         'card_bg': '#ffffff', 'card_ink': '#180e38', 'subbox_bg': 'rgba(19,10,48,0.92)',
         'globe': 'rgba(196,181,253,0.15)', 'sub_bg': 'rgba(15,8,38,0.92)',
+    },
+    'graphite_coral': {
+        'name': 'Khởi Nghiệp Xám & San Hô',
+        'bg1': '#1e2430', 'bg2': '#0b0e14', 'spot': 'rgba(249,115,22,0.22)',
+        'accent': '#f97316', 'accent_fg': '#ffffff', 'gold': '#fdba74',
+        'card_bg': '#ffffff', 'card_ink': '#111827', 'subbox_bg': 'rgba(17,24,39,0.92)',
+        'globe': 'rgba(253,186,116,0.14)', 'sub_bg': 'rgba(12,16,24,0.94)',
+    },
+    'sapphire_gold': {
+        'name': 'Thời Sự Xanh Sapphire & Vàng',
+        'bg1': '#0c2d5e', 'bg2': '#041229', 'spot': 'rgba(59,130,246,0.28)',
+        'accent': '#eab308', 'accent_fg': '#0b1437', 'gold': '#fde047',
+        'card_bg': '#ffffff', 'card_ink': '#0b1437', 'subbox_bg': 'rgba(8,28,62,0.92)',
+        'globe': 'rgba(253,224,71,0.14)', 'sub_bg': 'rgba(5,18,44,0.92)',
     },
 }
 
@@ -417,12 +432,18 @@ function renderBroadcast(sc, idx, tRel, tAbs) {{
         </div>
       </div>`).join('');
   }} else {{
-    bodyHtml = `<div style="margin-top:26px;background:${{p.subbox_bg}};border:1.5px solid rgba(255,255,255,0.18);border-left:7px solid ${{p.gold}};border-radius:10px;padding:26px 30px;display:flex;gap:20px;align-items:flex-start;">
-      <div style="flex:none;background:${{p.accent}};color:${{p.accent_fg}};font-weight:900;font-size:28px;padding:10px 16px;border-radius:8px;">${{esc(pt.num)}}</div>
-      <div>
-        <div style="font-size:${{PORT ? 38 : 32}}px;font-weight:800;color:#fff;line-height:1.28;">${{esc(pt.title)}}</div>
-        <div style="margin-top:10px;font-size:${{PORT ? 26 : 24}}px;font-weight:700;color:${{p.gold}};">${{esc(pt.sub || 'Đang cập nhật chi tiết')}}</div>
+    const graphicCard = sc.comp_uri
+      ? `<div style="flex:none;width:${{PORT ? 240 : 220}}px;height:${{PORT ? 240 : 220}}px;background:#fcf8ec;border-radius:16px;padding:12px;border:3px solid ${{p.gold}};box-shadow:0 10px 26px rgba(0,0,0,0.32);display:flex;align-items:center;justify-content:center;">
+          <img src="${{sc.comp_uri}}" style="width:100%;height:100%;object-fit:contain;" />
+        </div>`
+      : '';
+    bodyHtml = `<div style="margin-top:26px;background:${{p.subbox_bg}};border:1.5px solid rgba(255,255,255,0.18);border-left:7px solid ${{p.gold}};border-radius:14px;padding:24px 28px;display:flex;gap:24px;align-items:center;">
+      <div style="flex:1;">
+        <div style="display:inline-block;background:${{p.accent}};color:${{p.accent_fg}};font-weight:900;font-size:24px;padding:6px 14px;border-radius:8px;margin-bottom:14px;">${{esc(pt.num)}}</div>
+        <div style="font-size:${{PORT ? 36 : 30}}px;font-weight:800;color:#fff;line-height:1.28;">${{esc(pt.title)}}</div>
+        <div style="margin-top:10px;font-size:${{PORT ? 24 : 22}}px;font-weight:700;color:${{p.gold}};">${{esc(pt.sub || sc.comp_name || 'Đang cập nhật chi tiết')}}</div>
       </div>
+      ${{graphicCard}}
     </div>`;
   }}
 
@@ -464,43 +485,132 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
   const ease = 1 - Math.pow(1 - enter, 3);
   const z = (1 + 0.07 * (tRel / Math.max(1, sc.dur))).toFixed(3);
   const mediaFilter = (idx % 2 === 0) ? 'filter:grayscale(100%) contrast(1.18) brightness(1.02);' : 'filter:contrast(1.08) saturate(1.05);';
+  const compCard = sc.comp_uri
+    ? `<div style="width:100%;height:100%;background:radial-gradient(circle at 50% 42%,#fffdf7,#f0e8d6);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;">
+        <img src="${{sc.comp_uri}}" style="width:82%;height:78%;object-fit:contain;transform:scale(${{z}});" />
+        <div style="margin-top:12px;background:#1e1b18;color:#facc15;padding:6px 18px;border-radius:999px;font-size:20px;font-weight:800;letter-spacing:.04em;">${{esc((sc.comp_name || sc.kicker || 'MINH HỌA').toUpperCase().slice(0, 36))}}</div>
+      </div>`
+    : `<div style="width:100%;height:100%;background:radial-gradient(circle at 30% 30%,#334155,#0f172a);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.45);font-size:26px;font-weight:800;letter-spacing:.12em;">HỒ SƠ TƯ LIỆU</div>`;
   const mediaBlock = sc.img_uri
     ? `<img src="${{sc.img_uri}}" style="width:100%;height:100%;object-fit:cover;transform:scale(${{z}});${{mediaFilter}}" />`
-    : `<div style="width:100%;height:100%;background:radial-gradient(circle at 30% 30%,#334155,#0f172a);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,0.34);font-size:26px;font-weight:800;letter-spacing:.12em;">HỒ SƠ TƯ LIỆU</div>`;
+    : compCard;
   const dateline = sc.dateline || `${{sc.kicker || 'TIÊU ĐIỂM'}} • 2026`;
+  const autoStat = sc.stat || ((sc.heading + ' ' + (sc.clean_say || '')).match(/(\d+(?:[.,]\d+)?\s*(?:%|tỷ|triệu|nghìn|đô|năm|giờ|ngày)?)/i)?.[1] || `#${{String(idx + 1).padStart(2, '0')}}`);
+  const summaryTxt = (sc.clean_say || sc.heading || '').split(/[.!?]/)[0].slice(0, 120);
 
   let content = '';
   if (layout === 'full_bleed_chyron') {{
     content = `
       <div style="position:fixed;inset:0;z-index:1;">${{mediaBlock}}</div>
-      <div style="position:fixed;inset:0;background:linear-gradient(180deg,rgba(8,10,16,0.38) 0%,rgba(8,10,16,0.12) 40%,rgba(8,10,16,0.88) 88%);z-index:2;"></div>
+      <div style="position:fixed;inset:0;background:linear-gradient(180deg,rgba(8,10,16,0.38) 0%,rgba(8,10,16,0.16) 40%,rgba(8,10,16,0.90) 88%);z-index:2;"></div>
       <div style="position:fixed;left:${{PORT ? 56 : 96}}px;right:${{PORT ? 56 : 96}}px;bottom:${{PORT ? 250 : 148}}px;z-index:5;opacity:${{ease.toFixed(3)}};">
         <div style="display:inline-flex;align-items:center;gap:10px;background:${{ep.bar_bg}};color:${{ep.bar_fg}};padding:8px 18px;font-weight:900;font-size:24px;letter-spacing:.08em;margin-bottom:18px;">● ${{esc(dateline)}}</div>
         <div style="font-size:${{PORT ? 72 : 84}}px;font-weight:900;color:#fff;line-height:1.05;text-transform:uppercase;text-shadow:0 8px 28px rgba(0,0,0,0.6);">${{esc(sc.heading)}}</div>
       </div>`;
-  }} else if (layout === 'stat_headline_impact' && sc.stat) {{
+  }} else if (layout === 'paper_dossier_collage') {{
     content = `
-      <div style="position:fixed;inset:0;background:linear-gradient(145deg,${{ep.bg}} 0%,${{ep.bg2}} 100%);z-index:0;"></div>
-      <div style="position:relative;z-index:5;width:100%;height:100%;display:flex;flex-direction:${{PORT ? 'column' : 'row'}};align-items:center;justify-content:center;padding:${{PORT ? '140px 64px 260px' : '90px 100px 140px'}};gap:56px;opacity:${{ease.toFixed(3)}};">
-        <div style="flex:1;text-align:${{PORT ? 'center' : 'left'}};">
-          <div style="font-size:26px;font-weight:800;color:${{ep.muted}};letter-spacing:.12em;margin-bottom:18px;">${{esc(dateline)}}</div>
-          <div style="font-size:${{PORT ? 156 : 168}}px;font-weight:900;color:${{ep.accent}};line-height:.95;">${{esc(sc.stat)}}</div>
-          <div style="margin-top:20px;display:inline-block;background:${{ep.bar_bg}};color:${{ep.bar_fg}};padding:12px 24px;font-size:32px;font-weight:900;">${{esc(sc.stat_label || sc.heading)}}</div>
+      <div style="position:fixed;inset:0;background:linear-gradient(160deg,#f5efe2 0%,#e6dcc8 100%);z-index:0;"></div>
+      <div style="position:fixed;top:40px;left:40px;right:40px;bottom:40px;border:2px dashed rgba(68,54,38,0.28);z-index:1;"></div>
+      <div style="position:relative;z-index:5;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;padding:${{PORT ? '110px 64px 250px' : '70px 100px 120px'}};gap:28px;opacity:${{ease.toFixed(3)}};">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="background:#b91c1c;color:#fff;padding:8px 20px;font-size:22px;font-weight:900;letter-spacing:.10em;transform:rotate(-2deg);">HỒ SƠ #${{String(idx + 1).padStart(2, '0')}}</div>
+          <div style="font-size:22px;font-weight:800;color:#574837;letter-spacing:.08em;">${{esc(dateline)}}</div>
         </div>
-        ${{sc.img_uri ? `<div style="flex:1;width:100%;height:${{PORT ? 560 : 540}}px;border:12px solid #f6f2ea;box-shadow:0 24px 60px rgba(0,0,0,0.45);overflow:hidden;">${{mediaBlock}}</div>` : ''}}
+        <div style="font-size:${{PORT ? 62 : 66}}px;font-weight:900;color:#1c1917;line-height:1.08;">${{esc(sc.heading)}}</div>
+        <div style="width:100%;height:${{PORT ? 560 : 410}}px;background:#fff;padding:18px;box-shadow:0 22px 48px rgba(42,30,18,0.26);transform:rotate(-1.5deg);position:relative;overflow:hidden;">
+          ${{mediaBlock}}
+          <div style="position:absolute;top:16px;right:22px;background:rgba(250,204,21,0.92);color:#1c1917;padding:6px 14px;font-size:18px;font-weight:900;transform:rotate(3deg);">${{esc(sc.kicker || 'TƯ LIỆU')}}</div>
+        </div>
+        <div style="background:#1c1917;color:#f8fafc;padding:18px 26px;font-size:${{PORT ? 28 : 24}}px;font-weight:600;border-left:8px solid #b91c1c;line-height:1.35;">${{esc(summaryTxt)}}</div>
       </div>`;
-  }} else if (layout === 'press_quote_wire' && sc.quote) {{
+  }} else if (layout === 'dual_evidence_split') {{
+    const leftEvidence = sc.img_uri
+      ? mediaBlock
+      : `<div style="width:100%;height:100%;background:linear-gradient(155deg,#181c26 0%,#0f131a 100%);display:flex;flex-direction:column;justify-content:center;padding:42px;gap:20px;">
+          <div style="font-size:20px;font-weight:900;color:#facc15;letter-spacing:.12em;">${{esc(sc.kicker || 'DỮ LIỆU CHÍNH')}}</div>
+          <div style="font-size:${{PORT ? 38 : 34}}px;font-weight:800;color:#ffffff;line-height:1.3;">${{esc(summaryTxt)}}</div>
+          <div style="height:5px;width:96px;background:${{ep.bar_bg}};"></div>
+          <div style="font-size:22px;font-weight:700;color:#94a3b8;">${{esc(dateline)}} · ${{esc((DATA.meta.source || DATA.meta.title).slice(0, 32))}}</div>
+        </div>`;
     content = `
       <div style="position:fixed;inset:0;background:linear-gradient(145deg,${{ep.bg}} 0%,${{ep.bg2}} 100%);z-index:0;"></div>
-      <div style="position:relative;z-index:5;padding:${{PORT ? '220px 64px' : '130px 120px'}};max-width:${{PORT ? '100%' : '82%'}};opacity:${{ease.toFixed(3)}};">
-        <div style="font-size:24px;font-weight:800;color:${{ep.muted}};letter-spacing:.12em;margin-bottom:32px;">${{esc(dateline)}}</div>
-        <div style="border-left:10px solid ${{ep.accent}};padding-left:38px;">
-          <div style="font-size:${{PORT ? 52 : 58}}px;font-weight:800;font-style:italic;color:${{ep.fg}};line-height:1.25;">“${{esc(sc.quote)}}”</div>
-          <div style="margin-top:28px;display:inline-block;background:${{ep.pill}};color:${{ep.pill_fg}};padding:10px 22px;font-size:24px;font-weight:800;">— ${{esc(sc.quote_by || sc.kicker)}}</div>
+      <div style="position:relative;z-index:5;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;padding:${{PORT ? '100px 52px 240px' : '64px 86px 115px'}};gap:28px;opacity:${{ease.toFixed(3)}};">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <span style="background:${{ep.bar_bg}};color:${{ep.bar_fg}};padding:6px 16px;font-size:20px;font-weight:900;letter-spacing:.08em;">ĐỐI CHIẾU</span>
+          <span style="font-size:22px;font-weight:800;color:${{ep.muted}};">${{esc(dateline)}}</span>
         </div>
+        <div style="font-size:${{PORT ? 56 : 58}}px;font-weight:900;color:${{ep.fg}};line-height:1.08;">${{esc(sc.heading)}}</div>
+        <div style="display:flex;flex-direction:${{PORT ? 'column' : 'row'}};gap:24px;width:100%;height:${{PORT ? 780 : 470}}px;">
+          <div style="flex:1.15;border:10px solid #f6f2ea;box-shadow:0 18px 42px rgba(0,0,0,0.4);overflow:hidden;position:relative;">
+            ${{leftEvidence}}
+            <div style="position:absolute;left:12px;top:12px;background:rgba(15,23,42,0.82);color:#fff;padding:4px 12px;font-size:18px;font-weight:800;">BẰNG CHỨNG 01</div>
+          </div>
+          <div style="flex:0.85;border:10px solid #f6f2ea;box-shadow:0 18px 42px rgba(0,0,0,0.4);overflow:hidden;position:relative;">
+            ${{compCard}}
+            <div style="position:absolute;left:12px;top:12px;background:${{ep.bar_bg}};color:${{ep.bar_fg}};padding:4px 12px;font-size:18px;font-weight:800;">PHÂN TÍCH</div>
+          </div>
+        </div>
+      </div>`;
+  }} else if (layout === 'stat_headline_impact') {{
+    content = `
+      <div style="position:fixed;inset:0;background:linear-gradient(145deg,${{ep.bg}} 0%,${{ep.bg2}} 100%);z-index:0;"></div>
+      <div style="position:relative;z-index:5;width:100%;height:100%;display:flex;flex-direction:${{PORT ? 'column' : 'row'}};align-items:center;justify-content:center;padding:${{PORT ? '130px 64px 250px' : '84px 100px 130px'}};gap:48px;opacity:${{ease.toFixed(3)}};">
+        <div style="flex:1;text-align:${{PORT ? 'center' : 'left'}};">
+          <div style="font-size:24px;font-weight:800;color:${{ep.muted}};letter-spacing:.12em;margin-bottom:16px;">${{esc(dateline)}}</div>
+          <div style="font-size:${{PORT ? 142 : 156}}px;font-weight:900;color:${{ep.accent}};line-height:.95;">${{esc(autoStat)}}</div>
+          <div style="margin-top:20px;display:inline-block;background:${{ep.bar_bg}};color:${{ep.bar_fg}};padding:12px 24px;font-size:30px;font-weight:900;">${{esc(sc.stat_label || sc.heading)}}</div>
+        </div>
+        <div style="flex:1;width:100%;height:${{PORT ? 560 : 520}}px;border:12px solid #f6f2ea;box-shadow:0 24px 60px rgba(0,0,0,0.45);overflow:hidden;">${{mediaBlock}}</div>
+      </div>`;
+  }} else if (layout === 'press_quote_wire') {{
+    const qText = sc.quote || summaryTxt || sc.heading;
+    content = `
+      <div style="position:fixed;inset:0;background:linear-gradient(145deg,${{ep.bg}} 0%,${{ep.bg2}} 100%);z-index:0;"></div>
+      <div style="position:relative;z-index:5;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;padding:${{PORT ? '150px 64px 260px' : '100px 110px 130px'}};gap:36px;opacity:${{ease.toFixed(3)}};">
+        <div style="font-size:24px;font-weight:800;color:${{ep.muted}};letter-spacing:.12em;">${{esc(dateline)}}</div>
+        <div style="border-left:12px solid ${{ep.accent}};padding-left:38px;">
+          <div style="font-size:${{PORT ? 50 : 54}}px;font-weight:800;font-style:italic;color:${{ep.fg}};line-height:1.25;">“${{esc(qText)}}”</div>
+          <div style="margin-top:26px;display:inline-block;background:${{ep.pill}};color:${{ep.pill_fg}};padding:10px 22px;font-size:24px;font-weight:800;">— ${{esc(sc.quote_by || sc.kicker || 'BẢN TIN')}}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:24px;margin-top:10px;">
+          <div style="width:${{PORT ? 260 : 280}}px;height:${{PORT ? 180 : 180}}px;border:8px solid #f6f2ea;overflow:hidden;box-shadow:0 16px 36px rgba(0,0,0,0.4);flex:none;">${{mediaBlock}}</div>
+          <div style="font-size:24px;font-weight:700;color:${{ep.muted}};line-height:1.35;">${{esc(sc.heading)}}</div>
+        </div>
+      </div>`;
+  }} else if (layout === 'chronicle_timeline') {{
+    const pts = [
+      `MỐC 0${{Math.max(1, idx)}} — ${{sc.kicker || 'BỐI CẢNH'}}`,
+      sc.heading,
+      summaryTxt || 'Diễn biến đang được cập nhật',
+    ];
+    content = `
+      <div style="position:fixed;inset:0;background:linear-gradient(155deg,#111827 0%,#1f2937 100%);z-index:0;"></div>
+      <div style="position:relative;z-index:5;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;padding:${{PORT ? '110px 58px 250px' : '72px 96px 120px'}};gap:26px;opacity:${{ease.toFixed(3)}};">
+        <div style="display:inline-block;align-self:flex-start;background:#facc15;color:#111827;padding:8px 20px;font-size:22px;font-weight:900;letter-spacing:.1em;">DÒNG THỜI GIAN · ${{esc(dateline)}}</div>
+        <div style="display:flex;flex-direction:${{PORT ? 'column' : 'row'}};gap:34px;align-items:stretch;">
+          <div style="flex:1;border-left:5px solid #facc15;padding-left:28px;display:flex;flex-direction:column;gap:24px;justify-content:center;">
+            ${{pts.map((pt, pi) => `
+              <div style="position:relative;">
+                <div style="position:absolute;left:-40px;top:8px;width:20px;height:20px;border-radius:50%;background:${{pi === 1 ? '#ef4444' : '#facc15'}};border:4px solid #111827;"></div>
+                <div style="font-size:${{pi === 1 ? (PORT ? 44 : 42) : 26}}px;font-weight:${{pi === 1 ? 900 : 700}};color:${{pi === 1 ? '#ffffff' : '#cbd5e1'}};line-height:1.25;">${{esc(pt)}}</div>
+              </div>`).join('')}}
+          </div>
+          <div style="width:${{PORT ? '100%' : '44%'}};height:${{PORT ? 500 : 480}}px;border:10px solid #f6f2ea;overflow:hidden;box-shadow:0 22px 50px rgba(0,0,0,0.45);flex:none;">${{mediaBlock}}</div>
+        </div>
+      </div>`;
+  }} else if (layout === 'broadcast_focus_frame') {{
+    content = `
+      <div style="position:fixed;inset:0;background:linear-gradient(180deg,${{ep.bg}} 0%,${{ep.bg2}} 100%);z-index:0;"></div>
+      <div style="position:fixed;inset:28px;border:4px solid ${{ep.bar_bg}};pointer-events:none;z-index:1;"></div>
+      <div style="position:fixed;inset:42px;border:1.5px solid rgba(255,255,255,0.28);pointer-events:none;z-index:1;"></div>
+      <div style="position:relative;z-index:5;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:${{PORT ? '100px 68px 250px' : '70px 110px 125px'}};gap:28px;opacity:${{ease.toFixed(3)}};">
+        <div style="background:${{ep.bar_bg}};color:${{ep.bar_fg}};padding:8px 26px;font-size:24px;font-weight:900;letter-spacing:.16em;">${{esc((sc.kicker || 'PHÓNG SỰ ĐẶC BIỆT').toUpperCase())}}</div>
+        <div style="font-size:${{PORT ? 62 : 66}}px;font-weight:900;color:${{ep.fg}};line-height:1.06;max-width:94%;">${{esc(sc.heading)}}</div>
+        <div style="width:${{PORT ? '96%' : '76%'}};height:${{PORT ? 600 : 440}}px;border:12px solid #f6f2ea;box-shadow:0 24px 60px rgba(0,0,0,0.48);overflow:hidden;">${{mediaBlock}}</div>
+        <div style="font-size:22px;font-weight:700;color:${{ep.muted}};letter-spacing:.08em;">${{esc(dateline)}} · ${{esc((DATA.meta.source || DATA.meta.title).toUpperCase())}}</div>
       </div>`;
   }} else {{
-    // hero_crimson_split (khớp chính xác mẫu tpl_news_editorial-press-doc.png) & paper_dossier_collage / dual_evidence_split / chronicle_timeline / broadcast_focus_frame
+    // hero_crimson_split (khớp chính xác mẫu tpl_news_editorial-press-doc.png)
     const imgW = PORT ? '100%' : '56%';
     const imgH = PORT ? '640px' : '640px';
     content = `
@@ -614,8 +724,10 @@ def make(job: dict, outdir: str) -> dict:
     W, H = (1080, 1920) if portrait else (1920, 1080)
     auto_media = job.get('auto_media', True) is not False
 
-    # Tìm ảnh tư liệu thực tế nếu bật auto_media hoặc có dòng ẢNH:
+    # Tìm ảnh tư liệu thực tế + ghép thành phần vẽ tay từ kho 5.000+ hình
     seen_urls: set[str] = set()
+    used_comps: list[str] = []
+    comp_cat = SC.load_catalog()
     for i, sc in enumerate(scenes):
         if sc.get('image_query') or (auto_media and meta['template_id'] == 'news/editorial-press-doc'):
             q = sc.get('image_query') or sc['heading'] or meta['title']
@@ -625,6 +737,18 @@ def make(job: dict, outdir: str) -> dict:
         else:
             sc['img_uri'] = ''
             sc['credit'] = ''
+        cid, _ = SC.match_component(f"{sc['heading']} {sc['kicker']}", sc['say'], used=used_comps)
+        if cid and cid in comp_cat:
+            used_comps.append(cid)
+            try:
+                sc['comp_uri'] = SC.render_component_data_uri(cid, size=480)
+                sc['comp_name'] = comp_cat[cid].get('name', '').split(' · ')[0]
+            except Exception:
+                sc['comp_uri'] = ''
+                sc['comp_name'] = ''
+        else:
+            sc['comp_uri'] = ''
+            sc['comp_name'] = ''
 
     # Tổng hợp giọng đọc
     import dung_phim as DP

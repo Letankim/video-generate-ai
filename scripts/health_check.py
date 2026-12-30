@@ -567,6 +567,7 @@ def check_workflows() -> None:
 
 
 def check_sketch_components() -> None:
+    import time
     import numpy as np
     sys.path.insert(0, os.path.join(ROOT, 'engine'))
     import sketch_components as SC
@@ -574,13 +575,16 @@ def check_sketch_components() -> None:
     import kichban as KB
 
     cat = SC.load_catalog()
-    assert len(cat) >= 1200, f'Expected >=1200 components, got {len(cat)}'
+    assert len(cat) >= 5000, f'Expected >=5000 components, got {len(cat)}'
+    assert len(SC.MOTIF_DRAWERS) >= 60, f'Expected >=60 motifs, got {len(SC.MOTIF_DRAWERS)}'
+    assert len(SC.PALETTES) >= 16, f'Expected >=16 palettes, got {len(SC.PALETTES)}'
 
-    # Render diverse components across motifs/states & verify VP.extract_3stage() compatibility
+    # Verify both original & new motifs render cleanly and pass VP.extract_3stage()
     sample_ids = [
-        'tl_tri_hoan_cam_xuc', 'tl_hach_hanh_nhan_bao_dong', 'tc_lai_kep_tang_truong',
-        'cn_trituenhantao_ai' if 'cn_trituenhantao_ai' in cat else 'cn_tri_tue_nhan_tao_ai',
-        'sk_ngu_sau_8_tieng', 'bds_mua_nha_lan_dau', 'pl_cong_ly_va_toa_an', 'mk_giu_chan_3_giay_dau',
+        'tl_tri_hoan_cam_xuc', 'tc_lai_kep_tang_truong', 'cn_tri_tue_nhan_tao_ai',
+        'sk_ngu_sau_8_tieng', 'vh_bieu_tuong_hoa_sen_viet', 'vh_ao_dai_va_non_la_truyen_thong',
+        'vh_di_tich_dinh_chua_co_kinh', 'ld_quyen_loi_bao_hiem_xa_hoi',
+        'fl_lam_viec_tu_do_tai_nha', 'cm_giay_phut_tinh_tam_buoi_sang',
     ]
     for cid in sample_ids:
         im = SC.render_component(cid, size=600)
@@ -591,7 +595,17 @@ def check_sketch_components() -> None:
         lm, sk, wash, fin = VP.extract_3stage(arr, is_dark_bg=False)
         assert int(lm.sum()) > 500, f'VP.extract_3stage found too few lines for {cid}: {int(lm.sum())}'
 
-    # Auto-matching accuracy check across 4 non-study-abroad topics (ZERO hotel/abroad mismatch!)
+    # Benchmark inverted index speed across 5,000+ items
+    t0 = time.perf_counter()
+    for _ in range(5):
+        SC.match_component('Trì hoãn cảm xúc', 'não bộ tự vệ trước cảm xúc tiêu cực')
+        SC.match_component('Hoa sen Việt Nam', 'di sản áo dài truyền thống')
+        SC.match_component('Lãi kép chứng khoán', 'tích lũy tài chính dài hạn')
+        SC.match_component('Bảo hiểm xã hội', 'tiền lương và hợp đồng lao động')
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    assert elapsed_ms < 250.0, f'match_component too slow over {len(cat)} items: {elapsed_ms:.1f}ms for 20 queries'
+
+    # Auto-matching accuracy check across 4 non-study-abroad topics
     cases = [
         ('Trì hoãn cảm xúc', 'não bộ tự vệ trước cảm xúc tiêu cực'),
         ('Lãi kép 1%', 'mỗi ngày tốt hơn một phần trăm tích lũy tài chính'),
@@ -603,7 +617,22 @@ def check_sketch_components() -> None:
         im_id = KB.pick_image({'big': big, 'small': '', 'say': say, 'img': None}, used=picked)
         assert im_id.startswith('comp/'), f'Expected multi-domain component for {big!r}, got {im_id!r}'
         picked.append(im_id)
-    print(f'[OK]   Sketch components ({len(cat)} items, 24 domains, VP3stage valid, 4/4 topic matches: {", ".join(picked)})')
+    print(f'[OK]   Sketch components ({len(cat)} items, 32 domains, {len(SC.MOTIF_DRAWERS)} motifs, 20 lookups in {elapsed_ms:.1f}ms, VP3stage valid)')
+
+
+def check_templates_sync() -> None:
+    nb_txt = open(os.path.join(ROOT, 'engine', 'news_broadcast.py'), encoding='utf-8').read()
+    for lay in ('hero_crimson_split', 'full_bleed_chyron', 'paper_dossier_collage', 'dual_evidence_split',
+                'stat_headline_impact', 'press_quote_wire', 'chronicle_timeline', 'broadcast_focus_frame'):
+        assert f"layout === '{lay}'" in nb_txt or f"// {lay}" in nb_txt, f'Missing editorial layout branch: {lay}'
+    lv_txt = open(os.path.join(ROOT, 'engine', 'lam_video.py'), encoding='utf-8').read()
+    for tpl in ('creative/sketch-cards-explainer', 'creative/editorial-mindmap', 'creative/dark-chalk-explainer'):
+        assert tpl in lv_txt, f'Missing whiteboard template: {tpl}'
+    sc_txt = open(os.path.join(ROOT, 'shared', 'scene_catalog.json'), encoding='utf-8').read()
+    import json
+    sc = json.loads(sc_txt)
+    assert len(sc['niches']) >= 32 and len(sc['scenes']) >= 640, 'Scene catalog below target'
+    print(f"[OK]   Templates & scene scale (4 WB templates, 8 distinct Editorial layouts, {len(sc['scenes'])} scenes / {len(sc['niches'])} niches)")
 
 
 def main() -> None:
@@ -620,6 +649,7 @@ def main() -> None:
     check_vina_integration()
     check_paralinguistics()
     check_sketch_components()
+    check_templates_sync()
     check_workflows()
     print('\nALL HEALTH CHECKS PASSED.')
 

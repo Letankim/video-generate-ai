@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -32,7 +32,11 @@ import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
-import { ComponentBrowserDrawer } from '../components/ComponentBrowserDrawer';
+import { TOTAL_COMPONENTS, TOTAL_DOMAINS } from '../data/componentStats';
+
+const ComponentBrowserDrawer = lazy(() =>
+  import('../components/ComponentBrowserDrawer').then((m) => ({ default: m.ComponentBrowserDrawer }))
+);
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateWhiteboardScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
@@ -105,7 +109,9 @@ export const WhiteboardStudio: React.FC<Props> = ({
   const [music, setMusic] = useState(WHITEBOARD_TEMPLATES[0].music || 'cong_nghe');
   const [musicVol, setMusicVol] = useState(50);
   const [colorMode, setColorMode] = useState<'it' | 'het'>('het');
-  const [templateId, setTemplateId] = useState<'classic_whiteboard' | 'creative/sketch-cards-explainer'>('classic_whiteboard');
+  const [templateId, setTemplateId] = useState<
+    'classic_whiteboard' | 'creative/sketch-cards-explainer' | 'creative/editorial-mindmap' | 'creative/dark-chalk-explainer'
+  >('classic_whiteboard');
   const [paperStyle, setPaperStyle] = useState<'paper' | 'whiteboard' | 'kraft' | 'notebook' | 'chalkboard' | 'sketch_cream'>('paper');
   const [painterMode, setPainterMode] = useState<'vp3stage' | 'classic'>('vp3stage');
   const [studioStyle, setStudioStyle] = useState<StudioStyleState>(DEFAULT_STUDIO_STYLE);
@@ -175,7 +181,14 @@ export const WhiteboardStudio: React.FC<Props> = ({
           nhac_vol: musicVol,
           mau: colorMode,
           template_id: templateId,
-          paper_style: templateId === 'creative/sketch-cards-explainer' ? 'sketch_cream' : paperStyle,
+          paper_style:
+            templateId === 'creative/sketch-cards-explainer'
+              ? 'sketch_cream'
+              : templateId === 'creative/editorial-mindmap'
+              ? 'kraft'
+              : templateId === 'creative/dark-chalk-explainer'
+              ? 'chalkboard'
+              : paperStyle,
           painter_mode: painterMode,
           look: studioStyle.look,
           transition: studioStyle.transition,
@@ -227,8 +240,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
         />
       )}
 
-      <Row gutter={[16, 16]}>
-        <Col xs={24} md={12}>
+      <Row gutter={[12, 12]}>
+        <Col xs={24} sm={12} xl={6}>
           <div
             role="button"
             tabIndex={0}
@@ -239,23 +252,20 @@ export const WhiteboardStudio: React.FC<Props> = ({
             }}
             onKeyDown={(e) => e.key === 'Enter' && setTemplateId('classic_whiteboard')}
           >
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-              <div style={{ width: 76, height: 52, borderRadius: 8, background: '#fdfbf4', border: '2px solid #1e293b', display: 'grid', placeItems: 'center', flexShrink: 0, color: '#0f172a', fontWeight: 800, fontSize: 11 }}>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <div style={{ width: 64, height: 48, borderRadius: 8, background: '#fdfbf4', border: '2px solid #1e293b', display: 'grid', placeItems: 'center', flexShrink: 0, color: '#0f172a', fontWeight: 800, fontSize: 10 }}>
                 VẼ TAY
               </div>
-              <div>
-                <Space size={6} wrap>
-                  <Typography.Text strong>HD Vẽ Tay Cổ Điển</Typography.Text>
-                  <Tag color="blue" style={{ margin: 0, fontSize: 10 }}>Classic</Tag>
-                </Space>
-                <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
-                  5 chất liệu giấy (Mỹ thuật, Bảng trắng, Kraft, Sổ tay, Bảng đen) + màu nước 3 tầng.
+              <div style={{ minWidth: 0 }}>
+                <Typography.Text strong style={{ display: 'block', fontSize: 13 }}>HD Vẽ Tay Cổ Điển</Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
+                  5 nền giấy + màu nước 3 tầng.
                 </Typography.Text>
               </div>
             </div>
           </div>
         </Col>
-        <Col xs={24} md={12}>
+        <Col xs={24} sm={12} xl={6}>
           <div
             role="button"
             tabIndex={0}
@@ -271,21 +281,68 @@ export const WhiteboardStudio: React.FC<Props> = ({
             }}
             onKeyDown={(e) => e.key === 'Enter' && setTemplateId('creative/sketch-cards-explainer')}
           >
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-              <div style={{ width: 76, height: 52, borderRadius: 8, background: '#F4F0E2', border: '2px solid #C94A38', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 5, flexShrink: 0 }}>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <div style={{ width: 64, height: 48, borderRadius: 8, background: '#F4F0E2', border: '2px solid #C94A38', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 4, flexShrink: 0 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 7, background: '#C94A38', color: '#fff', borderRadius: 99, padding: '1px 4px', fontWeight: 700 }}>BƯỚC 1</span>
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#E87A2E' }} />
+                  <span style={{ fontSize: 6, background: '#C94A38', color: '#fff', borderRadius: 99, padding: '1px 3px', fontWeight: 700 }}>B1</span>
+                  <span style={{ width: 5, height: 5, borderRadius: '50%', background: '#E87A2E' }} />
                 </div>
-                <div style={{ height: 14, borderRadius: 3, background: '#FAF3C8', border: '1px solid #1E1B18' }} />
+                <div style={{ height: 12, borderRadius: 3, background: '#FAF3C8', border: '1px solid #1E1B18' }} />
               </div>
-              <div>
-                <Space size={6} wrap>
-                  <Typography.Text strong>Sketch Cards Explainer</Typography.Text>
-                  <Tag color="volcano" style={{ margin: 0, fontSize: 10 }}>creative/sketch-cards-explainer</Tag>
-                </Space>
-                <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
-                  Giấy kem ấm, pill tiến độ đỏ + chấm cam, tiêu đề viết tay gạch chân cong, nhãn dán vàng kem.
+              <div style={{ minWidth: 0 }}>
+                <Typography.Text strong style={{ display: 'block', fontSize: 13 }}>Sketch Cards Explainer</Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
+                  Giấy kem ấm & nhãn vàng kem.
+                </Typography.Text>
+              </div>
+            </div>
+          </div>
+        </Col>
+        <Col xs={24} sm={12} xl={6}>
+          <div
+            role="button"
+            tabIndex={0}
+            className={`template-pick-card ${templateId === 'creative/editorial-mindmap' ? 'active' : ''}`}
+            onClick={() => {
+              setTemplateId('creative/editorial-mindmap');
+              setPaperStyle('kraft');
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && setTemplateId('creative/editorial-mindmap')}
+          >
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <div style={{ width: 64, height: 48, borderRadius: 8, background: '#E8DCC4', border: '2px solid #9A3412', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, flexShrink: 0 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#C2410C', border: '1px solid #382214' }} />
+                <div style={{ width: 42, height: 16, borderRadius: 4, background: '#FCF6E8', border: '1.5px solid #784A2A' }} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <Typography.Text strong style={{ display: 'block', fontSize: 13 }}>Editorial Mindmap</Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
+                  Giấy Kraft ấm & thẻ ghim nét đôi.
+                </Typography.Text>
+              </div>
+            </div>
+          </div>
+        </Col>
+        <Col xs={24} sm={12} xl={6}>
+          <div
+            role="button"
+            tabIndex={0}
+            className={`template-pick-card ${templateId === 'creative/dark-chalk-explainer' ? 'active' : ''}`}
+            onClick={() => {
+              setTemplateId('creative/dark-chalk-explainer');
+              setPaperStyle('chalkboard');
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && setTemplateId('creative/dark-chalk-explainer')}
+          >
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <div style={{ width: 64, height: 48, borderRadius: 8, background: '#161E22', border: '2px solid #FACC15', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 4, padding: 4, flexShrink: 0 }}>
+                <div style={{ width: 40, height: 6, borderRadius: 2, background: '#FACC15' }} />
+                <div style={{ width: 46, height: 16, borderRadius: 4, background: '#202E34', border: '1px dashed rgba(250,204,21,0.8)' }} />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <Typography.Text strong style={{ display: 'block', fontSize: 13 }}>Bảng Đen Phấn Vàng</Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
+                  Nền tối tương phản cao & phấn vàng.
                 </Typography.Text>
               </div>
             </div>
@@ -336,7 +393,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 Chép Prompt AI
               </Button>
               <Button icon={<AppstoreOutlined />} onClick={() => setCompDrawer(true)}>
-                1.344 Thành phần vẽ
+                {TOTAL_COMPONENTS.toLocaleString('vi-VN')} Thành phần ({TOTAL_DOMAINS} lĩnh vực)
               </Button>
               <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
                 Đạo diễn AI
@@ -460,7 +517,6 @@ export const WhiteboardStudio: React.FC<Props> = ({
                           { value: 'paper', label: 'Giấy Kem Mỹ Thuật' },
                           { value: 'sketch_cream', label: '★ Giấy Kem Ấm (Sketch Cards)' },
                           { value: 'whiteboard', label: 'Bảng Trắng Marker' },
-                          { value: 'whiteboard', label: 'Bảng Trắng Marker' },
                           { value: 'kraft', label: 'Giấy Kraft Cổ Điển' },
                           { value: 'notebook', label: 'Sổ Tay Kẻ Ô' },
                           { value: 'chalkboard', label: 'Bảng Đen Phấn Trắng' },
@@ -552,23 +608,27 @@ export const WhiteboardStudio: React.FC<Props> = ({
         </Col>
       </Row>
 
-      <ComponentBrowserDrawer
-        open={compDrawer}
-        onClose={() => setCompDrawer(false)}
-        onInsert={(it) => {
-          const token = ` @${it.id}`;
-          const el: HTMLTextAreaElement | undefined = taRef.current?.resizableTextArea?.textArea;
-          if (!el) {
-            setScript((prev) => `${prev.trimEnd()}${token}`);
-          } else {
-            const start = el.selectionStart ?? script.length;
-            const end = el.selectionEnd ?? script.length;
-            setScript(`${script.slice(0, start)}${token}${script.slice(end)}`);
-          }
-          setCompDrawer(false);
-          message.success(`Đã chèn thành phần @${it.id} (${it.name})`);
-        }}
-      />
+      {compDrawer && (
+        <Suspense fallback={null}>
+          <ComponentBrowserDrawer
+            open={compDrawer}
+            onClose={() => setCompDrawer(false)}
+            onInsert={(it) => {
+              const token = ` @${it.id}`;
+              const el: HTMLTextAreaElement | undefined = taRef.current?.resizableTextArea?.textArea;
+              if (!el) {
+                setScript((prev) => `${prev.trimEnd()}${token}`);
+              } else {
+                const start = el.selectionStart ?? script.length;
+                const end = el.selectionEnd ?? script.length;
+                setScript(`${script.slice(0, start)}${token}${script.slice(end)}`);
+              }
+              setCompDrawer(false);
+              message.success(`Đã chèn thành phần @${it.id} (${it.name})`);
+            }}
+          />
+        </Suspense>
+      )}
 
       <AIDirectorModal
         open={aiModal}

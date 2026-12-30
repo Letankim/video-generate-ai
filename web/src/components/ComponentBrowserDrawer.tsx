@@ -22,6 +22,10 @@ const PALETTE_DOT: Record<string, string> = {
   food: '#d88034',
   eco: '#40a85c',
   lifestyle: '#d66894',
+  heritage: '#c43830',
+  parenting: '#ea885c',
+  craft: '#3e6c92',
+  mindful: '#4c9a8e',
 };
 
 const STATE_LABEL: Record<string, { label: string; color: string }> = {

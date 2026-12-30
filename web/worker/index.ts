@@ -635,7 +635,7 @@ export default {
           tu_nhien: d.tu_nhien !== false,
           mau: d.mau === 'it' ? 'it' : 'het',
           paper_style: ['paper', 'whiteboard', 'kraft', 'notebook', 'chalkboard', 'sketch_cream'].includes(d.paper_style) ? d.paper_style : 'paper',
-          template_id: d.template_id === 'creative/sketch-cards-explainer' ? 'creative/sketch-cards-explainer' : 'classic_whiteboard',
+          template_id: ['classic_whiteboard', 'creative/sketch-cards-explainer', 'creative/editorial-mindmap', 'creative/dark-chalk-explainer'].includes(d.template_id) ? d.template_id : 'classic_whiteboard',
           painter_mode: d.painter_mode === 'classic' ? 'classic' : 'vp3stage',
           look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
           transition: ['auto', 'paper_flip', 'whip_pan', 'cinema_fade', 'shutter_wipe', 'iris_focus'].includes(d.transition) ? d.transition : 'auto',

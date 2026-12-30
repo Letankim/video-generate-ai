@@ -47,6 +47,10 @@ PALETTES: dict[str, dict[str, tuple[int, int, int, int]]] = {
     'food':       {'main': (216, 128, 52, 255),  'sub': (254, 234, 204, 255), 'accent': (168, 58, 48, 255),  'blob': (252, 240, 218, 200), 'dark': (142, 74, 22, 255)},
     'eco':        {'main': (64, 168, 92, 255),   'sub': (212, 244, 218, 255), 'accent': (108, 186, 218, 255),'blob': (224, 248, 228, 200), 'dark': (34, 108, 54, 255)},
     'lifestyle':  {'main': (214, 104, 148, 255), 'sub': (252, 224, 236, 255), 'accent': (238, 174, 58, 255), 'blob': (252, 236, 244, 200), 'dark': (144, 50, 88, 255)},
+    'heritage':   {'main': (196, 56, 48, 255),   'sub': (252, 226, 216, 255), 'accent': (230, 174, 46, 255), 'blob': (252, 238, 228, 200), 'dark': (134, 32, 26, 255)},
+    'parenting':  {'main': (234, 136, 92, 255),  'sub': (255, 234, 220, 255), 'accent': (82, 168, 188, 255), 'blob': (255, 242, 232, 200), 'dark': (158, 76, 42, 255)},
+    'craft':      {'main': (62, 108, 146, 255),  'sub': (216, 232, 244, 255), 'accent': (206, 118, 64, 255), 'blob': (230, 240, 248, 200), 'dark': (34, 64, 92, 255)},
+    'mindful':    {'main': (76, 154, 142, 255),  'sub': (216, 242, 236, 255), 'accent': (214, 168, 94, 255), 'blob': (230, 246, 242, 200), 'dark': (42, 96, 88, 255)},
 }
 
 # =========================================================== primitives vẽ tay 2x
@@ -806,6 +810,342 @@ def _m_fire_pressure(sk: _Sketch, p):
     sk.sparkle(840, 385, 24, p['main'])
 
 
+# =========================================================== 20 motif mới (tổng 60)
+def _m_person_thinking(sk: _Sketch, p: dict):
+    sk.blob(575, 595, 360, p['blob'])
+    sk.shadow(560, 920, 230, 34)
+    sk.rrect(365, 595, 705, 905, r=92, fill=p['main'], col=INK, w=12)
+    sk.rrect(470, 595, 600, 675, r=28, fill=CREAM, col=INK, w=9)
+    sk.ellipse(535, 430, 128, 134, fill=SKIN, col=INK, w=12)
+    sk.arc((400, 288, 670, 480), 185, 360, col=INK, w=18)
+    sk.ellipse(492, 425, 11, 14, fill=INK, col=INK, w=2, off=(0, 0))
+    sk.ellipse(578, 425, 11, 14, fill=INK, col=INK, w=2, off=(0, 0))
+    sk.line((465, 392), (512, 385), col=INK, w=8)
+    sk.line((558, 380), (608, 395), col=INK, w=8)
+    sk.line((512, 495), (566, 488), col=INK, w=8)
+    sk.polyline([(425, 700), (495, 645), (528, 558)], col=INK, w=14)
+    sk.ellipse(532, 548, 28, 22, fill=SKIN, col=INK, w=9)
+    sk.ellipse(725, 355, 22, 18, fill=WHITE, col=INK, w=8)
+    sk.ellipse(775, 315, 32, 26, fill=WHITE, col=INK, w=9)
+    sk.ellipse(845, 250, 120, 82, fill=WHITE, col=INK, w=11)
+    sk.ellipse(785, 232, 68, 58, fill=WHITE, col=None)
+    sk.ellipse(912, 258, 62, 52, fill=WHITE, col=None)
+    sk.d.line([(830, 212), (855, 200), (875, 220), (848, 248), (848, 264)], fill=p['accent'], width=12, joint='curve')
+    sk.ellipse(848, 286, 8, 8, fill=p['accent'], col=p['accent'], w=2, off=(0, 0))
+
+
+def _m_person_working(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 365, p['blob'])
+    sk.shadow(600, 918, 325, 34)
+    sk.rrect(210, 725, 990, 775, r=18, fill=(214, 178, 134, 255), col=INK, w=11)
+    sk.line((280, 775), (280, 905), col=INK, w=14)
+    sk.line((920, 775), (920, 905), col=INK, w=14)
+    sk.rrect(355, 495, 655, 725, r=80, fill=p['main'], col=INK, w=12)
+    sk.ellipse(505, 362, 108, 114, fill=SKIN, col=INK, w=12)
+    sk.arc((392, 242, 618, 412), 185, 355, col=INK, w=18)
+    sk.ellipse(470, 362, 9, 12, fill=INK, col=INK, w=2, off=(0, 0))
+    sk.ellipse(542, 362, 9, 12, fill=INK, col=INK, w=2, off=(0, 0))
+    sk.arc((478, 392, 534, 428), 10, 170, col=INK, w=7)
+    sk.polyline([(570, 725), (615, 520), (885, 520), (840, 725)], fill=p['sub'], col=INK, w=11, close=True)
+    sk.ellipse(728, 620, 26, 26, fill=p['accent'], col=INK, w=7)
+    sk.rrect(470, 705, 855, 728, r=10, fill=(195, 205, 220, 255), col=INK, w=9)
+    sk.rrect(258, 622, 336, 724, r=16, fill=WHITE, col=INK, w=9)
+    sk.arc((324, 642, 364, 698), -90, 90, col=INK, w=8)
+    sk.polyline([(285, 602), (275, 568), (292, 540)], col=p['dark'], w=6)
+    sk.polyline([(310, 602), (320, 568), (304, 540)], col=p['dark'], w=6)
+
+
+def _m_person_celebrating(sk: _Sketch, p: dict):
+    sk.blob(600, 585, 365, p['blob'])
+    sk.shadow(600, 922, 210, 32)
+    sk.line((465, 605), (305, 385), col=INK, w=24)
+    sk.ellipse(295, 372, 34, 34, fill=SKIN, col=INK, w=10)
+    sk.line((735, 605), (895, 385), col=INK, w=24)
+    sk.ellipse(905, 372, 34, 34, fill=SKIN, col=INK, w=10)
+    sk.rrect(455, 545, 745, 795, r=76, fill=p['main'], col=INK, w=12)
+    sk.line((530, 795), (495, 912), col=INK, w=20)
+    sk.line((670, 795), (705, 912), col=INK, w=20)
+    sk.ellipse(600, 392, 118, 122, fill=SKIN, col=INK, w=12)
+    sk.arc((480, 265, 720, 445), 185, 355, col=INK, w=16)
+    sk.arc((538, 365, 578, 398), 195, 345, col=INK, w=8)
+    sk.arc((622, 365, 662, 398), 195, 345, col=INK, w=8)
+    sk.arc((555, 412, 645, 472), 10, 170, col=INK, w=9)
+    sk.sparkle(250, 255, 28, p['accent'])
+    sk.sparkle(955, 255, 28, p['accent'])
+    sk.sparkle(420, 220, 20, p['dark'])
+    sk.sparkle(790, 215, 20, (238, 184, 46, 255))
+    sk.rrect(325, 290, 365, 312, r=6, fill=(238, 102, 52, 255), col=INK, w=5)
+    sk.rrect(835, 305, 875, 327, r=6, fill=(38, 168, 118, 255), col=INK, w=5)
+
+
+def _m_vietnam_lotus(sk: _Sketch, p: dict):
+    sk.blob(600, 610, 360, p['blob'])
+    sk.ellipse(600, 815, 320, 68, fill=(92, 176, 118, 255), col=INK, w=11)
+    sk.line((340, 888), (485, 888), col=(72, 148, 198, 255), w=8)
+    sk.line((695, 895), (860, 895), col=(72, 148, 198, 255), w=8)
+    left2 = [(600, 795), (345, 725), (260, 560), (425, 585), (560, 720)]
+    right2 = [(600, 795), (855, 725), (940, 560), (775, 585), (640, 720)]
+    sk.polyline(left2, fill=(248, 178, 198, 255), col=INK, w=10, close=True)
+    sk.polyline(right2, fill=(248, 178, 198, 255), col=INK, w=10, close=True)
+    left1 = [(600, 790), (415, 650), (415, 430), (540, 520), (595, 710)]
+    right1 = [(600, 790), (785, 650), (785, 430), (660, 520), (605, 710)]
+    sk.polyline(left1, fill=(242, 134, 168, 255), col=INK, w=10, close=True)
+    sk.polyline(right1, fill=(242, 134, 168, 255), col=INK, w=10, close=True)
+    center = [(600, 265), (710, 480), (685, 715), (600, 795), (515, 715), (490, 480)]
+    sk.polyline(center, fill=(252, 206, 220, 255), col=INK, w=12, close=True)
+    sk.ellipse(600, 685, 72, 42, fill=(246, 196, 56, 255), col=INK, w=9)
+    sk.sparkle(365, 315, 22, p['accent'])
+    sk.sparkle(835, 315, 22, p['accent'])
+
+
+def _m_ao_dai_culture(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 365, p['blob'])
+    sk.shadow(600, 922, 210, 30)
+    cone = [(600, 210), (885, 420), (315, 420)]
+    sk.polyline(cone, fill=(246, 222, 164, 255), col=INK, w=12, close=True)
+    for y in (270, 322, 372):
+        ratio = (y - 210) / 210.0
+        half = 285 * ratio
+        sk.line((600 - half + 10, y), (600 + half - 10, y), col=(188, 146, 86, 255), w=6)
+    sk.arc((315, 390, 885, 452), 0, 180, col=INK, w=10)
+    bodice = [(470, 470), (730, 470), (695, 650), (745, 900), (455, 900), (505, 650)]
+    sk.polyline(bodice, fill=p['main'], col=INK, w=12, close=True)
+    sk.rrect(552, 442, 648, 492, r=16, fill=p['accent'], col=INK, w=9)
+    sk.ellipse(600, 565, 44, 34, fill=p['accent'], col=INK, w=7)
+    sk.line((600, 650), (600, 895), col=p['sub'], w=8)
+    sk.sparkle(330, 550, 22, p['accent'])
+    sk.sparkle(870, 550, 22, p['accent'])
+
+
+def _m_temple_heritage(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 370, p['blob'])
+    sk.shadow(600, 918, 340, 34)
+    sk.rrect(260, 845, 940, 905, r=10, fill=(214, 206, 194, 255), col=INK, w=10)
+    sk.rrect(310, 795, 890, 848, r=10, fill=(230, 222, 210, 255), col=INK, w=10)
+    sk.rrect(355, 555, 845, 795, r=8, fill=CREAM, col=INK, w=10)
+    for cx in (415, 535, 665, 785):
+        sk.rrect(cx - 20, 555, cx + 20, 795, r=6, fill=p['main'], col=INK, w=9)
+    sk.rrect(555, 645, 645, 795, r=12, fill=p['dark'], col=INK, w=9)
+    roof1 = [(215, 560), (355, 435), (845, 435), (985, 560), (925, 578), (275, 578)]
+    sk.polyline(roof1, fill=p['main'], col=INK, w=12, close=True)
+    roof2 = [(325, 435), (465, 305), (735, 305), (875, 435)]
+    sk.polyline(roof2, fill=(182, 62, 48, 255), col=INK, w=12, close=True)
+    sk.rrect(550, 250, 650, 308, r=12, fill=p['accent'], col=INK, w=9)
+    sk.ellipse(600, 225, 22, 22, fill=p['accent'], col=INK, w=7)
+
+
+def _m_music_notes(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 360, p['blob'])
+    sk.shadow(600, 912, 260, 34)
+    sk.arc((330, 260, 870, 820), 180, 360, col=INK, w=26)
+    sk.arc((330, 260, 870, 820), 180, 360, col=p['main'], w=14)
+    sk.rrect(285, 520, 410, 775, r=52, fill=p['main'], col=INK, w=12)
+    sk.rrect(365, 550, 425, 745, r=24, fill=p['sub'], col=INK, w=9)
+    sk.rrect(790, 520, 915, 775, r=52, fill=p['main'], col=INK, w=12)
+    sk.rrect(775, 550, 835, 745, r=24, fill=p['sub'], col=INK, w=9)
+    sk.line((535, 710), (535, 470), col=INK, w=14)
+    sk.line((695, 670), (695, 430), col=INK, w=14)
+    sk.polyline([(530, 470), (700, 430), (700, 480), (530, 520)], fill=p['accent'], col=INK, w=10, close=True)
+    sk.ellipse(500, 725, 44, 34, fill=p['accent'], col=INK, w=10)
+    sk.ellipse(660, 685, 44, 34, fill=p['accent'], col=INK, w=10)
+    sk.sparkle(315, 345, 22, p['accent'])
+
+
+def _m_podcast_mic(sk: _Sketch, p: dict):
+    sk.blob(600, 595, 360, p['blob'])
+    sk.shadow(600, 916, 220, 32)
+    for r in (210, 280):
+        sk.arc((600 - r, 455 - r, 600 + r, 455 + r), -40, 40, col=p['accent'], w=11)
+        sk.arc((600 - r, 455 - r, 600 + r, 455 + r), 140, 220, col=p['accent'], w=11)
+    sk.rrect(495, 245, 705, 625, r=102, fill=p['sub'], col=INK, w=13)
+    for yy in range(320, 540, 44):
+        sk.line((525, yy), (675, yy), col=p['dark'], w=8)
+    sk.rrect(495, 470, 705, 625, r=70, fill=p['main'], col=INK, w=12)
+    sk.arc((440, 385, 760, 720), 0, 180, col=INK, w=14)
+    sk.line((600, 720), (600, 865), col=INK, w=16)
+    sk.rrect(445, 855, 755, 902, r=24, fill=p['dark'], col=INK, w=11)
+
+
+def _m_calendar_schedule(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 365, p['blob'])
+    sk.shadow(600, 915, 290, 34)
+    sk.rrect(285, 315, 915, 880, r=38, fill=WHITE, col=INK, w=13)
+    sk.rrect(285, 315, 915, 455, r=36, fill=p['main'], col=INK, w=13)
+    for hx in (430, 770):
+        sk.rrect(hx - 20, 245, hx + 20, 360, r=20, fill=p['accent'], col=INK, w=10)
+    for r in range(3):
+        for c in range(4):
+            x0 = 350 + c * 130
+            y0 = 515 + r * 112
+            is_hi = (r == 1 and c == 2)
+            fill_c = p['accent'] if is_hi else p['sub']
+            sk.rrect(x0, y0, x0 + 96, y0 + 82, r=14, fill=fill_c, col=INK, w=7)
+            if is_hi:
+                sk.polyline([(x0 + 26, y0 + 44), (x0 + 44, y0 + 62), (x0 + 74, y0 + 24)], col=WHITE, w=10)
+
+
+def _m_envelope_email(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 365, p['blob'])
+    sk.shadow(600, 905, 300, 32)
+    sk.rrect(365, 265, 835, 650, r=24, fill=WHITE, col=INK, w=11)
+    for yy, wd in ((340, 310), (402, 260), (464, 210)):
+        sk.line((425, yy), (425 + wd, yy), col=p['dark'], w=10)
+    sk.ellipse(765, 385, 48, 48, fill=(36, 168, 118, 255), col=INK, w=9)
+    sk.polyline([(740, 385), (758, 405), (792, 366)], col=WHITE, w=10)
+    sk.rrect(265, 495, 935, 875, r=26, fill=p['sub'], col=INK, w=13)
+    sk.polyline([(265, 505), (600, 725), (935, 505)], col=INK, w=12)
+    sk.polyline([(265, 865), (505, 665)], col=INK, w=9)
+    sk.polyline([(935, 865), (695, 665)], col=INK, w=9)
+    sk.ellipse(600, 725, 40, 40, fill=p['accent'], col=INK, w=9)
+
+
+def _m_magnifying_glass(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 365, p['blob'])
+    sk.shadow(600, 920, 260, 30)
+    sk.rrect(260, 300, 720, 860, r=26, fill=WHITE, col=INK, w=11)
+    for yy in (400, 470, 540, 610, 680, 750):
+        sk.line((320, yy), (650 if yy % 140 else 560, yy), col=p['sub'], w=14)
+    sk.polyline([(695, 675), (925, 905)], col=p['dark'], w=44)
+    sk.polyline([(695, 675), (925, 905)], col=INK, w=10)
+    sk.ellipse(575, 520, 200, 200, fill=p['main'], col=INK, w=13)
+    sk.ellipse(575, 520, 152, 152, fill=(224, 244, 255, 220), col=INK, w=10)
+    sk.arc((465, 415, 685, 635), 205, 280, col=WHITE, w=14)
+    sk.sparkle(835, 315, 26, p['accent'])
+
+
+def _m_key_unlock(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 365, p['blob'])
+    sk.shadow(600, 912, 265, 32)
+    sk.arc((605, 260, 845, 520), 180, 330, col=INK, w=20)
+    sk.rrect(565, 495, 915, 835, r=42, fill=p['main'], col=INK, w=13)
+    sk.ellipse(740, 640, 40, 40, fill=WHITE, col=INK, w=9)
+    sk.rrect(724, 665, 756, 745, r=12, fill=WHITE, col=INK, w=8)
+    sk.ellipse(345, 435, 118, 118, fill=p['accent'], col=INK, w=13)
+    sk.ellipse(345, 435, 48, 48, fill=p['blob'], col=INK, w=10)
+    sk.line((345, 553), (345, 860), col=p['accent'], w=34)
+    sk.line((345, 553), (345, 860), col=INK, w=10)
+    sk.rrect(365, 725, 455, 765, r=10, fill=p['accent'], col=INK, w=10)
+    sk.rrect(365, 800, 430, 838, r=10, fill=p['accent'], col=INK, w=10)
+    sk.sparkle(895, 305, 28, p['accent'])
+
+
+def _m_bridge_connect(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 370, p['blob'])
+    sk.rrect(170, 620, 360, 885, r=28, fill=p['sub'], col=INK, w=11)
+    sk.rrect(840, 620, 1030, 885, r=28, fill=p['sub'], col=INK, w=11)
+    sk.rrect(355, 795, 845, 885, r=14, fill=(142, 206, 238, 255), col=INK, w=9)
+    sk.rrect(210, 560, 990, 625, r=18, fill=p['main'], col=INK, w=12)
+    sk.arc((310, 385, 890, 745), 180, 360, col=p['accent'], w=18)
+    for px in (415, 510, 600, 690, 785):
+        dy = math.sqrt(max(0, 1 - ((px - 600) / 290.0) ** 2)) * 180
+        sk.line((px, 560), (px, 560 - dy), col=INK, w=9)
+    sk.arrow((250, 340), (945, 340), col=p['dark'], w=12, head=34)
+
+
+def _m_mountain_peak(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 365, p['blob'])
+    sk.shadow(600, 912, 345, 34)
+    sk.ellipse(795, 335, 72, 72, fill=(252, 212, 92, 255), col=INK, w=10)
+    sk.polyline([(560, 865), (785, 480), (980, 865)], fill=p['sub'], col=INK, w=11, close=True)
+    sk.polyline([(195, 875), (535, 310), (845, 875)], fill=p['main'], col=INK, w=13, close=True)
+    sk.polyline([(435, 495), (535, 310), (628, 480), (575, 448), (535, 505), (490, 448)], fill=WHITE, col=INK, w=9, close=True)
+    sk.line((535, 310), (535, 195), col=INK, w=11)
+    sk.polyline([(535, 200), (665, 240), (535, 285)], fill=p['accent'], col=INK, w=10, close=True)
+
+
+def _m_puzzle_piece(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 365, p['blob'])
+    sk.shadow(600, 902, 280, 34)
+    sk.rrect(285, 305, 595, 605, r=28, fill=p['main'], col=INK, w=12)
+    sk.ellipse(615, 455, 56, 56, fill=p['main'], col=INK, w=12)
+    sk.rrect(605, 305, 915, 605, r=28, fill=p['accent'], col=INK, w=12)
+    sk.ellipse(615, 455, 56, 56, fill=p['main'], col=INK, w=10)
+    sk.rrect(285, 600, 595, 890, r=28, fill=p['sub'], col=INK, w=12)
+    sk.ellipse(440, 590, 52, 52, fill=p['sub'], col=INK, w=10)
+    sk.rrect(635, 625, 945, 915, r=28, fill=WHITE, col=INK, w=12)
+    sk.ellipse(790, 615, 52, 52, fill=WHITE, col=INK, w=10)
+    sk.sparkle(925, 285, 24, p['accent'])
+
+
+def _m_newspaper_press(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 365, p['blob'])
+    sk.shadow(600, 905, 320, 32)
+    sk.rrect(300, 295, 930, 860, r=22, fill=p['sub'], col=INK, w=11)
+    sk.rrect(250, 250, 875, 840, r=22, fill=CREAM, col=INK, w=13)
+    sk.rrect(295, 295, 830, 392, r=12, fill=p['main'], col=INK, w=10)
+    sk.line((335, 344), (695, 344), col=WHITE, w=18)
+    sk.rrect(295, 430, 575, 665, r=12, fill=p['sub'], col=INK, w=9)
+    sk.polyline([(305, 645), (390, 535), (465, 610), (520, 560), (565, 645)], fill=p['dark'], col=INK, w=6, close=True)
+    for yy in (445, 495, 545, 595, 645):
+        sk.line((610, yy), (825, yy), col=INK_SOFT, w=10)
+    for yy in (715, 765):
+        sk.line((295, yy), (825, yy), col=INK_SOFT, w=10)
+
+
+def _m_credit_card(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 365, p['blob'])
+    sk.shadow(600, 880, 320, 34)
+    sk.rrect(295, 310, 915, 685, r=36, fill=p['sub'], col=INK, w=11)
+    sk.rrect(220, 415, 860, 815, r=38, fill=p['main'], col=INK, w=13)
+    sk.rrect(285, 545, 405, 645, r=18, fill=(246, 204, 78, 255), col=INK, w=9)
+    sk.line((345, 545), (345, 645), col=INK, w=6)
+    sk.line((285, 595), (405, 595), col=INK, w=6)
+    for bx in (285, 405, 525, 645):
+        sk.line((bx, 725), (bx + 86, 725), col=WHITE, w=14)
+    sk.ellipse(735, 525, 44, 44, fill=p['accent'], col=INK, w=7)
+    sk.ellipse(775, 525, 44, 44, fill=(252, 208, 66, 230), col=INK, w=7)
+
+
+def _m_storefront_shop(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 370, p['blob'])
+    sk.shadow(600, 912, 340, 34)
+    sk.rrect(275, 440, 925, 885, r=16, fill=CREAM, col=INK, w=12)
+    sk.rrect(325, 545, 625, 765, r=14, fill=(208, 236, 252, 255), col=INK, w=10)
+    sk.rrect(685, 545, 865, 885, r=14, fill=p['sub'], col=INK, w=10)
+    sk.ellipse(825, 720, 12, 12, fill=p['accent'], col=INK, w=4, off=(0, 0))
+    n_stripes = 6
+    sw = 720 / n_stripes
+    for i in range(n_stripes):
+        x0 = 240 + i * sw
+        col_s = p['main'] if i % 2 == 0 else WHITE
+        sk.rrect(x0, 345, x0 + sw, 485, r=24, fill=col_s, col=INK, w=10)
+    sk.rrect(340, 235, 860, 330, r=22, fill=p['accent'], col=INK, w=11)
+    sk.line((415, 282), (785, 282), col=WHITE, w=16)
+
+
+def _m_airplane_travel(sk: _Sketch, p: dict):
+    sk.blob(600, 595, 365, p['blob'])
+    pts = [(210, 775), (340, 685), (490, 590), (615, 505)]
+    for i in range(len(pts) - 1):
+        sk.line(pts[i], pts[i + 1], col=p['accent'], w=12)
+    sk.ellipse(310, 815, 92, 46, fill=WHITE, col=INK, w=9)
+    sk.ellipse(865, 710, 86, 42, fill=WHITE, col=INK, w=9)
+    plane = [(455, 560), (885, 325), (945, 355), (535, 620)]
+    sk.polyline(plane, fill=WHITE, col=INK, w=12, close=True)
+    wing_top = [(585, 500), (615, 260), (685, 275), (675, 455)]
+    wing_bot = [(635, 555), (845, 655), (785, 685), (565, 600)]
+    tail = [(455, 560), (390, 425), (455, 415), (515, 525)]
+    sk.polyline(wing_top, fill=p['main'], col=INK, w=11, close=True)
+    sk.polyline(wing_bot, fill=p['main'], col=INK, w=11, close=True)
+    sk.polyline(tail, fill=p['accent'], col=INK, w=10, close=True)
+
+
+def _m_graduation_scroll(sk: _Sketch, p: dict):
+    sk.blob(600, 600, 365, p['blob'])
+    sk.shadow(600, 912, 260, 34)
+    cap_top = [(600, 235), (935, 395), (600, 545), (265, 395)]
+    sk.polyline(cap_top, fill=p['dark'], col=INK, w=12, close=True)
+    base = [(425, 470), (600, 545), (775, 470), (775, 595), (600, 655), (425, 595)]
+    sk.polyline(base, fill=p['main'], col=INK, w=11, close=True)
+    sk.line((600, 395), (865, 455), col=p['accent'], w=12)
+    sk.line((865, 455), (865, 610), col=p['accent'], w=12)
+    sk.ellipse(865, 625, 22, 34, fill=p['accent'], col=INK, w=8)
+    sk.rrect(325, 725, 875, 835, r=52, fill=CREAM, col=INK, w=12)
+    sk.rrect(565, 720, 635, 840, r=14, fill=p['accent'], col=INK, w=9)
+    sk.ellipse(545, 780, 28, 22, fill=p['accent'], col=INK, w=7)
+    sk.ellipse(655, 780, 28, 22, fill=p['accent'], col=INK, w=7)
+
+
 MOTIF_DRAWERS: dict[str, Callable[[_Sketch, dict], None]] = {
     'brain_neural': _m_brain_neural,
     'smartphone_feed': _m_smartphone_feed,
@@ -847,6 +1187,26 @@ MOTIF_DRAWERS: dict[str, Callable[[_Sketch, dict], None]] = {
     'magnet_funnel': _m_magnet_funnel,
     'globe_network': _m_globe_network,
     'fire_pressure': _m_fire_pressure,
+    'person_thinking': _m_person_thinking,
+    'person_working': _m_person_working,
+    'person_celebrating': _m_person_celebrating,
+    'vietnam_lotus': _m_vietnam_lotus,
+    'ao_dai_culture': _m_ao_dai_culture,
+    'temple_heritage': _m_temple_heritage,
+    'music_notes': _m_music_notes,
+    'podcast_mic': _m_podcast_mic,
+    'calendar_schedule': _m_calendar_schedule,
+    'envelope_email': _m_envelope_email,
+    'magnifying_glass': _m_magnifying_glass,
+    'key_unlock': _m_key_unlock,
+    'bridge_connect': _m_bridge_connect,
+    'mountain_peak': _m_mountain_peak,
+    'puzzle_piece': _m_puzzle_piece,
+    'newspaper_press': _m_newspaper_press,
+    'credit_card': _m_credit_card,
+    'storefront_shop': _m_storefront_shop,
+    'airplane_travel': _m_airplane_travel,
+    'graduation_scroll': _m_graduation_scroll,
 }
 
 
@@ -919,9 +1279,10 @@ def _draw_badge(sk: _Sketch, label: str, p: dict) -> None:
     sk.d.text((bx0 + 34, by0 + 10), txt, font=font, fill=INK)
 
 
-# =========================================================== API công khai + khớp từ khóa
+# =========================================================== API công khai + inverted index <2ms
 _CATALOG_CACHE: dict[str, dict] | None = None
-_NORM_INDEX: list[tuple[str, str, set[str], list[str]]] | None = None
+_NORM_LIST: list[tuple[str, str, set[str], list[str]]] | None = None
+_TOKEN_INDEX: dict[str, list[int]] | None = None
 
 
 def _norm(s: str) -> str:
@@ -931,21 +1292,47 @@ def _norm(s: str) -> str:
 
 
 def load_catalog() -> dict[str, dict]:
-    global _CATALOG_CACHE, _NORM_INDEX
+    global _CATALOG_CACHE, _NORM_LIST, _TOKEN_INDEX
     if _CATALOG_CACHE is None:
+        cat: dict[str, dict] = {}
         try:
             with open(CATALOG_PATH, encoding='utf-8') as fh:
                 data = json.load(fh)
-            _CATALOG_CACHE = {it['id']: it for it in data.get('items', [])}
+            if data.get('v') == 2:
+                domains = data.get('domains', [])
+                motifs = data.get('motifs', [])
+                states = data.get('states', [])
+                for row in data.get('items', []):
+                    cid, name, di, mi, si, badge, kw_str = row
+                    dm = domains[di]
+                    kws = [k.strip() for k in str(kw_str or '').split('|') if k.strip()]
+                    cat[cid] = {
+                        'id': cid,
+                        'name': name,
+                        'domain': dm['id'],
+                        'domain_label': dm['label'],
+                        'palette': dm['palette'],
+                        'motif': motifs[mi],
+                        'state': states[si],
+                        'badge': badge,
+                        'keywords': kws,
+                    }
+            else:
+                cat = {it['id']: it for it in data.get('items', [])}
         except Exception:
-            _CATALOG_CACHE = {}
-        _NORM_INDEX = []
-        for cid, it in _CATALOG_CACHE.items():
+            cat = {}
+        _CATALOG_CACHE = cat
+        _NORM_LIST = []
+        _TOKEN_INDEX = {}
+        for idx, (cid, it) in enumerate(cat.items()):
             name_n = _norm(it.get('name', ''))
             dom_n = _norm(it.get('domain_label', ''))
             kws = [_norm(k) for k in it.get('keywords', []) if _norm(k)]
             toks = set(name_n.split()) | set(dom_n.split()) | set(w for kw in kws for w in kw.split())
-            _NORM_INDEX.append((cid, name_n, toks, kws))
+            _NORM_LIST.append((cid, name_n, toks, kws))
+            for tok in toks:
+                if len(tok) > 1 and tok not in _STOP:
+                    _TOKEN_INDEX.setdefault(tok, []).append(idx)
     return _CATALOG_CACHE
 
 
@@ -987,18 +1374,38 @@ def render_component(comp_id: str, size: int = 600) -> Image.Image:
     return _render_cached(cid, int(size)).copy()
 
 
+def render_component_data_uri(comp_id: str, size: int = 520) -> str:
+    """Trả về PNG Data URI base64 của thành phần vẽ tay (tối ưu nhúng HTML Bản Tin)."""
+    import base64
+    import io
+    im = render_component(comp_id, size=size)
+    buf = io.BytesIO()
+    im.save(buf, format='PNG', optimize=True)
+    return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode('ascii')
+
+
 _STOP = {
     'va', 'la', 'co', 'cho', 'cua', 'the', 'nhung', 'mot', 'cac', 'nhieu', 'khi', 'thi', 'se',
     'da', 'duoc', 'de', 'den', 'tu', 'voi', 'trong', 'ban', 'minh', 'nay', 'do', 'ra', 'vao',
     'len', 'xuong', 'hay', 'hon', 'nhu', 'rat', 'qua', 'lam', 'biet', 'thay', 'noi', 'ngay',
-    'khong', 'chua', 'roi', 'cung', 'con', 'se', 'nhung', 'ma', 'vi', 'nen', 'o', 'tai',
+    'khong', 'chua', 'roi', 'cung', 'con', 'ma', 'vi', 'nen', 'o', 'tai',
+}
+
+
+_GENERIC_VAR_KWS = {
+    'tang', 'tot hon', 'hieu qua', 'but pha', 'sai lam', 'bay', 'nguy co', 'rui ro', 'luu y',
+    'cach lam', 'giai phap', 'bi quyet', 'chuan', 'giam', 'tut doc', 'thua lo', 'kem hieu qua',
+    'lap lai', 'thoi quen', 'chu ky', 'mac ket', 'khoa chat', 'bi chan', 'kho khan', 'be tac',
+    'thoi diem', 'hen gio', 'kip thoi', 'nhip do', 'khac biet', 'doi chieu', 'lua chon', 'hai mat',
+    'cot loi', 'bao ve', 'uu tien', 'mau chot', 'tang truong', 'canh bao', 'quy trinh', 'suy giam',
+    'vong lap', 'rao can', 'dung luc', 'so sanh', 'trong tam', 'truoc', 'sau', 'nhanh',
 }
 
 
 def match_component(text_big: str, text_say: str, used=()) -> tuple[str | None, float]:
-    """Khớp ngữ nghĩa tốt nhất trong 1.200+ thành phần vẽ tay (ưu tiên chưa dùng)."""
+    """Khớp ngữ nghĩa siêu nhanh (<2ms) trên 5.000+ thành phần nhờ inverted token index."""
     load_catalog()
-    if not _NORM_INDEX:
+    if not _NORM_LIST or not _TOKEN_INDEX:
         return None, 0.0
     used_set = {_strip_prefix(u) for u in used if u}
     big_n = _norm(text_big)
@@ -1006,21 +1413,51 @@ def match_component(text_big: str, text_say: str, used=()) -> tuple[str | None, 
     full_n = f'{big_n} {say_n}'.strip()
     big_toks = {w for w in big_n.split() if len(w) > 1 and w not in _STOP}
     say_toks = {w for w in say_n.split() if len(w) > 1 and w not in _STOP}
+    all_toks = big_toks | say_toks
+    if not all_toks:
+        return None, 0.0
 
+    # Bỏ qua các token quá chung chung khi gom ứng viên nếu có token cụ thể
+    specific_big = {w for w in big_toks if w not in _GENERIC_VAR_KWS}
+    specific_say = {w for w in say_toks if w not in _GENERIC_VAR_KWS}
+    q_big = specific_big or big_toks
+    q_say = specific_say or say_toks
+
+    hits: dict[int, float] = {}
+    for tok in q_big:
+        df = len(_TOKEN_INDEX.get(tok, ()))
+        idf = 1.0 if df < 80 else (0.5 if df < 400 else 0.15)
+        for idx in _TOKEN_INDEX.get(tok, ()):
+            hits[idx] = hits.get(idx, 0.0) + 2.4 * idf
+    for tok in q_say - q_big:
+        df = len(_TOKEN_INDEX.get(tok, ()))
+        idf = 1.0 if df < 80 else (0.5 if df < 400 else 0.15)
+        for idx in _TOKEN_INDEX.get(tok, ()):
+            hits[idx] = hits.get(idx, 0.0) + 0.9 * idf
+    if not hits:
+        return None, 0.0
+
+    cand_indices = sorted(hits, key=hits.__getitem__, reverse=True)[:180]
     best_id, best_sc = None, 0.0
-    for cid, name_n, toks, kws in _NORM_INDEX:
+    for idx in cand_indices:
+        cid, name_n, toks, kws = _NORM_LIST[idx]
+        base_name = name_n.split('  ')[0].strip()
         sc = 0.0
         for kw in kws:
             if not kw:
                 continue
+            mult = 0.18 if kw in _GENERIC_VAR_KWS else 1.0
             if kw in big_n:
-                sc += 6.0 + min(len(kw.split()), 3) * 1.8
+                sc += (6.5 + min(len(kw.split()), 3) * 2.0) * mult
             elif kw in say_n:
-                sc += 2.6 + min(len(kw.split()), 3) * 0.9
-        if name_n and name_n in full_n:
-            sc += 8.0
-        sc += 1.4 * len(big_toks & toks)
-        sc += 0.55 * len(say_toks & toks)
+                sc += (2.8 + min(len(kw.split()), 3) * 1.0) * mult
+        if base_name and base_name in full_n:
+            sc += 10.0
+        sc += 1.6 * len(q_big & toks)
+        sc += 0.6 * len(q_say & toks)
+        # Ưu tiên biến thể gốc nếu điểm bằng nhau để nhãn sạch & đúng trọng tâm hơn
+        if not any(cid.endswith(suf) for suf in ('_so_sanh', '_vong_lap', '_rao_can', '_dung_luc', '_trong_tam', '_suy_giam')):
+            sc += 0.35
         if cid in used_set:
             sc *= 0.08
         if sc > best_sc:

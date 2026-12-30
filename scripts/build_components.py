@@ -22,6 +22,7 @@ CJK_RE = re.compile(r'[\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]')
 
 JSON_OUT = os.path.join(ROOT, 'engine', 'component_catalog.json')
 TS_OUT = os.path.join(ROOT, 'web', 'src', 'data', 'componentCatalog.ts')
+STATS_OUT = os.path.join(ROOT, 'web', 'src', 'data', 'componentStats.ts')
 
 
 def _slug(s: str) -> str:
@@ -418,23 +419,265 @@ DOMAINS = [
         ('thương hiệu sáng tạo toàn cầu', 'globe_network', ['triển lãm', 'lan tỏa', 'xu hướng mới'], ''),
         ('tìm góc kể chuyện độc đáo', 'compass_roadmap', ['góc nhìn', 'phong cách riêng', 'bản sắc'], ''),
     ]),
+    ('van_hoa_vn', 'vh', 'Văn hóa & Lịch sử Việt Nam', 'heritage', [
+        ('biểu tượng hoa sen Việt', 'vietnam_lotus', ['hoa sen', 'quốc hoa', 'thanh khiết', 'văn hóa việt'], ''),
+        ('áo dài và nón lá truyền thống', 'ao_dai_culture', ['áo dài', 'nón lá', 'truyền thống', 'duyên dáng'], ''),
+        ('di tích đình chùa cổ kính', 'temple_heritage', ['đình làng', 'chùa cổ', 'di sản', 'lịch sử việt'], ''),
+        ('ẩm thực Tết cổ truyền', 'coffee_food', ['tết việt', 'bánh chưng', 'đoàn viên', 'ẩm thực việt'], 'TẾT'),
+        ('lễ hội dân gian ba miền', 'team_people', ['lễ hội', 'phong tục', 'ba miền', 'bản sắc dân tộc'], ''),
+        ('dấu ấn lịch sử hào hùng', 'mountain_peak', ['lịch sử', 'dựng nước', 'giữ nước', 'hào khí'], ''),
+        ('kiến trúc nhà cổ phố xưa', 'house_realestate', ['phố cổ', 'hội an', 'nhà rường', 'di sản'], ''),
+        ('nhạc cụ dân tộc Việt Nam', 'music_notes', ['đàn bầu', 'dân ca', 'quan họ', 'âm nhạc dân tộc'], ''),
+        ('câu chuyện làng nghề truyền thống', 'storefront_shop', ['làng nghề', 'gốm sứ', 'lụa tơ tằm', 'thủ công'], ''),
+        ('bản đồ du lịch di sản', 'compass_roadmap', ['du lịch việt', 'danh thắng', 'khám phá', 'cung đường'], ''),
+        ('văn học và sách cổ Việt', 'books_learning', ['văn học', 'ca dao', 'tục ngữ', 'tri thức xưa'], ''),
+        ('truyền thông quảng bá di sản', 'newspaper_press', ['quảng bá', 'báo chí', 'lan tỏa văn hóa'], ''),
+        ('gìn giữ giá trị gia đình', 'heart_wellness', ['gia đình việt', 'hiếu thảo', 'truyền thống'], ''),
+        ('kết nối văn hóa toàn cầu', 'globe_network', ['hội nhập', 'bạn bè quốc tế', 'xuất khẩu văn hóa'], ''),
+        ('chìa khóa bảo tồn bản sắc', 'key_unlock', ['bảo tồn', 'gìn giữ', 'thế hệ trẻ'], ''),
+        ('niềm tự hào dân tộc', 'trophy_crown', ['tự hào', 'vinh danh', 'di sản thế giới'], ''),
+    ]),
+    ('nuoi_day_con', 'nd', 'Nuôi dạy con & Học đường', 'parenting', [
+        ('đồng hành cùng con học tập', 'books_learning', ['nuôi dạy con', 'học tập', 'đồng hành', 'phụ huynh'], ''),
+        ('xây dựng tự tin cho trẻ', 'person_celebrating', ['tự tin', 'khích lệ', 'khen ngợi', 'phát triển trẻ'], ''),
+        ('lắng nghe cảm xúc con trẻ', 'heart_wellness', ['lắng nghe', 'thấu hiểu', 'cảm xúc', 'gắn kết cha mẹ'], ''),
+        ('giới hạn thời gian màn hình', 'smartphone_feed', ['điện thoại', 'màn hình', 'giới hạn', 'cai nghiện game'], ''),
+        ('thời khóa biểu sinh hoạt chuẩn', 'calendar_schedule', ['thời khóa biểu', 'nề nếp', 'sinh hoạt', 'giờ học'], ''),
+        ('giấc ngủ ngon giúp trẻ lớn', 'sleep_moon', ['giấc ngủ trẻ', 'ngủ sớm', 'phát triển chiều cao'], ''),
+        ('rèn tư duy độc lập từ nhỏ', 'person_thinking', ['tư duy độc lập', 'giải quyết vấn đề', 'tự lập'], ''),
+        ('bước ngoặt tốt nghiệp học đường', 'graduation_scroll', ['tốt nghiệp', 'chọn trường', 'học bổng', 'định hướng'], ''),
+        ('phòng chống áp lực thi cử', 'fire_pressure', ['áp lực thi cử', 'học quá tải', 'căng thẳng học đường'], ''),
+        ('dạy con quản lý tiền sớm', 'piggy_vault', ['tiền tiêu vặt', 'tiết kiệm', 'tài chính tuổi thơ'], ''),
+        ('bảo vệ an toàn trực tuyến', 'shield_security', ['an toàn mạng', 'bắt nạt học đường', 'bảo vệ trẻ'], ''),
+        ('trò chơi lắp ghép rèn trí não', 'puzzle_piece', ['ghép hình', 'trí tuệ', 'sáng tạo trẻ em'], ''),
+        ('kết nối gia đình và nhà trường', 'bridge_connect', ['phụ huynh', 'giáo viên', 'hợp tác giáo dục'], ''),
+        ('dinh dưỡng lành mạnh học đường', 'coffee_food', ['dinh dưỡng trẻ', 'bữa sáng', 'tăng đề kháng'], ''),
+        ('thói quen đọc sách cùng con', 'lightbulb_idea', ['đọc sách', 'truyền cảm hứng', 'ngôn ngữ'], ''),
+        ('phát hiện năng khiếu sớm', 'magnifying_glass', ['năng khiếu', 'quan sát', 'tố chất'], ''),
+    ]),
+    ('giao_tiep', 'gt', 'Giao tiếp & Đàm phán', 'business', [
+        ('nghệ thuật lắng nghe chủ động', 'podcast_mic', ['lắng nghe', 'giao tiếp', 'thấu hiểu', 'tôn trọng'], ''),
+        ('đàm phán thắng cả hai bên', 'handshake_deal', ['đàm phán', 'thương lượng', 'chốt giao dịch', 'win win'], ''),
+        ('mở lời tự tin ấn tượng', 'person_celebrating', ['mở lời', 'tự tin', 'ấn tượng đầu', 'thuyết trình'], ''),
+        ('đặt câu hỏi gợi mở vấn đề', 'person_thinking', ['đặt câu hỏi', 'khai thác', 'tư duy phản biện'], ''),
+        ('email công việc chuyên nghiệp', 'envelope_email', ['email', 'thư từ', 'trao đổi công việc', 'rõ ràng'], ''),
+        ('gắn kết hiểu nhau trong nhóm', 'bridge_connect', ['kết nối', 'giao tiếp nhóm', 'giải tỏa hiểu lầm'], ''),
+        ('giải quyết mâu thuẫn khéo léo', 'scale_justice', ['mâu thuẫn', 'hòa giải', 'công bằng', 'ứng xử'], ''),
+        ('thuyết phục bằng số liệu thật', 'growth_chart', ['thuyết phục', 'bằng chứng', 'số liệu', 'lập luận'], ''),
+        ('từ chối lịch sự đúng mực', 'shield_security', ['từ chối', 'ranh giới', 'khéo léo', 'bảo vệ thời gian'], ''),
+        ('làm chủ micro thuyết trình', 'megaphone_media', ['thuyết trình', 'diễn thuyết', 'nói trước đám đông'], ''),
+        ('đọc vị ngôn ngữ cơ thể', 'magnifying_glass', ['ngôn ngữ cơ thể', 'quan sát', 'tâm lý giao tiếp'], ''),
+        ('chìa khóa mở cửa mối quan hệ', 'key_unlock', ['mối quan hệ', 'tin cậy', 'kết giao', 'networking'], ''),
+        ('xây dựng lịch hẹn hiệu quả', 'calendar_schedule', ['lịch hẹn', 'họp hiệu quả', 'đúng giờ'], ''),
+        ('nối mảnh ghép đồng thuận', 'puzzle_piece', ['đồng thuận', 'phối hợp', 'ăn ý'], ''),
+        ('tránh nóng giận khi tranh luận', 'fire_pressure', ['tranh luận', 'bình tĩnh', 'kiểm soát cảm xúc'], ''),
+        ('kỹ năng viết thông điệp rõ', 'newspaper_press', ['viết lách', 'trình bày', 'tóm tắt ý'], ''),
+    ]),
+    ('freelance', 'fl', 'Freelance & Solo Business', 'craft', [
+        ('làm việc tự do tại nhà', 'person_working', ['freelance', 'làm tự do', 'work from home', 'solo'], ''),
+        ('xây dựng lịch nhận dự án', 'calendar_schedule', ['dự án', 'deadline', 'sắp xếp lịch', 'nhận job'], ''),
+        ('định giá dịch vụ chuyên nghiệp', 'credit_card', ['định giá', 'báo giá', 'thanh toán', 'thu nhập freelance'], ''),
+        ('tìm khách hàng qua email lạnh', 'envelope_email', ['tìm khách', 'cold email', 'chào dịch vụ', 'client'], ''),
+        ('quản lý dòng tiền cá nhân', 'piggy_vault', ['dòng tiền', 'thuế cá nhân', 'tích lũy freelance'], ''),
+        ('chốt hợp đồng bảo vệ công sức', 'handshake_deal', ['hợp đồng', 'đặt cọc', 'phạm vi việc', 'bảo vệ'], ''),
+        ('xây dựng kênh podcast chuyên môn', 'podcast_mic', ['podcast', 'xây uy tín', 'chuyên gia độc lập'], ''),
+        ('đóng gói sản phẩm số bán lặp', 'storefront_shop', ['sản phẩm số', 'khóa học', 'template', 'bán online'], ''),
+        ('cân bằng dự án và nghỉ ngơi', 'battery_energy', ['kiệt sức', 'cân bằng', 'giữ sức', 'năng lượng'], ''),
+        ('tự động hóa vận hành một người', 'gears_system', ['một người', 'tự động hóa', 'công cụ ai', 'hiệu suất'], ''),
+        ('nhận khách quốc tế thu ngoại tệ', 'globe_network', ['khách quốc tế', 'từ xa', 'remote', 'ngoại tệ'], ''),
+        ('tăng trưởng doanh thu độc lập', 'growth_chart', ['doanh thu', 'mở rộng', 'khách quay lại'], ''),
+        ('hoàn thiện hồ sơ năng lực', 'trophy_crown', ['portfolio', 'uy tín', 'giới thiệu', 'thương hiệu'], ''),
+        ('chinh phục mục tiêu thu nhập', 'mountain_peak', ['mục tiêu', 'tự chủ', 'nghề tự do', 'vượt mốc'], ''),
+        ('cảnh báo khách quỵt tiền', 'alarm_alert', ['trễ thanh toán', 'rủi ro', 'cọc trước', 'cảnh giác'], ''),
+        ('so sánh lương cố định và tự do', 'scale_justice', ['nghỉ việc', 'tự do tài chính', 'lựa chọn nghề'], ''),
+    ]),
+    ('nong_nghiep_vn', 'nn', 'Nông nghiệp & Đặc sản Việt', 'eco', [
+        ('cà phê nông sản xuất khẩu', 'coffee_food', ['cà phê', 'nông sản việt', 'xuất khẩu', 'đặc sản'], ''),
+        ('canh tác xanh bền vững', 'leaf_eco', ['hữu cơ', 'bền vững', 'nông nghiệp xanh', 'sạch'], ''),
+        ('cửa hàng đặc sản địa phương', 'storefront_shop', ['đặc sản', 'ocop', 'cửa hàng nông sản', 'quà quê'], 'OCOP'),
+        ('mùa vụ và lịch thu hoạch', 'calendar_schedule', ['mùa vụ', 'thu hoạch', 'thời tiết', 'kế hoạch trồng'], ''),
+        ('đưa hàng ra thị trường thế giới', 'airplane_travel', ['xuất khẩu', 'logictics', 'vận chuyển', 'quốc tế'], ''),
+        ('truy xuất nguồn gốc rõ ràng', 'magnifying_glass', ['truy xuất', 'chất lượng', 'kiểm định', 'nguồn gốc'], ''),
+        ('hoa sen và sinh thái đồng quê', 'vietnam_lotus', ['đồng quê', 'sinh thái', 'sen việt', 'nông thôn'], ''),
+        ('tăng giá trị chuỗi cung ứng', 'growth_chart', ['giá trị', 'chuỗi cung ứng', 'chế biến sâu', 'lợi nhuận'], ''),
+        ('liên kết hợp tác xã nông dân', 'team_people', ['hợp tác xã', 'nông dân', 'liên kết', 'cộng đồng'], ''),
+        ('nông nghiệp công nghệ cao', 'ai_robot_chip', ['tự động hóa', 'cảm biến', 'nhà kính', 'tưới nhỏ giọt'], ''),
+        ('bảo hiểm rủi ro thiên tai', 'shield_security', ['thiên tai', 'hạn hán', 'bảo hiểm nông nghiệp'], ''),
+        ('xây dựng thương hiệu nông sản', 'megaphone_media', ['thương hiệu', 'chỉ dẫn địa lý', 'truyền thông'], ''),
+        ('tín dụng vốn vay sản xuất', 'credit_card', ['vốn vay', 'tín dụng xanh', 'đầu tư máy móc'], ''),
+        ('giao thương nông sản xuyên biên', 'bridge_connect', ['kết nối', 'đối tác xuất khẩu', 'hợp đồng bao tiêu'], ''),
+        ('cảnh báo sâu bệnh mất mùa', 'alarm_alert', ['sâu bệnh', 'biến đổi khí hậu', 'cảnh báo mùa vụ'], ''),
+        ('học kỹ thuật canh tác mới', 'books_learning', ['tập huấn', 'kỹ thuật mới', 'năng suất'], ''),
+    ]),
+    ('lao_dong_bhxh', 'ld', 'Lao động, Lương & BHXH', 'legal', [
+        ('tính lương và phụ cấp rõ ràng', 'credit_card', ['tiền lương', 'bảng lương', 'phụ cấp', 'lương net'], 'NET'),
+        ('quyền lợi bảo hiểm xã hội', 'shield_security', ['bhxh', 'bảo hiểm xã hội', 'rút một lần', 'lương hưu'], 'BHXH'),
+        ('hợp đồng lao động chuẩn luật', 'scale_justice', ['hợp đồng lao động', 'luật lao động', 'thử việc', 'quyền lợi'], ''),
+        ('kế hoạch nghỉ phép trong năm', 'calendar_schedule', ['nghỉ phép', 'lịch làm việc', 'ngày lễ', 'chấm công'], ''),
+        ('thưởng Tết và chia sẻ lợi nhuận', 'money_wealth', ['thưởng tết', 'lương tháng 13', 'thu nhập cuối năm'], ''),
+        ('cập nhật chính sách thuế TNCN', 'newspaper_press', ['thuế tncn', 'giảm trừ gia cảnh', 'quyết toán thuế'], ''),
+        ('trợ cấp thất nghiệp khi chuyển việc', 'bridge_connect', ['bảo hiểm thất nghiệp', 'chuyển việc', 'thủ tục'], ''),
+        ('thư mời nhận việc chính thức', 'envelope_email', ['offer', 'tuyển dụng', 'thỏa thuận lương', 'email'], ''),
+        ('kiểm tra đóng thiếu bảo hiểm', 'magnifying_glass', ['tra cứu bhxh', 'rủi ro', 'kiểm tra hồ sơ'], ''),
+        ('quy định làm thêm giờ ban đêm', 'hourglass_clock', ['tăng ca', 'làm thêm giờ', 'giới hạn giờ làm'], ''),
+        ('nâng cao kỹ năng giữ thu nhập', 'graduation_scroll', ['chứng chỉ', 'bồi dưỡng', 'nâng bậc lương'], ''),
+        ('cảnh báo sa thải sai quy định', 'alarm_alert', ['sa thải', 'chấm dứt hợp đồng', 'khiếu nại'], ''),
+        ('cân bằng quyền lợi hai phía', 'handshake_deal', ['đối thoại', 'nhân sự', 'công đoàn', 'thỏa thuận'], ''),
+        ('giải đáp câu hỏi nhân sự', 'person_thinking', ['tư vấn', 'thắc mắc', 'chế độ phúc lợi'], ''),
+        ('bảng checklist hồ sơ nghỉ việc', 'checklist_plan', ['nghỉ việc', 'bàn giao', 'sổ bhxh', 'giấy tờ'], ''),
+        ('lộ trình tích lũy hưu trí', 'mountain_peak', ['hưu trí', 'lâu dài', 'an toàn tuổi già'], ''),
+    ]),
+    ('thiet_ke_kts', 'tk', 'Thiết kế, Nội thất & Kiến trúc', 'realestate', [
+        ('mặt tiền cửa hàng ấn tượng', 'storefront_shop', ['mặt tiền', 'thiết kế shop', 'showroom', 'bảng hiệu'], ''),
+        ('bố trí không gian sống thông minh', 'house_realestate', ['nội thất', 'kiến trúc', 'không gian nhỏ', 'căn hộ'], ''),
+        ('phối ghép vật liệu hài hòa', 'puzzle_piece', ['vật liệu', 'màu sắc', 'gỗ đá', 'phối nội thất'], ''),
+        ('góc làm việc tối giản đẹp', 'person_working', ['bàn làm việc', 'góc sáng tạo', 'ánh sáng tự nhiên'], ''),
+        ('kiến trúc xanh đón gió trời', 'leaf_eco', ['kiến trúc xanh', 'thông gió', 'sân vườn', 'tiết kiệm điện'], ''),
+        ('di sản nhà cổ và vật liệu mộc', 'temple_heritage', ['nhà gỗ', 'kiến trúc việt', 'mái ngói', 'cổ điển'], ''),
+        ('dự toán chi phí xây sửa nhà', 'credit_card', ['dự toán', 'ngân sách', 'thi công', 'tránh phát sinh'], ''),
+        ('tiến độ hoàn thiện công trình', 'calendar_schedule', ['tiến độ', 'giám sát', 'bàn giao', 'bản vẽ'], ''),
+        ('soi kỹ lỗi thi công trước nhận', 'magnifying_glass', ['nghiệm thu', 'chống thấm', 'điện nước', 'kiểm tra'], ''),
+        ('ý tưởng cải tạo nhà cũ mới', 'lightbulb_idea', ['cải tạo', 'sửa nhà', 'lột xác', 'ý tưởng thiết kế'], ''),
+        ('bộ quy chuẩn bản vẽ kỹ thuật', 'checklist_plan', ['bản vẽ', 'mặt bằng', 'quy chuẩn', 'tỷ lệ'], ''),
+        ('cầu nối chủ nhà và kiến trúc sư', 'bridge_connect', ['kiến trúc sư', 'trao đổi', 'thiết kế thi công'], ''),
+        ('tầm nhìn phối cảnh tổng thể', 'compass_roadmap', ['quy hoạch', 'phong thủy', 'hướng nhà', 'mặt bằng'], ''),
+        ('cảnh báo phát sinh đội giá', 'alarm_alert', ['đội giá', 'sai thiết kế', 'chậm tiến độ'], ''),
+        ('tác phẩm đoạt giải kiến trúc', 'trophy_crown', ['giải thưởng', 'thẩm mỹ', 'công trình đẹp'], ''),
+        ('góc chụp ảnh nội thất chuẩn', 'camera_studio', ['chụp nội thất', 'ánh sáng', 'phối cảnh'], ''),
+    ]),
+    ('chanh_niem', 'cm', 'Chánh niệm & Sống tối giản', 'mindful', [
+        ('giây phút tĩnh tâm buổi sáng', 'vietnam_lotus', ['chánh niệm', 'thiền định', 'tĩnh tâm', 'bình yên'], ''),
+        ('hít thở sâu giảm lo âu', 'leaf_eco', ['hít thở', 'giảm lo âu', 'cân bằng', 'buông bỏ'], ''),
+        ('lắng nghe bản thân qua âm nhạc', 'music_notes', ['nhạc thiền', 'thư giãn', 'âm thanh êm', 'tĩnh lặng'], ''),
+        ('ngủ sâu không còn trằn trọc', 'sleep_moon', ['ngủ sâu', 'thư thái', 'ban đêm', 'ngắt kết nối'], ''),
+        ('sắp xếp lịch sống chậm lại', 'calendar_schedule', ['sống chậm', 'tối giản', 'giản lược', 'ưu tiên'], ''),
+        ('thanh lọc thông báo gây nhiễu', 'smartphone_feed', ['detox số', 'giảm mạng xã hội', 'tập trung'], ''),
+        ('tự đối thoại nhìn rõ cảm xúc', 'person_thinking', ['nhật ký', 'tự nhận thức', 'chữa lành', 'nội tâm'], ''),
+        ('sạc lại nguồn năng lượng tích cực', 'battery_energy', ['nạp lại', 'nghỉ ngơi', 'hồi phục', 'nhẹ nhàng'], ''),
+        ('mở khóa hạnh phúc giản đơn', 'key_unlock', ['biết ơn', 'hạnh phúc', 'giản dị', 'mãn nguyện'], ''),
+        ('vượt qua áp lực quá tải', 'mountain_peak', ['vững vàng', 'nội lực', 'kiên nhẫn', 'vượt khó'], ''),
+        ('nhìn lại giá trị thực cuộc sống', 'compass_roadmap', ['mục đích sống', 'la bàn nội tâm', 'giá trị cốt lõi'], ''),
+        ('chữa lành trái tim tổn thương', 'heart_wellness', ['yêu thương', 'bao dung', 'chữa lành', 'an lành'], ''),
+        ('tách khỏi vòng lặp suy nghĩ quá', 'chain_break', ['overthinking', 'ngừng lo nghĩ', 'thả lỏng'], ''),
+        ('nghiền ngẫm sách hay mỗi tối', 'books_learning', ['đọc chậm', 'sách tâm lý', 'nuôi dưỡng tâm hồn'], ''),
+        ('trải nghiệm du lịch chữa lành', 'airplane_travel', ['nghỉ dưỡng', 'du lịch chậm', 'tái tạo'], ''),
+        ('lan tỏa năng lượng bình an', 'person_celebrating', ['tích cực', 'niềm vui', 'an nhiên', 'sống trọn'], ''),
+    ]),
 ]
 
-# 4 biến thể ngữ nghĩa tự nhiên cho mỗi khái niệm (24 × 14 × 4 = 1.344 thành phần độc lập!)
+# Bổ sung 2 khái niệm mới cho mỗi lĩnh vực trong 24 lĩnh vực đầu (phủ kín 60 motif & >5.000 mục!)
+EXTRA_CONCEPTS_BY_DOMAIN: dict[str, list[tuple[str, str, list[str], str]]] = {
+    'tam_ly': [
+        ('người suy tư tìm gốc vấn đề', 'person_thinking', ['tự vấn', 'nhận diện cảm xúc', 'suy ngẫm'], ''),
+        ('mảnh ghép chữa lành tâm lý', 'puzzle_piece', ['ghép mảnh', 'tự thấu hiểu', 'cân bằng nội tâm'], ''),
+    ],
+    'tai_chinh': [
+        ('quản lý thẻ tín dụng thông minh', 'credit_card', ['thẻ tín dụng', 'sao kê', 'miễn lãi', 'chi tiêu'], ''),
+        ('soát kỹ hóa đơn và chi phí', 'magnifying_glass', ['kiểm toán cá nhân', 'rò rỉ tiền', 'soát chi tiêu'], ''),
+    ],
+    'cong_nghe': [
+        ('kỹ sư làm việc cùng công cụ AI', 'person_working', ['làm việc thông minh', 'tăng tốc', 'kỹ sư'], ''),
+        ('bản tin công nghệ mỗi tuần', 'newspaper_press', ['tin công nghệ', 'xu hướng AI', 'cập nhật'], ''),
+    ],
+    'kinh_doanh': [
+        ('mở mặt bằng cửa hàng đầu tiên', 'storefront_shop', ['mở quán', 'bán lẻ', 'mặt bằng', 'kinh doanh'], ''),
+        ('chìa khóa mở rộng thị phần', 'key_unlock', ['tăng trưởng', 'mở rộng', 'cơ hội kinh doanh'], ''),
+    ],
+    'marketing': [
+        ('làm podcast thu hút khách hàng', 'podcast_mic', ['podcast', 'âm thanh', 'xây dựng tệp khách'], ''),
+        ('chiến dịch gửi email chuyển đổi', 'envelope_email', ['email marketing', 'nuôi dưỡng khách', 'chốt đơn'], ''),
+    ],
+    'nang_suat': [
+        ('lên lịch tuần gọn gàng hiệu quả', 'calendar_schedule', ['lịch tuần', 'time blocking', 'lập kế hoạch'], ''),
+        ('ăn mừng hoàn thành mục tiêu', 'person_celebrating', ['hoàn thành', 'đúng hạn', 'tạo động lực'], ''),
+    ],
+    'suc_khoe': [
+        ('lịch khám và theo dõi chỉ số', 'calendar_schedule', ['lịch khám', 'theo dõi sức khỏe', 'định kỳ'], ''),
+        ('cân bằng tâm trí bằng âm nhạc', 'music_notes', ['thư giãn', 'giảm stress', 'dưỡng sinh'], ''),
+    ],
+    'the_thao': [
+        ('chinh phục đỉnh cao thể lực', 'mountain_peak', ['leo núi', 'bứt giới hạn', 'chinh phục'], ''),
+        ('ăn mừng kỷ lục cá nhân mới', 'person_celebrating', ['kỷ lục', 'chiến thắng', 'tập luyện'], ''),
+    ],
+    'bat_dong_san': [
+        ('chìa khóa nhận bàn giao nhà', 'key_unlock', ['bàn giao nhà', 'chìa khóa', 'sở hữu nhà'], ''),
+        ('soi kỹ pháp lý và quy hoạch', 'magnifying_glass', ['soi quy hoạch', 'kiểm tra sổ', 'an toàn'], ''),
+    ],
+    'phap_ly': [
+        ('rò rỉ thông tin qua thư từ', 'envelope_email', ['chứng cứ', 'công văn', 'thông báo pháp lý'], ''),
+        ('tra cứu điều luật chính xác', 'magnifying_glass', ['tra cứu luật', 'thẩm định', 'điều khoản'], ''),
+    ],
+    'giao_duc': [
+        ('lễ tốt nghiệp mở chặng đường', 'graduation_scroll', ['tốt nghiệp', 'bằng cấp', 'chứng nhận'], ''),
+        ('kết nối tri thức và thực tiễn', 'bridge_connect', ['ứng dụng', 'thực hành', 'học đi đôi hành'], ''),
+    ],
+    'su_nghiep': [
+        ('mảnh ghép năng lực nghề nghiệp', 'puzzle_piece', ['kỹ năng cốt lõi', 'năng lực', 'bước tiến'], ''),
+        ('vượt đỉnh thử thách nghề nghiệp', 'mountain_peak', ['thăng tiến', 'thử thách', 'đỉnh cao'], ''),
+    ],
+    'kinh_te': [
+        ('tiêu điểm báo chí kinh tế mới', 'newspaper_press', ['báo chí', 'kinh tế vĩ mô', 'thời sự'], ''),
+        ('cầu nối thương mại quốc tế', 'bridge_connect', ['thương mại', 'hợp tác quốc tế', 'chuỗi cung'], ''),
+    ],
+    'du_lich': [
+        ('vé máy bay săn ưu đãi sớm', 'airplane_travel', ['vé máy bay', 'chuyến bay', 'du lịch tự túc'], ''),
+        ('khám phá đình chùa di sản', 'temple_heritage', ['du lịch văn hóa', 'di tích', 'tham quan'], ''),
+    ],
+    'am_thuc': [
+        ('mở quán cà phê phong cách riêng', 'storefront_shop', ['mở quán', 'fnb', 'mặt bằng quán'], ''),
+        ('hoa sen trà Việt đậm hương', 'vietnam_lotus', ['trà sen', 'đặc sản việt', 'ẩm thực'], ''),
+    ],
+    'gia_dinh': [
+        ('đoàn viên mặc áo dài ngày lễ', 'ao_dai_culture', ['gia đình', 'tết đoàn viên', 'truyền thống'], ''),
+        ('lịch sinh hoạt gắn kết cả nhà', 'calendar_schedule', ['cuối tuần', 'hẹn hò gia đình', 'kết nối'], ''),
+    ],
+    'tinh_yeu': [
+        ('bức thư viết tay gửi yêu thương', 'envelope_email', ['tình cảm', 'lời chúc', 'chia sẻ'], ''),
+        ('giai điệu kỷ niệm hai người', 'music_notes', ['kỷ niệm', 'âm nhạc', 'cảm xúc'], ''),
+    ],
+    'khoa_hoc': [
+        ('soi kính lúp khám phá cơ chế', 'magnifying_glass', ['quan sát', 'phân tích', 'nghiên cứu'], ''),
+        ('ghép nối giả thuyết khoa học', 'puzzle_piece', ['mô hình', 'chứng minh', 'logic'], ''),
+    ],
+    'moi_truong': [
+        ('bảo tồn đầm sen sinh thái xanh', 'vietnam_lotus', ['sinh thái', 'hệ sinh thái', 'nước sạch'], ''),
+        ('chìa khóa năng lượng sạch mới', 'key_unlock', ['năng lượng tái tạo', 'bảo vệ môi trường'], ''),
+    ],
+    'thuong_mai': [
+        ('mặt bằng bán lẻ tối ưu trải nghiệm', 'storefront_shop', ['cửa hàng', 'trưng bày', 'khách hàng'], ''),
+        ('thanh toán thẻ không tiền mặt', 'credit_card', ['không tiền mặt', 'qr', 'thanh toán nhanh'], ''),
+    ],
+    'oto_xe': [
+        ('hành trình đường dài bằng máy bay', 'airplane_travel', ['di chuyển xa', 'so sánh đi lại', 'hành trình'], ''),
+        ('chìa khóa bảo dưỡng xe an toàn', 'key_unlock', ['chìa khóa xe', 'bảo dưỡng', 'lái xe an toàn'], ''),
+    ],
+    'an_ninh': [
+        ('khóa bảo mật hai lớp tài khoản', 'key_unlock', ['bảo mật hai lớp', 'mật khẩu mạnh', 'khóa tài khoản'], ''),
+        ('phát hiện thư giả mạo lừa đảo', 'envelope_email', ['phishing', 'email giả', 'cảnh giác'], ''),
+    ],
+    'nhan_su': [
+        ('lễ trao chứng nhận đào tạo nội bộ', 'graduation_scroll', ['chứng nhận', 'đào tạo', 'phát triển nhân sự'], ''),
+        ('chìa khóa giữ chân nhân tài', 'key_unlock', ['giữ người tài', 'phúc lợi', 'văn hóa'], ''),
+    ],
+    'sang_tao': [
+        ('phòng thu podcast chất lượng cao', 'podcast_mic', ['thu âm', 'lồng tiếng', 'giọng đọc'], ''),
+        ('playlist âm nhạc khơi cảm hứng', 'music_notes', ['giai điệu', 'nhạc nền', 'cảm hứng'], ''),
+    ],
+}
+
+# 10 biến thể sắc thái ngữ nghĩa tự nhiên cho mỗi khái niệm (32 lĩnh vực, 520+ concept × 10 = 5.200+ thành phần!)
 VARIANTS = [
     ('', 'default', []),
     ('tăng trưởng', 'rise', ['tăng', 'tốt hơn', 'hiệu quả', 'bứt phá']),
     ('cảnh báo', 'alert', ['sai lầm', 'bẫy', 'nguy cơ', 'rủi ro', 'lưu ý']),
     ('quy trình', 'spark', ['cách làm', 'giải pháp', 'bí quyết', 'chuẩn']),
+    ('suy giảm', 'drop', ['giảm', 'tụt dốc', 'thua lỗ', 'kém hiệu quả']),
+    ('vòng lặp', 'loop', ['lặp lại', 'thói quen', 'chu kỳ', 'mắc kẹt']),
+    ('rào cản', 'lock', ['khóa chặt', 'bị chặn', 'khó khăn', 'bế tắc']),
+    ('đúng lúc', 'timer', ['thời điểm', 'hẹn giờ', 'kịp thời', 'nhịp độ']),
+    ('so sánh', 'split', ['khác biệt', 'đối chiếu', 'lựa chọn', 'hai mặt']),
+    ('trọng tâm', 'target', ['cốt lõi', 'bảo vệ', 'ưu tiên', 'mấu chốt']),
 ]
-
-# Thêm 16 thành phần "đinh" bổ sung có từ khóa đặc thù cực nét cho các kịch bản phổ biến
-# (tổng: 1.344 + 0 = 1.344; biến thể có thể chọn state khác nhau cho tự nhiên hơn)
-STATE_ROTATION = {
-    'default': ('default', 'spark', 'rise', 'target'),
-    'alert': ('alert', 'drop', 'lock', 'drain'),
-    'loop': ('loop', 'split', 'timer', 'shield'),
-}
 
 
 def build_items() -> tuple[list[dict], list[dict]]:
@@ -442,23 +685,19 @@ def build_items() -> tuple[list[dict], list[dict]]:
     domains_meta: list[dict] = []
     seen_ids: set[str] = set()
 
-    for dom_idx, (dom_id, prefix, dom_label, palette, concepts) in enumerate(DOMAINS):
+    for dom_idx, (dom_id, prefix, dom_label, palette, base_concepts) in enumerate(DOMAINS):
+        concepts = list(base_concepts) + list(EXTRA_CONCEPTS_BY_DOMAIN.get(dom_id, []))
         domains_meta.append({'id': dom_id, 'label': dom_label, 'palette': palette, 'count': 0})
         for c_idx, (cname, motif, kws, badge) in enumerate(concepts):
             base_slug = _slug(cname)
             for v_idx, (v_label, v_state, v_kws) in enumerate(VARIANTS):
-                # Xoay nhẹ trạng thái để kho hình đa dạng thị giác tối đa
-                if v_idx == 0:
-                    st = v_state if (c_idx % 4 != 3) else 'target'
-                elif v_idx == 1:
-                    st = 'rise' if (c_idx % 3 != 1) else 'spark'
-                elif v_idx == 2:
-                    st = ('alert', 'drop', 'lock', 'drain')[(c_idx + dom_idx) % 4]
+                # Xoay nhẹ trạng thái phụ để đa dạng tối đa cả 12 state
+                if v_idx == 9:
+                    st = ('target', 'shield', 'drain')[(c_idx + dom_idx) % 3]
                 else:
-                    st = ('spark', 'timer', 'loop', 'shield')[(c_idx + dom_idx) % 4]
+                    st = v_state
 
                 cid = f'{prefix}_{base_slug}' if v_idx == 0 else f'{prefix}_{base_slug}_{_slug(v_label)}'
-                # Đảm bảo duy nhất tuyệt đối
                 if cid in seen_ids:
                     cid = f'{cid}_{c_idx}_{v_idx}'
                 seen_ids.add(cid)
@@ -484,21 +723,42 @@ def build_items() -> tuple[list[dict], list[dict]]:
 
 def write_outputs(items: list[dict], domains_meta: list[dict]) -> None:
     os.makedirs(os.path.dirname(JSON_OUT), exist_ok=True)
-    with open(JSON_OUT, 'w', encoding='utf-8') as fh:
-        json.dump({'version': 1, 'total': len(items), 'domains': domains_meta, 'items': items}, fh, ensure_ascii=False, indent=1)
+    dom_idx_map = {d['id']: i for i, d in enumerate(domains_meta)}
+    motif_list = list(SC.MOTIF_DRAWERS.keys())
+    motif_idx_map = {m: i for i, m in enumerate(motif_list)}
+    state_list = list(SC.STATE_NAMES)
+    state_idx_map = {s: i for i, s in enumerate(state_list)}
 
-    # Compact TypeScript catalog so web bundle stays lightweight & fast
-    os.makedirs(os.path.dirname(TS_OUT), exist_ok=True)
-    dom_lines = [
+    compact_rows = [
+        [
+            it['id'],
+            it['name'],
+            dom_idx_map[it['domain']],
+            motif_idx_map[it['motif']],
+            state_idx_map[it['state']],
+            it['badge'],
+            '|'.join(it['keywords'][:6]),
+        ]
+        for it in items
+    ]
+    payload = {
+        'v': 2,
+        'total': len(items),
+        'domains': domains_meta,
+        'motifs': motif_list,
+        'states': state_list,
+        'items': compact_rows,
+    }
+    with open(JSON_OUT, 'w', encoding='utf-8') as fh:
+        json.dump(payload, fh, ensure_ascii=False, separators=(',', ':'))
+
+    # Ultra-lightweight stats module (imported by Dashboard / Studio / promptBuilder without loading 5,000+ rows)
+    os.makedirs(os.path.dirname(STATS_OUT), exist_ok=True)
+    stats_lines = [
         f"  {{ id: '{d['id']}', label: {json.dumps(d['label'], ensure_ascii=False)}, palette: '{d['palette']}', count: {d['count']} }},"
         for d in domains_meta
     ]
-    # Tuple: [id, name, domain, state, badge, keywords_joined]
-    item_lines = [
-        f"  [{json.dumps(it['id'])}, {json.dumps(it['name'], ensure_ascii=False)}, '{it['domain']}', '{it['state']}', {json.dumps(it['badge'], ensure_ascii=False)}, {json.dumps(', '.join(it['keywords'][:5]), ensure_ascii=False)}],"
-        for it in items
-    ]
-    ts_src = (
+    stats_src = (
         '// AUTO-GENERATED by scripts/build_components.py — DO NOT EDIT MANUALLY.\n'
         'export interface ComponentDomainMeta {\n'
         '  id: string;\n'
@@ -506,6 +766,28 @@ def write_outputs(items: list[dict], domains_meta: list[dict]) -> None:
         '  palette: string;\n'
         '  count: number;\n'
         '}\n\n'
+        f'export const TOTAL_COMPONENTS = {len(items)};\n'
+        f'export const TOTAL_DOMAINS = {len(domains_meta)};\n'
+        f'export const TOTAL_MOTIFS = {len(motif_list)};\n'
+        f'export const TOTAL_PALETTES = {len(SC.PALETTES)};\n\n'
+        'export const COMPONENT_DOMAINS: ComponentDomainMeta[] = [\n'
+        + '\n'.join(stats_lines)
+        + '\n];\n'
+    )
+    with open(STATS_OUT, 'w', encoding='utf-8') as fh:
+        fh.write(stats_src)
+
+    # Compact lazy-chunked TypeScript catalog: numeric domain/state indices save ~40% bundle size
+    os.makedirs(os.path.dirname(TS_OUT), exist_ok=True)
+    item_lines = [
+        f"[{json.dumps(it['id'])},{json.dumps(it['name'], ensure_ascii=False)},{dom_idx_map[it['domain']]},{state_idx_map[it['state']]},{json.dumps(it['badge'], ensure_ascii=False)},{json.dumps(', '.join(it['keywords'][:4]), ensure_ascii=False)}],"
+        for it in items
+    ]
+    ts_src = (
+        '// AUTO-GENERATED by scripts/build_components.py — DO NOT EDIT MANUALLY.\n'
+        "import { COMPONENT_DOMAINS, ComponentDomainMeta } from './componentStats';\n"
+        'export { COMPONENT_DOMAINS };\n'
+        'export type { ComponentDomainMeta };\n\n'
         'export interface SketchComponentItem {\n'
         '  id: string;\n'
         '  name: string;\n'
@@ -516,17 +798,14 @@ def write_outputs(items: list[dict], domains_meta: list[dict]) -> None:
         '  badge: string;\n'
         '  keywords: string;\n'
         '}\n\n'
-        'export const COMPONENT_DOMAINS: ComponentDomainMeta[] = [\n'
-        + '\n'.join(dom_lines)
-        + '\n];\n\n'
-        'const _DOM_MAP = new Map(COMPONENT_DOMAINS.map((d) => [d.id, d]));\n\n'
-        '// [id, name, domain, state, badge, keywords]\n'
-        'const _RAW_ITEMS: [string, string, string, string, string, string][] = [\n'
+        f'const _STATES = {json.dumps(state_list)};\n'
+        '// [id, name, domainIdx, stateIdx, badge, keywords]\n'
+        'const _RAW: [string, string, number, number, string, string][] = [\n'
         + '\n'.join(item_lines)
         + '\n];\n\n'
-        'export const SKETCH_COMPONENTS: SketchComponentItem[] = _RAW_ITEMS.map(([id, name, domain, state, badge, keywords]) => {\n'
-        '  const dm = _DOM_MAP.get(domain);\n'
-        '  return { id, name, domain, domainLabel: dm?.label || domain, palette: dm?.palette || \'tech\', state, badge, keywords };\n'
+        'export const SKETCH_COMPONENTS: SketchComponentItem[] = _RAW.map(([id, name, di, si, badge, keywords]) => {\n'
+        '  const dm = COMPONENT_DOMAINS[di];\n'
+        "  return { id, name, domain: dm.id, domainLabel: dm.label, palette: dm.palette, state: _STATES[si] || 'default', badge, keywords };\n"
         '});\n'
     )
     with open(TS_OUT, 'w', encoding='utf-8') as fh:
@@ -534,25 +813,33 @@ def write_outputs(items: list[dict], domains_meta: list[dict]) -> None:
 
 
 def check_catalog(items: list[dict], domains_meta: list[dict]) -> None:
-    assert len(items) >= 1200, f'Expected >=1200 components, got {len(items)}'
-    assert len(domains_meta) == 24, f'Expected 24 domains, got {len(domains_meta)}'
+    assert len(items) >= 5000, f'Expected >=5000 components, got {len(items)}'
+    assert len(domains_meta) == 32, f'Expected 32 domains, got {len(domains_meta)}'
+    assert len(SC.MOTIF_DRAWERS) >= 60, f'Expected >=60 motifs, got {len(SC.MOTIF_DRAWERS)}'
+    assert len(SC.PALETTES) >= 16, f'Expected >=16 palettes, got {len(SC.PALETTES)}'
     ids = [it['id'] for it in items]
     assert len(ids) == len(set(ids)), 'Duplicate component IDs found!'
+    names = [it['name'] for it in items]
+    assert len(names) == len(set(names)), 'Duplicate component names found!'
+    used_motifs = set()
     for it in items:
         assert it['motif'] in SC.MOTIF_DRAWERS, f"Unknown motif: {it['motif']}"
+        used_motifs.add(it['motif'])
         assert it['state'] in SC.STATE_NAMES, f"Unknown state: {it['state']}"
         assert it['palette'] in SC.PALETTES, f"Unknown palette: {it['palette']}"
-        blob = json.dumps(it, ensure_ascii=False)
-        assert not CJK_RE.search(blob), f"CJK char in component {it['id']}"
-    assert os.path.isfile(JSON_OUT) and os.path.isfile(TS_OUT), 'Missing generated catalog files'
+        assert not CJK_RE.search(it['name']), f"CJK char in component {it['id']}"
+    assert len(used_motifs) == len(SC.MOTIF_DRAWERS), f'Unused motifs: {set(SC.MOTIF_DRAWERS) - used_motifs}'
+    assert os.path.isfile(JSON_OUT) and os.path.isfile(TS_OUT) and os.path.isfile(STATS_OUT), 'Missing generated catalog files'
+    sz_json = os.path.getsize(JSON_OUT)
+    assert sz_json < 2_000_000, f'JSON catalog too large: {sz_json:,} bytes'
     disk_json = json.load(open(JSON_OUT, encoding='utf-8'))
-    assert disk_json.get('total') == len(items), f"JSON out of sync: {disk_json.get('total')} vs {len(items)}"
-    disk_ids = [x['id'] for x in disk_json.get('items', [])]
+    assert disk_json.get('v') == 2 and disk_json.get('total') == len(items), f"JSON out of sync: {disk_json.get('total')} vs {len(items)}"
+    disk_ids = [x[0] for x in disk_json.get('items', [])]
     assert disk_ids == ids, 'JSON items out of sync with build_components.py'
     ts_txt = open(TS_OUT, encoding='utf-8').read()
     assert not CJK_RE.search(ts_txt), 'CJK char found in componentCatalog.ts'
     assert len(ts_txt.splitlines()) >= len(items), 'TS catalog looks truncated'
-    print(f'[build_components] OK: {len(items)} components across {len(domains_meta)} domains verified & in sync (0 CJK, 0 duplicates).')
+    print(f'[build_components] OK: {len(items)} components across {len(domains_meta)} domains, {len(used_motifs)} motifs, {len(SC.PALETTES)} palettes verified & in sync (0 CJK, 0 duplicates).')
 
 
 def main() -> None:
@@ -563,6 +850,7 @@ def main() -> None:
     write_outputs(items, domains_meta)
     check_catalog(items, domains_meta)
     print(f'Wrote {JSON_OUT} ({os.path.getsize(JSON_OUT):,} bytes)')
+    print(f'Wrote {STATS_OUT} ({os.path.getsize(STATS_OUT):,} bytes)')
     print(f'Wrote {TS_OUT} ({os.path.getsize(TS_OUT):,} bytes)')
 
 

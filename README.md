@@ -1,85 +1,37 @@
 # video-generate-ai
 
-**AI Video Studio Pro** — Nền tảng sản xuất video tự động thương mại hóa (độc lập 100%, không phụ thuộc kho GitHub bên thứ ba), chạy giao diện **React + TypeScript + Ant Design v5** trên **Cloudflare Workers** và kết xuất video bằng **4 engine Python / Canvas / WebGL2** qua **GitHub Actions**.
+**AI Video Studio Pro** — Nền tảng sản xuất video tự động thương mại hóa (độc lập 100%, không phụ thuộc kho GitHub bên thứ ba), chạy giao diện **React + TypeScript + Ant Design v5** trên **Cloudflare Workers** và kết xuất video bằng **5 engine Python / Canvas / WebGL2** qua **GitHub Actions**.
 
 ## Tính năng chính
 
-| Engine | Phong cách | Công nghệ | Đầu ra |
+| Engine | Phong cách | Quy mô thư viện | Đầu ra |
 |---|---|---|---|
-| **HD Vẽ Tay** (`engine/`) | Bảng trắng vẽ nét từng bước, bàn tay cầm bút, tự khoanh số & tô màu điểm nhấn | Python, OpenCV, NumPy, SciPy, scikit-image, FFmpeg | MP4 9:16 + ảnh bìa + phụ đề karaoke |
-| **Kể Chuyện 2D** (`ke_chuyen/`) | Phim người que, nền tranh tràn khung, khung dữ liệu (`BẢNG`, `SO SÁNH`, `HÓA ĐƠN`, `BIỂU ĐỒ`, `ĐÁ RƠI`, `NGÃ RẼ`, `BẬC THANG`) | HTML5 Canvas 2D, Playwright, Faster-Whisper, VieNeu-TTS | MP4 9:16 & 16:9 + ảnh bìa + caption MXH |
-| **Kịch Tính / Hội Thoại** (`tong_tai/`) | Đa vai hội thoại hoặc một người kể (tổng tài, công nghệ, kinh doanh, du học, cổ trang) | HTML5 Canvas 2D, đa tiến trình Playwright + FFmpeg | MP4 9:16 & 16:9 + ảnh bìa |
-| **Anime 3D** (`anime/`) | 31 cảnh 3D cel-shading dựng hoàn toàn bằng code (Hiện đại/Studio, Du học, Cổ tích) | **WebGL2 / GLSL ES 300** (không cần Three.js) + Playwright SwiftShader | MP4 9:16 / 16:9 + ảnh bìa |
+| **HD Vẽ Tay Studio** (`engine/lam_video.py`) | 4 mẫu: Cổ điển, Sketch Cards Explainer, Editorial Mindmap (Kraft), Bảng Đen Phấn Vàng | **5.020+ thành phần vẽ tay** · 32 lĩnh vực · 60 motif · 16 bảng màu | MP4 9:16 + ảnh bìa + phụ đề |
+| **Bản Tin & Tài Liệu Báo Chí** (`engine/news_broadcast.py`) | `broadcast-modern` (8 bảng màu TV) & `editorial-press-doc` (8 bố cục khác biệt, nhúng ảnh thật & đồ họa vẽ tay) | **12 kịch bản mẫu** + 5.020+ đồ họa minh họa | MP4 9:16 / 16:9 + ảnh bìa |
+| **Kể Chuyện 2D** (`ke_chuyen/`) | Hoạt hình người que, khung dữ liệu (`BẢNG`, `SO SÁNH`, `HÓA ĐƠN`, `BIỂU ĐỒ`...) | **640 bối cảnh procedural** (32 ngách VN) | MP4 9:16 & 16:9 + ảnh bìa |
+| **Phim Kịch Tính & Hội Thoại** (`tong_tai/`) | Đa vai hội thoại hoặc người kể, góc máy động & cử chỉ đạo cụ | **71 nhân vật** · **48 tranh HD** + **640 bối cảnh procedural** | MP4 9:16 & 16:9 + ảnh bìa |
+| **Anime 3D** (`anime/`) | WebGL2 / GLSL ES 300 cel-shading | **39 cảnh 3D** · 14 preset | MP4 9:16 / 16:9 + ảnh bìa |
 
-### Âm thanh & Nhạc nền tự chủ 100%
-- **VieNeu-TTS (`vieneu==3.8.7`)**: Giọng đọc tiếng Việt miền Bắc & nhân bản giọng (Voice Cloning) từ mẫu ghi âm 10–15 giây.
-- **Faster-Whisper**: Tự nghe lại nhiều lượt đọc và chọn lượt rõ chữ nhất, đồng thời căn thời gian phụ đề từng từ.
-- **Nhạc nền tự tổng hợp (`engine/tao_nhac.py`)**: 6 bản nhạc không bản quyền (`nhe_nhang`, `tuoi_sang`, `tram_lang`, `kich_tinh`, `cong_nghe`, `hao_hung`) + tải nhạc riêng lên.
-- **Hiệu ứng âm thanh (SFX) & Auto-Ducking**: Lọc nhanh $O(N)$ bằng `np.cumsum`, chuẩn hóa `loudnorm` AAC 160 kbps.
+Xem chi tiết kiến trúc thư mục tại [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Cấu trúc dự án
+### Âm thanh & Giọng đọc
+- **Vina-TTS** (nhanh, khóa nhân dạng giọng bằng seed cố định), **VieNeu-TTS** (`vieneu==3.8.7` + nhân bản giọng), và **Edge Neural TTS**.
+- Bộ lọc universal strip sạch mọi thẻ `[...]` trước khi hiển thị phụ đề và đọc thành tiếng, tránh rò rỉ chữ ghi chú đạo diễn.
+- **14 bản nhạc nền** + **Studio SFX DSP** + Auto-Ducking & chuẩn hóa `loudnorm` AAC 160 kbps.
 
-```text
-video-generate-ai/
-├── web/                        # React 19 + Vite + TypeScript + Ant Design v5 + Cloudflare Worker
-│   ├── wrangler.jsonc          # Cấu hình Cloudflare Workers (Static Assets + API + Durable Object)
-│   ├── worker/index.ts         # Backend API Worker (Auth, GitHub Actions dispatch, Releases proxy, AI proxy)
-│   └── src/                    # Giao diện Studio (Dashboard, 4 Studio Editors, Media Library, Assets, Settings)
-├── shared/                     # Nguồn dữ liệu bối cảnh duy nhất (320+ cảnh / 20 ngách đời sống VN) + renderer dùng chung
-│   ├── scene_catalog.json      # Chỉnh sửa bối cảnh tại ĐÂY (100% tiếng Việt, không CJK)
-│   ├── scene_data.js           # Tự sinh bởi scripts/build_scenes.mjs cho engine JS
-│   └── scene_engine.js         # Bộ dựng kiến trúc/bối cảnh Vector VideoPaint (dùng chung cho Drama, Story 2D & Web Preview)
-├── scripts/
-│   ├── build_scenes.mjs        # Đồng bộ & kiểm tra scene_catalog.json → scene_data.js + sceneCatalog.ts
-│   └── health_check.py         # Kiểm tra sức khỏe toàn dự án bằng 1 lệnh (catalog, Python, JS, Zero-CJK, SFX)
-├── engine/                     # Engine video vẽ tay + VideoPaint Pro + Studio SFX DSP + bộ tổng hợp nhạc
-├── ke_chuyen/                  # Engine hoạt hình 2D người que (340+ bối cảnh, 20 ngách, khung dữ liệu)
-├── tong_tai/                   # Engine phim kịch tính (62 nhân vật, 340+ bối cảnh nhiều góc quay)
-├── anime/                      # Engine 3D WebGL2 (39 cảnh cel-shading)
-└── .github/workflows/          # Tự động deploy Cloudflare Workers & 4 máy dựng video trên GitHub Actions
-```
+## Đồng bộ tài nguyên & kiểm tra 1 lệnh
 
-### Thêm bối cảnh mới & kiểm tra toàn dự án (bảo trì 1 nơi)
 ```bash
-# 1. Thêm/sửa bối cảnh trong shared/scene_catalog.json rồi đồng bộ tự động cho tất cả engine + Web UI + Worker:
-node scripts/build_scenes.mjs
+# Đồng bộ 640 bối cảnh + 5.020 thành phần vẽ tay + kiểm tra toàn bộ hệ thống:
+python scripts/build_all.py
 
-# 2. Chạy kiểm tra sức khỏe toàn bộ dự án (catalog, py_compile, node --check, zero-CJK, SFX):
-python scripts/health_check.py
-```
-
-## Chạy phát triển cục bộ (Local Development)
-
-### 1. Giao diện Web (React + Ant Design + Cloudflare Worker local)
-```bash
+# Kiểm tra TypeScript & Build Web (tách lazy chunk component-catalog):
 cd web
-npm install
-npm run dev
-```
-
-### 2. Chạy thử Engine dựng video (không cần cài model giọng khi test)
-```bash
-pip install -r requirements.txt -r ke_chuyen/requirements.txt
-# Vẽ tay
-FAKE_TTS=1 python engine/lam_video.py job.json out/vetay
-# Kể chuyện 2D
-FAKE_TTS=1 python ke_chuyen/dung_phim.py out/kc_job.json out/ke_chuyen
-# Anime 3D WebGL2 (xem nhanh hoặc dựng MP4)
-python anime/dung.py van_phong_ai out/anime xem 1 3 5
+npx tsc --noEmit
+npm run build
 ```
 
 ## Triển khai tự động lên Cloudflare Workers & GitHub Actions
 
-Repo đã cấu hình sẵn cho `Letankim/video-generate-ai` và Cloudflare Account ID `4c58602dac07709e9895504d1cbb0451`.
-
-Vào **GitHub → Repo `Letankim/video-generate-ai` → Settings → Secrets and variables → Actions** và thêm:
-
-| Secret | Bắt buộc | Mô tả |
-|---|---|---|
-| `CF_API_TOKEN` | Có | Cloudflare API Token có quyền **Edit Cloudflare Workers** |
-| `GH_PAT` | Có | GitHub Fine-grained Token (chọn repo này, quyền **Actions** & **Contents**: Read and write) |
-| `APP_PASSWORD` | Có | Mật khẩu đăng nhập Studio Web |
-| `CLAUDE_KEY` | Tùy chọn | API key Anthropic để viết kịch bản tự động trực tiếp trên web |
-| `SUPADATA_KEY` | Tùy chọn | API key Supadata để lấy lời từ link TikTok / YouTube / Facebook |
-
-Sau khi thêm Secrets, vào tab **Actions → Deploy Web → Run workflow** (hoặc push thay đổi trong `web/`). Link ứng dụng sẽ chạy trên `https://video-generate-ai.<subdomain>.workers.dev`.
+Vào **GitHub → Repo `Letankim/video-generate-ai` → Settings → Secrets and variables → Actions** và cấu hình `CF_API_TOKEN`, `GH_PAT`, `APP_PASSWORD` (và tùy chọn `CLAUDE_KEY`, `SUPADATA_KEY`).
+Mỗi lần push nhánh `main` chạm vào `web/`, workflow `Deploy Web (Cloudflare Workers)` tự động build và triển khai trực tiếp lên Cloudflare Workers.

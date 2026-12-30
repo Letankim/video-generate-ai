@@ -12,6 +12,8 @@ export default defineConfig({
           'vendor-antd': ['react', 'react-dom', 'antd'],
           'vendor-icons': ['@ant-design/icons'],
           'scene-catalog': ['./src/data/sceneCatalog.ts'],
+          'component-catalog': ['./src/data/componentCatalog.ts'],
+          'templates-data': ['./src/data/templates.ts'],
         },
       },
     },
