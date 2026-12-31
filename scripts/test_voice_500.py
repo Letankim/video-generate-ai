@@ -895,15 +895,22 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
         sub_srv.shutdown()
         sub_srv.server_close()
 
-    # Mock Clone Continuous Essay Scene-Audit & Surgical Best-of-3 Patching
-    cp_state = {'voice_paths': [], 'sub_calls': [], 'patch_calls': []}
-    cp_s1 = _synth_voiced_harmonic(160.0, dur_s=1.80, sr=48000, bright_gain=0.07)
+    # Mock Clone Continuous Essay 5-Point Lock:
+    # (a) strips mid-scene [nghỉ 0.4s] so scenes never split KV-cache
+    # (b) Best-of-5 surgical patching on Scene 3
+    # (c) Active-Speech RMS lock equalizes loud Scene 1 (x1.45) & quiet Scene 2 (x0.65) to < 1.2 dB spread
+    # (d) Stubborn 1.6 st outlier (178 Hz across all 5 retry seeds) pulled to < 0.65 st by residual rubberband harmonizer
+    cp_state = {'voice_paths': [], 'sub_calls': [], 'patch_calls': [], 'stubborn_calls': []}
+    cp_s1 = _synth_voiced_harmonic(160.0, dur_s=1.80, sr=48000, bright_gain=0.07) * 1.45
     cp_gap = np.zeros(int(0.24 * 48000), dtype=np.float32)
-    cp_s2 = _synth_voiced_harmonic(162.0, dur_s=1.80, sr=48000, bright_gain=0.07)
+    cp_s2 = _synth_voiced_harmonic(162.0, dur_s=1.80, sr=48000, bright_gain=0.07) * 0.65
     cp_s3_bad = _synth_voiced_harmonic(134.0, dur_s=1.80, sr=48000, bright_gain=0.07)
     cp_s3_good = _synth_voiced_harmonic(161.0, dur_s=1.80, sr=48000, bright_gain=0.07)
+    cp_s3_stub = _synth_voiced_harmonic(178.0, dur_s=1.80, sr=48000, bright_gain=0.07)
     cp_full_b64 = base64.b64encode(_make_wav_bytes(np.concatenate([cp_s1, cp_gap, cp_s2, cp_gap, cp_s3_bad]), sr=48000)).decode('ascii')
+    cp_stub_b64 = base64.b64encode(_make_wav_bytes(np.concatenate([_synth_voiced_harmonic(161.0, 1.80, 48000, 0.07), cp_gap, _synth_voiced_harmonic(161.5, 1.80, 48000, 0.07), cp_gap, cp_s3_stub]), sr=48000)).decode('ascii')
     cp_patch_wav = _make_wav_bytes(cp_s3_good, sr=48000)
+    cp_stub_wav = _make_wav_bytes(cp_s3_stub, sr=48000)
 
     class ClonePatchHandler(http.server.BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -922,16 +929,20 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
                 self.wfile.write(resp)
                 return
             pl = json.loads(body.decode('utf-8'))
+            txt = pl.get('input', '')
+            is_stub = 'STUBBORN_SCENE' in txt
             if self.path == '/v1/audio/subtitled':
                 cp_state['sub_calls'].append(pl)
+                b64_use = cp_stub_b64 if is_stub else cp_full_b64
+                s3_txt = 'STUBBORN_SCENE lệch lì không chịu hạ tông.' if is_stub else 'Cảnh ba bị tụt trầm cần được vá lại ngay.'
                 resp = json.dumps({
-                    'audio': cp_full_b64,
+                    'audio': b64_use,
                     'duration': 5.88,
                     'srt': '',
                     'segments': [
                         {'text': 'Cảnh một giữ nguyên giọng ấm chuẩn mẫu.', 'start': 0.0, 'end': 1.80},
                         {'text': 'Cảnh hai tiếp tục đều giọng rất tự nhiên.', 'start': 2.04, 'end': 3.84},
-                        {'text': 'Cảnh ba bị tụt trầm cần được vá lại ngay.', 'start': 4.08, 'end': 5.88},
+                        {'text': s3_txt, 'start': 4.08, 'end': 5.88},
                     ],
                 }, ensure_ascii=False).encode('utf-8')
                 self.send_response(200)
@@ -940,12 +951,17 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
                 self.end_headers()
                 self.wfile.write(resp)
                 return
-            cp_state['patch_calls'].append(pl)
+            if is_stub:
+                cp_state['stubborn_calls'].append(pl)
+                w_use = cp_stub_wav
+            else:
+                cp_state['patch_calls'].append(pl)
+                w_use = cp_patch_wav
             self.send_response(200)
             self.send_header('Content-Type', 'audio/wav')
-            self.send_header('Content-Length', str(len(cp_patch_wav)))
+            self.send_header('Content-Length', str(len(w_use)))
             self.end_headers()
-            self.wfile.write(cp_patch_wav)
+            self.wfile.write(w_use)
 
         def do_DELETE(self):
             resp = b'{"ok":true}'
@@ -969,7 +985,7 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             )
             cp_paras = [
                 'Cảnh một giữ nguyên giọng ấm chuẩn mẫu.',
-                'Cảnh hai tiếp tục đều giọng rất tự nhiên.',
+                'Cảnh hai tiếp tục. [nghỉ 0.4s] Đều giọng rất tự nhiên.',
                 'Cảnh ba bị tụt trầm cần được vá lại ngay.',
             ]
             cp_meta = [
@@ -994,6 +1010,12 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             sub_pl = cp_state['sub_calls'][0] if cp_state['sub_calls'] else {}
             tr.check(
                 cat,
+                'clone_essay:pause_tag_stripped_no_split',
+                'nghỉ' not in sub_pl.get('input', '').lower() and '[' not in sub_pl.get('input', ''),
+                str(sub_pl.get('input', '')),
+            )
+            tr.check(
+                cat,
                 'clone_essay:sampling_params',
                 len(cp_state['sub_calls']) == 1 and sub_pl.get('temperature') == 0.54 and sub_pl.get('top_k') == 14 and sub_pl.get('top_p') == 0.84 and sub_pl.get('repetition_penalty') == 1.22,
                 str(sub_pl),
@@ -1015,12 +1037,50 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             )
             tr.check(cat, 'clone_essay:monotonic_rebuilt_bounds', mono_cp, f'bts={bts_cp} sbs={sbs_cp}')
             sc_f0s = []
+            sc_rmss = []
             for sb in sbs_cp:
                 a0 = max(0, int(sb['t0'] * sr_cp))
                 a1 = min(arr_cp.size, int(sb['t1'] * sr_cp))
-                sc_f0s.append(GTN.measure_voice_acoustic_signature(arr_cp[a0:a1], sr=sr_cp)['f0_hz'])
+                sl_o = arr_cp[a0:a1]
+                sc_f0s.append(GTN.measure_voice_acoustic_signature(sl_o, sr=sr_cp)['f0_hz'])
+                sc_rmss.append(GTN._active_speech_rms(sl_o, sr_cp))
             cp_spread = 12.0 * math.log2(max(sc_f0s) / min(sc_f0s))
+            rms_sp_db = 20.0 * math.log10(max(sc_rmss) / max(1e-6, min(sc_rmss)))
             tr.check(cat, 'clone_essay:patched_f0_spread_tight', cp_spread < 0.7, f'sc_f0s={sc_f0s} spread={cp_spread:.2f}st')
+            tr.check(cat, 'clone_essay:active_rms_locked', rms_sp_db < 1.2, f'sc_rmss={[round(r, 4) for r in sc_rmss]} spread={rms_sp_db:.2f}dB')
+
+            # Stubborn 1.6 st outlier: Best-of-5 tries all 5 seeds, then residual rubberband harmonizer pulls spread < 0.65 st
+            st_paras = [
+                'Cảnh một giữ nguyên giọng ấm chuẩn mẫu.',
+                'Cảnh hai tiếp tục đều giọng rất tự nhiên.',
+                'STUBBORN_SCENE lệch lì không chịu hạ tông.',
+            ]
+            st_meta = [
+                (0, 0, 'Cảnh một giữ nguyên giọng ấm chuẩn mẫu.'),
+                (1, 0, 'Cảnh hai tiếp tục đều giọng rất tự nhiên.'),
+                (2, 0, 'STUBBORN_SCENE lệch lì không chịu hạ tông.'),
+            ]
+            out_st = os.path.join(td, 'essay_stubborn.wav')
+            res_st = GTN.doc_vina_continuous_essay(
+                scene_paragraphs=st_paras,
+                scene_beats_meta=st_meta,
+                out_wav=out_st,
+                voice='',
+                ref_audio=clean_ref2,
+                speed=1.0,
+                sr=SR,
+                base_url=f'http://127.0.0.1:{cp_port}',
+                acting_style='midnight_essay',
+                pause_scale=0.72,
+            )
+            tr.check(cat, 'clone_essay:best_of_5_exhausted_on_stubborn', len(cp_state['stubborn_calls']) == 5, f'calls={len(cp_state["stubborn_calls"])}')
+            arr_st, sr_st = _read_wav_f32(out_st)
+            st_f0s = [
+                GTN.measure_voice_acoustic_signature(arr_st[max(0, int(sb['t0'] * sr_st)) : min(arr_st.size, int(sb['t1'] * sr_st))], sr=sr_st)['f0_hz']
+                for sb in res_st['scene_bounds']
+            ]
+            st_spread = 12.0 * math.log2(max(st_f0s) / min(st_f0s))
+            tr.check(cat, 'clone_essay:stubborn_residual_f0_tight', st_spread < 0.65, f'st_f0s={st_f0s} spread={st_spread:.2f}st')
     finally:
         cp_srv.shutdown()
         cp_srv.server_close()
