@@ -24,10 +24,13 @@ import {
 import {
   AppstoreOutlined,
   BulbOutlined,
+  ControlOutlined,
   CopyOutlined,
+  PictureOutlined,
   PlusOutlined,
   RocketOutlined,
   SearchOutlined,
+  TeamOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
 import { apiFetch, getVoiceSettings, MeResponse, MusicTrack } from '../lib/api';
@@ -410,7 +413,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
 
   return (
     <Row gutter={[16, 16]}>
-      <Col xs={24} xl={15}>
+      <Col xs={24} lg={15}>
         <Space direction="vertical" size={16} style={{ width: '100%' }}>
           {activeJob && (
             <JobProgressCard
@@ -424,82 +427,125 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
 
           <Card
             title={
-              <Space wrap>
+              <Space size={8}>
                 <BulbOutlined style={{ color: '#eab308' }} />
                 <span>Biên kịch Triết Lý</span>
-                <Tag color="cyan" style={{ margin: 0 }}>{PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ bối cảnh</Tag>
-                <Tag color="purple" style={{ margin: 0 }}>{PHILOSOPHY_METAPHOR_COUNT} ẩn dụ × {PHILOSOPHY_METAPHOR_STYLE_COUNT} kiểu</Tag>
-                <Tag color="magenta" style={{ margin: 0 }}>{PHILOSOPHY_OUTFIT_COUNT} nhân vật</Tag>
+              </Space>
+            }
+            extra={
+              <Space size={6}>
                 <Tag color="geekblue" style={{ margin: 0 }}>{parsed.sceneCount} cảnh</Tag>
                 <Tag style={{ margin: 0 }}>~{parsed.estSec}s</Tag>
               </Space>
             }
-            extra={
-              <Space wrap>
-                <Button
-                  size="small"
-                  icon={<AppstoreOutlined />}
-                  onClick={() => {
-                    setDrawerTab('scenes');
-                    setDrawerOpen(true);
-                  }}
-                >
-                  Kho {PHILOSOPHY_TOTAL_ELEMENTS.toLocaleString('vi-VN')}+ Thành phần
-                </Button>
-                <Button
-                  size="small"
-                  icon={<CopyOutlined />}
-                  onClick={() => {
-                    navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'triet_ly', musicList }));
-                    message.success(`Đã chép Prompt Triết Lý (đủ ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ cảnh, ${PHILOSOPHY_METAPHOR_COUNT} ẩn dụ, ${PHILOSOPHY_OUTFIT_COUNT} nhân vật)!`);
-                  }}
-                >
-                  Chép Prompt AI ngoài
-                </Button>
-                <Button size="small" type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                  Đạo diễn AI
-                </Button>
-              </Space>
-            }
           >
+            <div className="studio-toolbar">
+              <Select
+                placeholder={`Chọn 1 trong ${TEMPLATES.length} kịch bản mẫu`}
+                style={{ minWidth: 180, maxWidth: '100%', flex: '1 1 210px' }}
+                onChange={(id) => {
+                  const tpl = TEMPLATES.find((x) => x.id === id);
+                  if (!tpl) return;
+                  setScript(tpl.script);
+                  setMusic(tpl.music);
+                  setAccentTheme(tpl.theme);
+                  setHostStyle(tpl.host);
+                  setHostAccessory(tpl.accessory);
+                  message.success(`Đã nạp mẫu: ${tpl.label}`);
+                }}
+                options={TEMPLATES.map((tpl) => ({ value: tpl.id, label: tpl.label }))}
+              />
+              <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
+                Đạo diễn AI
+              </Button>
+              <Button
+                icon={<CopyOutlined />}
+                onClick={() => {
+                  navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'triet_ly', musicList }));
+                  message.success(`Đã chép Prompt Triết Lý (đủ ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ cảnh, ${PHILOSOPHY_METAPHOR_COUNT} ẩn dụ, ${PHILOSOPHY_OUTFIT_COUNT} nhân vật)!`);
+                }}
+              >
+                Chép Prompt AI ngoài
+              </Button>
+              <Button
+                icon={<AppstoreOutlined />}
+                onClick={() => {
+                  setDrawerTab('scenes');
+                  setDrawerOpen(true);
+                }}
+              >
+                Kho {PHILOSOPHY_TOTAL_ELEMENTS.toLocaleString('vi-VN')}+ Thành phần
+              </Button>
+            </div>
+
+            <Space wrap size={[8, 8]} style={{ marginBottom: 12 }}>
+              <Button
+                size="small"
+                icon={<PictureOutlined />}
+                onClick={() => {
+                  setDrawerTab('scenes');
+                  setDrawerOpen(true);
+                }}
+              >
+                {PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} Bối cảnh
+              </Button>
+              <Button
+                size="small"
+                icon={<BulbOutlined />}
+                onClick={() => {
+                  setDrawerTab('metaphors');
+                  setDrawerOpen(true);
+                }}
+              >
+                {PHILOSOPHY_METAPHOR_COUNT} Ẩn dụ × {PHILOSOPHY_METAPHOR_STYLE_COUNT} kiểu
+              </Button>
+              <Button
+                size="small"
+                icon={<TeamOutlined />}
+                onClick={() => {
+                  setDrawerTab('characters');
+                  setDrawerOpen(true);
+                }}
+              >
+                {PHILOSOPHY_OUTFIT_COUNT} Nhân vật × {PHILOSOPHY_ACCESSORY_COUNT} phụ kiện
+              </Button>
+              <Button
+                size="small"
+                icon={<ControlOutlined />}
+                onClick={() => {
+                  setDrawerTab('staging');
+                  setDrawerOpen(true);
+                }}
+              >
+                {PHILOSOPHY_POSE_COUNT} Tư thế × {PHILOSOPHY_POSITION_COUNT} vị trí
+              </Button>
+            </Space>
+
             <Alert
               type="info"
               showIcon
               style={{ marginBottom: 12 }}
               message="Giọng đọc tự nhiên, nhạc nền stereo sạch & kho bối cảnh đa dạng"
-              description={`Kết xuất từ ${PHILOSOPHY_BASE_COUNT} kiến trúc (${PHILOSOPHY_ARCH_COUNT} họ vẽ riêng) × ${PHILOSOPHY_VARIANT_COUNT} khí quyển × ${PHILOSOPHY_ACCENTS.length} bảng màu = ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} bối cảnh; ${PHILOSOPHY_METAPHOR_COUNT} hình ảnh ẩn dụ × ${PHILOSOPHY_METAPHOR_STYLE_COUNT} kiểu; ${PHILOSOPHY_OUTFIT_COUNT} nhân vật × ${PHILOSOPHY_ACCESSORY_COUNT} phụ kiện × ${PHILOSOPHY_POSE_COUNT} tư thế × ${PHILOSOPHY_POSITION_COUNT} vị trí dàn dựng (tổng ${PHILOSOPHY_TOTAL_ELEMENTS.toLocaleString('vi-VN')}+ tổ hợp).`}
+              description={`Kết xuất từ ${PHILOSOPHY_BASE_COUNT} kiến trúc (${PHILOSOPHY_ARCH_COUNT} họ vẽ riêng) × ${PHILOSOPHY_VARIANT_COUNT} khí quyển × ${PHILOSOPHY_ACCENTS.length} bảng màu = ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} bối cảnh; ${PHILOSOPHY_METAPHOR_COUNT} hình ảnh ẩn dụ × ${PHILOSOPHY_METAPHOR_STYLE_COUNT} kiểu; ${PHILOSOPHY_OUTFIT_COUNT} nhân vật × ${PHILOSOPHY_ACCESSORY_COUNT} phụ kiện × ${PHILOSOPHY_POSE_COUNT} tư thế × ${PHILOSOPHY_POSITION_COUNT} vị trí dàn dựng.`}
             />
-
-            <Space wrap size={[6, 6]} style={{ marginBottom: 10 }}>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>Kịch bản mẫu:</Typography.Text>
-              {TEMPLATES.map((tpl) => (
-                <Tag
-                  key={tpl.id}
-                  color="blue"
-                  style={{ cursor: 'pointer', margin: 0 }}
-                  onClick={() => {
-                    setScript(tpl.script);
-                    setMusic(tpl.music);
-                    setAccentTheme(tpl.theme);
-                    setHostStyle(tpl.host);
-                    setHostAccessory(tpl.accessory);
-                    message.success(`Đã nạp mẫu: ${tpl.label}`);
-                  }}
-                >
-                  {tpl.label}
-                </Tag>
-              ))}
-            </Space>
 
             <VoiceTagToolbar onInsert={(tk) => handleInsert(`${tk} `)} />
 
             <Input.TextArea
               ref={taRef}
+              spellCheck={false}
+              className="script-editor"
               value={script}
               onChange={(e) => setScript(e.target.value)}
               rows={15}
-              style={{ marginTop: 8, fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 12.5 }}
+              style={{ marginTop: 8 }}
             />
+
+            <div className="editor-metrics-bar">
+              <span><strong>{parsed.sceneCount}</strong> cảnh</span>
+              <span><strong>{parsed.words}</strong> từ</span>
+              <span>Ước lượng <strong>~{parsed.estSec}s</strong></span>
+            </div>
 
             <Divider style={{ margin: '12px 0' }} />
             <Space direction="vertical" size={8} style={{ width: '100%' }}>
@@ -553,12 +599,12 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
         </Space>
       </Col>
 
-      <Col xs={24} xl={9}>
+      <Col xs={24} lg={9}>
         <Card title="Thiết lập Triết Lý Studio">
           <Form layout="vertical">
             <Row gutter={12}>
-              <Col span={12}>
-                <Form.Item label="Khung hình xuất">
+              <Col xs={24} sm={12}>
+                <Form.Item label="Khung hình">
                   <Select
                     value={aspect}
                     onChange={setAspect}
@@ -569,8 +615,8 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                   />
                 </Form.Item>
               </Col>
-              <Col span={12}>
-                <Form.Item label={`Bảng màu (${PHILOSOPHY_ACCENTS.length} tông)`}>
+              <Col xs={24} sm={12}>
+                <Form.Item label={`Bảng màu (${PHILOSOPHY_ACCENTS.length})`}>
                   <Select
                     value={accentTheme}
                     onChange={setAccentTheme}
@@ -590,8 +636,8 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
             </Row>
 
             <Row gutter={12}>
-              <Col span={12}>
-                <Form.Item label={`Nhân vật mặc định (${PHILOSOPHY_OUTFIT_COUNT})`}>
+              <Col xs={24} sm={12}>
+                <Form.Item label={`Nhân vật (${PHILOSOPHY_OUTFIT_COUNT})`}>
                   <Select
                     value={hostStyle}
                     onChange={setHostStyle}
@@ -602,7 +648,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                   />
                 </Form.Item>
               </Col>
-              <Col span={12}>
+              <Col xs={24} sm={12}>
                 <Form.Item label={`Phụ kiện (${PHILOSOPHY_ACCESSORY_COUNT})`}>
                   <Select
                     value={hostAccessory}
