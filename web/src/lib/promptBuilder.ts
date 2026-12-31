@@ -11,6 +11,20 @@ import {
 } from '../data/templates';
 import { getPromptScenesForNiche, LIFE_NICHES } from '../data/sceneCatalog';
 import { ILLUSTRATED_SCENES } from '../data/illustratedScenes';
+import {
+  PHILOSOPHY_ACCENTS,
+  PHILOSOPHY_ACCESSORIES,
+  PHILOSOPHY_ARCH_COUNT,
+  PHILOSOPHY_BASE_SCENES,
+  PHILOSOPHY_METAPHOR_STYLES,
+  PHILOSOPHY_METAPHORS,
+  PHILOSOPHY_OUTFITS,
+  PHILOSOPHY_POSES,
+  PHILOSOPHY_POSITIONS,
+  PHILOSOPHY_TOTAL_ELEMENTS,
+  PHILOSOPHY_TOTAL_SCENES,
+  PHILOSOPHY_VARIANTS,
+} from '../data/philosophyCatalog';
 import { MusicTrack } from './api';
 
 export interface PromptBuilderOptions {
@@ -187,32 +201,46 @@ ${sceneLines}
   }
 
   if (engine === 'triet_ly') {
+    const baseIds = PHILOSOPHY_BASE_SCENES.map((b) => b.id).join(', ');
+    const varIds = PHILOSOPHY_VARIANTS.map((v) => v.id).join(', ');
+    const accIds = PHILOSOPHY_ACCENTS.map((a) => a.id).join(', ');
+    const metIds = PHILOSOPHY_METAPHORS.map((m) => m.id).join(', ');
+    const stIds = PHILOSOPHY_METAPHOR_STYLES.map((s) => s.id).join(', ');
+    const outfitIds = PHILOSOPHY_OUTFITS.map((o) => o.id).join(', ');
+    const propIds = PHILOSOPHY_ACCESSORIES.map((p) => p.id).join(', ');
+    const poseIds = PHILOSOPHY_POSES.map((p) => p.id).join(', ');
+    const posIds = PHILOSOPHY_POSITIONS.map((p) => p.id).join(', ');
+
     return `${header}
 ${voiceExpressionSection}
 
-=== THƯ VIỆN TRIẾT LÝ (3.600+ BỐI CẢNH · 24 ĐỒ HỌA ẨN DỤ) ===
-- 40 Kiến trúc gốc × 15 Biến thể khí quyển/ánh sáng × 6 Bảng màu = 3.600+ bối cảnh riêng biệt (dùng cú pháp <base> hoặc <base>__<variant>__<accent>)
-- 40 kiến trúc gốc: hanh_lang_vo_tan, can_phong_trong, phong_dem_suy_tu, tram_xe_dem, san_thuong_dem, cau_thang_xoan, thu_vien_bong_toi, ga_tau_dem, cua_so_mua, con_duong_ngan_sao, san_khau_anh_sang, ban_lam_viec_dem, phong_khach_dem, cau_vuot_anh_den, ben_cang_suong, hanh_lang_guong, san_ga_mua, cua_hang_0h, quan_ca_phe_khuya, ban_cong_thanh_pho, phong_thu_am_dem, rap_chieu_phim_trong, hanh_lang_benh_vien_dem, cong_vien_den_duong, cau_sat_qua_song, phong_hoc_trong, phong_hop_khuya, goc_bep_khuya, tram_xang_dem, bai_do_xe_ngam, vuon_tre_gio, dinh_doi_ngam_sao, bo_bien_dem, nha_ga_metro, hanh_lang_chung_cu, cua_kinh_toa_nha, goc_pho_den_vang, thu_vien_co, phong_ve_tranh, san_khau_trong
-- 15 biến thể khí quyển (variant): tinh_lang, ho_phach, trang_xanh, mua_kinh, suong_khuya, goc_rong, can_trung_tam, nguoc_sang, bui_sao, bong_dai, nhip_neon, chan_troi, phan_chieu, den_don_doc, binh_minh
-- 24 Đồ họa Ẩn dụ: con_lac, dau_x, thanh_nang_luong, so_sanh, dien_thoai_dem, ban_co, khoi_lap_phuong, cua_anh_sang, can_bang, vong_lap, do_thi_song, la_ban, dong_ho_cat, mat_na, cau_noi, nhiet_ke_cam_xuc, ngon_nen, chiec_long, tam_guong, cuon_so_thoi_gian, con_duong_re_nhanh, vien_pin, tin_nhan_chua_gui, ngoi_nha_noi_tam
-- 6 Tư thế nhân vật: dung, suy_ngam, chi_tay, mo_cua, quay_lung, hai_nguoi
-- 4 Trang phục: nam_hoodie, nam_ao_choang, nu_ao_choang, nu_len
-- 6 Bảng màu: amber_cyan, violet_ice, crimson_gold, emerald_mint, monochrome_gold, cobalt_rose
+=== THƯ VIỆN TRIẾT LÝ (${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ BỐI CẢNH · ${PHILOSOPHY_TOTAL_ELEMENTS.toLocaleString('vi-VN')}+ TỔ HỢP THÀNH PHẦN) ===
+- ${PHILOSOPHY_BASE_SCENES.length} Kiến trúc gốc (${PHILOSOPHY_ARCH_COUNT} họ vẽ riêng) × ${PHILOSOPHY_VARIANTS.length} Biến thể khí quyển × ${PHILOSOPHY_ACCENTS.length} Bảng màu = ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ bối cảnh (cú pháp: <base>__<variant>__<accent>)
+- ${PHILOSOPHY_BASE_SCENES.length} kiến trúc gốc: ${baseIds}
+- ${PHILOSOPHY_VARIANTS.length} biến thể khí quyển (variant): ${varIds}
+- ${PHILOSOPHY_ACCENTS.length} bảng màu: ${accIds}
+- ${PHILOSOPHY_METAPHORS.length} Đồ họa Ẩn dụ: ${metIds}
+- ${PHILOSOPHY_METAPHOR_STYLES.length} Kiểu hiển thị ẩn dụ (khóa \`kiểu:\`): ${stIds}
+- ${PHILOSOPHY_OUTFITS.length} Nhân vật / Trang phục (header \`NHÂN VẬT:\` hoặc khóa \`nhân vật:\`): ${outfitIds}
+- ${PHILOSOPHY_ACCESSORIES.length} Phụ kiện cầm tay / đeo (header \`PHỤ KIỆN:\` hoặc khóa \`phụ kiện:\`): ${propIds}
+- ${PHILOSOPHY_POSES.length} Tư thế (khóa \`pose:\`): ${poseIds}
+- ${PHILOSOPHY_POSITIONS.length} Vị trí dàn dựng chống đè (khóa \`vị trí:\`): ${posIds}
 - Nhạc nền chuyên dụng: triet_ly_dem_khuya (hoặc tram_lang, lang_man, lofi_chill)
 
 === ĐỊNH DẠNG ĐẦU RA BẮT BUỘC (chỉ trả về đúng kịch bản, không giải thích ngoài) ===
 TIÊU ĐỀ: <Tiêu đề sâu sắc, ngắn gọn>
 NHẠC: triet_ly_dem_khuya
-NHÂN VẬT: <nam_hoodie | nam_ao_choang | nu_ao_choang | nu_len>
-MÀU: <amber_cyan | violet_ice | crimson_gold | emerald_mint | monochrome_gold | cobalt_rose>
+NHÂN VẬT: <1 mã trong ${PHILOSOPHY_OUTFITS.length} nhân vật>
+PHỤ KIỆN: <1 mã trong ${PHILOSOPHY_ACCESSORIES.length} phụ kiện>
+MÀU: <1 mã trong ${PHILOSOPHY_ACCENTS.length} bảng màu>
 
-CẢNH: hanh_lang_vo_tan__mua_kinh__amber_cyan | con_lac | trái: giữ lại | phải: buông tay | nhãn: lưng chừng | pose: dung
+CẢNH: hanh_lang_vo_tan__mua_kinh__amber_cyan | con_lac | trái: giữ lại | phải: buông tay | nhãn: lưng chừng | pose: dung | vị trí: trai
 Đau hơn cả việc kết thúc là cứ dây dưa không có hồi kết.
 
-CẢNH: can_phong_trong__anh_roi__amber_cyan | dau_x | nhãn: câu trả lời rõ ràng; lý do đủ đẹp để ở lại | pose: mo_cua
-Cái bẫy lớn nhất không nằm ở người kia, mà ở chỗ bạn tự giữ cửa cho một căn phòng đã trống rỗng.
+CẢNH: hai_dang_vach_da__suong_khuya__amber_cyan | ngon_hai_dang | nhãn: hướng về phía trước | kiểu: vong_song | nhân vật: nam_ao_dai | phụ kiện: den_long | pose: quay_lung | vị trí: xa_trung_tam
+Bạn không chậm trễ. Bạn vẫn đang trở thành phiên bản bình an hơn của chính mình.
 
-(Dùng 5–7 cảnh không trùng bối cảnh liền kề, kết thúc bằng cảnh cua_anh_sang | pose: quay_lung thật đọng lại.)`;
+(Dùng 5–7 cảnh đa dạng không trùng bối cảnh liền kề, luân phiên vị trí & tư thế, kết thúc bằng cảnh cua_anh_sang hoặc ngon_hai_dang thật đọng lại.)`;
   }
 
   if (engine === 'ban_tin') {

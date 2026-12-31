@@ -1239,14 +1239,20 @@ def check_neon_philosophy_engine() -> None:
     sys.path.insert(0, os.path.join(ROOT, 'engine'))
     import neon_philosophy as NP
     import giong_tu_nhien as GTN
-    assert len(NP.BASE_SCENES_LIST) == 40, f'Expected 40 base scenes, got {len(NP.BASE_SCENES_LIST)}'
-    assert len(NP.VARIANTS_LIST) == 15, f'Expected 15 variants, got {len(NP.VARIANTS_LIST)}'
-    assert len(NP.ACCENT_THEMES) == 6, f'Expected 6 themes, got {len(NP.ACCENT_THEMES)}'
-    assert NP.TOTAL_EXPANDED_SCENES == 3600, f'Expected 3600 expanded scenes, got {NP.TOTAL_EXPANDED_SCENES}'
-    assert len(NP.PHILOSOPHY_METAPHORS) == 24, f'Expected 24 metaphors, got {len(NP.PHILOSOPHY_METAPHORS)}'
-    assert len(NP.PHILOSOPHY_OUTFITS) == 4, f'Expected 4 outfits, got {len(NP.PHILOSOPHY_OUTFITS)}'
-    spec = NP.resolve_scene_spec('hanh_lang_guong__mua_kinh__violet_ice')
-    assert spec['base'] == 'hanh_lang_guong' and spec['variant'] == 'mua_kinh' and spec['accent_override'] == 'violet_ice', f'Bad parametric resolve: {spec}'
+    assert len(NP.BASE_SCENES_LIST) == 100, f'Expected 100 base scenes, got {len(NP.BASE_SCENES_LIST)}'
+    assert len(NP.VARIANTS_LIST) == 18, f'Expected 18 variants, got {len(NP.VARIANTS_LIST)}'
+    assert len(NP.ACCENT_THEMES) == 8, f'Expected 8 themes, got {len(NP.ACCENT_THEMES)}'
+    assert NP.TOTAL_EXPANDED_SCENES == 14400, f'Expected 14400 expanded scenes, got {NP.TOTAL_EXPANDED_SCENES}'
+    assert len(NP.PHILOSOPHY_METAPHORS) == 48, f'Expected 48 metaphors, got {len(NP.PHILOSOPHY_METAPHORS)}'
+    assert len(NP.PHILOSOPHY_METAPHOR_STYLES) == 6, f'Expected 6 metaphor styles, got {len(NP.PHILOSOPHY_METAPHOR_STYLES)}'
+    assert len(NP.PHILOSOPHY_OUTFITS) == 24, f'Expected 24 outfits, got {len(NP.PHILOSOPHY_OUTFITS)}'
+    assert len(NP.PHILOSOPHY_ACCESSORIES) == 12, f'Expected 12 accessories, got {len(NP.PHILOSOPHY_ACCESSORIES)}'
+    assert len(NP.PHILOSOPHY_POSES) == 16, f'Expected 16 poses, got {len(NP.PHILOSOPHY_POSES)}'
+    assert len(NP.PHILOSOPHY_POSITIONS) == 12, f'Expected 12 positions, got {len(NP.PHILOSOPHY_POSITIONS)}'
+    assert NP.TOTAL_VISUAL_ELEMENTS >= 21000, f'Expected >=21000 visual elements, got {NP.TOTAL_VISUAL_ELEMENTS}'
+    spec = NP.resolve_scene_spec('hai_dang_vach_da__tuyet_roi__sunset_copper')
+    assert spec['base'] == 'hai_dang_vach_da' and spec['variant'] == 'tuyet_roi' and spec['accent_override'] == 'sunset_copper', f'Bad parametric resolve: {spec}'
+    assert spec['snow'] == 1.0, f'Missing snow param: {spec}'
     assert 'equalizer=f=175' in GTN.build_style_ffmpeg_filter('midnight_essay')
     import wave
     import numpy as np
@@ -1276,6 +1282,33 @@ def check_neon_philosophy_engine() -> None:
     assert 'lock_tone=True' in np_src, 'neon_philosophy.py must call DP.doc_giong(..., lock_tone=True)'
     assert 'function wrapLines(' in np_src, 'neon_philosophy.py must use multi-line wrapLines for 9:16 subtitles'
     assert 'const drawX = clamp(cx, pw / 2 + 24, W - pw / 2 - 24)' in np_src, 'drawPill must clamp within safe horizontal margins'
+    # Xác minh mọi họ kiến trúc (44) & ẩn dụ (48) đều có nhánh vẽ thật trong neon_philosophy.py
+    arches = sorted({b['arch'] for b in NP.BASE_SCENES_LIST})
+    assert len(arches) == 44, f'Expected 44 distinct arches, got {len(arches)}'
+    for arch in arches:
+        assert f"arch === '{arch}'" in np_src, f'Missing drawSceneBG branch for arch: {arch}'
+    for m_id in NP.PHILOSOPHY_METAPHORS:
+        if m_id != 'ngoi_sao_bang':
+            assert f"id === '{m_id}'" in np_src, f'Missing drawMetaphor branch for metaphor: {m_id}'
+    # Kiểm tra cú pháp JS của HTML được sinh ra
+    sample_html = NP._build_html_doc({
+        'theme': NP.ACCENT_THEMES['amber_cyan'],
+        'themes': NP.ACCENT_THEMES,
+        'outfits': NP.OUTFIT_SPECS,
+        'host_style': 'nam_hoodie',
+        'host_accessory': 'khan_choang',
+        'show_brand': True,
+        'brand': 'GÓC SUY NGẪM',
+        'scenes': [],
+        'beats': [],
+        'env': [],
+    }, 1080, 1920)
+    js_m = re.search(r'<script>(.*)</script>', sample_html, re.S)
+    assert js_m, 'Missing <script> block in generated philosophy HTML'
+    with tempfile.TemporaryDirectory() as td:
+        js_p = os.path.join(td, 'tl_check.js')
+        open(js_p, 'w', encoding='utf-8').write(js_m.group(1))
+        subprocess.run(['node', '--check', js_p], check=True)
     long_para = 'Điều gì bào mòn bạn nhanh hơn cả thất bại? Là ngồi đợi đủ hoàn hảo rồi mới làm. Trong phòng vẽ tối đèn, khung tranh cứ bỏ trắng mãi chỉ vì ta sợ nét cọ đầu tiên bị lệch.'
     split_beats = NP._split_into_clean_beats(long_para)
     assert 2 <= len(split_beats) <= 3 and ' '.join(split_beats) == long_para, f'Bad beat split: {split_beats}'
@@ -1288,16 +1321,23 @@ def check_neon_philosophy_engine() -> None:
     assert hms[1]['pitch_st'] < -1.5 and hms[1]['tilt_db'] < -1.0, f'Harmonizer failed to pull outlier down: {hms}'
     sample = """TIÊU ĐỀ: Thử nghiệm
 NHẠC: triet_ly_dem_khuya
-CẢNH: hanh_lang_vo_tan | con_lac | trái: giữ | phải: buông | pose: dung
+NHÂN VẬT: nu_ao_dai_trang
+PHỤ KIỆN: den_long
+CẢNH: hanh_lang_vo_tan | con_lac | trái: giữ | phải: buông | kiểu: vong_song | pose: ngoi_tram_tu | vị trí: trai
 Câu một.
-CẢNH: hanh_lang_vo_tan | dau_x | nhãn: a; b | pose: mo_cua
+CẢNH: hanh_lang_vo_tan | ngon_hai_dang | nhãn: a; b | nhân vật: nam_vest_dem | phụ kiện: kinh_tron | pose: mo_cua | vị trí: xa_trung_tam
 Câu hai."""
     parsed = NP.parse_philosophy_script(sample)
     assert len(parsed['scenes']) == 2
     assert parsed['scenes'][0]['scene'] != parsed['scenes'][1]['scene'], 'Adjacent duplicate scene was not deduplicated!'
+    assert parsed['meta']['host_style'] == 'nu_ao_dai_trang' and parsed['meta']['host_accessory'] == 'den_long'
+    assert parsed['scenes'][0]['metaphor_style'] == 'vong_song' and parsed['scenes'][0]['position'] == 'trai'
+    assert parsed['scenes'][0]['pose'] == 'ngoi_tram_tu'
+    assert parsed['scenes'][1]['host_override'] == 'nam_vest_dem' and parsed['scenes'][1]['accessory_override'] == 'kinh_tron'
+    assert parsed['scenes'][1]['position'] == 'xa_trung_tam'
     wf_p = os.path.join(ROOT, '.github', 'workflows', 'triet-ly.yml')
     assert os.path.isfile(wf_p), 'Missing triet-ly.yml'
-    print('[OK]   Neon Philosophy engine (3,600 scenes = 40×15×6, 24 metaphors, 4 outfits, extracted voice & music, dedup, workflow)')
+    print('[OK]   Philosophy engine (14,400 scenes = 100×18×8, 44 arches, 48 metaphors×6 styles, 24 outfits×12 acc×16 poses×12 positions, JS syntax, dedup, workflow)')
 
 
 def main() -> None:

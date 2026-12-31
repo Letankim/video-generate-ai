@@ -1578,8 +1578,9 @@ export default {
           voice_style: ['storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'natural',
           elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
           toc_do: Math.max(0.75, Math.min(1.45, Number(d.toc_do ?? 1.0) || 1.0)),
-          accent_theme: ['amber_cyan', 'violet_ice', 'crimson_gold', 'emerald_mint', 'monochrome_gold', 'cobalt_rose'].includes(d.accent_theme) ? d.accent_theme : 'amber_cyan',
-          host_style: ['nam_hoodie', 'nam_ao_choang', 'nu_ao_choang', 'nu_len'].includes(d.host_style) ? d.host_style : 'nam_hoodie',
+          accent_theme: ['amber_cyan', 'violet_ice', 'crimson_gold', 'emerald_mint', 'monochrome_gold', 'cobalt_rose', 'sunset_copper', 'jade_ivory'].includes(d.accent_theme) ? d.accent_theme : 'amber_cyan',
+          host_style: /^[a-z0-9_]{2,40}$/.test(String(d.host_style || '')) ? String(d.host_style) : 'nam_hoodie',
+          host_accessory: /^[a-z0-9_]{2,40}$/.test(String(d.host_accessory || '')) ? String(d.host_accessory) : 'khong',
           show_brand: d.show_brand !== false,
           brand: d.show_brand === false ? '' : String(d.brand || 'GÓC SUY NGẪM').trim().slice(0, 42),
         });
@@ -2057,19 +2058,23 @@ Kho 3D IDs: van_phong_ai, quan_cafe_chill, san_thuong_thanh_pho, bai_bien_nang, 
             ? `Định dạng kịch bản TRIẾT LÝ (Đêm Khuya — 5 đến 7 cảnh khác nhau):
 TIÊU ĐỀ: <Tiêu đề sâu sắc, chạm cảm xúc>
 NHẠC: triet_ly_dem_khuya
-NHÂN VẬT: nam_hoodie
-MÀU: amber_cyan
+NHÂN VẬT: <1 mã trong 24 nhân vật, vd: nam_hoodie, nam_vest_dem, nu_ao_dai_trang, nu_nghe_si>
+PHỤ KIỆN: <1 mã trong 12 phụ kiện, vd: khong, khan_choang, kinh_tron, o_trong_suot, den_long>
+MÀU: <amber_cyan | violet_ice | crimson_gold | emerald_mint | monochrome_gold | cobalt_rose | sunset_copper | jade_ivory>
 
-CẢNH: <base_scene_id>[__<variant_id>][__<accent_id>] | <metaphor_id> | trái: <khái niệm A> | phải: <khái niệm B> | nhãn: <ý 1; ý 2> | pose: <pose>
+CẢNH: <base_scene_id>[__<variant_id>][__<accent_id>] | <metaphor_id> | trái: <khái niệm A> | phải: <khái niệm B> | nhãn: <ý 1; ý 2> | kiểu: <co_dien|hologram|vong_song|toi_gian|hat_sang|khung_kinh> | pose: <pose> | vị trí: <position>
 <Câu 1 ngắn gọn 10–18 từ, mỗi câu xuống 1 dòng riêng>.
 <Câu 2 ngắn gọn 10–18 từ nếu cần — TUYỆT ĐỐI KHÔNG chèn thẻ [dịu dàng], [buồn], [vui], [thở dài], [thì thầm] để giữ đồng nhất tông giọng xuyên suốt>.
 
-Kho 3.600+ bối cảnh = 40 kiến trúc × 15 biến thể khí quyển/ánh sáng × 6 bảng màu:
-- 40 base_scene_id: hanh_lang_vo_tan, can_phong_trong, phong_dem_suy_tu, tram_xe_dem, san_thuong_dem, cau_thang_xoan, thu_vien_bong_toi, ga_tau_dem, cua_so_mua, con_duong_ngan_sao, san_khau_anh_sang, ban_lam_viec_dem, phong_khach_dem, cau_vuot_anh_den, ben_cang_suong, hanh_lang_guong, san_ga_mua, cua_hang_0h, quan_ca_phe_khuya, ban_cong_thanh_pho, phong_thu_am_dem, rap_chieu_phim_trong, hanh_lang_benh_vien_dem, cong_vien_den_duong, cau_sat_qua_song, phong_hoc_trong, phong_hop_khuya, goc_bep_khuya, tram_xang_dem, bai_do_xe_ngam, vuon_tre_gio, dinh_doi_ngam_sao, bo_bien_dem, nha_ga_metro, hanh_lang_chung_cu, cua_kinh_toa_nha, goc_pho_den_vang, thu_vien_co, phong_ve_tranh, san_khau_trong.
-- 15 variant_id: tinh_lang, ho_phach, trang_xanh, mua_kinh, suong_khuya, goc_rong, can_trung_tam, nguoc_sang, bui_sao, bong_dai, nhip_neon, chan_troi, phan_chieu, den_don_doc, binh_minh.
-- 6 bảng màu: amber_cyan, violet_ice, crimson_gold, emerald_mint, monochrome_gold, cobalt_rose.
-- 24 metaphor_id: con_lac, dau_x, thanh_nang_luong, so_sanh, dien_thoai_dem, ban_co, khoi_lap_phuong, cua_anh_sang, can_bang, vong_lap, do_thi_song, la_ban, dong_ho_cat, mat_na, cau_noi, nhiet_ke_cam_xuc, ngon_nen, chiec_long, tam_guong, cuon_so_thoi_gian, con_duong_re_nhanh, vien_pin, tin_nhan_chua_gui, ngoi_nha_noi_tam.
-- 6 pose: dung, suy_ngam, chi_tay, mo_cua, quay_lung, hai_nguoi.`
+Kho 14.400+ bối cảnh = 100 kiến trúc × 18 biến thể khí quyển/ánh sáng × 8 bảng màu:
+- 100 base_scene_id: hanh_lang_vo_tan, can_phong_trong, phong_dem_suy_tu, tram_xe_dem, san_thuong_dem, cau_thang_xoan, thu_vien_bong_toi, ga_tau_dem, cua_so_mua, con_duong_ngan_sao, san_khau_anh_sang, ban_lam_viec_dem, phong_khach_dem, cau_vuot_anh_den, ben_cang_suong, hanh_lang_guong, san_ga_mua, cua_hang_0h, quan_ca_phe_khuya, ban_cong_thanh_pho, phong_thu_am_dem, rap_chieu_phim_trong, hanh_lang_benh_vien_dem, cong_vien_den_duong, cau_sat_qua_song, phong_hoc_trong, phong_hop_khuya, goc_bep_khuya, tram_xang_dem, bai_do_xe_ngam, vuon_tre_gio, dinh_doi_ngam_sao, bo_bien_dem, nha_ga_metro, hanh_lang_chung_cu, cua_kinh_toa_nha, goc_pho_den_vang, thu_vien_co, phong_ve_tranh, san_khau_trong, hai_dang_vach_da, hai_dang_mua_bao, deo_nui_sang_som, deo_nui_hoang_hon, thap_dong_ho_co, quang_truong_dong_ho, vom_nha_tho_co, hanh_lang_vom_sang, con_hem_mua_dem, ngo_nho_ha_noi_khuya, cua_khoi_hanh_san_bay, sanh_cho_chuyen_bay, vong_quay_dem_vang, vong_quay_ben_song, cau_kinh_tren_may, cau_treo_thanh_pho, doi_cat_dem_sao, trien_cat_hoang_hon, duong_mon_rung_thong, rung_thong_suong_som, cau_go_ben_ho, ben_thuyen_ho_tinh, san_chua_tinh_tam, cong_tam_quan_dem, dai_thien_van_dem, vom_kinh_ngam_thien_ha, nha_kinh_uon_cay, vuon_kinh_mua_roi, thang_may_kinh_dem, cabin_kinh_giua_pho, pho_den_long_hoi_an, con_pho_long_den_dem, san_khau_nhac_acoustic, hanh_lang_bao_tang, duong_ham_anh_sang, quan_tra_cua_kinh, ban_cong_chung_cu_mua, goc_nha_tro_nho, ban_soan_nhac_khuya, cua_so_tau_hoa, dai_lo_den_duong_dai, ben_pha_cuoi_ngay, khu_tu_hoc_dem, phong_tu_van_tam_ly, cong_truong_ban_dem, ham_xe_vang_lang, vuon_cay_san_thuong, phong_podcast_mot_minh, dong_co_may_tinh_dem, rap_hat_cu_vang, hanh_lang_khach_san, bien_chieu_thuy_trieu, con_duong_doc_suong, san_ga_cuoi_tuyen, goc_pho_mua_roi, khoang_phong_ho_so, xuong_gom_tinh_lang, doi_co_ngam_may, loi_vao_rung_truc, cong_vien_sang_muon.
+- 18 variant_id: tinh_lang, ho_phach, trang_xanh, mua_kinh, suong_khuya, goc_rong, can_trung_tam, nguoc_sang, bui_sao, bong_dai, nhip_neon, chan_troi, phan_chieu, den_don_doc, binh_minh, tuyet_roi, gio_cuon, hoang_hon_tim.
+- 8 bảng màu: amber_cyan, violet_ice, crimson_gold, emerald_mint, monochrome_gold, cobalt_rose, sunset_copper, jade_ivory.
+- 48 metaphor_id: con_lac, dau_x, thanh_nang_luong, so_sanh, dien_thoai_dem, ban_co, khoi_lap_phuong, cua_anh_sang, can_bang, vong_lap, do_thi_song, la_ban, dong_ho_cat, mat_na, cau_noi, nhiet_ke_cam_xuc, ngon_nen, chiec_long, tam_guong, cuon_so_thoi_gian, con_duong_re_nhanh, vien_pin, tin_nhan_chua_gui, ngoi_nha_noi_tam, canh_chim, chiec_thuyen, ngon_hai_dang, trai_tim_han_gan, chiec_chia_khoa, chiec_o_mua, banh_rang, dam_may_mua, mat_troi_moc, bong_den_sang, chiec_ghe_trong, con_duong_doc, vong_tron_an_toan, giot_nuoc_tran, canh_cua_xoay, chiec_la_roi, ngon_nui, chiec_neo, day_dan, khung_anh_cu, dong_ho_kim, to_giay_trang, ban_tay_buong, ngoi_sao_bang.
+- 24 nhân vật: nam_hoodie, nam_ao_choang, nu_ao_choang, nu_len, nam_vest_dem, nam_so_mi_trang, nam_jacket_da, nam_cardigan, nam_sinh_vien, nam_lu_khach, nam_nghe_si, nam_ky_su, nam_triet_gia, nu_vest_cong_so, nu_vay_dai, nu_hoodie, nu_so_mi_den, nu_sinh_vien, nu_nghe_si, nu_lu_khach, nu_ca_phe, nu_bac_si, nam_ao_dai, nu_ao_dai_trang.
+- 12 phụ kiện: khong, kinh_tron, kinh_vuong, khan_choang, tai_nghe, mu_len, mu_noi, o_trong_suot, ly_ca_phe, cuon_sach, den_long, tui_cheo.
+- 16 pose: dung, suy_ngam, chi_tay, mo_cua, quay_lung, hai_nguoi, ngoi_tram_tu, buoc_di, nhin_len, khoanh_tay, om_nguc, cam_dien_thoai, cam_ly_ca_phe, gio_tay_don_gio, cui_dau, quay_nghieng.
+- 12 vị trí dàn dựng: tu_dong, trai, phai, giua_duoi, goc_trai_sau, goc_phai_sau, can_trai, can_phai, doi_dien, cung_huong, xa_trung_tam, an_nhan_vat.`
             : engine === 'ban_tin'
             ? `Định dạng kịch bản BẢN TIN TRUYỀN HÌNH / TÀI LIỆU BÁO CHÍ:
 TIÊU ĐỀ: <Tiêu đề ngắn gọn, giật tít báo chí sắc nét>

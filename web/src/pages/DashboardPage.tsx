@@ -14,6 +14,11 @@ import {
 import { MeResponse, RenderRun, VideoItem } from '../lib/api';
 import { TOTAL_COMPONENTS, TOTAL_DOMAINS } from '../data/componentStats';
 import { TOTAL_CHARACTERS } from '../data/characterCatalog';
+import {
+  PHILOSOPHY_METAPHOR_COUNT,
+  PHILOSOPHY_OUTFIT_COUNT,
+  PHILOSOPHY_TOTAL_SCENES,
+} from '../data/philosophyCatalog';
 import { SCENE_CATALOG } from '../data/sceneCatalog';
 import { ILLUSTRATED_SCENES } from '../data/illustratedScenes';
 
@@ -66,11 +71,11 @@ const ENGINES = [
   {
     key: 'triet_ly',
     title: 'Triết Lý',
-    tag: '3.600+ cảnh',
+    tag: `${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ cảnh`,
     color: '#0891b2',
     icon: <BulbOutlined style={{ fontSize: 22 }} />,
-    desc: 'Không gian chiều sâu tĩnh lặng, 24 hình ảnh ẩn dụ chuyển động, giọng đọc đồng nhất & nhạc nền stereo riêng.',
-    features: ['3.600+ bối cảnh', '24 hình ảnh ẩn dụ', 'Giọng & nhạc riêng'],
+    desc: `Không gian chiều sâu tĩnh lặng, ${PHILOSOPHY_METAPHOR_COUNT} hình ảnh ẩn dụ chuyển động, ${PHILOSOPHY_OUTFIT_COUNT} nhân vật & giọng đọc đồng nhất.`,
+    features: [`${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ bối cảnh`, `${PHILOSOPHY_METAPHOR_COUNT} hình ảnh ẩn dụ`, `${PHILOSOPHY_OUTFIT_COUNT} nhân vật`],
   },
   {
     key: 'anime',

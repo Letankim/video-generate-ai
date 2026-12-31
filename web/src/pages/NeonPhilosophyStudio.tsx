@@ -35,10 +35,22 @@ import { MUSIC_OPTIONS_FALLBACK } from '../data/templates';
 import {
   expandPhilosophyScenes,
   PHILOSOPHY_ACCENTS,
+  PHILOSOPHY_ACCESSORIES,
+  PHILOSOPHY_ACCESSORY_COUNT,
+  PHILOSOPHY_ARCH_COUNT,
   PHILOSOPHY_BASE_COUNT,
   PHILOSOPHY_DOMAINS,
   PHILOSOPHY_METAPHOR_COUNT,
+  PHILOSOPHY_METAPHOR_STYLE_COUNT,
+  PHILOSOPHY_METAPHOR_STYLES,
   PHILOSOPHY_METAPHORS,
+  PHILOSOPHY_OUTFIT_COUNT,
+  PHILOSOPHY_OUTFITS,
+  PHILOSOPHY_POSE_COUNT,
+  PHILOSOPHY_POSES,
+  PHILOSOPHY_POSITION_COUNT,
+  PHILOSOPHY_POSITIONS,
+  PHILOSOPHY_TOTAL_ELEMENTS,
   PHILOSOPHY_TOTAL_SCENES,
   PHILOSOPHY_VARIANT_COUNT,
   PHILOSOPHY_VARIANTS,
@@ -63,26 +75,19 @@ interface Props {
 const DEFAULT_CLONE_FILE = 'triet_ly_dem_khuya.wav';
 const DEFAULT_MUSIC_KEY = 'triet_ly_dem_khuya';
 
-const HOST_STYLES = [
-  { value: 'nam_hoodie', label: 'Nam áo khoác hoodie' },
-  { value: 'nam_ao_choang', label: 'Nam áo choàng tối giản' },
-  { value: 'nu_ao_choang', label: 'Nữ áo choàng thanh lịch' },
-  { value: 'nu_len', label: 'Nữ áo len ấm áp' },
-];
-
 const QUICK_BASE_SCENES = [
   { id: 'hanh_lang_vo_tan', label: 'Hành lang vô tận' },
-  { id: 'can_phong_trong', label: 'Căn phòng trống' },
-  { id: 'hanh_lang_guong', label: 'Hành lang gương' },
-  { id: 'vuon_tre_gio', label: 'Rừng trúc trong gió' },
-  { id: 'bo_bien_dem', label: 'Bờ biển đêm' },
-  { id: 'cua_so_mua', label: 'Cửa sổ mưa' },
-  { id: 'tram_xe_dem', label: 'Trạm xe đêm' },
-  { id: 'ga_tau_dem', label: 'Ga tàu đêm' },
-  { id: 'san_thuong_dem', label: 'Sân thượng đêm' },
-  { id: 'quan_ca_phe_khuya', label: 'Quán cà phê khuya' },
-  { id: 'cau_sat_qua_song', label: 'Cầu sắt qua sông' },
-  { id: 'con_duong_ngan_sao', label: 'Đường ngàn sao' },
+  { id: 'hai_dang_vach_da', label: 'Hải đăng vách đá' },
+  { id: 'pho_den_long_hoi_an', label: 'Phố đèn lồng Hội An' },
+  { id: 'con_hem_mua_dem', label: 'Hẻm nhỏ đêm mưa' },
+  { id: 'deo_nui_sang_som', label: 'Đèo núi sương mờ' },
+  { id: 'san_chua_tinh_tam', label: 'Sân chùa dưới trăng' },
+  { id: 'dai_thien_van_dem', label: 'Đài thiên văn đêm' },
+  { id: 'cau_go_ben_ho', label: 'Cầu gỗ mặt hồ' },
+  { id: 'duong_mon_rung_thong', label: 'Rừng thông Đà Lạt' },
+  { id: 'thap_dong_ho_co', label: 'Tháp đồng hồ cổ' },
+  { id: 'vong_quay_dem_vang', label: 'Vòng quay đêm vắng' },
+  { id: 'nha_kinh_uon_cay', label: 'Nhà kính đêm' },
 ];
 
 const TEMPLATES = [
@@ -92,28 +97,30 @@ const TEMPLATES = [
     music: DEFAULT_MUSIC_KEY,
     theme: 'amber_cyan',
     host: 'nam_hoodie',
+    accessory: 'khan_choang',
     script: `TIÊU ĐỀ: Đừng Giữ Cửa Cho Căn Phòng Trống
 NHẠC: triet_ly_dem_khuya
 NHÂN VẬT: nam_hoodie
+PHỤ KIỆN: khan_choang
 MÀU: amber_cyan
 
-CẢNH: hanh_lang_vo_tan__mua_kinh__amber_cyan | con_lac | trái: giữ lại | phải: buông tay | nhãn: không có hồi kết | pose: dung
+CẢNH: hanh_lang_vo_tan__mua_kinh__amber_cyan | con_lac | trái: giữ lại | phải: buông tay | nhãn: không có hồi kết | pose: dung | vị trí: trai
 Thực ra đau hơn cả việc kết thúc là cứ dây dưa không có hồi kết.
 Nói yêu thì không thấy hy vọng, nói buông thì lại nhớ đến cồn cào.
 
-CẢNH: can_phong_trong__suong_khuya__amber_cyan | dau_x | nhãn: câu trả lời đủ rõ để đi; lý do đủ đẹp để ở lại | pose: mo_cua
+CẢNH: can_phong_trong__suong_khuya__amber_cyan | dau_x | nhãn: câu trả lời đủ rõ để đi; lý do đủ đẹp để ở lại | pose: mo_cua | vị trí: phai
 Cái bẫy lớn nhất không nằm ở người kia, mà ở chỗ bạn tự biến mình thành người giữ cửa cho một căn phòng đã trống rỗng.
 
-CẢNH: hanh_lang_guong__phan_chieu__amber_cyan | dong_ho_cat | nhãn: thời gian; sự tỉnh táo | pose: suy_ngam
-Mỗi ngày bạn chờ đợi, chiếc đồng hồ cát bên trong lặng lẽ rút cạn cả thời gian lẫn sự tỉnh táo của bạn từng chút một.
+CẢNH: thap_dong_ho_co__phan_chieu__amber_cyan | dong_ho_kim | nhãn: thời gian đang trôi | kiểu: vong_song | pose: suy_ngam | vị trí: goc_trai_sau
+Mỗi ngày bạn chờ đợi, thời gian lẫn sự tỉnh táo của bạn cứ lặng lẽ rời đi từng nhịp một.
 
-CẢNH: phong_dem_suy_tu__den_don_doc__amber_cyan | tin_nhan_chua_gui | giờ: 0:00 | nhãn: phản xạ thói quen | pose: chi_tay
-Đừng nhầm lẫn giữa "không đành lòng" và "xứng đáng". Tin nhắn gõ rồi xóa lúc nửa đêm chỉ là thói quen chưa kịp nguội.
+CẢNH: con_hem_mua_dem__mua_kinh__amber_cyan | chiec_o_mua | nhãn: phản xạ thói quen | phụ kiện: o_trong_suot | pose: buoc_di | vị trí: phai
+Đừng nhầm lẫn giữa không đành lòng và xứng đáng. Đứng mãi dưới mái hiên cũ chỉ khiến lòng ướt thêm thôi.
 
-CẢNH: cau_sat_qua_song__suong_khuya__amber_cyan | ban_co | nhãn: thu hồi bàn cờ | pose: hai_nguoi
+CẢNH: cau_sat_qua_song__suong_khuya__amber_cyan | ban_co | nhãn: thu hồi bàn cờ | pose: hai_nguoi | vị trí: doi_dien
 Rời khỏi một ván cờ bế tắc không phải là thua. Đó là giữ nguyên danh dự sống trước khi bị bào mòn đến cạn kiệt.
 
-CẢNH: con_duong_ngan_sao__bui_sao__amber_cyan | cua_anh_sang | pose: quay_lung
+CẢNH: hai_dang_vach_da__bui_sao__amber_cyan | ngon_hai_dang | nhãn: hướng về phía trước | pose: quay_lung | vị trí: xa_trung_tam
 Bạn không chậm trễ. Bạn không hỏng. Bạn vẫn đang trở thành phiên bản bình an hơn của chính mình.`,
   },
   {
@@ -121,25 +128,27 @@ Bạn không chậm trễ. Bạn không hỏng. Bạn vẫn đang trở thành p
     label: 'Cố Gắng Quá Nhiều Mà Vẫn Kiệt Sức',
     music: DEFAULT_MUSIC_KEY,
     theme: 'violet_ice',
-    host: 'nam_ao_choang',
+    host: 'nam_vest_dem',
+    accessory: 'kinh_tron',
     script: `TIÊU ĐỀ: Cố Gắng Quá Nhiều Mà Vẫn Kiệt Sức
 NHẠC: triet_ly_dem_khuya
-NHÂN VẬT: nam_ao_choang
+NHÂN VẬT: nam_vest_dem
+PHỤ KIỆN: kinh_tron
 MÀU: violet_ice
 
-CẢNH: ban_lam_viec_dem__nguoc_sang__violet_ice | vien_pin | nhãn: cạn dần | pose: suy_ngam
+CẢNH: thang_may_kinh_dem__nguoc_sang__violet_ice | vien_pin | nhãn: cạn dần | kiểu: hologram | pose: khoanh_tay | vị trí: trai
 Có những ngày bạn bận từ sáng tới đêm, nhưng ngồi lại vẫn chẳng thấy mình tiến lên bao nhiêu.
 
-CẢNH: cau_thang_xoan__goc_rong__violet_ice | chiec_long | nhãn: áp lực tự đặt | pose: dung
+CẢNH: cau_thang_xoan__goc_rong__violet_ice | banh_rang | nhãn: chạy chậm lại | kiểu: khung_kinh | pose: suy_ngam | vị trí: phai
 Thứ bào mòn bạn nhanh nhất không phải là khối lượng việc, mà là phải gồng lên chứng minh mình ổn mỗi giờ.
 
-CẢNH: cua_so_mua__mua_kinh__violet_ice | can_bang | trái: kỳ vọng người khác | phải: giới hạn bản thân | pose: chi_tay
-Khi cán cân luôn nghiêng về phía người khác, phần nhẹ bẫng bị bỏ quên lại chính là bạn.
+CẢNH: cua_so_mua__mua_kinh__violet_ice | giot_nuoc_tran | nhãn: giới hạn bản thân | pose: cam_ly_ca_phe | vị trí: trai
+Khi cái ly đã đầy quá mức, thêm một lời kỳ vọng nhỏ thôi cũng đủ làm bạn vỡ òa.
 
-CẢNH: vuon_tre_gio__suong_khuya__violet_ice | ngon_nen | nhãn: giữ lửa bình tĩnh | pose: dung
-Nghỉ một nhịp không làm bạn tụt lại. Nó chỉ giúp ngọn nến nhỏ bên trong kịp đứng yên trước gió lớn.
+CẢNH: san_chua_tinh_tam__suong_khuya__violet_ice | chiec_neo | nhãn: giữ lửa bình tĩnh | nhân vật: nam_ao_dai | pose: om_nguc | vị trí: giua_duoi
+Nghỉ một nhịp không làm bạn tụt lại. Nó chỉ giúp tâm trí kịp neo lại yên bình trước gió lớn.
 
-CẢNH: san_khau_anh_sang__binh_minh__violet_ice | cua_anh_sang | pose: quay_lung
+CẢNH: deo_nui_sang_som__binh_minh__violet_ice | mat_troi_moc | nhãn: ngày mới dịu dàng | pose: gio_tay_don_gio | vị trí: xa_trung_tam
 Đi chậm cũng được, miễn là bạn đang đi về phía khiến lòng mình còn muốn thức dậy mỗi sáng.`,
   },
   {
@@ -147,25 +156,27 @@ CẢNH: san_khau_anh_sang__binh_minh__violet_ice | cua_anh_sang | pose: quay_lun
     label: 'Nửa Đêm 0:00 Và Những Câu Hỏi Cũ',
     music: DEFAULT_MUSIC_KEY,
     theme: 'cobalt_rose',
-    host: 'nu_ao_choang',
+    host: 'nu_ao_dai_trang',
+    accessory: 'den_long',
     script: `TIÊU ĐỀ: Nửa Đêm 0:00 Và Những Câu Hỏi Cũ
 NHẠC: triet_ly_dem_khuya
-NHÂN VẬT: nu_ao_choang
+NHÂN VẬT: nu_ao_dai_trang
+PHỤ KIỆN: den_long
 MÀU: cobalt_rose
 
-CẢNH: phong_dem_suy_tu__trang_xanh__cobalt_rose | dien_thoai_dem | giờ: 0:00 | nhãn: chưa ngủ | pose: dung
+CẢNH: pho_den_long_hoi_an__trang_xanh__cobalt_rose | dien_thoai_dem | giờ: 0:00 | nhãn: chưa ngủ | pose: cam_dien_thoai | vị trí: trai
 Ban ngày ta đóng vai rất giỏi. Chỉ đến đúng nửa đêm, những điều tưởng đã quên mới khẽ gõ cửa trở lại.
 
-CẢNH: bo_bien_dem__phan_chieu__cobalt_rose | do_thi_song | nhãn: biên độ cảm xúc | pose: suy_ngam
-Tâm trí con người giống như mặt nước sau mưa. Càng cố lấy tay đè phẳng, sóng lại càng xô mạnh hơn.
+CẢNH: cau_go_ben_ho__phan_chieu__cobalt_rose | chiec_thuyen | nhãn: buông nhẹ mặt nước | kiểu: vong_song | pose: ngoi_tram_tu | vị trí: phai
+Tâm trí con người giống như mặt hồ sau mưa. Càng cố lấy tay đè phẳng, sóng lại càng xô mạnh hơn.
 
-CẢNH: ga_tau_dem__mua_kinh__cobalt_rose | con_duong_re_nhanh | trái: hối tiếc cũ | phải: cơ hội mới | pose: chi_tay
+CẢNH: cua_khoi_hanh_san_bay__mua_kinh__cobalt_rose | canh_chim | nhãn: chuyến bay mới | kiểu: hat_sang | pose: nhin_len | vị trí: goc_trai_sau
 Đau không phải vì chuyến tàu đã chạy, mà vì ta cứ đứng mãi ở sân ga nhìn theo bảng giờ cũ.
 
-CẢNH: ban_cong_thanh_pho__bui_sao__cobalt_rose | ngoi_nha_noi_tam | nhãn: khoảng lặng bình yên | pose: dung
+CẢNH: nha_kinh_uon_cay__bui_sao__cobalt_rose | ngoi_nha_noi_tam | nhãn: khoảng lặng bình yên | pose: om_nguc | vị trí: giua_duoi
 Có những câu trả lời không cần tìm trong đêm. Cứ đặt điện thoại xuống, sáng mai mọi thứ sẽ nhẹ đi một nửa.
 
-CẢNH: con_duong_ngan_sao__binh_minh__cobalt_rose | cua_anh_sang | pose: quay_lung
+CẢNH: dai_thien_van_dem__tuyet_roi__cobalt_rose | ngoi_sao_bang | nhãn: bắt đầu lại | pose: quay_lung | vị trí: xa_trung_tam
 Ngủ ngon nhé. Ngày mai vẫn còn rộng lắm để bạn bắt đầu lại.`,
   },
   {
@@ -173,25 +184,27 @@ Ngủ ngon nhé. Ngày mai vẫn còn rộng lắm để bạn bắt đầu lạ
     label: 'Bản Lĩnh Khi Dám Rời Khỏi Ván Cờ',
     music: DEFAULT_MUSIC_KEY,
     theme: 'emerald_mint',
-    host: 'nu_len',
+    host: 'nu_nghe_si',
+    accessory: 'mu_noi',
     script: `TIÊU ĐỀ: Bản Lĩnh Khi Dám Rời Khỏi Ván Cờ
 NHẠC: triet_ly_dem_khuya
-NHÂN VẬT: nu_len
+NHÂN VẬT: nu_nghe_si
+PHỤ KIỆN: mu_noi
 MÀU: emerald_mint
 
-CẢNH: quan_ca_phe_khuya__bong_dai__emerald_mint | mat_na | nhãn: buông lớp gồng | pose: hai_nguoi
+CẢNH: quan_ca_phe_khuya__bong_dai__emerald_mint | mat_na | nhãn: buông lớp gồng | pose: hai_nguoi | vị trí: doi_dien
 Người trưởng thành không phải người cố thắng mọi ván cờ, mà là người biết ván nào không đáng để tiếp tục.
 
-CẢNH: hanh_lang_chung_cu__suong_khuya__emerald_mint | cuon_so_thoi_gian | nhãn: tiếc công sức cũ | pose: dung
-Thứ giữ chân ta lâu nhất chưa bao giờ là tình cảm sâu đậm, mà là nỗi tiếc những trang sổ đã viết dở.
+CẢNH: duong_mon_rung_thong__gio_cuon__emerald_mint | chiec_la_roi | nhãn: rời khỏi điều cũ | kiểu: toi_gian | pose: buoc_di | vị trí: trai
+Thứ giữ chân ta lâu nhất chưa bao giờ là tình cảm sâu đậm, mà là nỗi tiếc những tháng ngày đã dở dang.
 
-CẢNH: thu_vien_co__ho_phach__emerald_mint | tam_guong | nhãn: đối thoại thật | pose: chi_tay
-Đối diện với tấm gương không dễ, nhưng chỉ khi thôi tự lừa dối mình, bạn mới thôi đánh mất chính mình.
+CẢNH: vom_nha_tho_co__ho_phach__emerald_mint | chiec_chia_khoa | nhãn: mở khóa tự do | kiểu: hat_sang | pose: chi_tay | vị trí: phai
+Đối diện với sự thật không dễ, nhưng chỉ khi thôi tự lừa dối mình, bạn mới tìm lại chiếc chìa khóa bình an.
 
-CẢNH: dinh_doi_ngam_sao__chan_troi__emerald_mint | la_ban | nhãn: chọn lại hướng đi | pose: dung
-Bước ra khỏi nơi không thuộc về mình, ban đầu hơi lạnh, nhưng gió thật bao giờ cũng giúp ta tỉnh táo hơn.
+CẢNH: doi_cat_dem_sao__hoang_hon_tim__emerald_mint | vong_tron_an_toan | trái: vùng quen | phải: bước ra | pose: gio_tay_don_gio | vị trí: goc_phai_sau
+Bước ra khỏi nơi không thuộc về mình ban đầu hơi lạnh, nhưng gió thật bao giờ cũng giúp ta tỉnh táo hơn.
 
-CẢNH: san_khau_trong__den_don_doc__emerald_mint | cua_anh_sang | pose: quay_lung
+CẢNH: dinh_doi_ngam_sao__den_don_doc__emerald_mint | cua_anh_sang | pose: quay_lung | vị trí: giua_duoi
 Chọn dừng đúng lúc cũng là một dạng dũng cảm rất đẹp.`,
   },
 ];
@@ -212,7 +225,7 @@ function parseScriptSummary(script: string) {
     }
   }
   const words = lines
-    .filter((l) => !/^(TIÊU ĐỀ|TÊN|NHẠC|NHÂN VẬT|MÀU|CẢNH)\s*:/i.test(l))
+    .filter((l) => !/^(TIÊU ĐỀ|TÊN|NHẠC|NHÂN VẬT|PHỤ KIỆN|MÀU|CẢNH)\s*:/i.test(l))
     .join(' ')
     .replace(/\[[^\]\n]{1,48}\]/g, '')
     .split(/\s+/)
@@ -245,6 +258,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
   const [aspect, setAspect] = useState<'ngang' | 'doc'>('ngang');
   const [accentTheme, setAccentTheme] = useState(TEMPLATES[0].theme);
   const [hostStyle, setHostStyle] = useState(TEMPLATES[0].host);
+  const [hostAccessory, setHostAccessory] = useState(TEMPLATES[0].accessory);
   const [music, setMusic] = useState(DEFAULT_MUSIC_KEY);
   const [musicVol, setMusicVol] = useState(28);
   const [voice, setVoice] = useState(`vina:clone:${DEFAULT_CLONE_FILE}`);
@@ -256,13 +270,16 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
   const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
 
-  // Drawer Kho 3.600+ Bối cảnh & 24 Hình ảnh Ẩn dụ
+  // Drawer Kho 14.400+ Bối cảnh, 48 Ẩn dụ × 6 kiểu, 24 Nhân vật × 12 Phụ kiện, 16 Tư thế × 12 Vị trí
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [drawerTab, setDrawerTab] = useState<'scenes' | 'metaphors'>('scenes');
+  const [drawerTab, setDrawerTab] = useState<'scenes' | 'metaphors' | 'characters' | 'staging'>('scenes');
   const [qScene, setQScene] = useState('');
   const [filterDomain, setFilterDomain] = useState<string>('all');
   const [filterVariant, setFilterVariant] = useState<string>('all');
   const [filterAccent, setFilterAccent] = useState<string>('all');
+  const [qMetaphor, setQMetaphor] = useState('');
+  const [selectedMetStyle, setSelectedMetStyle] = useState<string>('co_dien');
+  const [selectedAccForInsert, setSelectedAccForInsert] = useState<string>('khong');
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 24;
 
@@ -288,10 +305,25 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
     return filteredScenes.slice(start, start + PAGE_SIZE);
   }, [filteredScenes, page]);
 
+  const filteredMetaphors = useMemo(() => {
+    const q = normSearch(qMetaphor.trim());
+    if (!q) return PHILOSOPHY_METAPHORS;
+    return PHILOSOPHY_METAPHORS.filter((m) => normSearch(`${m.id} ${m.label} ${m.group}`).includes(q));
+  }, [qMetaphor]);
+
   const domainLabelMap = useMemo(() => {
     const m: Record<string, string> = {};
     for (const d of PHILOSOPHY_DOMAINS) m[d.id] = d.label;
     return m;
+  }, []);
+
+  const outfitSelectOptions = useMemo(() => {
+    const groups = new Map<string, { label: string; value: string }[]>();
+    for (const o of PHILOSOPHY_OUTFITS) {
+      if (!groups.has(o.group)) groups.set(o.group, []);
+      groups.get(o.group)!.push({ value: o.id, label: o.label });
+    }
+    return Array.from(groups.entries()).map(([label, options]) => ({ label, options }));
   }, []);
 
   const mergedClones = useMemo(() => {
@@ -361,6 +393,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
           toc_do: speed,
           accent_theme: accentTheme,
           host_style: hostStyle,
+          host_accessory: hostAccessory,
           show_brand: showBrand,
           brand: showBrand ? brandText : '',
         }),
@@ -395,7 +428,8 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                 <BulbOutlined style={{ color: '#eab308' }} />
                 <span>Biên kịch Triết Lý</span>
                 <Tag color="cyan" style={{ margin: 0 }}>{PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ bối cảnh</Tag>
-                <Tag color="purple" style={{ margin: 0 }}>{PHILOSOPHY_METAPHOR_COUNT} hình ảnh ẩn dụ</Tag>
+                <Tag color="purple" style={{ margin: 0 }}>{PHILOSOPHY_METAPHOR_COUNT} ẩn dụ × {PHILOSOPHY_METAPHOR_STYLE_COUNT} kiểu</Tag>
+                <Tag color="magenta" style={{ margin: 0 }}>{PHILOSOPHY_OUTFIT_COUNT} nhân vật</Tag>
                 <Tag color="geekblue" style={{ margin: 0 }}>{parsed.sceneCount} cảnh</Tag>
                 <Tag style={{ margin: 0 }}>~{parsed.estSec}s</Tag>
               </Space>
@@ -410,14 +444,14 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                     setDrawerOpen(true);
                   }}
                 >
-                  Kho {PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ Bối cảnh &amp; Hình ảnh Ẩn dụ
+                  Kho {PHILOSOPHY_TOTAL_ELEMENTS.toLocaleString('vi-VN')}+ Thành phần
                 </Button>
                 <Button
                   size="small"
                   icon={<CopyOutlined />}
                   onClick={() => {
                     navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'triet_ly', musicList }));
-                    message.success(`Đã chép Prompt Triết Lý (đủ ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ cảnh, ${PHILOSOPHY_METAPHOR_COUNT} hình ảnh ẩn dụ)!`);
+                    message.success(`Đã chép Prompt Triết Lý (đủ ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ cảnh, ${PHILOSOPHY_METAPHOR_COUNT} ẩn dụ, ${PHILOSOPHY_OUTFIT_COUNT} nhân vật)!`);
                   }}
                 >
                   Chép Prompt AI ngoài
@@ -432,8 +466,8 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
               type="info"
               showIcon
               style={{ marginBottom: 12 }}
-              message="Giọng đọc tự nhiên, nhạc nền stereo sạch & không âm thanh chuyển cảnh"
-              description={`Đọc tự nhiên, khóa đồng nhất tông giọng giữa các cảnh, tự động hạ nhạc nền mượt khi có lời nói. Kết xuất từ ${PHILOSOPHY_BASE_COUNT} kiến trúc chiều sâu × ${PHILOSOPHY_VARIANT_COUNT} biến thể khí quyển × ${PHILOSOPHY_ACCENTS.length} bảng màu = ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} bối cảnh cùng ${PHILOSOPHY_METAPHOR_COUNT} hình ảnh ẩn dụ chuyển động.`}
+              message="Giọng đọc tự nhiên, nhạc nền stereo sạch & kho bối cảnh đa dạng"
+              description={`Kết xuất từ ${PHILOSOPHY_BASE_COUNT} kiến trúc (${PHILOSOPHY_ARCH_COUNT} họ vẽ riêng) × ${PHILOSOPHY_VARIANT_COUNT} khí quyển × ${PHILOSOPHY_ACCENTS.length} bảng màu = ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} bối cảnh; ${PHILOSOPHY_METAPHOR_COUNT} hình ảnh ẩn dụ × ${PHILOSOPHY_METAPHOR_STYLE_COUNT} kiểu; ${PHILOSOPHY_OUTFIT_COUNT} nhân vật × ${PHILOSOPHY_ACCESSORY_COUNT} phụ kiện × ${PHILOSOPHY_POSE_COUNT} tư thế × ${PHILOSOPHY_POSITION_COUNT} vị trí dàn dựng (tổng ${PHILOSOPHY_TOTAL_ELEMENTS.toLocaleString('vi-VN')}+ tổ hợp).`}
             />
 
             <Space wrap size={[6, 6]} style={{ marginBottom: 10 }}>
@@ -448,6 +482,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                     setMusic(tpl.music);
                     setAccentTheme(tpl.theme);
                     setHostStyle(tpl.host);
+                    setHostAccessory(tpl.accessory);
                     message.success(`Đã nạp mẫu: ${tpl.label}`);
                   }}
                 >
@@ -469,12 +504,12 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
             <Divider style={{ margin: '12px 0' }} />
             <Space direction="vertical" size={8} style={{ width: '100%' }}>
               <Space wrap size={[4, 4]}>
-                <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Chèn nhanh cảnh wireframe:</Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Chèn nhanh cảnh:</Typography.Text>
                 {QUICK_BASE_SCENES.map((s) => (
                   <Tag
                     key={s.id}
                     style={{ cursor: 'pointer', margin: 0, fontSize: 11 }}
-                    onClick={() => handleInsert(`\n\nCẢNH: ${s.id} | con_lac | trái: giữ lại | phải: buông tay | pose: dung\n`)}
+                    onClick={() => handleInsert(`\n\nCẢNH: ${s.id} | con_lac | trái: giữ lại | phải: buông tay | pose: dung | vị trí: tu_dong\n`)}
                   >
                     {s.label}
                   </Tag>
@@ -491,8 +526,8 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                 </Tag>
               </Space>
               <Space wrap size={[4, 4]}>
-                <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Hình ảnh ẩn dụ ({PHILOSOPHY_METAPHOR_COUNT}):</Typography.Text>
-                {PHILOSOPHY_METAPHORS.map((m) => (
+                <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Ẩn dụ nổi bật ({PHILOSOPHY_METAPHOR_COUNT}):</Typography.Text>
+                {PHILOSOPHY_METAPHORS.slice(0, 14).map((m) => (
                   <Tag
                     key={m.id}
                     color="cyan"
@@ -502,6 +537,16 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                     {m.label}
                   </Tag>
                 ))}
+                <Tag
+                  color="purple"
+                  style={{ cursor: 'pointer', margin: 0, fontSize: 11 }}
+                  onClick={() => {
+                    setDrawerTab('metaphors');
+                    setDrawerOpen(true);
+                  }}
+                >
+                  + Xem đủ {PHILOSOPHY_METAPHOR_COUNT} ẩn dụ &amp; {PHILOSOPHY_METAPHOR_STYLE_COUNT} kiểu...
+                </Tag>
               </Space>
             </Space>
           </Card>
@@ -525,27 +570,51 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item label="Phong cách nhân vật">
-                  <Select value={hostStyle} onChange={setHostStyle} options={HOST_STYLES} />
+                <Form.Item label={`Bảng màu (${PHILOSOPHY_ACCENTS.length} tông)`}>
+                  <Select
+                    value={accentTheme}
+                    onChange={setAccentTheme}
+                    options={PHILOSOPHY_ACCENTS.map((t) => ({
+                      value: t.id,
+                      label: (
+                        <Space size={8}>
+                          <span style={{ width: 11, height: 11, borderRadius: '50%', background: t.primary, display: 'inline-block' }} />
+                          <span>{t.name}</span>
+                        </Space>
+                      ),
+                    }))}
+                    popupMatchSelectWidth={false}
+                  />
                 </Form.Item>
               </Col>
             </Row>
 
-            <Form.Item label={`Bảng màu chủ đạo (${PHILOSOPHY_ACCENTS.length} tông)`}>
-              <Select
-                value={accentTheme}
-                onChange={setAccentTheme}
-                options={PHILOSOPHY_ACCENTS.map((t) => ({
-                  value: t.id,
-                  label: (
-                    <Space size={8}>
-                      <span style={{ width: 12, height: 12, borderRadius: '50%', background: t.primary, display: 'inline-block' }} />
-                      <span>{t.name}</span>
-                    </Space>
-                  ),
-                }))}
-              />
-            </Form.Item>
+            <Row gutter={12}>
+              <Col span={12}>
+                <Form.Item label={`Nhân vật mặc định (${PHILOSOPHY_OUTFIT_COUNT})`}>
+                  <Select
+                    value={hostStyle}
+                    onChange={setHostStyle}
+                    options={outfitSelectOptions}
+                    showSearch
+                    optionFilterProp="label"
+                    popupMatchSelectWidth={false}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label={`Phụ kiện (${PHILOSOPHY_ACCESSORY_COUNT})`}>
+                  <Select
+                    value={hostAccessory}
+                    onChange={setHostAccessory}
+                    options={PHILOSOPHY_ACCESSORIES.map((a) => ({ value: a.id, label: a.label }))}
+                    showSearch
+                    optionFilterProp="label"
+                    popupMatchSelectWidth={false}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
 
             <Form.Item label="Giọng đọc (Tự do chọn giọng phòng thu hoặc giọng mẫu)">
               <Select
@@ -620,20 +689,20 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
         title={
           <Space>
             <AppstoreOutlined />
-            <span>Kho {PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ Bối cảnh &amp; {PHILOSOPHY_METAPHOR_COUNT} Hình ảnh Ẩn dụ</span>
+            <span>Kho {PHILOSOPHY_TOTAL_ELEMENTS.toLocaleString('vi-VN')}+ Thành phần Triết Lý Studio</span>
           </Space>
         }
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        width={680}
+        width={760}
       >
         <Tabs
           activeKey={drawerTab}
-          onChange={(k) => setDrawerTab(k as 'scenes' | 'metaphors')}
+          onChange={(k) => setDrawerTab(k as 'scenes' | 'metaphors' | 'characters' | 'staging')}
           items={[
             {
               key: 'scenes',
-              label: `Bối cảnh Wireframe (${filteredScenes.length.toLocaleString('vi-VN')}/${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')})`,
+              label: `Bối cảnh (${filteredScenes.length.toLocaleString('vi-VN')})`,
               children: (
                 <Space direction="vertical" size={12} style={{ width: '100%' }}>
                   <Input
@@ -707,7 +776,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                               ghost
                               icon={<PlusOutlined />}
                               onClick={() => {
-                                handleInsert(`\n\nCẢNH: ${item.id} | con_lac | trái: giữ lại | phải: buông tay | pose: dung\n`);
+                                handleInsert(`\n\nCẢNH: ${item.id} | con_lac | trái: giữ lại | phải: buông tay | pose: dung | vị trí: tu_dong\n`);
                                 message.success(`Đã chèn bối cảnh: ${item.label}`);
                               }}
                             >
@@ -758,36 +827,197 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
             },
             {
               key: 'metaphors',
-              label: `Hình ảnh ẩn dụ (${PHILOSOPHY_METAPHOR_COUNT})`,
+              label: `Ẩn dụ (${PHILOSOPHY_METAPHOR_COUNT} × ${PHILOSOPHY_METAPHOR_STYLE_COUNT})`,
               children: (
-                <List
-                  size="small"
-                  dataSource={PHILOSOPHY_METAPHORS}
-                  renderItem={(m) => (
-                    <List.Item
-                      actions={[
-                        <Button
-                          key="add"
-                          size="small"
-                          type="primary"
-                          ghost
-                          icon={<PlusOutlined />}
+                <Space direction="vertical" size={12} style={{ width: '100%' }}>
+                  <Row gutter={[8, 8]}>
+                    <Col xs={24} sm={14}>
+                      <Input
+                        allowClear
+                        prefix={<SearchOutlined />}
+                        placeholder="Tìm hình ảnh ẩn dụ hoặc nhóm..."
+                        value={qMetaphor}
+                        onChange={(e) => setQMetaphor(e.target.value)}
+                      />
+                    </Col>
+                    <Col xs={24} sm={10}>
+                      <Select
+                        style={{ width: '100%' }}
+                        value={selectedMetStyle}
+                        onChange={setSelectedMetStyle}
+                        options={PHILOSOPHY_METAPHOR_STYLES.map((st) => ({ value: st.id, label: `Kiểu: ${st.label}` }))}
+                      />
+                    </Col>
+                  </Row>
+                  <List
+                    size="small"
+                    dataSource={filteredMetaphors}
+                    renderItem={(m) => (
+                      <List.Item
+                        actions={[
+                          <Button
+                            key="add"
+                            size="small"
+                            type="primary"
+                            ghost
+                            icon={<PlusOutlined />}
+                            onClick={() => {
+                              const stPart = selectedMetStyle === 'co_dien' ? '' : ` | kiểu: ${selectedMetStyle}`;
+                              handleInsert(` | ${m.id}${stPart} `);
+                              message.success(`Đã chèn ẩn dụ: ${m.label}`);
+                            }}
+                          >
+                            Chèn
+                          </Button>,
+                        ]}
+                      >
+                        <List.Item.Meta
+                          title={
+                            <Space size={6}>
+                              <Typography.Text strong>{m.label}</Typography.Text>
+                              <Tag style={{ margin: 0, fontSize: 11 }}>{m.group}</Tag>
+                            </Space>
+                          }
+                          description={<Typography.Text code style={{ fontSize: 11 }}>{m.id}</Typography.Text>}
+                        />
+                      </List.Item>
+                    )}
+                  />
+                </Space>
+              ),
+            },
+            {
+              key: 'characters',
+              label: `Nhân vật (${PHILOSOPHY_OUTFIT_COUNT} × ${PHILOSOPHY_ACCESSORY_COUNT})`,
+              children: (
+                <Space direction="vertical" size={12} style={{ width: '100%' }}>
+                  <Row gutter={[8, 8]} align="middle">
+                    <Col xs={24} sm={12}>
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>Phụ kiện đi kèm khi chèn riêng cho từng cảnh:</Typography.Text>
+                    </Col>
+                    <Col xs={24} sm={12}>
+                      <Select
+                        style={{ width: '100%' }}
+                        value={selectedAccForInsert}
+                        onChange={setSelectedAccForInsert}
+                        options={PHILOSOPHY_ACCESSORIES.map((a) => ({ value: a.id, label: a.label }))}
+                      />
+                    </Col>
+                  </Row>
+                  <List
+                    size="small"
+                    dataSource={PHILOSOPHY_OUTFITS}
+                    renderItem={(o) => (
+                      <List.Item
+                        actions={[
+                          <Button
+                            key="default"
+                            size="small"
+                            onClick={() => {
+                              setHostStyle(o.id);
+                              if (selectedAccForInsert !== 'khong') setHostAccessory(selectedAccForInsert);
+                              message.success(`Đã đặt nhân vật mặc định: ${o.label}`);
+                            }}
+                          >
+                            Mặc định
+                          </Button>,
+                          <Button
+                            key="insert"
+                            size="small"
+                            type="primary"
+                            ghost
+                            icon={<PlusOutlined />}
+                            onClick={() => {
+                              const accPart = selectedAccForInsert === 'khong' ? '' : ` | phụ kiện: ${selectedAccForInsert}`;
+                              handleInsert(` | nhân vật: ${o.id}${accPart} `);
+                              message.success(`Đã chèn nhân vật cho cảnh: ${o.label}`);
+                            }}
+                          >
+                            Chèn cảnh
+                          </Button>,
+                        ]}
+                      >
+                        <List.Item.Meta
+                          title={
+                            <Space size={8}>
+                              <span style={{ width: 12, height: 12, borderRadius: 3, background: o.coat, border: '1px solid rgba(255,255,255,0.28)', display: 'inline-block' }} />
+                              <Typography.Text strong>{o.label}</Typography.Text>
+                              <Tag color={o.group === 'Truyền thống' ? 'gold' : o.group === 'Nữ' ? 'magenta' : 'blue'} style={{ margin: 0, fontSize: 11 }}>{o.group}</Tag>
+                            </Space>
+                          }
+                          description={<Typography.Text code style={{ fontSize: 11 }}>{o.id}</Typography.Text>}
+                        />
+                      </List.Item>
+                    )}
+                  />
+                </Space>
+              ),
+            },
+            {
+              key: 'staging',
+              label: `Tư thế & Vị trí (${PHILOSOPHY_POSE_COUNT} × ${PHILOSOPHY_POSITION_COUNT})`,
+              children: (
+                <Space direction="vertical" size={16} style={{ width: '100%' }}>
+                  <div>
+                    <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+                      Tư thế nhân vật ({PHILOSOPHY_POSE_COUNT} động tác)
+                    </Typography.Text>
+                    <Space wrap size={[6, 6]}>
+                      {PHILOSOPHY_POSES.map((po) => (
+                        <Tag
+                          key={po.id}
+                          color="cyan"
+                          style={{ cursor: 'pointer', margin: 0, padding: '4px 10px' }}
                           onClick={() => {
-                            handleInsert(` | ${m.id} `);
-                            message.success(`Đã chèn hình ảnh ẩn dụ: ${m.label}`);
+                            handleInsert(` | pose: ${po.id} `);
+                            message.success(`Đã chèn tư thế: ${po.label}`);
                           }}
                         >
-                          Chèn
-                        </Button>,
-                      ]}
-                    >
-                      <List.Item.Meta
-                        title={<Typography.Text strong>{m.label}</Typography.Text>}
-                        description={<Typography.Text code style={{ fontSize: 11 }}>{m.id}</Typography.Text>}
-                      />
-                    </List.Item>
-                  )}
-                />
+                          {po.label} ({po.id})
+                        </Tag>
+                      ))}
+                    </Space>
+                  </div>
+                  <Divider style={{ margin: '4px 0' }} />
+                  <div>
+                    <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+                      Vị trí dàn dựng &amp; góc máy ({PHILOSOPHY_POSITION_COUNT} bố cục chống đè)
+                    </Typography.Text>
+                    <List
+                      size="small"
+                      dataSource={PHILOSOPHY_POSITIONS}
+                      renderItem={(pos) => (
+                        <List.Item
+                          actions={[
+                            <Button
+                              key="add"
+                              size="small"
+                              type="primary"
+                              ghost
+                              icon={<PlusOutlined />}
+                              onClick={() => {
+                                handleInsert(` | vị trí: ${pos.id} `);
+                                message.success(`Đã chèn vị trí: ${pos.label}`);
+                              }}
+                            >
+                              Chèn
+                            </Button>,
+                          ]}
+                        >
+                          <List.Item.Meta
+                            title={<Typography.Text strong>{pos.label}</Typography.Text>}
+                            description={
+                              <Space size={6} wrap>
+                                <Typography.Text type="secondary" style={{ fontSize: 12 }}>{pos.desc}</Typography.Text>
+                                <Typography.Text code style={{ fontSize: 11 }}>{pos.id}</Typography.Text>
+                              </Space>
+                            }
+                          />
+                        </List.Item>
+                      )}
+                    />
+                  </div>
+                </Space>
               ),
             },
           ]}
