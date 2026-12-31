@@ -2553,7 +2553,12 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
                 else:
                     scenes[si]['t0'] = round((si / max(1, len(scenes))) * total_s, 3)
                     scenes[si]['t1'] = round(((si + 1) / max(1, len(scenes))) * total_s, 3)
-            log(f"[Triết Lý] tổng hợp liền mạch 1 lượt (Vina-TTS subtitled · {voice} · {voice_style}) -> {dur_voice:.1f}s")
+            log(
+                f"[Triết Lý] tổng hợp liền mạch (Vina-TTS · {voice} · {voice_style}) -> {dur_voice:.1f}s "
+                f"| vá {essay_res.get('patched_scenes', 0)} cảnh "
+                f"| F0 spread {essay_res.get('f0_spread_before_st', 0.0):.2f}->{essay_res.get('f0_spread_after_st', 0.0):.2f}st "
+                f"| hi_mi spread {essay_res.get('hi_mi_spread_after_db', 0.0):.2f}dB"
+            )
         except Exception as exc:
             log(f"[Triết Lý] chuyển về đọc từng câu ({exc})")
             continuous_pcm = None

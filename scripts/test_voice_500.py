@@ -855,9 +855,9 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
                 'continuous:payload_natural_params',
                 '\n\n' in pl_c.get('input', '')
                 and pl_c.get('voice') == 'Đức Trí'
-                and pl_c.get('temperature') == 0.70
-                and pl_c.get('top_k') == 22
-                and pl_c.get('top_p') == 0.90
+                and pl_c.get('temperature') == 0.56
+                and pl_c.get('top_k') == 15
+                and pl_c.get('top_p') == 0.86
                 and pl_c.get('repetition_penalty') == 1.22
                 and pl_c.get('speed') == 1.0
                 and pl_c.get('pause') == 0.72
@@ -1017,7 +1017,7 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             tr.check(
                 cat,
                 'clone_essay:sampling_params',
-                len(cp_state['sub_calls']) == 1 and sub_pl.get('temperature') == 0.66 and sub_pl.get('top_k') == 22 and sub_pl.get('top_p') == 0.90 and sub_pl.get('repetition_penalty') == 1.22,
+                len(cp_state['sub_calls']) == 1 and sub_pl.get('temperature') == 0.48 and sub_pl.get('top_k') == 12 and sub_pl.get('top_p') == 0.82 and sub_pl.get('repetition_penalty') == 1.24,
                 str(sub_pl),
             )
             tr.check(
@@ -1073,7 +1073,7 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
                 acting_style='midnight_essay',
                 pause_scale=0.72,
             )
-            tr.check(cat, 'clone_essay:best_of_5_exhausted_on_stubborn', len(cp_state['stubborn_calls']) == 5, f'calls={len(cp_state["stubborn_calls"])}')
+            tr.check(cat, 'clone_essay:best_of_6_exhausted_on_stubborn', len(cp_state['stubborn_calls']) == 6, f'calls={len(cp_state["stubborn_calls"])}')
             arr_st, sr_st = _read_wav_f32(out_st)
             st_f0s = [
                 GTN.measure_voice_acoustic_signature(arr_st[max(0, int(sb['t0'] * sr_st)) : min(arr_st.size, int(sb['t1'] * sr_st))], sr=sr_st)['f0_hz']
@@ -1138,6 +1138,97 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
 
             ar_me, ar_nat = _air_ratio(air_me), _air_ratio(air_nat)
             tr.check(cat, 'midnight_essay:air_band_richer_than_natural', ar_me > ar_nat, f'me={ar_me:.4f} vs nat={ar_nat:.4f}')
+
+            # 6) Closed-Loop Extreme Drift Proof (reproduces real tl-mybmg0p3ehvs >4.0st jump for BOTH clone & preset)
+            ext_f0s = [190.5, 169.0, 150.0, 166.0, 161.0, 177.0]
+            ext_bgs = [0.14, 0.04, 0.16, 0.05, 0.15, 0.06]
+            ext_chunks = []
+            ext_segs = []
+            ext_meta = []
+            ext_paras = []
+            t_cur_e = 0.0
+            for idx_e, (ef0, ebg) in enumerate(zip(ext_f0s, ext_bgs)):
+                ch_e = _synth_voiced_harmonic(ef0, dur_s=1.0, sr=48000, bright_gain=ebg)
+                if idx_e == 2:
+                    ch_e = ch_e * 0.60
+                sil_e = np.zeros(int(0.25 * 48000), dtype=np.float32)
+                ext_chunks.extend([ch_e, sil_e])
+                txt_e = f'Cảnh thử độ lệch cực mạnh số {idx_e + 1} rất rõ ràng.'
+                ext_paras.append(txt_e)
+                ext_segs.append({'start': t_cur_e, 'end': t_cur_e + 1.0, 'text': txt_e})
+                ext_meta.append((idx_e, 0, txt_e))
+                t_cur_e += 1.25
+            ext_wav_b = _make_wav_bytes(np.concatenate(ext_chunks), sr=48000)
+
+            class ExtHandler(http.server.BaseHTTPRequestHandler):
+                def log_message(self, *args):
+                    pass
+                def do_POST(self):
+                    ln = int(self.headers.get('Content-Length', 0))
+                    body = self.rfile.read(ln)
+                    if self.path.startswith('/v1/voices'):
+                        resp = b'{"ok":true}'
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/json')
+                        self.send_header('Content-Length', str(len(resp)))
+                        self.end_headers()
+                        self.wfile.write(resp)
+                        return
+                    if self.path.startswith('/v1/audio/subtitled'):
+                        import base64
+                        resp = json.dumps({'audio': base64.b64encode(ext_wav_b).decode('ascii'), 'segments': ext_segs}).encode('utf-8')
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/json')
+                        self.send_header('Content-Length', str(len(resp)))
+                        self.end_headers()
+                        self.wfile.write(resp)
+                        return
+                    # Patch endpoint intentionally still returns mildly drifted audio so Closed-Loop DSP MUST finish the lock
+                    pl_x = json.loads(body.decode('utf-8'))
+                    f_p = 180.0 if 'số 1' in pl_x.get('input', '') else (154.0 if 'số 3' in pl_x.get('input', '') else 166.0)
+                    wb_x = _make_wav_bytes(_synth_voiced_harmonic(f_p, dur_s=1.0, sr=48000, bright_gain=0.09), sr=48000)
+                    self.send_response(200)
+                    self.send_header('Content-Type', 'audio/wav')
+                    self.send_header('Content-Length', str(len(wb_x)))
+                    self.end_headers()
+                    self.wfile.write(wb_x)
+
+            ext_srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), ExtHandler)
+            ext_port = ext_srv.server_address[1]
+            threading.Thread(target=ext_srv.serve_forever, daemon=True).start()
+            try:
+                ext_ref = os.path.join(td, 'ext_ref.wav')
+                _write_wav_file(ext_ref, _synth_voiced_harmonic(165.0, dur_s=1.2, sr=24000, bright_gain=0.08), sr=24000)
+                for mode_lbl, use_ref in (('clone', ext_ref), ('preset', None)):
+                    out_x = os.path.join(td, f'ext_{mode_lbl}.wav')
+                    res_x = GTN.doc_vina_continuous_essay(
+                        scene_paragraphs=ext_paras,
+                        scene_beats_meta=ext_meta,
+                        out_wav=out_x,
+                        voice='Đức Trí',
+                        ref_audio=use_ref,
+                        speed=1.0,
+                        sr=SR,
+                        base_url=f'http://127.0.0.1:{ext_port}',
+                        acting_style='midnight_essay',
+                        pause_scale=0.94,
+                    )
+                    arr_x, sr_x = _read_wav_f32(out_x)
+                    tr.check(
+                        cat,
+                        f'closed_loop_6layer:{mode_lbl}_f0_locked',
+                        res_x['f0_spread_before_st'] >= 4.0 and res_x['f0_spread_after_st'] < 0.75,
+                        f"before={res_x['f0_spread_before_st']}st after={res_x['f0_spread_after_st']}st",
+                    )
+                    tr.check(
+                        cat,
+                        f'closed_loop_6layer:{mode_lbl}_timbre_locked',
+                        res_x['hi_mi_spread_after_db'] < 1.8 and bool(np.isfinite(arr_x).all()) and float(np.max(np.abs(arr_x))) <= 0.96,
+                        f"hi_mi_spread={res_x['hi_mi_spread_after_db']}dB peak={float(np.max(np.abs(arr_x))):.3f}",
+                    )
+            finally:
+                ext_srv.shutdown()
+                ext_srv.server_close()
     finally:
         cp_srv.shutdown()
         cp_srv.server_close()
