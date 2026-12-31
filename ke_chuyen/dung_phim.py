@@ -125,7 +125,7 @@ def doc_giong_elevenlabs(loi, work, speed=1.0, voice='', acting_style='storytell
         inline_emo = GTN.extract_bracket_emotion(l['loi'])
         chu = sach(l['loi'], rx, mp, keep_vina_tags=True)
         p = os.path.join(work, f'el_{i:03d}.wav')
-        emo = l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi))
+        emo = (inline_emo or 'neutral') if lock_tone else (l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi)))
         items.append({
             'text': chu,
             'out_wav': p,
@@ -135,17 +135,17 @@ def doc_giong_elevenlabs(loi, work, speed=1.0, voice='', acting_style='storytell
         })
         meta.append((l['loi'], chu, vid, role, emo, p))
     log(f'  tổng hợp {len(items)} câu bằng ElevenLabs Expressive ({acting_style})...')
-    res = GTN.doc_elevenlabs_batch(items, ff=FF, sr=SR, acting_style=acting_style)
+    res = GTN.doc_elevenlabs_batch(items, ff=FF, sr=SR, acting_style=acting_style, lock_tone=lock_tone)
     ra, kt = [], []
     for i, (raw_l, chu, vid, role, emo, p) in enumerate(meta):
-        ra.append(doc_wav(p, target_rms=GTN.emotion_target_rms(emo)))
+        ra.append(doc_wav(p, target_rms=GTN.emotion_target_rms('neutral' if lock_tone else emo)))
         kt.append({'cau': raw_l, 'nghe': GTN.strip_vina_tags(chu), 'diem': 1.0, 'mat_tieng': False, 'chua_kiem': False})
         if (i + 1) % 10 == 0 or i + 1 == len(meta):
             m_used = res[i].get('model', 'eleven_v3') if i < len(res) else 'eleven_v3'
             log(f'  [ElevenLabs/{m_used}] {i + 1}/{len(meta)} {vid} ({role}/{emo or "bt"}): {GTN.strip_vina_tags(chu)[:44]}')
     return ra, kt
 
-def doc_giong_edge(loi, work, speed=1.0, voice='', acting_style='natural'):
+def doc_giong_edge(loi, work, speed=1.0, voice='', acting_style='natural', lock_tone=False):
     """Đọc song song từng câu bằng Microsoft Edge Neural TTS có cảm xúc & ngữ điệu tự nhiên như người thật.
     Nếu voice chỉ định rõ (vd: edge:vi-VN-HoaiMyNeural / edge:vi-VN-NamMinhNeural) thì dùng đúng giọng đó;
     nếu là '' hoặc 'edge:auto' thì tự phân vai Nam/Nữ kèm biến tấu nhẹ pitch/rate."""
@@ -172,7 +172,7 @@ def doc_giong_edge(loi, work, speed=1.0, voice='', acting_style='natural'):
         inline_emo = GTN.extract_bracket_emotion(l['loi'])
         chu = sach(l['loi'], rx, mp, keep_vina_tags=True)
         p = os.path.join(work, f'edge_{i:03d}.wav')
-        emo = l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi))
+        emo = (inline_emo or 'neutral') if lock_tone else (l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi)))
         items.append({
             'text': chu,
             'out_wav': p,
@@ -186,18 +186,18 @@ def doc_giong_edge(loi, work, speed=1.0, voice='', acting_style='natural'):
         })
         meta.append((l['loi'], chu, v_id, role, emo, p))
     log(f'  tổng hợp song song {len(items)} câu bằng Edge Neural TTS ({acting_style})...')
-    GTN.doc_edge_tts_batch(items, ff=FF, sr=SR, concurrency=8, acting_style=acting_style)
+    GTN.doc_edge_tts_batch(items, ff=FF, sr=SR, concurrency=8, acting_style=acting_style, lock_tone=lock_tone)
     ra = []
     kt = []
     for i, (raw_l, chu, v_id, role, emo, p) in enumerate(meta):
-        ra.append(doc_wav(p, target_rms=GTN.emotion_target_rms(emo)))
+        ra.append(doc_wav(p, target_rms=GTN.emotion_target_rms('neutral' if lock_tone else emo)))
         kt.append({'cau': raw_l, 'nghe': chu, 'diem': 1.0, 'mat_tieng': False, 'chua_kiem': False})
         if (i + 1) % 5 == 0 or i + 1 == len(meta):
             log(f'  giọng tự nhiên {i + 1}/{len(meta)} {v_id} ({role}/{emo or "bt"}): {chu[:44]}')
     return ra, kt
 
 
-def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='storyteller_pro', custom_elevenlabs_id=''):
+def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='storyteller_pro', custom_elevenlabs_id='', lock_tone=False):
     """Đọc mỗi câu bằng ElevenLabs v3 (`elevenlabs:...`), vina-tts (Rust, siêu nhanh 13× + 5 sắc thái gốc),
     VieNeu-TTS v3-Turbo Python (chuẩn VideoPaint Studio), hoặc Edge Neural TTS (`edge:...`)."""
     rx, mp = phat_am(); ra = []
@@ -210,7 +210,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='sto
     use_el = v_str.startswith('elevenlabs:') or (not v_str and engine == 'elevenlabs')
     if use_el:
         try:
-            return doc_giong_elevenlabs(loi, work, speed=speed, voice=v_str, acting_style=acting_style, custom_voice_id=custom_elevenlabs_id)
+            return doc_giong_elevenlabs(loi, work, speed=speed, voice=v_str, acting_style=acting_style, custom_voice_id=custom_elevenlabs_id, lock_tone=lock_tone)
         except Exception as e:
             log('ElevenLabs chưa sẵn sàng/lỗi, tự chuyển sang Vina-TTS:', e)
             v_str = 'vina:auto'
@@ -219,7 +219,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='sto
     use_edge = v_str.startswith('edge:') or (not v_str and engine == 'edge')
     if use_edge:
         try:
-            return doc_giong_edge(loi, work, speed=speed, voice=v_str, acting_style=acting_style)
+            return doc_giong_edge(loi, work, speed=speed, voice=v_str, acting_style=acting_style, lock_tone=lock_tone)
         except Exception as e:
             log('Edge-TTS lỗi, tự chuyển sang VieNeu-TTS:', e)
 
@@ -286,7 +286,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='sto
                     gv = gb
                     gv_lbl = gb
                 p = os.path.join(work, f'vina_{i:03d}.wav')
-                emo = l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi))
+                emo = (inline_emo or 'neutral') if lock_tone else (l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi)))
                 v_items.append({
                     'text': chu,
                     'out_wav': p,
@@ -296,11 +296,11 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='sto
                     'speed': float(speed or 1.0),
                 })
                 v_labels.append(gv_lbl)
-            log(f'  tổng hợp {len(v_items)} câu bằng Vina-TTS (Rust 13× · {acting_style})...')
-            meta_v = GTN.doc_vina_batch(v_items, ff=FF, sr=SR, phat_am_map=mp, acting_style=acting_style)
+            log(f'  tổng hợp {len(v_items)} câu bằng Vina-TTS (Rust 13× · {acting_style}{" · khóa tông" if lock_tone else ""})...')
+            meta_v = GTN.doc_vina_batch(v_items, ff=FF, sr=SR, phat_am_map=mp, acting_style=acting_style, lock_tone=lock_tone)
             ra_v, kt_v = [], []
             for i, (it, mi) in enumerate(zip(v_items, meta_v)):
-                emo_i = it.get('emotion', '')
+                emo_i = 'neutral' if lock_tone else it.get('emotion', '')
                 ra_v.append(doc_wav(it['out_wav'], target_rms=GTN.emotion_target_rms(emo_i)))
                 kt_v.append({
                     'cau': loi[i]['loi'],
@@ -385,7 +385,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='sto
             g = gb
             g_lbl = gb
         p = os.path.join(work, f'vn_{i:03d}.wav')
-        emo = l.get('cam') or l.get('e') or inline_emo or ''
+        emo = (inline_emo or 'neutral') if lock_tone else (l.get('cam') or l.get('e') or inline_emo or '')
         items.append({
             'text': chu,
             'out_wav': p,
@@ -396,8 +396,8 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='sto
         })
         giong_cua.append(g_lbl)
 
-    log(f'  tổng hợp {len(items)} câu bằng VieNeu v3-Turbo ({acting_style})...')
-    meta_res = GTN.doc_vieneu_batch(items, ff=FF, sr=SR, acting_style=acting_style)
+    log(f'  tổng hợp {len(items)} câu bằng VieNeu v3-Turbo ({acting_style}{" · khóa tông" if lock_tone else ""})...')
+    meta_res = GTN.doc_vieneu_batch(items, ff=FF, sr=SR, acting_style=acting_style, lock_tone=lock_tone)
     cam = []
     kt = []
     for i, (it, m_info) in enumerate(zip(items, meta_res)):
@@ -405,7 +405,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='sto
             cam.append(loi[i]['loi'])
         if (i + 1) % 10 == 0 or i + 1 == len(items):
             log(f'  giọng {i + 1}/{len(items)} {giong_cua[i]} ({m_info["raw_sps"]}→x{m_info["tempo"]}): {texts_clean[i][:44]}')
-        emo_i = items[i].get('emotion', '')
+        emo_i = 'neutral' if lock_tone else items[i].get('emotion', '')
         ra.append(doc_wav(it['out_wav'], target_rms=GTN.emotion_target_rms(emo_i)))
         kt.append({
             'cau': loi[i]['loi'],

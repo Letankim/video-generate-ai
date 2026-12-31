@@ -452,15 +452,24 @@ function drawRoundRect(x, y, rw, rh, r) {{
   G.closePath();
 }}
 
-function drawPill(text, cx, cy, col, bg, size) {{
+function drawPill(text, cx, cy, col, bg, size, maxW) {{
+  const limitW = maxW || W * 0.86;
+  let sz = Math.max(15, size || 22);
   G.save();
-  G.font = `700 ${{size}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
-  const tw = G.measureText(text).width;
-  const px = size * 0.72, ph = size * 1.65, pw = tw + px * 2;
-  drawRoundRect(cx - pw / 2, cy - ph / 2, pw, ph, ph / 2);
+  G.font = `700 ${{sz}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+  let px = sz * 0.72, tw = G.measureText(text).width;
+  while (tw + px * 2 > limitW && sz > 15) {{
+    sz -= 1;
+    px = sz * 0.66;
+    G.font = `700 ${{sz}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+    tw = G.measureText(text).width;
+  }}
+  const ph = sz * 1.65, pw = Math.min(limitW, tw + px * 2);
+  const drawX = clamp(cx, pw / 2 + 24, W - pw / 2 - 24);
+  drawRoundRect(drawX - pw / 2, cy - ph / 2, pw, ph, ph / 2);
   G.fillStyle = bg || 'rgba(10,12,20,0.88)';
   G.fill();
-  G.lineWidth = Math.max(1.5, size * 0.08);
+  G.lineWidth = Math.max(1.5, sz * 0.08);
   G.strokeStyle = col;
   G.shadowColor = col;
   G.shadowBlur = 10;
@@ -469,21 +478,32 @@ function drawPill(text, cx, cy, col, bg, size) {{
   G.fillStyle = col;
   G.textAlign = 'center';
   G.textBaseline = 'middle';
-  G.fillText(text, cx, cy + 1);
+  G.fillText(text, drawX, cy + 1, Math.max(40, pw - px * 1.2));
   G.restore();
 }}
 
-function drawGlowText(text, x, y, size, col, align='center', italic=false, weight=700) {{
+function drawGlowText(text, x, y, size, col, align='center', italic=false, weight=700, maxW=null) {{
+  const safeLimit = maxW || (align === 'center' ? W * 0.88 : (align === 'right' ? Math.max(80, x - 28) : Math.max(80, W - x - 28)));
+  let sz = Math.max(15, size || 24);
   G.save();
-  G.font = `${{italic ? 'italic ' : ''}}${{weight}} ${{size}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+  G.font = `${{italic ? 'italic ' : ''}}${{weight}} ${{sz}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+  while (G.measureText(text).width > safeLimit && sz > 15) {{
+    sz -= 1;
+    G.font = `${{italic ? 'italic ' : ''}}${{weight}} ${{sz}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+  }}
+  let drawX = x;
+  const estW = Math.min(G.measureText(text).width, safeLimit);
+  if (align === 'center') drawX = clamp(x, estW / 2 + 28, W - estW / 2 - 28);
+  else if (align === 'left') drawX = clamp(x, 28, Math.max(28, W - estW - 28));
+  else if (align === 'right') drawX = clamp(x, Math.min(W - 28, estW + 28), W - 28);
   G.textAlign = align;
   G.textBaseline = 'middle';
   G.shadowColor = col;
   G.shadowBlur = 12;
   G.fillStyle = col;
-  G.fillText(text, x, y);
+  G.fillText(text, drawX, y, safeLimit);
   G.shadowBlur = 0;
-  G.fillText(text, x, y);
+  G.fillText(text, drawX, y, safeLimit);
   G.restore();
 }}
 
@@ -766,7 +786,7 @@ function drawSceneBG(sc, t, p) {{
 function drawMetaphor(sc, t, p) {{
   const id = sc.metaphor;
   const cx = IS_VERT ? W * 0.5 : (sc.pose === 'mo_cua' ? W * 0.42 : sc.pose === 'chi_tay' ? W * 0.56 : W * 0.5);
-  const cy = IS_VERT ? H * 0.47 : H * 0.52;
+  const cy = IS_VERT ? H * 0.52 : H * 0.52;
   const scale = IS_VERT ? 0.92 : 1.0;
   const lblSize = Math.round((IS_VERT ? 26 : 24) * scale);
   const leftTxt = sc.left || 'giữ lại';
@@ -775,7 +795,7 @@ function drawMetaphor(sc, t, p) {{
 
   G.save();
   if (id === 'con_lac') {{
-    const pivotY = cy - H * 0.20, arm = Math.min(W, H) * (IS_VERT ? 0.30 : 0.34);
+    const pivotY = cy - H * 0.19, arm = Math.min(W, H) * (IS_VERT ? 0.28 : 0.34);
     const swing = Math.sin(t * 2.1) * 0.58;
     const bx = cx + Math.sin(swing) * arm, by = pivotY + Math.cos(swing) * arm;
     const bobCol = swing < -0.15 ? T.pink : swing > 0.15 ? T.primary : T.secondary;
@@ -785,18 +805,22 @@ function drawMetaphor(sc, t, p) {{
     G.beginPath(); G.arc(bx, by, 26 * scale, 0, Math.PI * 2);
     G.strokeStyle = bobCol; G.lineWidth = 4; G.shadowColor = bobCol; G.shadowBlur = 22; G.stroke();
     G.fillStyle = 'rgba(0,0,0,0.65)'; G.fill(); G.shadowBlur = 0;
-    drawGlowText(leftTxt, cx - Math.min(W, H) * 0.30, cy + H * 0.08, lblSize, swing < -0.1 ? T.pink : T.muted, 'center', false, 700);
-    drawGlowText(rightTxt, cx + Math.min(W, H) * 0.30, cy + H * 0.08, lblSize, swing > 0.1 ? T.primary : T.muted, 'center', false, 700);
-    if (labels[0]) drawPill(labels[0], cx, cy - H * 0.06, T.secondary, 'rgba(8,14,26,0.88)', Math.round(lblSize * 0.85));
+    const sideOff = IS_VERT ? W * 0.25 : Math.min(W, H) * 0.30;
+    drawGlowText(leftTxt, cx - sideOff, cy + H * 0.08, lblSize, swing < -0.1 ? T.pink : T.muted, 'center', false, 700, W * 0.42);
+    drawGlowText(rightTxt, cx + sideOff, cy + H * 0.08, lblSize, swing > 0.1 ? T.primary : T.muted, 'center', false, 700, W * 0.42);
+    if (labels[0]) drawPill(labels[0], cx, cy - H * 0.06, T.secondary, 'rgba(8,14,26,0.88)', Math.round(lblSize * 0.85), W * 0.82);
   }} else if (id === 'dau_x') {{
     const rows = labels.slice(0, 3); if (rows.length < 2) rows.push('lý do đủ đẹp để ở lại');
-    const gap = Math.round(70 * scale), startY = cy + 36 * scale - ((rows.length - 1) * gap) / 2;
+    const gap = Math.round(74 * scale), startY = cy + 28 * scale - ((rows.length - 1) * gap) / 2;
+    const x0 = IS_VERT ? W * 0.84 : cx + 80 * scale;
+    const txtX = IS_VERT ? x0 - 44 * scale : x0 - 48 * scale;
+    const txtMaxW = IS_VERT ? W * 0.72 : W * 0.50;
     rows.forEach((tx, idx) => {{
       const ry = startY + idx * gap, show = easeOut((p * rows.length * 1.15) - idx * 0.72);
       if (show <= 0.02) return;
       G.save(); G.globalAlpha = show;
-      drawGlowText(tx, cx - 24 * scale, ry, lblSize, T.text, 'right', false, 600);
-      const x0 = cx + 26 * scale, sz = 18 * scale;
+      drawGlowText(tx, txtX, ry, lblSize, T.text, 'right', false, 600, txtMaxW);
+      const sz = 18 * scale;
       G.strokeStyle = T.danger; G.lineWidth = 5; G.lineCap = 'round'; G.shadowColor = T.danger; G.shadowBlur = 14;
       G.beginPath(); G.moveTo(x0 - sz, ry - sz); G.lineTo(x0 + sz, ry + sz); G.moveTo(x0 + sz, ry - sz); G.lineTo(x0 - sz, ry + sz); G.stroke();
       G.restore();
@@ -815,13 +839,14 @@ function drawMetaphor(sc, t, p) {{
       G.fillStyle = col; G.shadowColor = col; G.shadowBlur = 14; G.fill(); G.shadowBlur = 0;
     }});
   }} else if (id === 'so_sanh') {{
-    const dist = IS_VERT ? W * 0.24 : 185 * scale;
+    const dist = IS_VERT ? W * 0.25 : 185 * scale;
+    const pillMaxW = IS_VERT ? W * 0.38 : W * 0.34;
     G.save(); G.globalAlpha = easeOut(p * 2.2);
-    drawPill(leftTxt, cx - dist, cy + 28 * scale, T.pink, 'rgba(20,6,14,0.9)', Math.round(lblSize * 0.95));
-    drawPill(rightTxt, cx + dist, cy + 28 * scale, T.primary, 'rgba(20,16,4,0.9)', Math.round(lblSize * 0.95));
     G.strokeStyle = T.wire; G.setLineDash([7, 7]); G.lineWidth = 2;
-    G.beginPath(); G.moveTo(cx - dist + 85, cy + 28 * scale); G.lineTo(cx + dist - 85, cy + 28 * scale); G.stroke(); G.setLineDash([]);
-    drawGlowText('≠', cx, cy + 26 * scale, Math.round(lblSize * 1.45), T.text, 'center', false, 800);
+    G.beginPath(); G.moveTo(cx - dist * 0.42, cy + 28 * scale); G.lineTo(cx + dist * 0.42, cy + 28 * scale); G.stroke(); G.setLineDash([]);
+    drawGlowText('≠', cx, cy + 26 * scale, Math.round(lblSize * 1.45), T.text, 'center', false, 800, 60);
+    drawPill(leftTxt, cx - dist, cy + 28 * scale, T.pink, 'rgba(20,6,14,0.9)', Math.round(lblSize * 0.92), pillMaxW);
+    drawPill(rightTxt, cx + dist, cy + 28 * scale, T.primary, 'rgba(20,16,4,0.9)', Math.round(lblSize * 0.92), pillMaxW);
     G.restore();
   }} else if (id === 'dien_thoai_dem') {{
     const pw = 112 * scale, ph = 200 * scale, pulse = 0.7 + 0.3 * Math.sin(t * 3.8);
@@ -870,13 +895,15 @@ function drawMetaphor(sc, t, p) {{
     G.fillStyle = rg; G.beginPath(); G.arc(px, py, Math.max(dw, dh) * 2.4, 0, Math.PI * 2); G.fill();
     G.fillStyle = '#fef3c7'; G.shadowColor = T.primary; G.shadowBlur = 32; G.fillRect(px - dw / 2, py - dh / 2, dw, dh); G.shadowBlur = 0;
   }} else if (id === 'can_bang') {{
-    const tilt = Math.sin(t * 1.3) * 0.14 - 0.12 * easeOut(p), arm = 175 * scale;
+    const tilt = Math.sin(t * 1.3) * 0.14 - 0.12 * easeOut(p);
+    const arm = IS_VERT ? Math.min(155 * scale, W * 0.23) : 175 * scale;
+    const pillMaxW = IS_VERT ? W * 0.40 : W * 0.34;
     G.strokeStyle = 'rgba(248,250,252,0.82)'; G.lineWidth = 3;
     G.beginPath(); G.moveTo(cx, cy + 90 * scale); G.lineTo(cx, cy - 35 * scale); G.stroke();
     G.beginPath(); G.moveTo(cx - Math.cos(tilt) * arm, cy - 35 * scale - Math.sin(tilt) * arm);
     G.lineTo(cx + Math.cos(tilt) * arm, cy - 35 * scale + Math.sin(tilt) * arm); G.stroke();
-    drawPill(leftTxt, cx - Math.cos(tilt) * arm, cy + 16 * scale - Math.sin(tilt) * arm, T.pink, 'rgba(15,8,18,0.9)', Math.round(lblSize * 0.86));
-    drawPill(rightTxt, cx + Math.cos(tilt) * arm, cy + 16 * scale + Math.sin(tilt) * arm, T.primary, 'rgba(16,14,6,0.9)', Math.round(lblSize * 0.86));
+    drawPill(leftTxt, cx - Math.cos(tilt) * arm, cy + 16 * scale - Math.sin(tilt) * arm, T.pink, 'rgba(15,8,18,0.9)', Math.round(lblSize * 0.84), pillMaxW);
+    drawPill(rightTxt, cx + Math.cos(tilt) * arm, cy + 16 * scale + Math.sin(tilt) * arm, T.primary, 'rgba(16,14,6,0.9)', Math.round(lblSize * 0.84), pillMaxW);
   }} else if (id === 'vong_lap') {{
     const r = 98 * scale, ang = t * 1.9;
     G.strokeStyle = T.wire_dim; G.lineWidth = 2; G.beginPath(); G.arc(cx, cy, r, 0, Math.PI * 2); G.stroke();
@@ -916,22 +943,22 @@ function drawMetaphor(sc, t, p) {{
     G.strokeStyle = T.primary; G.lineWidth = 2; G.beginPath(); G.moveTo(cx, cy); G.lineTo(cx, cy + h2 - botH); G.stroke();
     if (labels[0]) drawPill(labels[0], cx, cy + h2 + 40 * scale, T.primary, 'rgba(10,12,20,0.9)', Math.round(lblSize * 0.85));
   }} else if (id === 'mat_na') {{
-    const sep = easeInOut(p) * 90 * scale;
+    const sep = easeInOut(p) * (IS_VERT ? 82 : 90) * scale;
     G.strokeStyle = T.secondary; G.lineWidth = 3; G.shadowColor = T.secondary; G.shadowBlur = 14;
     G.beginPath(); G.arc(cx - sep * 0.6, cy, 56 * scale, 0, Math.PI * 2); G.stroke();
     G.strokeStyle = T.pink; G.shadowColor = T.pink;
     G.beginPath(); G.ellipse(cx + sep * 0.8, cy, 46 * scale, 60 * scale, 0.14, 0, Math.PI * 2); G.stroke();
     G.shadowBlur = 0;
-    drawGlowText(leftTxt || 'bản thể', cx - sep * 0.6, cy + 88 * scale, Math.round(lblSize * 0.85), T.secondary);
-    drawGlowText(rightTxt || 'mặt nạ', cx + sep * 0.8, cy + 88 * scale, Math.round(lblSize * 0.85), T.pink);
+    drawGlowText(leftTxt || 'bản thể', cx - sep * 0.6, cy + 88 * scale, Math.round(lblSize * 0.85), T.secondary, 'center', false, 700, W * 0.42);
+    drawGlowText(rightTxt || 'mặt nạ', cx + sep * 0.8, cy + 88 * scale, Math.round(lblSize * 0.85), T.pink, 'center', false, 700, W * 0.42);
   }} else if (id === 'cau_noi') {{
-    const span = 210 * scale, gap = lerp(18, 92, easeInOut(p)) * scale;
+    const span = IS_VERT ? Math.min(210 * scale, W * 0.38) : 210 * scale, gap = lerp(18, 92, easeInOut(p)) * scale;
     G.strokeStyle = T.secondary; G.lineWidth = 4; G.shadowColor = T.secondary; G.shadowBlur = 14;
     G.beginPath(); G.moveTo(cx - span, cy); G.lineTo(cx - gap / 2, cy); G.stroke();
     G.strokeStyle = T.pink; G.shadowColor = T.pink;
     G.beginPath(); G.moveTo(cx + gap / 2, cy); G.lineTo(cx + span, cy); G.stroke(); G.shadowBlur = 0;
-    drawGlowText(leftTxt, cx - span * 0.65, cy + 44 * scale, Math.round(lblSize * 0.86), T.secondary);
-    drawGlowText(rightTxt, cx + span * 0.65, cy + 44 * scale, Math.round(lblSize * 0.86), T.pink);
+    drawGlowText(leftTxt, cx - span * 0.65, cy + 44 * scale, Math.round(lblSize * 0.86), T.secondary, 'center', false, 700, W * 0.42);
+    drawGlowText(rightTxt, cx + span * 0.65, cy + 44 * scale, Math.round(lblSize * 0.86), T.pink, 'center', false, 700, W * 0.42);
   }} else if (id === 'nhiet_ke_cam_xuc') {{
     const tw = 30 * scale, th = 160 * scale;
     drawRoundRect(cx - tw / 2, cy - th / 2, tw, th, tw / 2);
@@ -940,7 +967,10 @@ function drawMetaphor(sc, t, p) {{
     G.fillStyle = T.danger; G.shadowColor = T.danger; G.shadowBlur = 18;
     drawRoundRect(cx - tw / 2 + 6, cy + th / 2 - 8 - fillH, tw - 12, fillH, 8); G.fill();
     G.beginPath(); G.arc(cx, cy + th / 2 + 12, 26 * scale, 0, Math.PI * 2); G.fill(); G.shadowBlur = 0;
-    if (labels[0]) drawPill(labels[0], cx + 110 * scale, cy, T.danger, 'rgba(20,8,10,0.9)', Math.round(lblSize * 0.82));
+    if (labels[0]) {{
+      if (IS_VERT) drawPill(labels[0], cx, cy + th / 2 + 68 * scale, T.danger, 'rgba(20,8,10,0.9)', Math.round(lblSize * 0.82), W * 0.82);
+      else drawPill(labels[0], cx + 140 * scale, cy, T.danger, 'rgba(20,8,10,0.9)', Math.round(lblSize * 0.82), W * 0.38);
+    }}
   }} else if (id === 'ngon_nen') {{
     const flicker = Math.sin(t * 9.0) * 3.5;
     const rg = G.createRadialGradient(cx, cy - 30 * scale, 10, cx, cy - 30 * scale, 190 * scale);
@@ -975,15 +1005,17 @@ function drawMetaphor(sc, t, p) {{
     G.shadowBlur = 0;
     if (labels[0]) drawPill(labels[0], cx, cy + bh2 / 2 + 40 * scale, T.primary, 'rgba(10,12,20,0.9)', Math.round(lblSize * 0.85));
   }} else if (id === 'con_duong_re_nhanh') {{
+    const dx = IS_VERT ? W * 0.23 : 165 * scale;
+    const pillMaxW = IS_VERT ? W * 0.40 : W * 0.36;
     G.strokeStyle = 'rgba(248,250,252,0.8)'; G.lineWidth = 4;
     G.beginPath(); G.moveTo(cx, cy + 110 * scale); G.lineTo(cx, cy + 10 * scale); G.stroke();
     G.strokeStyle = T.pink; G.shadowColor = T.pink; G.shadowBlur = 14;
-    G.beginPath(); G.moveTo(cx, cy + 10 * scale); G.quadraticCurveTo(cx - 50 * scale, cy - 20 * scale, cx - 165 * scale, cy - 86 * scale); G.stroke();
+    G.beginPath(); G.moveTo(cx, cy + 10 * scale); G.quadraticCurveTo(cx - dx * 0.30, cy - 20 * scale, cx - dx, cy - 86 * scale); G.stroke();
     G.strokeStyle = T.primary; G.shadowColor = T.primary;
-    G.beginPath(); G.moveTo(cx, cy + 10 * scale); G.quadraticCurveTo(cx + 50 * scale, cy - 20 * scale, cx + 165 * scale, cy - 86 * scale); G.stroke();
+    G.beginPath(); G.moveTo(cx, cy + 10 * scale); G.quadraticCurveTo(cx + dx * 0.30, cy - 20 * scale, cx + dx, cy - 86 * scale); G.stroke();
     G.shadowBlur = 0;
-    drawPill(leftTxt, cx - 165 * scale, cy - 116 * scale, T.pink, 'rgba(15,8,18,0.9)', Math.round(lblSize * 0.84));
-    drawPill(rightTxt, cx + 165 * scale, cy - 116 * scale, T.primary, 'rgba(16,14,6,0.9)', Math.round(lblSize * 0.84));
+    drawPill(leftTxt, cx - dx, cy - 122 * scale, T.pink, 'rgba(15,8,18,0.9)', Math.round(lblSize * 0.82), pillMaxW);
+    drawPill(rightTxt, cx + dx, cy - 122 * scale, T.primary, 'rgba(16,14,6,0.9)', Math.round(lblSize * 0.82), pillMaxW);
   }} else if (id === 'vien_pin') {{
     const bw2 = 220 * scale, bh2 = 96 * scale;
     drawRoundRect(cx - bw2 / 2, cy - bh2 / 2, bw2, bh2, 16 * scale);
@@ -993,16 +1025,19 @@ function drawMetaphor(sc, t, p) {{
     const col = pct < 0.3 ? T.danger : T.primary;
     G.fillStyle = col; G.shadowColor = col; G.shadowBlur = 16;
     drawRoundRect(cx - bw2 / 2 + 10, cy - bh2 / 2 + 10, (bw2 - 20) * pct, bh2 - 20, 10); G.fill(); G.shadowBlur = 0;
-    drawGlowText(`${{Math.round(pct * 100)}}%`, cx, cy, Math.round(30 * scale), '#ffffff', 'center', false, 800);
+    drawGlowText(`${{Math.round(pct * 100)}}%`, cx, cy, Math.round(30 * scale), '#ffffff', 'center', false, 800, bw2 - 30);
   }} else if (id === 'tin_nhan_chua_gui') {{
-    const bw2 = 340 * scale, bh2 = 76 * scale;
+    const raw = labels[0] || 'Anh có ổn không...';
+    const msgSz = Math.round(lblSize * 0.88);
+    G.font = `600 ${{msgSz}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+    const fullW = G.measureText(raw + '|').width;
+    const bw2 = Math.min(W * 0.86, Math.max(340 * scale, fullW + 72)), bh2 = 76 * scale;
     drawRoundRect(cx - bw2 / 2, cy - bh2 / 2, bw2, bh2, 38 * scale);
     G.fillStyle = 'rgba(10,16,28,0.92)'; G.fill(); G.strokeStyle = T.secondary; G.lineWidth = 2.6;
     G.shadowColor = T.secondary; G.shadowBlur = 14; G.stroke(); G.shadowBlur = 0;
-    const raw = labels[0] || 'Anh có ổn không...';
     const visLen = Math.max(0, Math.round((p < 0.55 ? p / 0.55 : (1 - p) / 0.45) * raw.length));
     const shown = raw.slice(0, visLen) + (Math.sin(t * 7) > 0 ? '|' : '');
-    drawGlowText(shown, cx - bw2 * 0.42, cy, Math.round(lblSize * 0.9), T.text, 'left', false, 600);
+    drawGlowText(shown, cx - bw2 / 2 + 30, cy, msgSz, T.text, 'left', false, 600, bw2 - 56);
   }} else {{
     // ngoi_nha_noi_tam
     const s = 92 * scale;
@@ -1133,44 +1168,85 @@ function drawHost(x, footY, scale, style, pose, t, env, alpha=1.0, silhouette=fa
 function drawTopBrand() {{
   if (!DATA.show_brand || !DATA.brand) return;
   G.save();
-  const sz = IS_VERT ? 38 : 34;
+  const txt = String(DATA.brand).toUpperCase();
+  const maxW = W * 0.88;
+  let sz = IS_VERT ? 36 : 34;
   G.font = `900 ${{sz}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+  while (G.measureText(txt).width > maxW && sz > 20) {{
+    sz -= 2;
+    G.font = `900 ${{sz}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+  }}
   G.textAlign = 'center'; G.textBaseline = 'middle'; G.lineWidth = 2.2;
   G.strokeStyle = 'rgba(248,250,252,0.88)';
-  G.strokeText(DATA.brand.toUpperCase(), W / 2, IS_VERT ? H * 0.055 : H * 0.068);
+  G.strokeText(txt, W / 2, IS_VERT ? H * 0.055 : H * 0.068, maxW);
   G.restore();
 }}
 
-function wrapBalanced(text, font, maxW, maxLines=2) {{
+function wrapLines(text, font, maxW) {{
   G.font = font;
   const words = String(text || '').trim().split(/\\s+/).filter(Boolean);
   if (!words.length) return [];
-  const full = words.join(' ');
-  if (G.measureText(full).width <= maxW || maxLines <= 1) return [full];
-  let bestIdx = 1, bestDiff = 1e9;
-  for (let i = 1; i < words.length; i++) {{
-    const l1 = words.slice(0, i).join(' '), l2 = words.slice(i).join(' ');
-    const w1 = G.measureText(l1).width, w2 = G.measureText(l2).width;
-    if (w1 <= maxW && w2 <= maxW) {{
-      const d = Math.abs(w1 - w2);
-      if (d < bestDiff) {{ bestDiff = d; bestIdx = i; }}
+  const lines = [];
+  let cur = '';
+  for (const w of words) {{
+    const cand = cur ? cur + ' ' + w : w;
+    if (G.measureText(cand).width <= maxW) {{
+      cur = cand;
+    }} else {{
+      if (cur) lines.push(cur);
+      if (G.measureText(w).width <= maxW) {{
+        cur = w;
+      }} else {{
+        // Cắt token quá dài hiếm gặp để không bao giờ tràn mép màn hình
+        let chunk = '';
+        for (const ch of w) {{
+          if (G.measureText(chunk + ch).width > maxW && chunk) {{
+            lines.push(chunk);
+            chunk = ch;
+          }} else {{
+            chunk += ch;
+          }}
+        }}
+        cur = chunk;
+      }}
     }}
   }}
-  return [words.slice(0, bestIdx).join(' '), words.slice(bestIdx).join(' ')];
+  if (cur) lines.push(cur);
+  // Cân bằng đẹp khi chỉ có đúng 2 dòng
+  if (lines.length === 2) {{
+    let bestIdx = -1, bestDiff = 1e9;
+    for (let i = 1; i < words.length; i++) {{
+      const l1 = words.slice(0, i).join(' '), l2 = words.slice(i).join(' ');
+      const w1 = G.measureText(l1).width, w2 = G.measureText(l2).width;
+      if (w1 <= maxW && w2 <= maxW) {{
+        const d = Math.abs(w1 - w2);
+        if (d < bestDiff) {{ bestDiff = d; bestIdx = i; }}
+      }}
+    }}
+    if (bestIdx > 0) return [words.slice(0, bestIdx).join(' '), words.slice(bestIdx).join(' ')];
+  }}
+  return lines;
 }}
 
 function drawSubtitle(beatText, alpha=1.0) {{
   if (!beatText) return;
   G.save(); G.globalAlpha = alpha;
-  const sz = IS_VERT ? 38 : 32;
-  const font = `italic 700 ${{sz}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
-  const lines = wrapBalanced(beatText, font, W * (IS_VERT ? 0.84 : 0.66), 2);
-  const y0 = IS_VERT ? H * 0.16 : H * 0.175, lh = sz * 1.32;
+  const maxLines = IS_VERT ? 4 : 3;
+  const maxW = W * (IS_VERT ? 0.86 : 0.74);
+  let sz = IS_VERT ? 36 : 32;
+  let font = `italic 700 ${{sz}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+  let lines = wrapLines(beatText, font, maxW);
+  while (lines.length > maxLines && sz > 24) {{
+    sz -= 2;
+    font = `italic 700 ${{sz}}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
+    lines = wrapLines(beatText, font, maxW);
+  }}
+  const y0 = IS_VERT ? H * 0.135 : H * 0.165, lh = sz * 1.32;
   G.font = font; G.textAlign = 'center'; G.textBaseline = 'middle';
   lines.forEach((ln, i) => {{
     const yy = y0 + i * lh;
     G.lineWidth = Math.max(5, sz * 0.18); G.strokeStyle = 'rgba(0,0,0,0.92)'; G.lineJoin = 'round';
-    G.strokeText(ln, W / 2, yy); G.fillStyle = '#ffffff'; G.fillText(ln, W / 2, yy);
+    G.strokeText(ln, W / 2, yy, maxW); G.fillStyle = '#ffffff'; G.fillText(ln, W / 2, yy, maxW);
   }});
   G.restore();
 }}
@@ -1269,17 +1345,18 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
             loi_items.append({
                 'loi': line_txt,
                 'ai': 'ke',
-                'cam': GTN.infer_vietnamese_emotion(line_txt, idx=len(loi_items), total=max(2, len(scenes) * 2), default='calm'),
+                'cam': GTN.extract_bracket_emotion(line_txt) or 'neutral',
             })
             beat_meta.append((si, li, line_txt))
 
     import dung_phim as DP
     v_eng = 'elevenlabs' if voice.startswith('elevenlabs:') else ('vina' if voice.startswith('vina:') else ('edge' if voice.startswith('edge:') else 'vieneu'))
-    log(f"Triết Lý Neon: {meta['title']} | {len(scenes)} cảnh/{TOTAL_EXPANDED_SCENES} kho | {len(loi_items)} câu | {voice} ({voice_style})")
+    log(f"Triết Lý: {meta['title']} | {len(scenes)} cảnh/{TOTAL_EXPANDED_SCENES} kho | {len(loi_items)} câu | {voice} ({voice_style} · khóa tông)")
     giong, _ = DP.doc_giong(
         loi_items, work,
         engine=v_eng, speed=speed, voice=voice,
         acting_style=voice_style, custom_elevenlabs_id=custom_el,
+        lock_tone=True,
     )
 
     profile = GTN.get_voice_style_profile(voice_style)

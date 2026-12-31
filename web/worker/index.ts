@@ -1566,7 +1566,7 @@ export default {
       if (p === '/api/tl/tao' && req.method === 'POST') {
         const d = (await req.json()) as any;
         const script = String(d.script || '');
-        if (script.trim().length < 20) return errRes('Kịch bản Triết Lý Neon quá ngắn (tối thiểu 20 ký tự).');
+        if (script.trim().length < 20) return errRes('Kịch bản Triết Lý quá ngắn (tối thiểu 20 ký tự).');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         const job = JSON.stringify({
           id,
@@ -1593,7 +1593,7 @@ export default {
           video_id: id,
           owner_id: currentUser.id,
           owner_email: currentUser.email,
-          title: extractScriptTitle(script, `Triết Lý Neon #${id}`),
+          title: extractScriptTitle(script, `Triết Lý #${id}`),
         });
         return jsonRes({ ok: true, id });
       }
@@ -2054,7 +2054,7 @@ KẾT: Dòng chốt 1 | Dòng chốt 2`
 {"scene":"<id trong kho 39 cảnh 3D>","buoi":"sang|chieu|dem|nhaSang|nha","camera":"zoom_in|zoom_out|pan|orbit|static","character":"nam|nam_balo|me|none","seconds":4,"title":"Tiêu đề ngắn","sub":"Mô tả ngắn"}
 Kho 3D IDs: van_phong_ai, quan_cafe_chill, san_thuong_thanh_pho, bai_bien_nang, san_khau_anh_sang, phong_livestream_3d, thu_vien_co_dien, cong_vien_anh_dao, truong_quay_tin_tuc, can_ho_penthouse_3d, showroom_cong_nghe, rung_thong_da_lat, phong_gym_3d, nha_hang_nhat, dai_lo_tuong_lai, phong_hop_vip_3d, san_nha_que, nha_que_trong, van_phong, san_bay, may_bay, pho_dem, cua_hang, ga_tau, lop_hoc, cong_truong, xuong, lang_da, nha_tranh, trong_nha_tranh, rung_than, ao_sen, ben_song, cho_que, cung_vua, san_rong, hang_kho_bau, thuy_cung, nui_tien.`
             : engine === 'triet_ly'
-            ? `Định dạng kịch bản TRIẾT LÝ NEON (Motion Essay Đêm Khuya — 5 đến 7 cảnh khác nhau):
+            ? `Định dạng kịch bản TRIẾT LÝ (Đêm Khuya — 5 đến 7 cảnh khác nhau):
 TIÊU ĐỀ: <Tiêu đề sâu sắc, chạm cảm xúc>
 NHẠC: triet_ly_dem_khuya
 NHÂN VẬT: nam_hoodie
@@ -2063,10 +2063,10 @@ MÀU: amber_cyan
 CẢNH: <base_scene_id>[__<variant_id>][__<accent_id>] | <metaphor_id> | trái: <khái niệm A> | phải: <khái niệm B> | nhãn: <ý 1; ý 2> | pose: <pose>
 <1–2 câu luận điểm ngắn, trầm lắng, thấm thía như radio đêm khuya>.
 
-Kho 3.600+ bối cảnh wireframe = 40 kiến trúc × 15 biến thể khí quyển/ánh sáng × 6 bảng màu neon:
+Kho 3.600+ bối cảnh = 40 kiến trúc × 15 biến thể khí quyển/ánh sáng × 6 bảng màu:
 - 40 base_scene_id: hanh_lang_vo_tan, can_phong_trong, phong_dem_suy_tu, tram_xe_dem, san_thuong_dem, cau_thang_xoan, thu_vien_bong_toi, ga_tau_dem, cua_so_mua, con_duong_ngan_sao, san_khau_anh_sang, ban_lam_viec_dem, phong_khach_dem, cau_vuot_anh_den, ben_cang_suong, hanh_lang_guong, san_ga_mua, cua_hang_0h, quan_ca_phe_khuya, ban_cong_thanh_pho, phong_thu_am_dem, rap_chieu_phim_trong, hanh_lang_benh_vien_dem, cong_vien_den_duong, cau_sat_qua_song, phong_hoc_trong, phong_hop_khuya, goc_bep_khuya, tram_xang_dem, bai_do_xe_ngam, vuon_tre_gio, dinh_doi_ngam_sao, bo_bien_dem, nha_ga_metro, hanh_lang_chung_cu, cua_kinh_toa_nha, goc_pho_den_vang, thu_vien_co, phong_ve_tranh, san_khau_trong.
 - 15 variant_id: tinh_lang, ho_phach, trang_xanh, mua_kinh, suong_khuya, goc_rong, can_trung_tam, nguoc_sang, bui_sao, bong_dai, nhip_neon, chan_troi, phan_chieu, den_don_doc, binh_minh.
-- 6 bảng màu neon: amber_cyan, violet_ice, crimson_gold, emerald_mint, monochrome_gold, cobalt_rose.
+- 6 bảng màu: amber_cyan, violet_ice, crimson_gold, emerald_mint, monochrome_gold, cobalt_rose.
 - 24 metaphor_id: con_lac, dau_x, thanh_nang_luong, so_sanh, dien_thoai_dem, ban_co, khoi_lap_phuong, cua_anh_sang, can_bang, vong_lap, do_thi_song, la_ban, dong_ho_cat, mat_na, cau_noi, nhiet_ke_cam_xuc, ngon_nen, chiec_long, tam_guong, cuon_so_thoi_gian, con_duong_re_nhanh, vien_pin, tin_nhan_chua_gui, ngoi_nha_noi_tam.
 - 6 pose: dung, suy_ngam, chi_tay, mo_cua, quay_lung, hai_nguoi.`
             : engine === 'ban_tin'

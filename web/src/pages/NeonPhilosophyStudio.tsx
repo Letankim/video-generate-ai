@@ -256,7 +256,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
   const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
 
-  // Drawer Kho 3.600+ Bối cảnh & 24 Ẩn dụ Neon
+  // Drawer Kho 3.600+ Bối cảnh & 24 Hình ảnh Ẩn dụ
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<'scenes' | 'metaphors'>('scenes');
   const [qScene, setQScene] = useState('');
@@ -365,7 +365,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
         }),
       });
       onJobStarted(res.id);
-      message.success(`Đã gửi lệnh dựng Triết Lý Neon #${res.id}`);
+      message.success(`Đã gửi lệnh dựng Video Triết Lý #${res.id}`);
     } catch (e: any) {
       setSubmitErr(e.message);
       message.error('Không gửi được lệnh dựng — xem lỗi bên trên.');
@@ -392,9 +392,9 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
             title={
               <Space wrap>
                 <BulbOutlined style={{ color: '#eab308' }} />
-                <span>Biên kịch Triết Lý Neon</span>
+                <span>Biên kịch Triết Lý</span>
                 <Tag color="cyan" style={{ margin: 0 }}>{PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ bối cảnh</Tag>
-                <Tag color="purple" style={{ margin: 0 }}>{PHILOSOPHY_METAPHOR_COUNT} ẩn dụ neon</Tag>
+                <Tag color="purple" style={{ margin: 0 }}>{PHILOSOPHY_METAPHOR_COUNT} hình ảnh ẩn dụ</Tag>
                 <Tag color="geekblue" style={{ margin: 0 }}>{parsed.sceneCount} cảnh</Tag>
                 <Tag style={{ margin: 0 }}>~{parsed.estSec}s</Tag>
               </Space>
@@ -409,14 +409,14 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                     setDrawerOpen(true);
                   }}
                 >
-                  Kho {PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ Bối cảnh &amp; Ẩn dụ
+                  Kho {PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ Bối cảnh &amp; Hình ảnh Ẩn dụ
                 </Button>
                 <Button
                   size="small"
                   icon={<CopyOutlined />}
                   onClick={() => {
                     navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'triet_ly', musicList }));
-                    message.success(`Đã chép Prompt Triết Lý Neon (đủ ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ cảnh, ${PHILOSOPHY_METAPHOR_COUNT} ẩn dụ & thẻ giọng đọc)!`);
+                    message.success(`Đã chép Prompt Triết Lý (đủ ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ cảnh, ${PHILOSOPHY_METAPHOR_COUNT} hình ảnh ẩn dụ)!`);
                   }}
                 >
                   Chép Prompt AI ngoài
@@ -432,7 +432,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
               showIcon
               style={{ marginBottom: 12 }}
               message="Giọng đọc tự nhiên, nhạc nền stereo sạch & không âm thanh chuyển cảnh"
-              description={`Đọc tự nhiên theo mạch câu tiếng Việt (không ép thẻ biểu cảm hay gồng theo video mẫu), tự động hạ nhạc nền mượt khi có lời nói. Kết xuất từ ${PHILOSOPHY_BASE_COUNT} kiến trúc wireframe × ${PHILOSOPHY_VARIANT_COUNT} biến thể khí quyển × ${PHILOSOPHY_ACCENTS.length} bảng màu = ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} bối cảnh cùng ${PHILOSOPHY_METAPHOR_COUNT} ẩn dụ neon chuyển động.`}
+              description={`Đọc tự nhiên, khóa đồng nhất tông giọng giữa các cảnh, tự động hạ nhạc nền mượt khi có lời nói. Kết xuất từ ${PHILOSOPHY_BASE_COUNT} kiến trúc chiều sâu × ${PHILOSOPHY_VARIANT_COUNT} biến thể khí quyển × ${PHILOSOPHY_ACCENTS.length} bảng màu = ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} bối cảnh cùng ${PHILOSOPHY_METAPHOR_COUNT} hình ảnh ẩn dụ chuyển động.`}
             />
 
             <Space wrap size={[6, 6]} style={{ marginBottom: 10 }}>
@@ -490,7 +490,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                 </Tag>
               </Space>
               <Space wrap size={[4, 4]}>
-                <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Đồ họa ẩn dụ neon ({PHILOSOPHY_METAPHOR_COUNT}):</Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Hình ảnh ẩn dụ ({PHILOSOPHY_METAPHOR_COUNT}):</Typography.Text>
                 {PHILOSOPHY_METAPHORS.map((m) => (
                   <Tag
                     key={m.id}
@@ -508,7 +508,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
       </Col>
 
       <Col xs={24} xl={9}>
-        <Card title="Thiết lập Triết Lý Neon Studio">
+        <Card title="Thiết lập Triết Lý Studio">
           <Form layout="vertical">
             <Row gutter={12}>
               <Col span={12}>
@@ -530,7 +530,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
               </Col>
             </Row>
 
-            <Form.Item label={`Bảng màu ánh sáng Neon (${PHILOSOPHY_ACCENTS.length} tông)`}>
+            <Form.Item label={`Bảng màu chủ đạo (${PHILOSOPHY_ACCENTS.length} tông)`}>
               <Select
                 value={accentTheme}
                 onChange={setAccentTheme}
@@ -608,7 +608,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
               loading={submitting}
               onClick={handleRender}
             >
-              Kết xuất Video Triết Lý Neon MP4
+              Kết xuất Video Triết Lý MP4
             </Button>
           </Form>
         </Card>
@@ -618,7 +618,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
         title={
           <Space>
             <AppstoreOutlined />
-            <span>Kho {PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ Bối cảnh Wireframe &amp; {PHILOSOPHY_METAPHOR_COUNT} Ẩn dụ Neon</span>
+            <span>Kho {PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ Bối cảnh &amp; {PHILOSOPHY_METAPHOR_COUNT} Hình ảnh Ẩn dụ</span>
           </Space>
         }
         open={drawerOpen}
@@ -756,7 +756,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
             },
             {
               key: 'metaphors',
-              label: `Ẩn dụ Neon (${PHILOSOPHY_METAPHOR_COUNT})`,
+              label: `Hình ảnh ẩn dụ (${PHILOSOPHY_METAPHOR_COUNT})`,
               children: (
                 <List
                   size="small"
@@ -772,7 +772,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                           icon={<PlusOutlined />}
                           onClick={() => {
                             handleInsert(` | ${m.id} `);
-                            message.success(`Đã chèn ẩn dụ neon: ${m.label}`);
+                            message.success(`Đã chèn hình ảnh ẩn dụ: ${m.label}`);
                           }}
                         >
                           Chèn

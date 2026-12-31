@@ -637,6 +637,21 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             tr.check(cat, 'cue:laugh_clean_no_hiss', head_rms < 0.005 and len(arr_laugh) > int(0.5 * SR), f'head_rms={head_rms:.5f}, len={len(arr_laugh)}')
             # Southern combo cue + quote clause split produced >1 request
             tr.check(cat, 'cue+clause:split_active', len(seen['payloads']) > len(items), f'calls={len(seen["payloads"])} > items={len(items)}')
+
+            # Verify lock_tone=True sends identical mood (None), speed, seed, temperature across sad/angry/happy/calm sentences
+            seen['payloads'].clear()
+            lt_items = [
+                {'text': 'Tôi buồn đến rơi nước mắt và thất vọng lắm.', 'out_wav': os.path.join(td, 'lt0.wav'), 'voice': 'Quang Sơn', 'emotion': 'sad', 'speed': 1.0},
+                {'text': 'Đồ khốn nạn! Dừng lại ngay lập tức!', 'out_wav': os.path.join(td, 'lt1.wav'), 'voice': 'Quang Sơn', 'emotion': 'dramatic', 'speed': 1.0},
+                {'text': 'Thật tuyệt vời! Chúc mừng mọi người vui vẻ!', 'out_wav': os.path.join(td, 'lt2.wav'), 'voice': 'Quang Sơn', 'emotion': 'excited', 'speed': 1.0},
+                {'text': 'Mọi thứ rồi sẽ bình an và nhẹ nhàng thôi.', 'out_wav': os.path.join(td, 'lt3.wav'), 'voice': 'Quang Sơn', 'emotion': 'calm', 'speed': 1.0},
+            ]
+            GTN.doc_vina_batch(lt_items, sr=SR, base_url=f'http://127.0.0.1:{port}', max_workers=1, acting_style='natural', lock_tone=True)
+            lt_moods = {p.get('mood') for p in seen['payloads']}
+            lt_speeds = {p.get('speed') for p in seen['payloads']}
+            lt_temps = {p.get('temperature') for p in seen['payloads']}
+            lt_seeds = {p.get('seed') for p in seen['payloads']}
+            tr.check(cat, 'lock_tone:uniform_mood_speed_temp_seed', len(seen['payloads']) >= 4 and lt_moods == {None} and len(lt_speeds) == 1 and len(lt_temps) == 1 and len(lt_seeds) == 1, f'n={len(seen["payloads"])} moods={lt_moods} speeds={lt_speeds} temps={lt_temps} seeds={lt_seeds}')
     finally:
         srv.shutdown()
         srv.server_close()

@@ -46,7 +46,7 @@ export function buildExternalAIPrompt(opts: PromptBuilderOptions): string {
 
   const header = `Bạn là Đạo diễn biên kịch chuyên sản xuất video ngắn tiếng Việt chuẩn thương mại cho hệ thống AI Video Studio Pro.
 YÊU CẦU ĐẦU VÀO:
-- Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (WebGL2 Timeline đa cảnh)' : engine === 'ban_tin' ? 'Bản Tin Truyền Hình & Tài Liệu Báo Chí (Ảnh/Video Thực Tế)' : engine === 'triet_ly' ? 'Triết Lý Neon Studio (Motion Essay Wireframe Đêm Khuya)' : 'HD Vẽ Tay (Whiteboard)'}
+- Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (WebGL2 Timeline đa cảnh)' : engine === 'ban_tin' ? 'Bản Tin Truyền Hình & Tài Liệu Báo Chí (Ảnh/Video Thực Tế)' : engine === 'triet_ly' ? 'Triết Lý Studio' : 'HD Vẽ Tay (Whiteboard)'}
 - Chủ đề: ${topic?.trim() || '(Hãy tự nghĩ 1 ý tưởng mới lạ, cuốn hút, giữ chân người xem)'}
 - Lĩnh vực: ${niche}
 - Phong cách: ${tone}
@@ -190,14 +190,14 @@ ${sceneLines}
     return `${header}
 ${voiceExpressionSection}
 
-=== THƯ VIỆN TRIẾT LÝ NEON (3.600+ BỐI CẢNH WIREFRAME · 24 ẨN DỤ NEON) ===
+=== THƯ VIỆN TRIẾT LÝ (3.600+ BỐI CẢNH · 24 ĐỒ HỌA ẨN DỤ) ===
 - 40 Kiến trúc gốc × 15 Biến thể khí quyển/ánh sáng × 6 Bảng màu = 3.600+ bối cảnh riêng biệt (dùng cú pháp <base> hoặc <base>__<variant>__<accent>)
 - 40 kiến trúc gốc: hanh_lang_vo_tan, can_phong_trong, phong_dem_suy_tu, tram_xe_dem, san_thuong_dem, cau_thang_xoan, thu_vien_bong_toi, ga_tau_dem, cua_so_mua, con_duong_ngan_sao, san_khau_anh_sang, ban_lam_viec_dem, phong_khach_dem, cau_vuot_anh_den, ben_cang_suong, hanh_lang_guong, san_ga_mua, cua_hang_0h, quan_ca_phe_khuya, ban_cong_thanh_pho, phong_thu_am_dem, rap_chieu_phim_trong, hanh_lang_benh_vien_dem, cong_vien_den_duong, cau_sat_qua_song, phong_hoc_trong, phong_hop_khuya, goc_bep_khuya, tram_xang_dem, bai_do_xe_ngam, vuon_tre_gio, dinh_doi_ngam_sao, bo_bien_dem, nha_ga_metro, hanh_lang_chung_cu, cua_kinh_toa_nha, goc_pho_den_vang, thu_vien_co, phong_ve_tranh, san_khau_trong
 - 15 biến thể khí quyển (variant): tinh_lang, ho_phach, trang_xanh, mua_kinh, suong_khuya, goc_rong, can_trung_tam, nguoc_sang, bui_sao, bong_dai, nhip_neon, chan_troi, phan_chieu, den_don_doc, binh_minh
-- 24 Đồ họa Ẩn dụ Neon: con_lac, dau_x, thanh_nang_luong, so_sanh, dien_thoai_dem, ban_co, khoi_lap_phuong, cua_anh_sang, can_bang, vong_lap, do_thi_song, la_ban, dong_ho_cat, mat_na, cau_noi, nhiet_ke_cam_xuc, ngon_nen, chiec_long, tam_guong, cuon_so_thoi_gian, con_duong_re_nhanh, vien_pin, tin_nhan_chua_gui, ngoi_nha_noi_tam
+- 24 Đồ họa Ẩn dụ: con_lac, dau_x, thanh_nang_luong, so_sanh, dien_thoai_dem, ban_co, khoi_lap_phuong, cua_anh_sang, can_bang, vong_lap, do_thi_song, la_ban, dong_ho_cat, mat_na, cau_noi, nhiet_ke_cam_xuc, ngon_nen, chiec_long, tam_guong, cuon_so_thoi_gian, con_duong_re_nhanh, vien_pin, tin_nhan_chua_gui, ngoi_nha_noi_tam
 - 6 Tư thế nhân vật: dung, suy_ngam, chi_tay, mo_cua, quay_lung, hai_nguoi
 - 4 Trang phục: nam_hoodie, nam_ao_choang, nu_ao_choang, nu_len
-- 6 Bảng màu neon: amber_cyan, violet_ice, crimson_gold, emerald_mint, monochrome_gold, cobalt_rose
+- 6 Bảng màu: amber_cyan, violet_ice, crimson_gold, emerald_mint, monochrome_gold, cobalt_rose
 - Nhạc nền chuyên dụng: triet_ly_dem_khuya (hoặc tram_lang, lang_man, lofi_chill)
 
 === ĐỊNH DẠNG ĐẦU RA BẮT BUỘC (chỉ trả về đúng kịch bản, không giải thích ngoài) ===

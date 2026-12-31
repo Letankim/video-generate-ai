@@ -1273,6 +1273,9 @@ def check_neon_philosophy_engine() -> None:
     np_src = open(os.path.join(ROOT, 'engine', 'neon_philosophy.py'), encoding='utf-8').read()
     for banned in ('SFX.synth', 'curtain_swell', 'ui_glass_tick'):
         assert banned not in np_src, f'Found banned transition SFX token in neon_philosophy.py: {banned}'
+    assert 'lock_tone=True' in np_src, 'neon_philosophy.py must call DP.doc_giong(..., lock_tone=True)'
+    assert 'function wrapLines(' in np_src, 'neon_philosophy.py must use multi-line wrapLines for 9:16 subtitles'
+    assert 'const drawX = clamp(cx, pw / 2 + 24, W - pw / 2 - 24)' in np_src, 'drawPill must clamp within safe horizontal margins'
     sample = """TIÊU ĐỀ: Thử nghiệm
 NHẠC: triet_ly_dem_khuya
 CẢNH: hanh_lang_vo_tan | con_lac | trái: giữ | phải: buông | pose: dung

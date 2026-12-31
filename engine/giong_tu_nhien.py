@@ -1231,7 +1231,7 @@ def doc_edge_tts(
     return out_wav
 
 
-def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int = 8, acting_style: str = 'natural'):
+def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int = 8, acting_style: str = 'natural', lock_tone: bool = False):
     """Tổng hợp song song hàng loạt câu/cụm thoại chuẩn nhịp người kể chuyện thật:
     - Tách cả thẻ phi ngôn ngữ ([thở dài], [cười], [cười nhẹ], [hắng giọng], [há hốc], [hít thở]) và [nghỉ Xs].
     - Tự suy luận cảm xúc tiếng Việt cho câu không gắn thẻ để lên xuống vui/buồn/bất ngờ/ấm áp rõ rệt.
@@ -1258,9 +1258,12 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
         idx = it.get('idx', pos)
         total = it.get('total', len(items))
         raw_emo = str(it.get('emotion') or '').strip()
-        eff_emo = raw_emo if (raw_emo and raw_emo.lower() not in ('neutral', 'bình thường', 'thuong')) else (
-            inline_emo or infer_vietnamese_emotion(raw_orig, idx=idx, total=total, default='neutral')
-        )
+        if lock_tone:
+            eff_emo = inline_emo or 'neutral'
+        else:
+            eff_emo = raw_emo if (raw_emo and raw_emo.lower() not in ('neutral', 'bình thường', 'thuong')) else (
+                inline_emo or infer_vietnamese_emotion(raw_orig, idx=idx, total=total, default='neutral')
+            )
         segs = VC.parse_paralinguistic_segments(raw_orig)
         if not segs:
             segs = [('text', strip_vina_tags(raw_orig) or ' ')]
@@ -1354,8 +1357,8 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
                 wf.setframerate(sr)
                 wf.writeframes((np.clip(joined, -1.0, 1.0) * 32767.0).astype(np.int16).tobytes())
             master_voice_wav(
-                raw_wav, out_wav, speed=1.0, gain_db=item_gains[pos],
-                ff=ff_bin, sr=sr, emotion=items[pos].get('emotion', ''),
+                raw_wav, out_wav, speed=1.0, gain_db=(0.0 if lock_tone else item_gains[pos]),
+                ff=ff_bin, sr=sr, emotion=('neutral' if lock_tone else items[pos].get('emotion', '')),
                 apply_pitch=False, acting_style=acting_style,
             )
         finally:
@@ -1807,7 +1810,7 @@ def _vieneu_worker_chunk(args):
     return results
 
 
-def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = None, progress_cb=None, acting_style: str = 'natural'):
+def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = None, progress_cb=None, acting_style: str = 'natural', lock_tone: bool = False):
     """Tổng hợp hàng loạt bằng VieNeu-TTS v3-Turbo chuẩn VideoPaint Studio:
     - Pass 1: Chạy 2 tiến trình song song khi có >= 6 câu và >= 4 lõi CPU (mỗi tiến trình 2 threads).
     - Nén khoảng lặng chết/lê thê (>0.30s → 0.14s) + retry 1 lần nếu outlier tốc độ (<3.3 hoặc >6.5 syl/s).
@@ -1833,9 +1836,10 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
             'out_wav': it['out_wav'],
             'voice': it.get('voice'),
             'ref_audio': it.get('ref_audio'),
-            'emotion': it.get('emotion', ''),
+            'emotion': ('neutral' if lock_tone else it.get('emotion', '')),
             'speed': float(it.get('speed', 1.0) or 1.0),
             'pause_scale': p_scale,
+            'lock_tone': bool(lock_tone),
         })
 
     cpu_n = os.cpu_count() or 2
@@ -1882,13 +1886,19 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
             pos, raw_wav, syl, sps, ok = r
             it = work_items[pos]
             out_wav = it['out_wav']
-            emo_key = chuan_cam_xuc(it.get('emotion', ''))
+            emo_key = 'neutral' if lock_tone else chuan_cam_xuc(it.get('emotion', ''))
             tempo_mul, _, _, _, _, _, emo_gain = VIENEU_EMOTION_ACTING.get(
                 emo_key, (1.0, 0.0, 'studio', 0.30, 0.14, 0.0, 0.0)
             )
             base_tempo = compute_human_cadence_tempo(sps, anchor_sps=anchor_sps, syllables=syl, user_speed=it['speed']) if ok else 1.0
-            tempo = max(0.75, min(1.38, base_tempo * tempo_mul)) if ok else 1.0
-            master_voice_wav(raw_wav, out_wav, speed=tempo, gain_db=emo_gain, ff=ff_bin, sr=sr, emotion=emo_key, acting_style=acting_style)
+            tempo = max(0.75, min(1.38, base_tempo * (1.0 if lock_tone else tempo_mul))) if ok else 1.0
+            has_clone = bool(it.get('ref_audio'))
+            master_voice_wav(
+                raw_wav, out_wav, speed=tempo, gain_db=(0.0 if lock_tone else emo_gain),
+                ff=ff_bin, sr=sr, emotion=emo_key,
+                apply_pitch=(not lock_tone and not has_clone),
+                acting_style=acting_style,
+            )
             return {'out_wav': out_wav, 'ok': ok, 'syl': syl, 'raw_sps': round(sps, 2), 'tempo': round(tempo, 3)}
 
         with ThreadPoolExecutor(max_workers=max(2, min(6, cpu_n))) as ex:
@@ -2158,6 +2168,7 @@ def doc_vina_batch(
     progress_cb=None,
     allow_mood_shift: bool = True,
     acting_style: str = 'natural',
+    lock_tone: bool = False,
 ):
     """Tổng hợp hàng loạt giọng đọc bằng vina-tts (vina-tts-micro Rust, siêu nhanh ~13x + 5 sắc thái gốc):
     - Nếu không truyền `base_url`, tự khởi chạy 1 tiến trình `vina-tts serve` cục bộ trên cổng động localhost.
@@ -2252,14 +2263,21 @@ def doc_vina_batch(
             raw_text = str(it.get('text') or '').strip()
             inline_emo = extract_bracket_emotion(raw_text)
             raw_emo = str(it.get('emotion') or '').strip()
-            eff_emo_in = inline_emo if (inline_emo and (not raw_emo or raw_emo.lower() in ('neutral', 'bình thường', 'thuong'))) else (
-                raw_emo if (raw_emo and raw_emo.lower() not in ('neutral', 'bình thường', 'thuong')) else
-                infer_vietnamese_emotion(raw_text, idx=pos, total=len(items), default='neutral')
-            )
+            if lock_tone:
+                eff_emo_in = inline_emo or 'neutral'
+            else:
+                eff_emo_in = inline_emo if (inline_emo and (not raw_emo or raw_emo.lower() in ('neutral', 'bình thường', 'thuong'))) else (
+                    raw_emo if (raw_emo and raw_emo.lower() not in ('neutral', 'bình thường', 'thuong')) else
+                    infer_vietnamese_emotion(raw_text, idx=pos, total=len(items), default='neutral')
+                )
             emo_key = chuan_cam_xuc(eff_emo_in)
             vina_mood, vina_speed, vina_temp, _, _, max_pause_s, target_pause_s, _, emo_gain = (
                 VINA_EMOTION_ACTING.get(emo_key, VINA_EMOTION_ACTING['neutral'])
             )
+            if lock_tone and not inline_emo:
+                vina_mood = None
+                vina_speed = 1.0
+                emo_gain = 0.0
             max_pause_s = max(0.18, max_pause_s * p_scale)
             target_pause_s = max(0.08, target_pause_s * p_scale)
 
@@ -2270,8 +2288,10 @@ def doc_vina_batch(
             eff_speed = round(max(0.65, min(1.45, user_speed * vina_speed)), 3)
             # Khóa cố định seed theo TÊN GIỌNG để 100% các câu giữ nguyên âm sắc 1 người đọc
             voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
-            # Với giọng clone (`ref_audio`), hạ nhẹ temperature về <= 0.72 để tránh sinh âm thừa cuối câu
-            if ra in clone_map:
+            # Khóa temperature ổn định khi khóa tông giọng hoặc dùng giọng clone (`ref_audio`)
+            if lock_tone and not inline_emo:
+                base_temp = 0.70
+            elif ra in clone_map:
                 base_temp = max(0.66, min(0.72, vina_temp))
             else:
                 base_temp = max(0.70, min(0.84, vina_temp)) if allow_mood_shift else 0.72
@@ -2427,8 +2447,10 @@ def doc_vina_batch(
             tmp_files.append(raw_wav)
             _write_pcm16_wav(raw_wav, arr, src_sr)
             master_voice_wav(
-                raw_wav, out_wav, speed=cadence_tempo, gain_db=emo_gain,
-                ff=ff_bin, sr=sr, emotion=emo_key, engine_mode='vina',
+                raw_wav, out_wav, speed=cadence_tempo, gain_db=(0.0 if (lock_tone and not inline_emo) else emo_gain),
+                ff=ff_bin, sr=sr, emotion=('neutral' if (lock_tone and not inline_emo) else emo_key),
+                apply_pitch=(not lock_tone and ra not in clone_map),
+                engine_mode='vina',
                 acting_style=acting_style,
             )
             return {
@@ -2583,6 +2605,7 @@ def doc_elevenlabs_batch(
     acting_style: str = 'storyteller_pro',
     base_url: str = None,
     progress_cb=None,
+    lock_tone: bool = False,
 ):
     """Tổng hợp hàng loạt giọng đọc biểu cảm bằng ElevenLabs API (`eleven_v3`, tự rơi về `eleven_multilingual_v2` khi cần)."""
     if not items:
@@ -2639,10 +2662,13 @@ def doc_elevenlabs_batch(
         raw_text = str(it.get('text') or '').strip()
         inline_emo = extract_bracket_emotion(raw_text)
         raw_emo = str(it.get('emotion') or '').strip()
-        eff_emo_in = inline_emo if (inline_emo and (not raw_emo or raw_emo.lower() in ('neutral', 'bình thường', 'thuong'))) else (
-            raw_emo if (raw_emo and raw_emo.lower() not in ('neutral', 'bình thường', 'thuong')) else
-            infer_vietnamese_emotion(raw_text, idx=pos, total=len(items), default='neutral')
-        )
+        if lock_tone:
+            eff_emo_in = inline_emo or 'neutral'
+        else:
+            eff_emo_in = inline_emo if (inline_emo and (not raw_emo or raw_emo.lower() in ('neutral', 'bình thường', 'thuong'))) else (
+                raw_emo if (raw_emo and raw_emo.lower() not in ('neutral', 'bình thường', 'thuong')) else
+                infer_vietnamese_emotion(raw_text, idx=pos, total=len(items), default='neutral')
+            )
         emo_key = chuan_cam_xuc(eff_emo_in)
         voice_id = resolve_elevenlabs_voice_id(it.get('voice', 'storyteller'))
         speed = float(it.get('speed', 1.0) or 1.0)

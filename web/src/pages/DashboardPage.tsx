@@ -65,12 +65,12 @@ const ENGINES = [
   },
   {
     key: 'triet_ly',
-    title: 'Triết Lý Neon (Motion Essay)',
+    title: 'Triết Lý',
     tag: '3.600+ cảnh',
     color: '#0891b2',
     icon: <BulbOutlined style={{ fontSize: 22 }} />,
-    desc: 'Không gian wireframe 3D đêm khuya, 24 ẩn dụ neon chuyển động, giọng mẫu & nhạc nền tách riêng từ video gốc.',
-    features: ['3.600+ bối cảnh', '24 ẩn dụ neon', 'Giọng & nhạc riêng'],
+    desc: 'Không gian chiều sâu tĩnh lặng, 24 hình ảnh ẩn dụ chuyển động, giọng đọc đồng nhất & nhạc nền stereo riêng.',
+    features: ['3.600+ bối cảnh', '24 hình ảnh ẩn dụ', 'Giọng & nhạc riêng'],
   },
   {
     key: 'anime',
@@ -88,7 +88,7 @@ const ENGINE_TAGS: Record<VideoItem['engine'], { label: string; color: string }>
   ke_chuyen: { label: 'Kể Chuyện 2D', color: 'green' },
   kich_tinh: { label: 'Kịch Tính', color: 'magenta' },
   ban_tin: { label: 'Bản Tin', color: 'red' },
-  triet_ly: { label: 'Triết Lý Neon', color: 'geekblue' },
+  triet_ly: { label: 'Triết Lý', color: 'geekblue' },
   anime: { label: 'Anime 3D', color: 'purple' },
 };
 
