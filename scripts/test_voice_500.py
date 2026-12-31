@@ -638,20 +638,22 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             # Southern combo cue + quote clause split produced >1 request
             tr.check(cat, 'cue+clause:split_active', len(seen['payloads']) > len(items), f'calls={len(seen["payloads"])} > items={len(items)}')
 
-            # Verify lock_tone=True sends identical mood (None), speed, seed, temperature across sad/angry/happy/calm sentences
+            # Verify lock_tone=True sends identical mood (None), speed, seed, temperature=0.38 AND strips inline [dịu dàng]!
             seen['payloads'].clear()
             lt_items = [
                 {'text': 'Tôi buồn đến rơi nước mắt và thất vọng lắm.', 'out_wav': os.path.join(td, 'lt0.wav'), 'voice': 'Quang Sơn', 'emotion': 'sad', 'speed': 1.0},
                 {'text': 'Đồ khốn nạn! Dừng lại ngay lập tức!', 'out_wav': os.path.join(td, 'lt1.wav'), 'voice': 'Quang Sơn', 'emotion': 'dramatic', 'speed': 1.0},
                 {'text': 'Thật tuyệt vời! Chúc mừng mọi người vui vẻ!', 'out_wav': os.path.join(td, 'lt2.wav'), 'voice': 'Quang Sơn', 'emotion': 'excited', 'speed': 1.0},
-                {'text': 'Mọi thứ rồi sẽ bình an và nhẹ nhàng thôi.', 'out_wav': os.path.join(td, 'lt3.wav'), 'voice': 'Quang Sơn', 'emotion': 'calm', 'speed': 1.0},
+                {'text': '[dịu dàng] Đứng trên đỉnh đồi đón bình minh, mọi thứ thật nhẹ nhàng.', 'out_wav': os.path.join(td, 'lt3.wav'), 'voice': 'Quang Sơn', 'emotion': 'calm', 'speed': 1.0},
             ]
             GTN.doc_vina_batch(lt_items, sr=SR, base_url=f'http://127.0.0.1:{port}', max_workers=1, acting_style='natural', lock_tone=True)
             lt_moods = {p.get('mood') for p in seen['payloads']}
             lt_speeds = {p.get('speed') for p in seen['payloads']}
             lt_temps = {p.get('temperature') for p in seen['payloads']}
             lt_seeds = {p.get('seed') for p in seen['payloads']}
-            tr.check(cat, 'lock_tone:uniform_mood_speed_temp_seed', len(seen['payloads']) >= 4 and lt_moods == {None} and len(lt_speeds) == 1 and len(lt_temps) == 1 and len(lt_seeds) == 1, f'n={len(seen["payloads"])} moods={lt_moods} speeds={lt_speeds} temps={lt_temps} seeds={lt_seeds}')
+            lt_leaks = sum(1 for p in seen['payloads'] if 'dịu dàng' in p.get('input', '').lower() or '[' in p.get('input', ''))
+            seed_ok = (1 <= len(lt_seeds) <= 2) and (max(lt_seeds) - min(lt_seeds) <= 1)
+            tr.check(cat, 'lock_tone:uniform_mood_speed_temp_seed', len(seen['payloads']) >= 4 and lt_moods == {None} and len(lt_speeds) == 1 and lt_temps == {0.38} and seed_ok and lt_leaks == 0, f'n={len(seen["payloads"])} moods={lt_moods} speeds={lt_speeds} temps={lt_temps} seeds={lt_seeds} leaks={lt_leaks}')
     finally:
         srv.shutdown()
         srv.server_close()

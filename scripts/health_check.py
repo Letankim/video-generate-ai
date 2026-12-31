@@ -1276,6 +1276,9 @@ def check_neon_philosophy_engine() -> None:
     assert 'lock_tone=True' in np_src, 'neon_philosophy.py must call DP.doc_giong(..., lock_tone=True)'
     assert 'function wrapLines(' in np_src, 'neon_philosophy.py must use multi-line wrapLines for 9:16 subtitles'
     assert 'const drawX = clamp(cx, pw / 2 + 24, W - pw / 2 - 24)' in np_src, 'drawPill must clamp within safe horizontal margins'
+    long_para = 'Điều gì bào mòn bạn nhanh hơn cả thất bại? Là ngồi đợi đủ hoàn hảo rồi mới làm. Trong phòng vẽ tối đèn, khung tranh cứ bỏ trắng mãi chỉ vì ta sợ nét cọ đầu tiên bị lệch.'
+    split_beats = NP._split_into_clean_beats(long_para)
+    assert 2 <= len(split_beats) <= 3 and ' '.join(split_beats) == long_para, f'Bad beat split: {split_beats}'
     sample = """TIÊU ĐỀ: Thử nghiệm
 NHẠC: triet_ly_dem_khuya
 CẢNH: hanh_lang_vo_tan | con_lac | trái: giữ | phải: buông | pose: dung

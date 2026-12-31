@@ -2061,7 +2061,8 @@ NHÂN VẬT: nam_hoodie
 MÀU: amber_cyan
 
 CẢNH: <base_scene_id>[__<variant_id>][__<accent_id>] | <metaphor_id> | trái: <khái niệm A> | phải: <khái niệm B> | nhãn: <ý 1; ý 2> | pose: <pose>
-<1–2 câu luận điểm ngắn, trầm lắng, thấm thía như radio đêm khuya>.
+<Câu 1 ngắn gọn 10–18 từ, mỗi câu xuống 1 dòng riêng>.
+<Câu 2 ngắn gọn 10–18 từ nếu cần — TUYỆT ĐỐI KHÔNG chèn thẻ [dịu dàng], [buồn], [vui], [thở dài], [thì thầm] để giữ đồng nhất tông giọng xuyên suốt>.
 
 Kho 3.600+ bối cảnh = 40 kiến trúc × 15 biến thể khí quyển/ánh sáng × 6 bảng màu:
 - 40 base_scene_id: hanh_lang_vo_tan, can_phong_trong, phong_dem_suy_tu, tram_xe_dem, san_thuong_dem, cau_thang_xoan, thu_vien_bong_toi, ga_tau_dem, cua_so_mua, con_duong_ngan_sao, san_khau_anh_sang, ban_lam_viec_dem, phong_khach_dem, cau_vuot_anh_den, ben_cang_suong, hanh_lang_guong, san_ga_mua, cua_hang_0h, quan_ca_phe_khuya, ban_cong_thanh_pho, phong_thu_am_dem, rap_chieu_phim_trong, hanh_lang_benh_vien_dem, cong_vien_den_duong, cau_sat_qua_song, phong_hoc_trong, phong_hop_khuya, goc_bep_khuya, tram_xang_dem, bai_do_xe_ngam, vuon_tre_gio, dinh_doi_ngam_sao, bo_bien_dem, nha_ga_metro, hanh_lang_chung_cu, cua_kinh_toa_nha, goc_pho_den_vang, thu_vien_co, phong_ve_tranh, san_khau_trong.

@@ -1259,7 +1259,7 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
         total = it.get('total', len(items))
         raw_emo = str(it.get('emotion') or '').strip()
         if lock_tone:
-            eff_emo = inline_emo or 'neutral'
+            eff_emo = 'neutral'
         else:
             eff_emo = raw_emo if (raw_emo and raw_emo.lower() not in ('neutral', 'bình thường', 'thuong')) else (
                 inline_emo or infer_vietnamese_emotion(raw_orig, idx=idx, total=total, default='neutral')
@@ -1750,7 +1750,7 @@ def _vieneu_synth_one(tts, it: dict, default_sr: int = 48000):
     p_scale = float(it.get('pause_scale', 1.0) or 1.0)
     max_pause_s = max(0.18, max_pause_s * p_scale)
     target_pause_s = max(0.08, target_pause_s * p_scale)
-    temp = max(0.64, min(0.88, 0.76 + dt))
+    temp = 0.55 if it.get('lock_tone') else max(0.64, min(0.88, 0.76 + dt))
     top_k = max(16, min(38, int(round(26 + dk))))
     top_p = max(0.86, min(0.97, 0.93 + dp))
 
@@ -2182,7 +2182,8 @@ def doc_vina_batch(
     ff_bin = _ff(ff)
     profile = get_voice_style_profile(acting_style)
     p_scale = float(profile.get('pause_scale', 1.0))
-    use_clause_split = bool(profile.get('clause_split', False))
+    eff_allow_mood = False if lock_tone else bool(allow_mood_shift)
+    use_clause_split = False if lock_tone else bool(profile.get('clause_split', False))
     cue_mix_ratio = float(profile.get('cue_mix_ratio', 0.42))
     proc = None
     srv_url = (base_url or '').rstrip('/')
@@ -2256,7 +2257,7 @@ def doc_vina_batch(
                 clone_map[ra] = cid
                 clone_ids.append(cid)
 
-        def _synth_one(pos: int):
+        def _synth_one(pos: int, defer_master: bool = False):
             import vocal_cues as VC
             it = items[pos]
             out_wav = it['out_wav']
@@ -2264,22 +2265,25 @@ def doc_vina_batch(
             inline_emo = extract_bracket_emotion(raw_text)
             raw_emo = str(it.get('emotion') or '').strip()
             if lock_tone:
-                eff_emo_in = inline_emo or 'neutral'
+                eff_emo_in = 'neutral'
             else:
                 eff_emo_in = inline_emo if (inline_emo and (not raw_emo or raw_emo.lower() in ('neutral', 'bình thường', 'thuong'))) else (
                     raw_emo if (raw_emo and raw_emo.lower() not in ('neutral', 'bình thường', 'thuong')) else
                     infer_vietnamese_emotion(raw_text, idx=pos, total=len(items), default='neutral')
                 )
-            emo_key = chuan_cam_xuc(eff_emo_in)
+            emo_key = 'neutral' if lock_tone else chuan_cam_xuc(eff_emo_in)
             vina_mood, vina_speed, vina_temp, _, _, max_pause_s, target_pause_s, _, emo_gain = (
                 VINA_EMOTION_ACTING.get(emo_key, VINA_EMOTION_ACTING['neutral'])
             )
-            if lock_tone and not inline_emo:
+            if lock_tone:
                 vina_mood = None
                 vina_speed = 1.0
                 emo_gain = 0.0
-            max_pause_s = max(0.18, max_pause_s * p_scale)
-            target_pause_s = max(0.08, target_pause_s * p_scale)
+                max_pause_s = 0.36
+                target_pause_s = 0.16
+            else:
+                max_pause_s = max(0.18, max_pause_s * p_scale)
+                target_pause_s = max(0.08, target_pause_s * p_scale)
 
             ra = str(it.get('ref_audio') or '').strip()
             voice_name = clone_map[ra] if ra in clone_map else (str(it.get('voice') or '').strip() or 'Hải Đăng')
@@ -2288,19 +2292,19 @@ def doc_vina_batch(
             eff_speed = round(max(0.65, min(1.45, user_speed * vina_speed)), 3)
             # Khóa cố định seed theo TÊN GIỌNG để 100% các câu giữ nguyên âm sắc 1 người đọc
             voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
-            # Khóa temperature ổn định khi khóa tông giọng hoặc dùng giọng clone (`ref_audio`)
-            if lock_tone and not inline_emo:
-                base_temp = 0.70
+            # Khóa chặt temperature=0.38 khi lock_tone=True (ngăn đổi tông/nhịp ngẫu nhiên giữa các cảnh)
+            if lock_tone:
+                base_temp = 0.38
             elif ra in clone_map:
                 base_temp = max(0.66, min(0.72, vina_temp))
             else:
-                base_temp = max(0.70, min(0.84, vina_temp)) if allow_mood_shift else 0.72
+                base_temp = max(0.70, min(0.84, vina_temp)) if eff_allow_mood else 0.72
 
             segs = VC.parse_paralinguistic_segments(raw_text)
-            has_cues = any(sk == 'cue' for sk, _ in segs)
+            has_cues = (not lock_tone) and any(sk == 'cue' for sk, _ in segs)
 
-            def _call_vina_seg(seg_txt: str, seg_mood: str | None, seg_max_p: float, seg_tgt_p: float):
-                spoken = _clean_text_for_vina(seg_txt, allow_mood_tags=allow_mood_shift)
+            def _call_vina_seg(seg_txt: str, seg_mood: str | None, seg_max_p: float, seg_tgt_p: float, seed_override=None):
+                spoken = _clean_text_for_vina(seg_txt, allow_mood_tags=eff_allow_mood)
                 if ra in clone_map and spoken:
                     spoken = re.sub(r'(?:\.{2,}|…+)\s*$', '.', spoken)
                 if not spoken:
@@ -2310,12 +2314,12 @@ def doc_vina_batch(
                     'voice': voice_name,
                     'speed': eff_speed,
                     'temperature': base_temp,
-                    'seed': voice_seed,
+                    'seed': voice_seed if seed_override is None else int(seed_override),
                     'loudness': None,
                     'response_format': 'wav',
                     'sample_rate': 48000,
                 }
-                if allow_mood_shift and seg_mood and not _VINA_LEADING_MOOD_RE.match(spoken):
+                if eff_allow_mood and seg_mood and not _VINA_LEADING_MOOD_RE.match(spoken):
                     pl['mood'] = seg_mood
                 syl_s = _estimate_spoken_syllables(strip_vina_tags(spoken))
                 wb, st_code = _http_json(
@@ -2424,12 +2428,20 @@ def doc_vina_batch(
                     )
                     used_mood = vina_mood if (allow_mood_shift and vina_mood) else 'normal'
             else:
-                target_sps = max(4.45, min(5.45, 4.70 * vina_speed * user_speed))
+                target_sps = max(4.45, min(5.05, 4.75 * user_speed)) if lock_tone else max(4.45, min(5.45, 4.70 * vina_speed * user_speed))
                 arr, src_sr, syl, sps = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s)
                 if arr.size == 0:
                     arr = np.zeros(int(0.4 * sr), dtype=np.float32)
                     src_sr = sr
-                if syl >= 6.0 and (sps < 3.6 or sps > 6.4):
+                if lock_tone:
+                    if syl >= 6.0 and abs(sps - target_sps) / max(target_sps, 0.1) > 0.16:
+                        try:
+                            arr2, sr2, _, sps2 = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s, seed_override=voice_seed + 1)
+                            if abs(sps2 - target_sps) < abs(sps - target_sps):
+                                arr, src_sr, sps = arr2, sr2, sps2
+                        except Exception:
+                            pass
+                elif syl >= 6.0 and (sps < 3.6 or sps > 6.4):
                     try:
                         arr2, sr2, _, sps2 = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s)
                         if abs(sps2 - target_sps) < abs(sps - target_sps):
@@ -2440,15 +2452,27 @@ def doc_vina_batch(
                     sps, anchor_sps=target_sps, syllables=syl,
                     user_speed=1.0, deadband=0.18, max_shift=0.10,
                 )
-                used_mood = vina_mood if (allow_mood_shift and vina_mood) else 'normal'
+                used_mood = vina_mood if (eff_allow_mood and vina_mood) else 'normal'
 
             fd, raw_wav = tempfile.mkstemp(prefix='vina_raw_', suffix='.wav')
             os.close(fd)
             tmp_files.append(raw_wav)
             _write_pcm16_wav(raw_wav, arr, src_sr)
+            if defer_master:
+                return {
+                    'pos': pos,
+                    'raw_wav': raw_wav,
+                    'out_wav': out_wav,
+                    'ok': True,
+                    'syl': syl,
+                    'raw_sps': sps,
+                    'eff_speed': eff_speed,
+                    'user_speed': user_speed,
+                    'mood': 'normal',
+                }
             master_voice_wav(
-                raw_wav, out_wav, speed=cadence_tempo, gain_db=(0.0 if (lock_tone and not inline_emo) else emo_gain),
-                ff=ff_bin, sr=sr, emotion=('neutral' if (lock_tone and not inline_emo) else emo_key),
+                raw_wav, out_wav, speed=cadence_tempo, gain_db=(0.0 if lock_tone else emo_gain),
+                ff=ff_bin, sr=sr, emotion=('neutral' if lock_tone else emo_key),
                 apply_pitch=(not lock_tone and ra not in clone_map),
                 engine_mode='vina',
                 acting_style=acting_style,
@@ -2463,9 +2487,61 @@ def doc_vina_batch(
             }
 
         workers = min(max(1, int(max_workers or 4)), max(1, len(items)))
+        if lock_tone:
+            # Pass 1: Tổng hợp toàn bộ raw PCM với seed/temp/mood khóa cứng
+            raw_results = [None] * len(items)
+            with ThreadPoolExecutor(max_workers=workers) as ex:
+                futs = {ex.submit(_synth_one, pos, True): pos for pos in range(len(items))}
+                for fut in futs:
+                    pos = futs[fut]
+                    raw_results[pos] = fut.result()
+            # Pass 2: Tính trung vị tốc độ của toàn batch (anchor_sps) để đồng nhất nhịp mọi cảnh ±4%
+            valid_sps = sorted(
+                r['raw_sps'] for r in raw_results
+                if r and r['syl'] >= 4.5 and math.isfinite(r['raw_sps']) and 2.5 <= r['raw_sps'] <= 8.0
+            )
+            u0 = float(items[0].get('speed', 1.0) or 1.0) if items else 1.0
+            if valid_sps:
+                mid = len(valid_sps) // 2
+                med = valid_sps[mid] if len(valid_sps) % 2 == 1 else 0.5 * (valid_sps[mid - 1] + valid_sps[mid])
+                anchor_sps = max(4.45 * u0, min(5.05 * u0, med))
+            else:
+                anchor_sps = 4.75 * u0
+            # Pass 3: Master song song đồng nhất 100% EQ/gain/pitch=off
+            def _master_locked(r):
+                ct = compute_human_cadence_tempo(
+                    r['raw_sps'], anchor_sps=anchor_sps, syllables=r['syl'],
+                    user_speed=1.0, deadband=0.04, max_shift=0.18,
+                )
+                master_voice_wav(
+                    r['raw_wav'], r['out_wav'], speed=ct, gain_db=0.0,
+                    ff=ff_bin, sr=sr, emotion='neutral',
+                    apply_pitch=False, engine_mode='vina',
+                    acting_style=acting_style,
+                )
+                return {
+                    'out_wav': r['out_wav'],
+                    'ok': True,
+                    'syl': r['syl'],
+                    'raw_sps': round(r['raw_sps'], 2),
+                    'tempo': round(r['eff_speed'] * ct, 3),
+                    'mood': 'normal',
+                }
+            results = [None] * len(items)
+            with ThreadPoolExecutor(max_workers=workers) as ex:
+                futs = {ex.submit(_master_locked, raw_results[pos]): pos for pos in range(len(items))}
+                done_n = 0
+                for fut in futs:
+                    pos = futs[fut]
+                    results[pos] = fut.result()
+                    done_n += 1
+                    if progress_cb:
+                        progress_cb(done_n, len(items), items[pos])
+            return results
+
         results = [None] * len(items)
         with ThreadPoolExecutor(max_workers=workers) as ex:
-            futs = {ex.submit(_synth_one, pos): pos for pos in range(len(items))}
+            futs = {ex.submit(_synth_one, pos, False): pos for pos in range(len(items))}
             done_n = 0
             for fut in futs:
                 pos = futs[fut]
@@ -2663,7 +2739,7 @@ def doc_elevenlabs_batch(
         inline_emo = extract_bracket_emotion(raw_text)
         raw_emo = str(it.get('emotion') or '').strip()
         if lock_tone:
-            eff_emo_in = inline_emo or 'neutral'
+            eff_emo_in = 'neutral'
         else:
             eff_emo_in = inline_emo if (inline_emo and (not raw_emo or raw_emo.lower() in ('neutral', 'bình thường', 'thuong'))) else (
                 raw_emo if (raw_emo and raw_emo.lower() not in ('neutral', 'bình thường', 'thuong')) else

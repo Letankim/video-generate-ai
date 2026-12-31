@@ -125,7 +125,7 @@ def doc_giong_elevenlabs(loi, work, speed=1.0, voice='', acting_style='storytell
         inline_emo = GTN.extract_bracket_emotion(l['loi'])
         chu = sach(l['loi'], rx, mp, keep_vina_tags=True)
         p = os.path.join(work, f'el_{i:03d}.wav')
-        emo = (inline_emo or 'neutral') if lock_tone else (l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi)))
+        emo = 'neutral' if lock_tone else (l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi)))
         items.append({
             'text': chu,
             'out_wav': p,
@@ -172,7 +172,7 @@ def doc_giong_edge(loi, work, speed=1.0, voice='', acting_style='natural', lock_
         inline_emo = GTN.extract_bracket_emotion(l['loi'])
         chu = sach(l['loi'], rx, mp, keep_vina_tags=True)
         p = os.path.join(work, f'edge_{i:03d}.wav')
-        emo = (inline_emo or 'neutral') if lock_tone else (l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi)))
+        emo = 'neutral' if lock_tone else (l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi)))
         items.append({
             'text': chu,
             'out_wav': p,
@@ -286,7 +286,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='sto
                     gv = gb
                     gv_lbl = gb
                 p = os.path.join(work, f'vina_{i:03d}.wav')
-                emo = (inline_emo or 'neutral') if lock_tone else (l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi)))
+                emo = 'neutral' if lock_tone else (l.get('cam') or l.get('e') or inline_emo or GTN.infer_vietnamese_emotion(l['loi'], idx=i, total=len(loi)))
                 v_items.append({
                     'text': chu,
                     'out_wav': p,
@@ -385,7 +385,7 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='sto
             g = gb
             g_lbl = gb
         p = os.path.join(work, f'vn_{i:03d}.wav')
-        emo = (inline_emo or 'neutral') if lock_tone else (l.get('cam') or l.get('e') or inline_emo or '')
+        emo = 'neutral' if lock_tone else (l.get('cam') or l.get('e') or inline_emo or '')
         items.append({
             'text': chu,
             'out_wav': p,

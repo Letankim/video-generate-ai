@@ -164,6 +164,31 @@ def resolve_metaphor_id(raw: str, fallback_idx: int = 0) -> str:
     return _DEFAULT_METAPHOR_ORDER[fallback_idx % len(_DEFAULT_METAPHOR_ORDER)]
 
 
+def _split_into_clean_beats(line_txt: str) -> List[str]:
+    """Tách đoạn văn dài nhiều câu (>= 23 từ) thành từng beat 1 câu gọn (8–22 từ) để tránh trôi tông/nhịp TTS."""
+    s = str(line_txt or '').strip()
+    if not s:
+        return []
+    plain = re.sub(r'\[[^\]\n]{1,48}\]', '', s).strip()
+    if len(plain.split()) <= 22:
+        return [s]
+    parts = [p.strip() for p in re.split(r'(?<=[.!?…])\s+', s) if p.strip()]
+    if len(parts) <= 1:
+        return [s]
+    merged: List[str] = []
+    for p in parts:
+        p_words = len(re.sub(r'\[[^\]\n]{1,48}\]', '', p).split())
+        if merged and p_words < 5:
+            merged[-1] = f'{merged[-1]} {p}'
+        else:
+            merged.append(p)
+    # Gộp mảnh đầu nếu quá ngắn (< 5 từ)
+    if len(merged) >= 2 and len(re.sub(r'\[[^\]\n]{1,48}\]', '', merged[0]).split()) < 5:
+        merged[1] = f'{merged[0]} {merged[1]}'
+        merged.pop(0)
+    return merged
+
+
 def parse_philosophy_script(script: str, default_theme: str = 'amber_cyan', default_host: str = 'nam_hoodie') -> Dict[str, Any]:
     """Phân tích kịch bản Triết Lý Neon thành metadata + danh sách cảnh và nhịp thoại (chống lặp liền kề)."""
     default_mus = DEFAULT_MUSIC_KEY if os.path.isfile(os.path.join(HERE, 'assets', 'nhac', f'{DEFAULT_MUSIC_KEY}.m4a')) else 'tram_lang'
@@ -1341,13 +1366,14 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
     loi_items = []
     beat_meta = []
     for si, sc in enumerate(scenes):
-        for li, line_txt in enumerate(sc['lines']):
-            loi_items.append({
-                'loi': line_txt,
-                'ai': 'ke',
-                'cam': GTN.extract_bracket_emotion(line_txt) or 'neutral',
-            })
-            beat_meta.append((si, li, line_txt))
+        for li, raw_line_txt in enumerate(sc['lines']):
+            for sub_idx, beat_txt in enumerate(_split_into_clean_beats(raw_line_txt)):
+                loi_items.append({
+                    'loi': beat_txt,
+                    'ai': 'ke',
+                    'cam': 'neutral',
+                })
+                beat_meta.append((si, li + sub_idx, beat_txt))
 
     import dung_phim as DP
     v_eng = 'elevenlabs' if voice.startswith('elevenlabs:') else ('vina' if voice.startswith('vina:') else ('edge' if voice.startswith('edge:') else 'vieneu'))
