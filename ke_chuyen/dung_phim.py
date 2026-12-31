@@ -93,7 +93,7 @@ def giong_bac(g, allow_south=False):
             return k if allow_south else v
     return g if any(b.lower() in g.lower() for b in GIONG_BAC) else 'Xuân Vĩnh'
 
-def doc_giong_elevenlabs(loi, work, speed=1.0, voice='', acting_style='storyteller_pro', custom_voice_id=''):
+def doc_giong_elevenlabs(loi, work, speed=1.0, voice='', acting_style='storyteller_pro', custom_voice_id='', lock_tone=False):
     """Đọc song song bằng ElevenLabs v3 (tự fallback eleven_multilingual_v2 nếu cần) có đầy đủ biểu cảm."""
     sys.path.insert(0, os.path.join(GOC, 'engine'))
     import giong_tu_nhien as GTN

@@ -101,7 +101,7 @@ def _fit_hud_title(text, max_w, max_h, color, max_size=82, min_size=40):
     for sz in range(max_size, 55, -2):
         f = ImageFont.truetype(HANDF, sz)
         if f.getlength(clean) <= max_w:
-            return hand_text(clean, sz, color, max_w=max_w, align='left')
+            return hand_text(clean, sz, color, maxw=max_w, align='left')
     # Sau đó tự chia 2 dòng cân bằng (giảm cỡ dần tới khi vừa cả max_w lẫn max_h)
     chosen_sz, chosen_lines = min_size, _wrap_balanced(clean, ImageFont.truetype(HANDF, min_size), max_w, max_lines=2)
     for sz in range(min(max_size - 16, 62), min_size - 1, -2):

@@ -600,9 +600,10 @@ def check_title_no_clip() -> None:
     trimmed = LV._trim_words(t_long, 30)
     assert not trimmed.endswith('c…') and ' ' in trimmed, f'Bad word trim: {trimmed}'
     for tpl in ('creative/sketch-cards-explainer', 'creative/editorial-mindmap', 'creative/dark-chalk-explainer'):
-        LV._SKETCH_HUD_CACHE.clear()
-        arr = LV._template_top_hud(0, 4, t_long, tpl)
-        assert arr.shape[1] == LV.W and arr.shape[0] >= 280, f'Bad HUD shape for {tpl}: {arr.shape}'
+        for sample_t in ('Lương về là hết', t_long):
+            LV._SKETCH_HUD_CACHE.clear()
+            arr = LV._template_top_hud(0, 4, sample_t, tpl)
+            assert arr.shape[1] == LV.W and arr.shape[0] >= 280, f'Bad HUD shape for {tpl} ({sample_t!r}): {arr.shape}'
     nb_txt = open(os.path.join(ROOT, 'engine', 'news_broadcast.py'), encoding='utf-8').read()
     assert 'trimWords' in nb_txt and 'fitFont' in nb_txt, 'Missing news_broadcast title helpers'
     assert '[:34]' not in open(os.path.join(ROOT, 'engine', 'lam_video.py'), encoding='utf-8').read(), 'Old [:34] title cut still present!'
@@ -1340,12 +1341,44 @@ Câu hai."""
     print('[OK]   Philosophy engine (14,400 scenes = 100×18×8, 44 arches, 48 metaphors×6 styles, 24 outfits×12 acc×16 poses×12 positions, JS syntax, dedup, workflow)')
 
 
+def check_python_call_kwargs() -> None:
+    """Quét AST toàn bộ engine/, ke_chuyen/, tong_tai/ để chặn lỗi truyền sai tên keyword argument."""
+    import ast
+    bad = []
+    scanned = 0
+    for folder in ('engine', 'ke_chuyen', 'tong_tai'):
+        fdir = os.path.join(ROOT, folder)
+        if not os.path.isdir(fdir):
+            continue
+        for fn in sorted(os.listdir(fdir)):
+            if not fn.endswith('.py'):
+                continue
+            fp = os.path.join(fdir, fn)
+            tree = ast.parse(open(fp, encoding='utf-8').read(), filename=fp)
+            defs = {}
+            for node in ast.walk(tree):
+                if isinstance(node, ast.FunctionDef):
+                    arg_names = [a.arg for a in node.args.posonlyargs + node.args.args + node.args.kwonlyargs]
+                    defs[node.name] = (arg_names, node.args.kwarg is not None, node.lineno)
+            scanned += len(defs)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in defs:
+                    arg_names, has_kw, def_line = defs[node.func.id]
+                    if not has_kw:
+                        for kw in node.keywords:
+                            if kw.arg is not None and kw.arg not in arg_names:
+                                bad.append(f'{folder}/{fn}:{node.lineno} {node.func.id}({kw.arg}=...) vs line {def_line} {arg_names}')
+    assert not bad, 'Unexpected keyword arguments detected:\n  ' + '\n  '.join(bad)
+    print(f'[OK]   Python AST keyword-argument check ({scanned} functions, 0 mismatches)')
+
+
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
     run(['node', 'scripts/build_characters.mjs', '--check'], 'Character catalog sync & integrity (1,200+ chars)')
     run([sys.executable, 'scripts/build_components.py', '--check'], 'Sketch component catalog sync & integrity')
     run([sys.executable, 'scripts/build_philosophy_catalog.py', '--check'], 'Philosophy catalog sync & integrity')
     run([sys.executable, '-m', 'py_compile', *PY_FILES], f'Python compile ({len(PY_FILES)} files)')
+    check_python_call_kwargs()
     for jf in JS_FILES:
         run(['node', '--check', jf], f'JS syntax {jf}')
     check_cjk()
