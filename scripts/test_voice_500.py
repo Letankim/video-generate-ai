@@ -1017,7 +1017,7 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             tr.check(
                 cat,
                 'clone_essay:sampling_params',
-                len(cp_state['sub_calls']) == 1 and sub_pl.get('temperature') == 0.54 and sub_pl.get('top_k') == 14 and sub_pl.get('top_p') == 0.84 and sub_pl.get('repetition_penalty') == 1.22,
+                len(cp_state['sub_calls']) == 1 and sub_pl.get('temperature') == 0.62 and sub_pl.get('top_k') == 18 and sub_pl.get('top_p') == 0.88 and sub_pl.get('repetition_penalty') == 1.22,
                 str(sub_pl),
             )
             tr.check(
@@ -1081,6 +1081,34 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             ]
             st_spread = 12.0 * math.log2(max(st_f0s) / min(st_f0s))
             tr.check(cat, 'clone_essay:stubborn_residual_f0_tight', st_spread < 0.65, f'st_f0s={st_f0s} spread={st_spread:.2f}st')
+
+            # Fluency & anti-double-mastering checks:
+            # 1) _trim_scene_edges_soft keeps 0.35s internal comma pause AND fades tail cleanly (< 0.01)
+            comma_pcm = np.concatenate([
+                np.zeros(int(0.40 * SR), dtype=np.float32),
+                _synth_voiced_harmonic(160.0, dur_s=0.60, sr=SR, bright_gain=0.07),
+                np.zeros(int(0.35 * SR), dtype=np.float32),
+                _synth_voiced_harmonic(160.0, dur_s=0.60, sr=SR, bright_gain=0.07),
+                np.zeros(int(0.40 * SR), dtype=np.float32),
+            ])
+            trimmed_c = GTN._trim_scene_edges_soft(comma_pcm, SR)
+            tail_pk = float(np.max(np.abs(trimmed_c[-int(0.005 * SR):])))
+            tr.check(cat, 'fluency:trim_keeps_comma_pause_and_soft_tail', trimmed_c.size >= int(1.62 * SR) and tail_pk < 0.01, f'dur={trimmed_c.size/SR:.3f}s tail_pk={tail_pk:.5f}')
+
+            # 2) _apply_scene_harmonize_dsp shifts F0 accurately (+1.5 st) without compressor squashing
+            hd_in = os.path.join(td, 'hd_in.wav')
+            hd_out = os.path.join(td, 'hd_out.wav')
+            _write_wav_file(hd_in, _synth_voiced_harmonic(160.0, dur_s=1.0, sr=SR, bright_gain=0.08), sr=SR)
+            GTN._apply_scene_harmonize_dsp(hd_in, hd_out, speed=1.0, pitch_semitones=+1.5, sr=SR)
+            f0_hd_in = GTN.measure_voice_acoustic_signature(hd_in)['f0_hz']
+            f0_hd_out = GTN.measure_voice_acoustic_signature(hd_out)['f0_hz']
+            hd_st = 12.0 * math.log2(f0_hd_out / max(1.0, f0_hd_in))
+            tr.check(cat, 'fluency:scene_dsp_pitch_no_double_comp', abs(hd_st - 1.5) < 0.35, f'shift={hd_st:.2f}st ({f0_hd_in}->{f0_hd_out}Hz)')
+
+            # 3) _inter_scene_pause_s gives longer reflective breath after '?' / '...' than '.'
+            p_q = GTN._inter_scene_pause_s('Có bao giờ bạn tự hỏi mình đang chạy vì điều gì?', 1.0)
+            p_d = GTN._inter_scene_pause_s('Mọi thứ rồi cũng sẽ qua đi thôi.', 1.0)
+            tr.check(cat, 'fluency:inter_scene_pause_semantic', p_q > p_d and p_q >= 0.44 and p_d >= 0.36, f'q={p_q}s d={p_d}s')
     finally:
         cp_srv.shutdown()
         cp_srv.server_close()

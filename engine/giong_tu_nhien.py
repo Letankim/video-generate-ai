@@ -169,14 +169,15 @@ def build_style_ffmpeg_filter(style_name: str = 'natural') -> str:
     ratio = float(p.get('comp_ratio', 2.8))
     makeup = float(p.get('comp_makeup', 1.55))
     if key == 'midnight_essay':
-        # Radio đêm khuya / Triết lý: bass gần ấm sâu 175Hz, cắt nhẹ đục 900Hz, treble dịu mượt, nén mượt êm
+        # Radio đêm khuya / Triết lý: bass gần ấm sâu 175Hz, cắt nhẹ đục 900Hz, treble dịu mượt, nén chậm mềm như micro condenser
+        soft_ratio = min(ratio, 1.95)
         return (
             f'highpass=f=68,'
             f'equalizer=f=175:width_type=o:width=1.35:g={eq_low:.2f},'
             f'equalizer=f=900:width_type=o:width=1.2:g=-0.80,'
             f'equalizer=f=3200:width_type=o:width=1.5:g={eq_pres:.2f},'
             f'equalizer=f=6500:width_type=o:width=1.2:g={deess:.2f},'
-            f'acompressor=threshold={thr:.1f}dB:ratio={ratio:.2f}:attack=10:release=140:makeup={makeup:.2f},'
+            f'acompressor=threshold={thr:.1f}dB:ratio={soft_ratio:.2f}:attack=14:release=185:makeup={makeup:.2f},'
             f'alimiter=limit=0.94'
         )
     return (
@@ -3358,6 +3359,97 @@ def _active_speech_rms(pcm: np.ndarray, sr: int) -> float:
     return float(np.sqrt(np.mean(voiced * voiced) + 1e-12))
 
 
+def _apply_scene_harmonize_dsp(
+    in_wav: str,
+    out_wav: str,
+    speed: float = 1.0,
+    pitch_semitones: float = 0.0,
+    low_eq_db: float = 0.0,
+    mid_eq_db: float = 0.0,
+    tilt_eq_db: float = 0.0,
+    ff: str = None,
+    sr: int = 48000,
+) -> str:
+    """Chỉnh đồng bộ thuần DSP (rubberband/atempo/EQ 3 dải) KHÔNG nén động & KHÔNG áp FFMPEG_FILTER_STUDIO.
+    Tránh tuyệt đối lỗi nén/EQ 2 lần chồng nhau (double-mastering) trước bước Pass 3 (`midnight_essay`).
+    """
+    ff_bin = _ff(ff)
+    parts = []
+    eff_speed = float(speed or 1.0)
+    use_semi = float(pitch_semitones or 0.0)
+    if abs(use_semi) >= 0.05:
+        if _has_rubberband(ff_bin):
+            ratio = 2.0 ** (use_semi / 12.0)
+            parts.append(f'rubberband=pitch={ratio:.6f}:formant=preserved:pitchq=quality')
+        else:
+            safe_semi = max(-0.45, min(0.45, use_semi))
+            if abs(safe_semi) >= 0.05:
+                in_sr = int(sr)
+                try:
+                    with wave.open(in_wav, 'rb') as wf_in:
+                        in_sr = int(wf_in.getframerate() or sr)
+                except Exception:
+                    in_sr = int(sr)
+                ratio = 2.0 ** (safe_semi / 12.0)
+                parts.append(f'asetrate={int(round(in_sr * ratio))},aresample={sr}')
+                eff_speed = eff_speed / ratio
+    if abs(eff_speed - 1.0) >= 0.02:
+        at = _atempo_chain(eff_speed)
+        if at:
+            parts.append(at.rstrip(','))
+    if abs(float(low_eq_db or 0.0)) >= 0.25:
+        parts.append(f'lowshelf=f=260:width_type=o:width=1.2:g={float(low_eq_db):+.2f}')
+    if abs(float(mid_eq_db or 0.0)) >= 0.25:
+        parts.append(f'equalizer=f=1450:width_type=o:width=1.3:g={float(mid_eq_db):+.2f}')
+    if abs(float(tilt_eq_db or 0.0)) >= 0.25:
+        parts.append(f'treble=f=2200:width_type=o:width=1.2:g={float(tilt_eq_db):+.2f}')
+    parts.append('alimiter=limit=0.96')
+    af = ','.join(parts)
+    subprocess.run(
+        [ff_bin, '-v', 'error', '-y', '-i', in_wav, '-af', af, '-ac', '1', '-ar', str(sr), '-sample_fmt', 's16', out_wav],
+        check=True,
+    )
+    return out_wav
+
+
+def _trim_scene_edges_soft(
+    pcm: np.ndarray,
+    sr: int,
+    lead_ms: float = 45.0,
+    tail_ms: float = 110.0,
+    fade_in_ms: float = 18.0,
+    fade_out_ms: float = 45.0,
+) -> np.ndarray:
+    """Chỉ cắt khoảng lặng thừa ở 2 đầu cảnh và fade mượt; GIỮ NGUYÊN nhịp nghỉ dấu phẩy bên trong câu."""
+    x = np.asarray(pcm, dtype=np.float32).flatten()
+    if x.size < max(64, sr // 10) or sr <= 0:
+        return x
+    win, is_active = _speech_activity_mask_float(x, sr)
+    active_idx = np.flatnonzero(is_active)
+    if active_idx.size == 0:
+        return x
+    first_a, last_a = int(active_idx[0]), int(active_idx[-1])
+    head_s = max(0, first_a * win - int(round(sr * (lead_ms / 1000.0))))
+    tail_s = min(x.size, (last_a + 1) * win + int(round(sr * (tail_ms / 1000.0))))
+    y = x[head_s:tail_s].copy() if tail_s > head_s else x.copy()
+    fi = min(int(round(sr * (fade_in_ms / 1000.0))), max(1, y.size // 4))
+    fo = min(int(round(sr * (fade_out_ms / 1000.0))), max(1, y.size // 3))
+    if fi > 2:
+        y[:fi] *= (0.5 * (1.0 - np.cos(np.linspace(0.0, math.pi, fi, dtype=np.float32))))
+    if fo > 2:
+        y[-fo:] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, fo, dtype=np.float32))))
+    return y.astype(np.float32)
+
+
+def _inter_scene_pause_s(para_text: str, eff_speed: float = 1.0) -> float:
+    """Nhịp thở chuyển cảnh tự nhiên theo ngữ nghĩa (câu hỏi / ba chấm lắng đọng lâu hơn dấu chấm thường)."""
+    t = str(para_text or '').strip()
+    spd_div = max(0.85, min(1.35, float(eff_speed or 1.0)))
+    if t.endswith(('?', '...', '…')):
+        return round(0.46 / spd_div, 3)
+    return round(0.38 / spd_div, 3)
+
+
 def doc_vina_continuous_essay(
     scene_paragraphs: list,
     scene_beats_meta: list,
@@ -3475,9 +3567,9 @@ def doc_vina_continuous_essay(
 
         voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
         eff_speed = round(max(0.75, min(1.45, float(speed or 1.0))), 3)
-        eff_temp = 0.54 if is_clone else 0.68
-        eff_top_k = 14 if is_clone else 20
-        eff_top_p = 0.84 if is_clone else 0.90
+        eff_temp = 0.62 if is_clone else 0.68
+        eff_top_k = 18 if is_clone else 20
+        eff_top_p = 0.88 if is_clone else 0.90
         eff_rep = 1.22
         pl = {
             'input': full_script,
@@ -3604,12 +3696,12 @@ def doc_vina_continuous_essay(
                         sc_sigs[idx_s] = best_sig
                         patched_scenes_count += 1
 
-                # Điểm khóa #5: Siết chính xác harmonizer phần dư (rubberband bảo toàn formant + EQ 3 dải)
+                # Điểm khóa #5: Siết chính xác harmonizer phần dư (nới deadband F0 0.55 st để giữ trọn độ luyến tự nhiên)
                 final_hms = compute_batch_voice_harmonization(
                     sc_sigs,
-                    target_f0_deadband_st=0.35,
+                    target_f0_deadband_st=0.55,
                     max_pitch_st=1.8,
-                    f0_pull=0.84,
+                    f0_pull=0.80,
                     low_deadband_db=0.5,
                     max_low_db=2.4,
                     low_pull=0.76,
@@ -3642,11 +3734,10 @@ def doc_vina_continuous_essay(
                 needs_rms = rms_spread_db > 0.8
 
                 if patched_scenes_count > 0 or needs_dsp or needs_cadence or needs_rms:
-                    gap_s = round(0.34 / max(0.85, min(1.35, eff_speed)), 3)
-                    gap_arr = np.zeros(int(round(gap_s * raw_sr)), dtype=np.float32)
                     adj_pcms = []
                     for idx_s, (spcm, hm, ct) in enumerate(zip(sc_pcms, final_hms, sc_cts)):
-                        clean_sl = compress_long_internal_pauses(spcm, raw_sr, max_pause_s=0.45, target_pause_s=0.22)
+                        # Chỉ cắt viền giữ nguyên hơi thở cuối cảnh và dấu phẩy bên trong câu
+                        clean_sl = _trim_scene_edges_soft(spcm, raw_sr, lead_ms=45.0, tail_ms=110.0, fade_in_ms=18.0, fade_out_ms=45.0)
                         use_ct = ct if abs(ct - 1.0) >= 0.02 else 1.0
                         if (
                             abs(hm['pitch_st']) >= 0.05
@@ -3661,16 +3752,13 @@ def doc_vina_continuous_essay(
                             os.close(fd_o)
                             tmp_files.extend([tmp_si, tmp_so])
                             _write_pcm16_wav(tmp_si, clean_sl, raw_sr)
-                            master_voice_wav(
-                                tmp_si, tmp_so, speed=use_ct, gain_db=0.0,
-                                ff=ff_bin, sr=raw_sr, emotion='neutral',
-                                apply_pitch=False,
-                                pitch_override_semitones=hm['pitch_st'],
+                            _apply_scene_harmonize_dsp(
+                                tmp_si, tmp_so, speed=use_ct,
+                                pitch_semitones=hm['pitch_st'],
                                 low_eq_db=hm['low_eq_db'],
                                 mid_eq_db=hm['mid_eq_db'],
                                 tilt_eq_db=hm['tilt_db'],
-                                engine_mode='vina',
-                                acting_style='natural',
+                                ff=ff_bin, sr=raw_sr,
                             )
                             with open(tmp_so, 'rb') as fh:
                                 clean_sl, _ = _decode_wav_bytes(fh.read())
@@ -3703,11 +3791,17 @@ def doc_vina_continuous_essay(
                     for bt in (scene_beats_meta or []):
                         by_si_meta.setdefault(int(bt[0]), []).append(bt)
 
+                    scene_gaps = [
+                        _inter_scene_pause_s(cleaned_paras[idx_g], eff_speed) if idx_g < len(adj_pcms) - 1 else 0.0
+                        for idx_g in range(len(adj_pcms))
+                    ]
                     for idx_s, (sb_orig, sl_pcm) in enumerate(zip(init_bounds, adj_pcms)):
                         sc_si = int(sb_orig['si'])
                         sc_dur = sl_pcm.size / float(raw_sr)
-                        sc_t0 = 0.0 if idx_s == 0 else max(0.0, cursor_s - 0.5 * gap_s)
-                        sc_t1 = cursor_s + sc_dur + (0.0 if idx_s == len(adj_pcms) - 1 else 0.5 * gap_s)
+                        prev_g = scene_gaps[idx_s - 1] if idx_s > 0 else 0.0
+                        next_g = scene_gaps[idx_s]
+                        sc_t0 = 0.0 if idx_s == 0 else max(0.0, cursor_s - 0.5 * prev_g)
+                        sc_t1 = cursor_s + sc_dur + (0.0 if idx_s == len(adj_pcms) - 1 else 0.5 * next_g)
                         rebuilt_bounds.append({'si': sc_si, 't0': round(sc_t0, 3), 't1': round(max(sc_t0 + 0.2, sc_t1), 3)})
 
                         s_metas = by_si_meta.get(sc_si, [])
@@ -3738,9 +3832,9 @@ def doc_vina_continuous_essay(
 
                         stitched_chunks.append(sl_pcm)
                         cursor_s += sc_dur
-                        if idx_s < len(adj_pcms) - 1:
-                            stitched_chunks.append(gap_arr)
-                            cursor_s += gap_s
+                        if idx_s < len(adj_pcms) - 1 and next_g > 0:
+                            stitched_chunks.append(np.zeros(int(round(next_g * raw_sr)), dtype=np.float32))
+                            cursor_s += next_g
 
                     # Bảo đảm ranh giới cảnh khép kín chính xác
                     for k_b in range(1, len(rebuilt_bounds)):
