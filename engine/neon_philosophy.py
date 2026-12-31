@@ -519,7 +519,7 @@ def _mix_audio(
     if n_env > 0:
         frames = vo[: n_env * step].reshape(n_env, step)
         rms = np.sqrt(np.mean(frames * frames, axis=1) + 1e-12)
-        act = np.convolve((rms > 0.012).astype(np.float32), np.ones(45, dtype=np.float32) / 45.0, mode='same')
+        act = np.convolve((rms > 0.012).astype(np.float32), (lambda w: w / w.sum())(np.hanning(68).astype(np.float32)), mode='same')
     t_axis = np.arange(n_tot, dtype=np.float32) / float(SR)
     noi = np.clip(np.interp(t_axis, np.arange(n_env, dtype=np.float32) * 0.01, act) * 1.45, 0.0, 1.0)
 
@@ -532,7 +532,11 @@ def _mix_audio(
     )
     if m_file and music_key != 'tat' and music_vol > 0:
         raw = subprocess.run(
-            [FF, '-v', 'error', '-i', m_file, '-f', 's16le', '-ac', '2', '-ar', str(SR), '-'],
+            [
+                FF, '-v', 'error', '-i', m_file,
+                '-af', 'equalizer=f=240:width_type=o:width=1.2:g=-1.6,equalizer=f=2200:width_type=o:width=1.4:g=-2.4',
+                '-f', 's16le', '-ac', '2', '-ar', str(SR), '-',
+            ],
             capture_output=True,
             check=True,
         ).stdout
@@ -542,7 +546,7 @@ def _mix_audio(
             gain = 0.16 * (10.0 ** ((-13.0 + (float(music_vol) - 50.0) * 0.24) / 20.0))
             m_norm = (m_arr / m_rms) * gain
             reps = (n_tot // m_norm.shape[0]) + 1
-            duck = (1.0 - 0.78 * noi)[:, None]
+            duck = (1.0 - 0.68 * noi)[:, None]
             mu = np.tile(m_norm, (reps, 1))[:n_tot] * duck
             fi = min(int(1.2 * SR), n_tot // 4)
             mu[:fi] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)[:, None]
@@ -2528,7 +2532,7 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
                 sr=SR,
                 phat_am_map=pa_map,
                 acting_style=voice_style,
-                pause_scale=0.72,
+                pause_scale=0.94,
             )
             continuous_pcm = essay_res['pcm']
             dur_voice = float(essay_res['duration'])
@@ -2666,7 +2670,7 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
     slug = re.sub(r'[^a-z0-9]+', '_', unicodedata.normalize('NFD', meta['title'].lower().replace('đ', 'd')).encode('ascii', 'ignore').decode()).strip('_')[:48] or 'triet_ly'
     out_mp4_name = f'{slug}.mp4'
     aac = os.path.join(work, 'audio.m4a')
-    subprocess.run([FF, '-v', 'error', '-y', '-i', mix_wav, '-af', 'loudnorm=I=-15:TP=-1.5', '-ar', str(SR), '-c:a', 'aac', '-b:a', '160k', aac], check=True)
+    subprocess.run([FF, '-v', 'error', '-y', '-i', mix_wav, '-af', 'loudnorm=I=-13.5:LRA=9:TP=-1.2', '-ar', str(SR), '-c:a', 'aac', '-b:a', '160k', aac], check=True)
     subprocess.run([FF, '-v', 'error', '-y', '-i', vid_tmp, '-i', aac, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-shortest', '-movflags', '+faststart', os.path.join(out, out_mp4_name)], check=True)
 
     return {

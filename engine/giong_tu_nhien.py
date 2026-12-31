@@ -112,15 +112,15 @@ _DEFAULT_STYLE_PROFILES = {
         'target_pause_s': 0.14,
         'inter_line_gap_s': 0.28,
         'speed_bias': 1.00,
-        'pause_scale': 0.92,
+        'pause_scale': 0.94,
         'clause_split': False,
         'cue_mix_ratio': 0.0,
-        'eq_low_db': 2.2,
-        'eq_pres_db': 1.5,
-        'deess_db': -2.0,
-        'comp_threshold_db': -19.5,
-        'comp_ratio': 2.15,
-        'comp_makeup': 1.25,
+        'eq_low_db': 2.8,
+        'eq_pres_db': 2.3,
+        'deess_db': -1.3,
+        'comp_threshold_db': -18.5,
+        'comp_ratio': 1.95,
+        'comp_makeup': 1.32,
     },
 }
 
@@ -169,16 +169,19 @@ def build_style_ffmpeg_filter(style_name: str = 'natural') -> str:
     ratio = float(p.get('comp_ratio', 2.8))
     makeup = float(p.get('comp_makeup', 1.55))
     if key == 'midnight_essay':
-        # Radio đêm khuya / Triết lý: bass gần ấm sâu 175Hz, cắt nhẹ đục 900Hz, treble dịu mượt, nén chậm mềm như micro condenser
+        # Radio đêm khuya / Triết lý: bass ấm gần 175Hz, cắt nhẹ đục 480Hz/920Hz, sáng thoáng condenser 3kHz/8.2kHz, phản xạ sớm rất nhỏ & nén mềm
         soft_ratio = min(ratio, 1.95)
         return (
-            f'highpass=f=68,'
+            f'highpass=f=65,'
             f'equalizer=f=175:width_type=o:width=1.35:g={eq_low:.2f},'
-            f'equalizer=f=900:width_type=o:width=1.2:g=-0.80,'
-            f'equalizer=f=3200:width_type=o:width=1.5:g={eq_pres:.2f},'
-            f'equalizer=f=6500:width_type=o:width=1.2:g={deess:.2f},'
-            f'acompressor=threshold={thr:.1f}dB:ratio={soft_ratio:.2f}:attack=14:release=185:makeup={makeup:.2f},'
-            f'alimiter=limit=0.94'
+            f'equalizer=f=480:width_type=o:width=1.3:g=-1.10,'
+            f'equalizer=f=920:width_type=o:width=1.2:g=-0.90,'
+            f'equalizer=f=3050:width_type=o:width=1.45:g={eq_pres:.2f},'
+            f'equalizer=f=6200:width_type=o:width=0.9:g={deess:.2f},'
+            f'treble=f=8200:width_type=o:width=1.2:g=2.40,'
+            f'aecho=0.88:0.86:36|62:0.05|0.025,'
+            f'acompressor=threshold={thr:.1f}dB:ratio={soft_ratio:.2f}:attack=16:release=195:makeup={makeup:.2f},'
+            f'alimiter=limit=0.95'
         )
     return (
         f'highpass=f=75,'
@@ -3441,13 +3444,14 @@ def _trim_scene_edges_soft(
     return y.astype(np.float32)
 
 
-def _inter_scene_pause_s(para_text: str, eff_speed: float = 1.0) -> float:
-    """Nhịp thở chuyển cảnh tự nhiên theo ngữ nghĩa (câu hỏi / ba chấm lắng đọng lâu hơn dấu chấm thường)."""
+def _inter_scene_pause_s(para_text: str, eff_speed: float = 1.0, is_before_closing: bool = False) -> float:
+    """Nhịp thở chuyển cảnh tự nhiên theo ngữ nghĩa (câu hỏi / ba chấm / trước câu chốt lắng đọng lâu hơn dấu chấm thường)."""
     t = str(para_text or '').strip()
     spd_div = max(0.85, min(1.35, float(eff_speed or 1.0)))
-    if t.endswith(('?', '...', '…')):
-        return round(0.46 / spd_div, 3)
-    return round(0.38 / spd_div, 3)
+    base = 0.62 if t.endswith(('?', '...', '…')) else 0.50
+    if is_before_closing:
+        base += 0.10
+    return round(base / spd_div, 3)
 
 
 def doc_vina_continuous_essay(
@@ -3462,7 +3466,7 @@ def doc_vina_continuous_essay(
     phat_am_map=None,
     base_url: str = None,
     acting_style: str = 'midnight_essay',
-    pause_scale: float = 0.72,
+    pause_scale: float = 0.94,
 ) -> dict:
     """Tổng hợp TOÀN BỘ bài luận Triết Lý trong **1 lượt gọi duy nhất** (`POST /v1/audio/subtitled`):
     - Giữ 100% một giọng, một hơi thở, một mạch cảm xúc liên tục từ đầu đến cuối video.
@@ -3567,9 +3571,9 @@ def doc_vina_continuous_essay(
 
         voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
         eff_speed = round(max(0.75, min(1.45, float(speed or 1.0))), 3)
-        eff_temp = 0.62 if is_clone else 0.68
-        eff_top_k = 18 if is_clone else 20
-        eff_top_p = 0.88 if is_clone else 0.90
+        eff_temp = 0.66 if is_clone else 0.70
+        eff_top_k = 22
+        eff_top_p = 0.90
         eff_rep = 1.22
         pl = {
             'input': full_script,
@@ -3579,7 +3583,7 @@ def doc_vina_continuous_essay(
             'top_k': eff_top_k,
             'top_p': eff_top_p,
             'repetition_penalty': eff_rep,
-            'pause': round(max(0.35, min(1.5, float(pause_scale or 0.72))), 3),
+            'pause': round(max(0.35, min(1.5, float(pause_scale or 0.94))), 3),
             'loudness': -16.0,
             'seed': voice_seed,
             'response_format': 'wav',
@@ -3726,6 +3730,8 @@ def doc_vina_continuous_essay(
                     if anchor_sps > 0 else 1.0
                     for sp_v, sy in zip(sc_sps, sc_syls)
                 ]
+                if len(cleaned_paras) >= 3 and sc_cts:
+                    sc_cts[-1] = round(max(0.90, min(0.96, sc_cts[-1] * 0.95)), 3)
                 needs_dsp = any(
                     abs(h['pitch_st']) >= 0.05 or abs(h['low_eq_db']) >= 0.25 or abs(h['mid_eq_db']) >= 0.25 or abs(h['tilt_db']) >= 0.25
                     for h in final_hms
@@ -3792,7 +3798,11 @@ def doc_vina_continuous_essay(
                         by_si_meta.setdefault(int(bt[0]), []).append(bt)
 
                     scene_gaps = [
-                        _inter_scene_pause_s(cleaned_paras[idx_g], eff_speed) if idx_g < len(adj_pcms) - 1 else 0.0
+                        _inter_scene_pause_s(
+                            cleaned_paras[idx_g],
+                            eff_speed,
+                            is_before_closing=(idx_g == len(adj_pcms) - 2 and len(adj_pcms) >= 3),
+                        ) if idx_g < len(adj_pcms) - 1 else 0.0
                         for idx_g in range(len(adj_pcms))
                     ]
                     for idx_s, (sb_orig, sl_pcm) in enumerate(zip(init_bounds, adj_pcms)):

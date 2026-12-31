@@ -855,8 +855,8 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
                 'continuous:payload_natural_params',
                 '\n\n' in pl_c.get('input', '')
                 and pl_c.get('voice') == 'Đức Trí'
-                and pl_c.get('temperature') == 0.68
-                and pl_c.get('top_k') == 20
+                and pl_c.get('temperature') == 0.70
+                and pl_c.get('top_k') == 22
                 and pl_c.get('top_p') == 0.90
                 and pl_c.get('repetition_penalty') == 1.22
                 and pl_c.get('speed') == 1.0
@@ -1017,7 +1017,7 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             tr.check(
                 cat,
                 'clone_essay:sampling_params',
-                len(cp_state['sub_calls']) == 1 and sub_pl.get('temperature') == 0.62 and sub_pl.get('top_k') == 18 and sub_pl.get('top_p') == 0.88 and sub_pl.get('repetition_penalty') == 1.22,
+                len(cp_state['sub_calls']) == 1 and sub_pl.get('temperature') == 0.66 and sub_pl.get('top_k') == 22 and sub_pl.get('top_p') == 0.90 and sub_pl.get('repetition_penalty') == 1.22,
                 str(sub_pl),
             )
             tr.check(
@@ -1105,10 +1105,39 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             hd_st = 12.0 * math.log2(f0_hd_out / max(1.0, f0_hd_in))
             tr.check(cat, 'fluency:scene_dsp_pitch_no_double_comp', abs(hd_st - 1.5) < 0.35, f'shift={hd_st:.2f}st ({f0_hd_in}->{f0_hd_out}Hz)')
 
-            # 3) _inter_scene_pause_s gives longer reflective breath after '?' / '...' than '.'
+            # 3) _inter_scene_pause_s gives longer reflective breath after '?' / '...' and before closing
             p_q = GTN._inter_scene_pause_s('Có bao giờ bạn tự hỏi mình đang chạy vì điều gì?', 1.0)
             p_d = GTN._inter_scene_pause_s('Mọi thứ rồi cũng sẽ qua đi thôi.', 1.0)
-            tr.check(cat, 'fluency:inter_scene_pause_semantic', p_q > p_d and p_q >= 0.44 and p_d >= 0.36, f'q={p_q}s d={p_d}s')
+            p_close = GTN._inter_scene_pause_s('Mọi thứ rồi cũng sẽ qua đi thôi.', 1.0, is_before_closing=True)
+            tr.check(cat, 'fluency:inter_scene_pause_semantic', p_q > p_d and p_close > p_d and p_q >= 0.60 and p_d >= 0.48, f'q={p_q}s d={p_d}s close={p_close}s')
+
+            # 4) Upgraded midnight_essay filter chain (warm chest + mud cut + condenser air + soft early reflections)
+            me_flt = GTN.build_style_ffmpeg_filter('midnight_essay')
+            tr.check(
+                cat,
+                'midnight_essay:condenser_filter_chain',
+                all(tok in me_flt for tok in ('equalizer=f=175', 'equalizer=f=480', 'equalizer=f=920', 'treble=f=8200', 'aecho=')),
+                me_flt,
+            )
+
+            # 5) Air band (7-12kHz) brighter in midnight_essay than natural
+            air_in = os.path.join(td, 'air_in.wav')
+            air_me = os.path.join(td, 'air_me.wav')
+            air_nat = os.path.join(td, 'air_nat.wav')
+            t_a = np.arange(int(1.2 * SR), dtype=np.float32) / SR
+            sig_a = (0.15 * np.sin(2 * np.pi * 160 * t_a) + 0.05 * np.sin(2 * np.pi * 9500 * t_a)).astype(np.float32)
+            _write_wav_file(air_in, sig_a, sr=SR)
+            GTN.master_voice_wav(air_in, air_me, speed=1.0, gain_db=0.0, sr=SR, emotion='neutral', apply_pitch=False, engine_mode='vina', acting_style='midnight_essay')
+            GTN.master_voice_wav(air_in, air_nat, speed=1.0, gain_db=0.0, sr=SR, emotion='neutral', apply_pitch=False, engine_mode='vina', acting_style='natural')
+
+            def _air_ratio(wp):
+                ar, _ = _read_wav_f32(wp)
+                sp = np.abs(np.fft.rfft(ar * np.hanning(ar.size))) ** 2
+                fr = np.fft.rfftfreq(ar.size, 1.0 / SR)
+                return float(np.mean(sp[(fr >= 7500) & (fr <= 11500)]) / (np.mean(sp[(fr >= 400) & (fr <= 2000)]) + 1e-18))
+
+            ar_me, ar_nat = _air_ratio(air_me), _air_ratio(air_nat)
+            tr.check(cat, 'midnight_essay:air_band_richer_than_natural', ar_me > ar_nat, f'me={ar_me:.4f} vs nat={ar_nat:.4f}')
     finally:
         cp_srv.shutdown()
         cp_srv.server_close()
