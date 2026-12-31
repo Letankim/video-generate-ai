@@ -1279,6 +1279,13 @@ def check_neon_philosophy_engine() -> None:
     long_para = 'Điều gì bào mòn bạn nhanh hơn cả thất bại? Là ngồi đợi đủ hoàn hảo rồi mới làm. Trong phòng vẽ tối đèn, khung tranh cứ bỏ trắng mãi chỉ vì ta sợ nét cọ đầu tiên bị lệch.'
     split_beats = NP._split_into_clean_beats(long_para)
     assert 2 <= len(split_beats) <= 3 and ' '.join(split_beats) == long_para, f'Bad beat split: {split_beats}'
+    assert hasattr(GTN, 'measure_voice_acoustic_signature') and hasattr(GTN, 'compute_batch_voice_harmonization')
+    hms = GTN.compute_batch_voice_harmonization([
+        {'f0_hz': 152.0, 'hi_mi_db': -16.0},
+        {'f0_hz': 184.0, 'hi_mi_db': -13.0},
+        {'f0_hz': 154.0, 'hi_mi_db': -16.5},
+    ])
+    assert hms[1]['pitch_st'] < -1.5 and hms[1]['tilt_db'] < -1.0, f'Harmonizer failed to pull outlier down: {hms}'
     sample = """TIÊU ĐỀ: Thử nghiệm
 NHẠC: triet_ly_dem_khuya
 CẢNH: hanh_lang_vo_tan | con_lac | trái: giữ | phải: buông | pose: dung

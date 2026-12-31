@@ -40,7 +40,7 @@ const ComponentBrowserDrawer = lazy(() =>
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateWhiteboardScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
-import { buildVoiceSelectOptions, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
+import { buildVoiceSelectOptions, VOICE_SPEED_OPTIONS, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
 
 interface Props {
   me: MeResponse | null;
@@ -475,17 +475,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 <Form.Item label="Phong cách diễn xuất">
                   <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} />
                 </Form.Item>
-                <Form.Item label="Nhịp đọc giọng nói">
-                  <Select
-                    value={speed}
-                    onChange={setSpeed}
-                    options={[
-                      { value: 0.92, label: 'Chậm rõ ràng (0.92×)' },
-                      { value: 1.0, label: 'Tự nhiên như người nói chuyện (1.0×)' },
-                      { value: 1.08, label: 'Năng động / Nhanh gọn (1.08×)' },
-                      { value: 1.15, label: 'Rất nhanh / Kịch tính cao (1.15×)' },
-                    ]}
-                  />
+                <Form.Item label="Tốc độ giọng đọc">
+                  <Select value={speed} onChange={setSpeed} options={VOICE_SPEED_OPTIONS} />
                 </Form.Item>
                 <Row gutter={12} align="middle" style={{ marginBottom: showBrand ? 0 : 12 }}>
                   <Col span={24}>

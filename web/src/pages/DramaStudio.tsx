@@ -20,7 +20,7 @@ import {
 } from '../data/characterCatalog';
 import { validateDramaScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
-import { buildVoiceSelectOptions, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
+import { buildVoiceSelectOptions, VOICE_SPEED_OPTIONS, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
@@ -503,17 +503,8 @@ export const DramaStudio: React.FC<Props> = ({
                 <Form.Item label="Phong cách diễn xuất">
                   <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} />
                 </Form.Item>
-                <Form.Item label="Nhịp đọc">
-                  <Select
-                    value={speed}
-                    onChange={setSpeed}
-                    options={[
-                      { value: 0.92, label: 'Chậm kịch tính (0.92×)' },
-                      { value: 1.0, label: 'Tự nhiên như người nói chuyện (1.0×)' },
-                      { value: 1.08, label: 'Dồn dập năng động (1.08×)' },
-                      { value: 1.15, label: 'Rất nhanh / Kịch tính cao (1.15×)' },
-                    ]}
-                  />
+                <Form.Item label="Tốc độ giọng đọc">
+                  <Select value={speed} onChange={setSpeed} options={VOICE_SPEED_OPTIONS} />
                 </Form.Item>
                 <Form.Item extra="Tắt nếu muốn ẩn thẻ tiêu đề phim nổi ở phía trên khung hình.">
                   <Space style={{ width: '100%', justifyContent: 'space-between' }}>

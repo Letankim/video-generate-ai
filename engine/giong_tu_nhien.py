@@ -943,6 +943,138 @@ def _atempo_chain(speed: float) -> str:
     return ','.join(parts) + ',' if parts else ''
 
 
+def measure_voice_acoustic_signature(wav_path_or_arr, sr: int = None) -> dict:
+    """Đo đặc trưng âm học của 1 đoạn giọng nói:
+    - `f0_hz`: tần số cơ bản trung vị (75–310 Hz) trên các khung có tiếng nói (voiced autocorrelation).
+    - `hi_mi_db`: độ sáng âm sắc (tỉ lệ năng lượng phổ 2000–5000 Hz so với 400–2000 Hz, đơn vị dB).
+    """
+    from scipy.signal import butter, sosfiltfilt
+
+    if isinstance(wav_path_or_arr, (str, os.PathLike)):
+        with wave.open(str(wav_path_or_arr), 'rb') as wf:
+            in_sr = int(wf.getframerate() or 16000)
+            ch = int(wf.getnchannels() or 1)
+            sw = int(wf.getsampwidth() or 2)
+            raw = wf.readframes(wf.getnframes())
+        if sw == 2:
+            x = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+        elif sw == 4:
+            x = np.frombuffer(raw, dtype=np.int32).astype(np.float32) / 2147483648.0
+        else:
+            x = np.zeros(0, dtype=np.float32)
+        if ch > 1 and x.size >= ch:
+            x = x.reshape(-1, ch).mean(axis=1)
+        cur_sr = in_sr
+    else:
+        x = np.asarray(wav_path_or_arr, dtype=np.float32).flatten()
+        cur_sr = int(sr or 44100)
+
+    if x.size < max(640, cur_sr // 8):
+        return {'f0_hz': 0.0, 'hi_mi_db': float('nan')}
+
+    # Giảm tốc độ lấy mẫu về ~16kHz để autocorrelation cực nhanh (<8ms/câu)
+    target_sr = 16000
+    if cur_sr > target_sr * 1.2:
+        step = max(1, int(round(cur_sr / float(target_sr))))
+        x = x[::step].copy()
+        cur_sr = int(round(cur_sr / float(step)))
+
+    # Lọc bỏ các khung im lặng trước khi đo F0 và độ sáng phổ
+    hop = max(160, int(0.020 * cur_sr))
+    win = max(320, int(0.040 * cur_sr))
+    if x.size <= win:
+        return {'f0_hz': 0.0, 'hi_mi_db': float('nan')}
+
+    sos = butter(4, [75.0 / (cur_sr * 0.5), 310.0 / (cur_sr * 0.5)], btype='band', output='sos')
+    low_sig = sosfiltfilt(sos, x).astype(np.float32)
+
+    all_rms = []
+    for i in range(0, x.size - win, hop):
+        fr_r = float(np.sqrt(np.mean(x[i : i + win] ** 2) + 1e-12))
+        all_rms.append(fr_r)
+    if not all_rms:
+        return {'f0_hz': 0.0, 'hi_mi_db': float('nan')}
+    thr = max(0.010, float(np.percentile(all_rms, 65)) * 0.30)
+
+    lo_lag = max(2, int(cur_sr / 310.0))
+    hi_lag = min(win - 2, int(cur_sr / 75.0))
+    f0s = []
+    voiced_chunks = []
+    for idx_f, i in enumerate(range(0, x.size - win, hop)):
+        if all_rms[idx_f] < thr:
+            continue
+        voiced_chunks.append(x[i : i + win])
+        fr = low_sig[i : i + win]
+        fr = fr - float(fr.mean())
+        ac = np.correlate(fr, fr, mode='full')[win - 1 :]
+        if ac[0] <= 1e-8 or hi_lag <= lo_lag:
+            continue
+        pk = lo_lag + int(np.argmax(ac[lo_lag:hi_lag]))
+        if ac[pk] / ac[0] > 0.42:
+            f0s.append(cur_sr / float(pk))
+
+    f0_hz = float(np.median(f0s)) if f0s else 0.0
+    if voiced_chunks:
+        vx = np.concatenate(voiced_chunks)
+    else:
+        vx = x
+    spec = np.abs(np.fft.rfft(vx))
+    freqs = np.fft.rfftfreq(vx.size, d=1.0 / cur_sr)
+    mi_mask = (freqs >= 400.0) & (freqs < 2000.0)
+    hi_mask = (freqs >= 2000.0) & (freqs < 5000.0)
+    if np.any(mi_mask) and np.any(hi_mask):
+        b_mi = float(np.mean(spec[mi_mask]))
+        b_hi = float(np.mean(spec[hi_mask]))
+        hi_mi_db = float(20.0 * np.log10((b_hi + 1e-9) / (b_mi + 1e-9)))
+    else:
+        hi_mi_db = float('nan')
+    return {'f0_hz': round(f0_hz, 2), 'hi_mi_db': round(hi_mi_db, 2) if math.isfinite(hi_mi_db) else float('nan')}
+
+
+def compute_batch_voice_harmonization(
+    signatures: list,
+    target_f0_deadband_st: float = 0.35,
+    max_pitch_st: float = 3.2,
+    f0_pull: float = 0.88,
+    tilt_deadband_db: float = 0.8,
+    max_tilt_db: float = 4.2,
+    tilt_pull: float = 0.72,
+) -> list:
+    """Tính độ chỉnh cao độ (semitones) & EQ độ sáng (dB) để kéo toàn bộ các cảnh về chung 1 tông giọng gốc."""
+    valid_f0 = sorted(
+        float(s.get('f0_hz') or 0.0) for s in signatures
+        if s and 75.0 <= float(s.get('f0_hz') or 0.0) <= 310.0
+    )
+    valid_tilt = sorted(
+        float(s.get('hi_mi_db')) for s in signatures
+        if s and s.get('hi_mi_db') is not None and math.isfinite(float(s.get('hi_mi_db')))
+    )
+    anchor_f0 = float(np.median(valid_f0)) if valid_f0 else 0.0
+    anchor_tilt = float(np.median(valid_tilt)) if valid_tilt else float('nan')
+
+    out = []
+    for s in signatures:
+        f0 = float(s.get('f0_hz') or 0.0) if s else 0.0
+        tilt = float(s.get('hi_mi_db')) if (s and s.get('hi_mi_db') is not None and math.isfinite(float(s.get('hi_mi_db')))) else float('nan')
+        pitch_st = 0.0
+        if anchor_f0 > 0 and 75.0 <= f0 <= 310.0:
+            diff_st = 12.0 * math.log2(anchor_f0 / f0)
+            if abs(diff_st) > target_f0_deadband_st:
+                pitch_st = max(-max_pitch_st, min(max_pitch_st, diff_st * f0_pull))
+        tilt_db = 0.0
+        if math.isfinite(anchor_tilt) and math.isfinite(tilt):
+            diff_db = anchor_tilt - tilt
+            if abs(diff_db) > tilt_deadband_db:
+                tilt_db = max(-max_tilt_db, min(max_tilt_db, diff_db * tilt_pull))
+        out.append({
+            'pitch_st': round(float(pitch_st), 3),
+            'tilt_db': round(float(tilt_db), 2),
+            'anchor_f0': round(anchor_f0, 2),
+            'anchor_tilt': round(anchor_tilt, 2) if math.isfinite(anchor_tilt) else float('nan'),
+        })
+    return out
+
+
 def master_voice_wav(
     in_wav: str,
     out_wav: str,
@@ -954,8 +1086,10 @@ def master_voice_wav(
     apply_pitch: bool = True,
     engine_mode: str = 'vieneu',
     acting_style: str = 'natural',
+    pitch_override_semitones: float = None,
+    tilt_eq_db: float = 0.0,
 ) -> str:
-    """Áp dụng chuỗi diễn xuất + xử lý âm thanh phòng thu theo cảm xúc (pitch shift, EQ sắc thái, rung giọng, limiter)."""
+    """Áp dụng chuỗi diễn xuất + xử lý âm thanh phòng thu theo cảm xúc (pitch shift, EQ sắc thái, đồng bộ tông, limiter)."""
     emo_key = chuan_cam_xuc(emotion) if emotion else ''
     if engine_mode == 'vina' and emo_key:
         _, _, _, semitones, eq_mode, _, _, tremolo_hz, _ = VINA_EMOTION_ACTING.get(
@@ -967,14 +1101,15 @@ def master_voice_wav(
         )
     parts = []
     eff_speed = float(speed or 1.0)
-    if apply_pitch and abs(semitones) >= 0.05:
+    use_semi = float(pitch_override_semitones) if pitch_override_semitones is not None else (float(semitones) if apply_pitch else 0.0)
+    if abs(use_semi) >= 0.05:
         in_sr = int(sr)
         try:
             with wave.open(in_wav, 'rb') as wf_in:
                 in_sr = int(wf_in.getframerate() or sr)
         except Exception:
             in_sr = int(sr)
-        ratio = 2.0 ** (semitones / 12.0)
+        ratio = 2.0 ** (use_semi / 12.0)
         parts.append(f'asetrate={int(round(in_sr * ratio))},aresample={sr}')
         eff_speed = eff_speed / ratio
     at = _atempo_chain(eff_speed)
@@ -987,6 +1122,8 @@ def master_voice_wav(
         parts.append(build_style_ffmpeg_filter(style_key))
     else:
         parts.append(_EQ_PRESETS.get(eq_mode, FFMPEG_FILTER_STUDIO))
+    if abs(float(tilt_eq_db or 0.0)) >= 0.3:
+        parts.append(f'treble=f=2200:width_type=o:width=1.2:g={float(tilt_eq_db):+.2f}')
     if tremolo_hz > 0:
         parts.append(f'tremolo=f={tremolo_hz:.1f}:d=0.14')
     parts.append('alimiter=limit=0.94')
@@ -1882,6 +2019,14 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
         else:
             anchor_sps = 4.85
 
+        # Đồng bộ F0 + độ sáng phổ toàn batch khi lock_tone=True (kể cả khi fallback VieNeu)
+        harm_map = {}
+        if lock_tone and raw_results:
+            sigs = [measure_voice_acoustic_signature(r[1]) if r[4] else {'f0_hz': 0.0, 'hi_mi_db': float('nan')} for r in raw_results]
+            harms = compute_batch_voice_harmonization(sigs)
+            for r, hm in zip(raw_results, harms):
+                harm_map[r[0]] = hm
+
         def _master_one(r):
             pos, raw_wav, syl, sps, ok = r
             it = work_items[pos]
@@ -1890,13 +2035,19 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
             tempo_mul, _, _, _, _, _, emo_gain = VIENEU_EMOTION_ACTING.get(
                 emo_key, (1.0, 0.0, 'studio', 0.30, 0.14, 0.0, 0.0)
             )
-            base_tempo = compute_human_cadence_tempo(sps, anchor_sps=anchor_sps, syllables=syl, user_speed=it['speed']) if ok else 1.0
-            tempo = max(0.75, min(1.38, base_tempo * (1.0 if lock_tone else tempo_mul))) if ok else 1.0
+            base_tempo = compute_human_cadence_tempo(
+                sps, anchor_sps=anchor_sps, syllables=syl, user_speed=it['speed'],
+                deadband=(0.03 if lock_tone else 0.12), max_shift=(0.20 if lock_tone else 0.16),
+            ) if ok else 1.0
+            tempo = max(0.75, min(1.42, base_tempo * (1.0 if lock_tone else tempo_mul))) if ok else 1.0
             has_clone = bool(it.get('ref_audio'))
+            hm = harm_map.get(pos) if lock_tone else None
             master_voice_wav(
                 raw_wav, out_wav, speed=tempo, gain_db=(0.0 if lock_tone else emo_gain),
                 ff=ff_bin, sr=sr, emotion=emo_key,
                 apply_pitch=(not lock_tone and not has_clone),
+                pitch_override_semitones=(hm['pitch_st'] if hm else None),
+                tilt_eq_db=(hm['tilt_db'] if hm else 0.0),
                 acting_style=acting_style,
             )
             return {'out_wav': out_wav, 'ok': ok, 'syl': syl, 'raw_sps': round(sps, 2), 'tempo': round(tempo, 3)}
@@ -2289,12 +2440,12 @@ def doc_vina_batch(
             voice_name = clone_map[ra] if ra in clone_map else (str(it.get('voice') or '').strip() or 'Hải Đăng')
             is_fem = voice_name.lower() in _VINA_FEMALE_VOICES
             user_speed = float(it.get('speed', 1.0) or 1.0)
-            eff_speed = round(max(0.65, min(1.45, user_speed * vina_speed)), 3)
+            eff_speed = round(max(0.70, min(1.50, user_speed * (1.08 if lock_tone else vina_speed))), 3)
             # Khóa cố định seed theo TÊN GIỌNG để 100% các câu giữ nguyên âm sắc 1 người đọc
             voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
-            # Khóa chặt temperature=0.38 khi lock_tone=True (ngăn đổi tông/nhịp ngẫu nhiên giữa các cảnh)
+            # Khóa chặt temperature=0.36 khi lock_tone=True (ngăn đổi tông/nhịp ngẫu nhiên giữa các cảnh)
             if lock_tone:
-                base_temp = 0.38
+                base_temp = 0.36
             elif ra in clone_map:
                 base_temp = max(0.66, min(0.72, vina_temp))
             else:
@@ -2428,20 +2579,12 @@ def doc_vina_batch(
                     )
                     used_mood = vina_mood if (allow_mood_shift and vina_mood) else 'normal'
             else:
-                target_sps = max(4.45, min(5.05, 4.75 * user_speed)) if lock_tone else max(4.45, min(5.45, 4.70 * vina_speed * user_speed))
+                target_sps = max(5.05 * user_speed, min(5.65 * user_speed, 5.25 * user_speed)) if lock_tone else max(4.45, min(5.45, 4.70 * vina_speed * user_speed))
                 arr, src_sr, syl, sps = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s)
                 if arr.size == 0:
                     arr = np.zeros(int(0.4 * sr), dtype=np.float32)
                     src_sr = sr
-                if lock_tone:
-                    if syl >= 6.0 and abs(sps - target_sps) / max(target_sps, 0.1) > 0.16:
-                        try:
-                            arr2, sr2, _, sps2 = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s, seed_override=voice_seed + 1)
-                            if abs(sps2 - target_sps) < abs(sps - target_sps):
-                                arr, src_sr, sps = arr2, sr2, sps2
-                        except Exception:
-                            pass
-                elif syl >= 6.0 and (sps < 3.6 or sps > 6.4):
+                if not lock_tone and syl >= 6.0 and (sps < 3.6 or sps > 6.4):
                     try:
                         arr2, sr2, _, sps2 = _call_vina_seg(raw_text, vina_mood, max_pause_s, target_pause_s)
                         if abs(sps2 - target_sps) < abs(sps - target_sps):
@@ -2495,28 +2638,34 @@ def doc_vina_batch(
                 for fut in futs:
                     pos = futs[fut]
                     raw_results[pos] = fut.result()
-            # Pass 2: Tính trung vị tốc độ của toàn batch (anchor_sps) để đồng nhất nhịp mọi cảnh ±4%
+            # Pass 2: Tính trung vị tốc độ (anchor_sps) + đo đặc trưng âm học (F0 & độ sáng) toàn batch
             valid_sps = sorted(
                 r['raw_sps'] for r in raw_results
-                if r and r['syl'] >= 4.5 and math.isfinite(r['raw_sps']) and 2.5 <= r['raw_sps'] <= 8.0
+                if r and r['syl'] >= 4.5 and math.isfinite(r['raw_sps']) and 2.5 <= r['raw_sps'] <= 8.5
             )
             u0 = float(items[0].get('speed', 1.0) or 1.0) if items else 1.0
             if valid_sps:
                 mid = len(valid_sps) // 2
                 med = valid_sps[mid] if len(valid_sps) % 2 == 1 else 0.5 * (valid_sps[mid - 1] + valid_sps[mid])
-                anchor_sps = max(4.45 * u0, min(5.05 * u0, med))
+                anchor_sps = max(5.05 * u0, min(5.65 * u0, med))
             else:
-                anchor_sps = 4.75 * u0
-            # Pass 3: Master song song đồng nhất 100% EQ/gain/pitch=off
-            def _master_locked(r):
+                anchor_sps = 5.25 * u0
+            sigs = [measure_voice_acoustic_signature(r['raw_wav']) for r in raw_results]
+            harms = compute_batch_voice_harmonization(sigs)
+            # Pass 3: Master song song — đồng bộ F0, độ sáng phổ (EQ tilt) & nhịp nói (±3%)
+            def _master_locked(pair):
+                r, hm = pair
                 ct = compute_human_cadence_tempo(
                     r['raw_sps'], anchor_sps=anchor_sps, syllables=r['syl'],
-                    user_speed=1.0, deadband=0.04, max_shift=0.18,
+                    user_speed=1.0, deadband=0.03, max_shift=0.20,
                 )
                 master_voice_wav(
                     r['raw_wav'], r['out_wav'], speed=ct, gain_db=0.0,
                     ff=ff_bin, sr=sr, emotion='neutral',
-                    apply_pitch=False, engine_mode='vina',
+                    apply_pitch=False,
+                    pitch_override_semitones=hm['pitch_st'],
+                    tilt_eq_db=hm['tilt_db'],
+                    engine_mode='vina',
                     acting_style=acting_style,
                 )
                 return {
@@ -2529,7 +2678,7 @@ def doc_vina_batch(
                 }
             results = [None] * len(items)
             with ThreadPoolExecutor(max_workers=workers) as ex:
-                futs = {ex.submit(_master_locked, raw_results[pos]): pos for pos in range(len(items))}
+                futs = {ex.submit(_master_locked, (raw_results[pos], harms[pos])): pos for pos in range(len(items))}
                 done_n = 0
                 for fut in futs:
                     pos = futs[fut]

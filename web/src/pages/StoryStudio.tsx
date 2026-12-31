@@ -47,7 +47,7 @@ import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateStoryScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
-import { buildVoiceSelectOptions, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
+import { buildVoiceSelectOptions, VOICE_SPEED_OPTIONS, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
 
 interface Props {
   me: MeResponse | null;
@@ -432,17 +432,8 @@ export const StoryStudio: React.FC<Props> = ({
                     </Form.Item>
                   </Col>
                   <Col span={10}>
-                    <Form.Item label="Nhịp đọc">
-                      <Select
-                        value={speed}
-                        onChange={setSpeed}
-                        options={[
-                          { value: 0.92, label: 'Chậm rõ (0.92×)' },
-                          { value: 1.0, label: 'Tự nhiên như người nói chuyện (1.0×)' },
-                          { value: 1.08, label: 'Năng động (1.08×)' },
-                          { value: 1.15, label: 'Rất nhanh / Kịch tính cao (1.15×)' },
-                        ]}
-                      />
+                    <Form.Item label="Tốc độ giọng đọc">
+                      <Select value={speed} onChange={setSpeed} options={VOICE_SPEED_OPTIONS} />
                     </Form.Item>
                   </Col>
                 </Row>

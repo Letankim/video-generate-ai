@@ -1385,28 +1385,30 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
         lock_tone=True,
     )
 
-    profile = GTN.get_voice_style_profile(voice_style)
-    base_gap = float(profile.get('inter_line_gap_s', 0.36))
+    spd_div = max(0.85, min(1.40, float(speed or 1.0)))
+    same_scene_gap = round(0.13 / spd_div, 3)
+    scene_change_gap = round(0.21 / spd_div, 3)
+    ellip_gap = round(0.28 / spd_div, 3)
     beats: List[Dict[str, Any]] = []
-    t_cur = 0.25
+    t_cur = 0.20
     cur_si = -1
     for (si, li, raw_txt), arr in zip(beat_meta, giong):
         if si != cur_si:
             if cur_si >= 0:
-                t_cur += max(0.32, base_gap * 1.15)
-            scenes[si]['t0'] = round(t_cur - (0.25 if si == 0 else 0.14), 3)
+                t_cur += scene_change_gap
+            scenes[si]['t0'] = round(t_cur - (0.20 if si == 0 else 0.10), 3)
             cur_si = si
-        dur = max(1.6, len(arr) / float(SR))
+        dur = max(0.75, len(arr) / float(SR))
         beats.append({
             'si': si,
             't0': round(t_cur, 3),
             't1': round(t_cur + dur, 3),
             'clean_text': GTN.strip_vina_tags(raw_txt),
         })
-        t_cur += dur + (0.48 if raw_txt.rstrip().endswith(('...', '…')) else base_gap)
+        t_cur += dur + (ellip_gap if raw_txt.rstrip().endswith(('...', '…')) else same_scene_gap)
         scenes[si]['t1'] = round(t_cur, 3)
 
-    total_s = max(3.0, t_cur + 1.0)
+    total_s = max(3.0, t_cur + 0.85)
     scenes[-1]['t1'] = round(total_s, 3)
 
     mix_wav, voice_env = _mix_audio(beats, giong, scenes, total_s, music_key, music_vol, work)

@@ -18,6 +18,16 @@ export const VOICE_STYLE_OPTIONS: VoiceOptionItem[] = [
   { value: 'news_anchor', label: 'Phát thanh viên sắc nét (chuẩn bản tin)' },
 ];
 
+export const VOICE_SPEED_OPTIONS: { value: number; label: string }[] = [
+  { value: 0.85, label: 'Chậm sâu lắng (0.85×)' },
+  { value: 0.92, label: 'Hơi chậm rõ chữ (0.92×)' },
+  { value: 1.0, label: 'Tự nhiên chuẩn nhịp (1.0× · Khuyên dùng)' },
+  { value: 1.08, label: 'Nhanh gọn cuốn hút (1.08×)' },
+  { value: 1.15, label: 'Nhanh năng động (1.15×)' },
+  { value: 1.25, label: 'Rất nhanh (1.25×)' },
+  { value: 1.35, label: 'Siêu nhanh (1.35×)' },
+];
+
 export const DEFAULT_VIENEU_NORTH: string[] = [
   'Hải Đăng',
   'Xuân Vĩnh',

@@ -43,7 +43,7 @@ import {
   PHILOSOPHY_VARIANT_COUNT,
   PHILOSOPHY_VARIANTS,
 } from '../data/philosophyCatalog';
-import { buildVoiceSelectOptions, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
+import { buildVoiceSelectOptions, VOICE_SPEED_OPTIONS, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
@@ -561,27 +561,28 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
               <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} />
             </Form.Item>
 
-            <Row gutter={12}>
-              <Col span={12}>
-                <Form.Item label="Nhịp đọc">
-                  <Select
-                    value={speed}
-                    onChange={setSpeed}
-                    options={[
-                      { value: 0.93, label: 'Chậm lắng (0.93×)' },
-                      { value: 0.97, label: 'Radio Đêm Khuya (0.97×)' },
-                      { value: 1.0, label: 'Tự nhiên (1.0×)' },
-                      { value: 1.06, label: 'Nhanh rõ (1.06×)' },
-                    ]}
-                  />
-                </Form.Item>
-              </Col>
-              <Col span={12}>
-                <Form.Item label="Nhạc nền">
-                  <Select value={music} onChange={setMusic} options={musicOptions} showSearch optionFilterProp="label" />
-                </Form.Item>
-              </Col>
-            </Row>
+            <Form.Item label={`Tốc độ giọng đọc: ${speed.toFixed(2)}×`}>
+              <Space direction="vertical" size={6} style={{ width: '100%' }}>
+                <Select
+                  value={VOICE_SPEED_OPTIONS.some((o) => Math.abs(o.value - speed) < 0.005) ? speed : undefined}
+                  placeholder={`Tùy chỉnh (${speed.toFixed(2)}×)`}
+                  onChange={(v) => setSpeed(Number(v))}
+                  options={VOICE_SPEED_OPTIONS}
+                />
+                <Slider
+                  min={0.8}
+                  max={1.4}
+                  step={0.02}
+                  value={speed}
+                  onChange={(v) => setSpeed(Number(v))}
+                  tooltip={{ formatter: (v) => `${Number(v).toFixed(2)}×` }}
+                />
+              </Space>
+            </Form.Item>
+
+            <Form.Item label="Nhạc nền">
+              <Select value={music} onChange={setMusic} options={musicOptions} showSearch optionFilterProp="label" />
+            </Form.Item>
 
             <Form.Item label={`Âm lượng nhạc nền: ${musicVol}%`}>
               <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />

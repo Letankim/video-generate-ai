@@ -652,8 +652,7 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             lt_temps = {p.get('temperature') for p in seen['payloads']}
             lt_seeds = {p.get('seed') for p in seen['payloads']}
             lt_leaks = sum(1 for p in seen['payloads'] if 'dịu dàng' in p.get('input', '').lower() or '[' in p.get('input', ''))
-            seed_ok = (1 <= len(lt_seeds) <= 2) and (max(lt_seeds) - min(lt_seeds) <= 1)
-            tr.check(cat, 'lock_tone:uniform_mood_speed_temp_seed', len(seen['payloads']) >= 4 and lt_moods == {None} and len(lt_speeds) == 1 and lt_temps == {0.38} and seed_ok and lt_leaks == 0, f'n={len(seen["payloads"])} moods={lt_moods} speeds={lt_speeds} temps={lt_temps} seeds={lt_seeds} leaks={lt_leaks}')
+            tr.check(cat, 'lock_tone:uniform_mood_speed_temp_seed', len(seen['payloads']) == 4 and lt_moods == {None} and lt_speeds == {1.08} and lt_temps == {0.36} and len(lt_seeds) == 1 and lt_leaks == 0, f'n={len(seen["payloads"])} moods={lt_moods} speeds={lt_speeds} temps={lt_temps} seeds={lt_seeds} leaks={lt_leaks}')
     finally:
         srv.shutdown()
         srv.server_close()
@@ -831,6 +830,124 @@ def test_12_mixer_and_calibration(tr: TestRunner) -> None:
         tr.check(cat, 'train_voice_style:pauses_detected', cal_d.get('qa_prof', {}).get('measured', {}).get('pause_count', 0) >= 4, str(cal_d.get('qa_prof')))
 
 
+def _synth_voiced_harmonic(f0_hz: float, dur_s: float = 1.2, sr: int = SR, bright_gain: float = 0.08) -> np.ndarray:
+    t = np.arange(int(dur_s * sr), dtype=np.float32) / float(sr)
+    sig = np.zeros_like(t)
+    for k in range(1, 28):
+        fk = f0_hz * k
+        if fk >= sr * 0.45:
+            break
+        if fk < 2000.0:
+            amp = 0.30 / (k ** 0.72)
+        else:
+            amp = bright_gain / (k ** 0.65)
+        sig += amp * np.sin(2.0 * np.pi * fk * t)
+    env = np.minimum(1.0, t / 0.025) * np.minimum(1.0, (dur_s - t) / 0.035)
+    sig = sig * env
+    pk = float(np.max(np.abs(sig))) + 1e-8
+    return (sig / pk * 0.42).astype(np.float32)
+
+
+def test_13_voice_consistency_harmonizer(tr: TestRunner) -> None:
+    cat = '13. Voice Consistency Harmonizer'
+    # 1. Measure F0 accuracy across 25 voiced harmonic signals (100 -> 260 Hz)
+    f0_list = [100, 108, 115, 122, 128, 134, 140, 146, 152, 158, 165, 172, 178, 185, 192, 198, 205, 212, 220, 228, 236, 244, 250, 255, 260]
+    for f0 in f0_list:
+        sig = _synth_voiced_harmonic(float(f0), dur_s=0.9, sr=SR, bright_gain=0.08)
+        m = GTN.measure_voice_acoustic_signature(sig, sr=SR)
+        err_pct = abs(m['f0_hz'] - f0) / float(f0) * 100.0
+        tr.check(cat, f'f0_acc:{f0}Hz', err_pct < 3.0, f'got={m["f0_hz"]}Hz err={err_pct:.2f}%')
+
+    # 2. Spectral brightness tilt monotonicity across 6 brightness levels
+    b_vals = [0.015, 0.035, 0.07, 0.14, 0.28, 0.55]
+    tilts = [GTN.measure_voice_acoustic_signature(_synth_voiced_harmonic(155.0, 0.9, SR, bg), sr=SR)['hi_mi_db'] for bg in b_vals]
+    for i in range(len(tilts) - 1):
+        tr.check(cat, f'tilt_mono:{i}', tilts[i + 1] > tilts[i], f'{tilts[i]} -> {tilts[i + 1]}')
+
+    # 3. compute_batch_voice_harmonization across 40 drifted scenarios
+    # 3a. Aligned signals stay zero shift (deadband preservation)
+    aligned = [{'f0_hz': 152.0 + (i % 3) * 0.4, 'hi_mi_db': -16.0 + (i % 3) * 0.2} for i in range(10)]
+    h_al = GTN.compute_batch_voice_harmonization(aligned)
+    for i, hm in enumerate(h_al):
+        tr.check(cat, f'deadband:aligned_{i:02d}', hm['pitch_st'] == 0.0 and hm['tilt_db'] == 0.0, str(hm))
+
+    # 3b. Drifted signals pull monotonically toward median and respect clamps
+    drifts = [-3.8, -3.1, -2.4, -1.6, -0.9, -0.2, 0.0, 0.2, 0.9, 1.5, 2.2, 2.9, 3.6, 4.2, 5.0]
+    for di, st_d in enumerate(drifts):
+        base_sigs = [
+            {'f0_hz': 155.0, 'hi_mi_db': -16.0},
+            {'f0_hz': 155.0, 'hi_mi_db': -16.0},
+            {'f0_hz': 155.0, 'hi_mi_db': -16.0},
+            {'f0_hz': 155.0 * (2.0 ** (st_d / 12.0)), 'hi_mi_db': -16.0 + st_d * 1.1},
+            {'f0_hz': 155.0, 'hi_mi_db': -16.0},
+        ]
+        hms = GTN.compute_batch_voice_harmonization(base_sigs)
+        out_hm = hms[3]
+        tr.check(cat, f'clamp:pitch_{di:02d}', abs(out_hm['pitch_st']) <= 3.201, str(out_hm))
+        tr.check(cat, f'clamp:tilt_{di:02d}', abs(out_hm['tilt_db']) <= 4.201, str(out_hm))
+        if abs(st_d) > 0.5:
+            tr.check(cat, f'dir:pitch_{di:02d}', (out_hm['pitch_st'] < 0) == (st_d > 0), f'd={st_d} -> {out_hm["pitch_st"]}')
+
+    # 4. Unvoiced/empty/NaN safety (must not crash or emit NaN)
+    bad_sigs = [
+        {'f0_hz': 0.0, 'hi_mi_db': float('nan')},
+        {'f0_hz': -10.0, 'hi_mi_db': float('inf')},
+        {'f0_hz': 155.0, 'hi_mi_db': -16.0},
+        {'f0_hz': 999.0, 'hi_mi_db': -16.0},
+    ]
+    h_bad = GTN.compute_batch_voice_harmonization(bad_sigs)
+    for i, hm in enumerate(h_bad):
+        tr.check(cat, f'nan_guard:{i}', math.isfinite(hm['pitch_st']) and math.isfinite(hm['tilt_db']), str(hm))
+
+    # 5. End-to-end FFmpeg DSP Harmonization Proof on 6 extreme drifted synthetic scene beats
+    test_f0s = [142.0, 152.0, 185.0, 154.0, 144.0, 153.0]
+    test_bgs = [0.025, 0.06, 0.14, 0.03, 0.07, 0.24]
+    with tempfile.TemporaryDirectory() as td:
+        in_paths = []
+        for idx, (f0, bg) in enumerate(zip(test_f0s, test_bgs)):
+            wp = os.path.join(td, f's_{idx}.wav')
+            _write_wav_file(wp, _synth_voiced_harmonic(f0, dur_s=1.0, sr=SR, bright_gain=bg), sr=SR)
+            in_paths.append(wp)
+        sigs_b = [GTN.measure_voice_acoustic_signature(p) for p in in_paths]
+        hms = GTN.compute_batch_voice_harmonization(sigs_b)
+        sigs_a = []
+        for idx, (ip, hm) in enumerate(zip(in_paths, hms)):
+            op = os.path.join(td, f'o_{idx}.wav')
+            GTN.master_voice_wav(
+                ip, op, speed=1.0, gain_db=0.0, sr=SR, emotion='neutral',
+                apply_pitch=False, pitch_override_semitones=hm['pitch_st'],
+                tilt_eq_db=hm['tilt_db'], engine_mode='vina', acting_style='natural',
+            )
+            arr_o, _ = _read_wav_f32(op)
+            tr.check(cat, f'e2e_finite:{idx}', arr_o.size > int(0.5 * SR) and bool(np.isfinite(arr_o).all()) and float(np.max(np.abs(arr_o))) <= 0.96, f'len={arr_o.size}')
+            sigs_a.append(GTN.measure_voice_acoustic_signature(op))
+        f0_b = [s['f0_hz'] for s in sigs_b]
+        f0_a = [s['f0_hz'] for s in sigs_a]
+        tl_b = [s['hi_mi_db'] for s in sigs_b]
+        tl_a = [s['hi_mi_db'] for s in sigs_a]
+        sp_f0_b = 12.0 * math.log2(max(f0_b) / min(f0_b))
+        sp_f0_a = 12.0 * math.log2(max(f0_a) / min(f0_a))
+        sp_tl_b = max(tl_b) - min(tl_b)
+        sp_tl_a = max(tl_a) - min(tl_a)
+        tr.check(cat, 'e2e_f0_spread_collapsed', sp_f0_b >= 4.2 and sp_f0_a < 1.0, f'{sp_f0_b:.2f}st -> {sp_f0_a:.2f}st')
+        tr.check(cat, 'e2e_tilt_spread_reduced', sp_tl_b >= 4.5 and sp_tl_a < sp_tl_b * 0.55, f'{sp_tl_b:.2f}dB -> {sp_tl_a:.2f}dB')
+
+    # 6. Speed scaling checks (0.85x, 1.0x, 1.08x, 1.15x, 1.25x, 1.35x)
+    base_sig = _synth_voiced_harmonic(155.0, dur_s=1.2, sr=SR, bright_gain=0.08)
+    with tempfile.TemporaryDirectory() as td:
+        in_s = os.path.join(td, 'sp_in.wav')
+        _write_wav_file(in_s, base_sig, sr=SR)
+        durs = {}
+        for spd in (0.85, 1.0, 1.08, 1.15, 1.25, 1.35):
+            op = os.path.join(td, f'sp_{spd}.wav')
+            GTN.master_voice_wav(in_s, op, speed=spd, gain_db=0.0, sr=SR, emotion='neutral', apply_pitch=False)
+            durs[spd] = _read_wav_f32(op)[0].size / float(SR)
+        spds = sorted(durs.keys())
+        for i in range(len(spds) - 1):
+            tr.check(cat, f'speed_mono:{spds[i]}<{spds[i+1]}', durs[spds[i]] > durs[spds[i + 1]], f'{durs[spds[i]]:.3f}s vs {durs[spds[i+1]]:.3f}s')
+        tr.check(cat, 'speed_ratio:1.35_vs_0.85', abs((durs[0.85] / durs[1.35]) - (1.35 / 0.85)) < 0.08, f'{durs[0.85]/durs[1.35]:.2f}x')
+
+
 def main() -> int:
     t0 = time.time()
     tr = TestRunner()
@@ -847,6 +964,7 @@ def main() -> int:
         test_10_vina_mock_batch,
         test_11_elevenlabs_mock_batch,
         test_12_mixer_and_calibration,
+        test_13_voice_consistency_harmonizer,
     ):
         fn(tr)
     rc = tr.summary()

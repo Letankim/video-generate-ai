@@ -30,7 +30,7 @@ import {
   MUSIC_OPTIONS_FALLBACK,
   NEWS_TEMPLATES,
 } from '../data/templates';
-import { buildVoiceSelectOptions, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
+import { buildVoiceSelectOptions, VOICE_SPEED_OPTIONS, VOICE_STYLE_OPTIONS, VoiceStyleId } from '../lib/voiceCatalog';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
@@ -440,17 +440,8 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
                   </Form.Item>
                 </Col>
                 <Col span={10}>
-                  <Form.Item label="Nhịp đọc">
-                    <Select
-                      value={speed}
-                      onChange={setSpeed}
-                      options={[
-                        { value: 0.96, label: 'Chậm rõ (0.96×)' },
-                        { value: 1.02, label: 'Bản tin chuẩn (1.02×)' },
-                        { value: 1.08, label: 'Tin nóng nhanh (1.08×)' },
-                        { value: 1.15, label: 'Rất nhanh (1.15×)' },
-                      ]}
-                    />
+                  <Form.Item label="Tốc độ giọng đọc">
+                    <Select value={speed} onChange={setSpeed} options={VOICE_SPEED_OPTIONS} />
                   </Form.Item>
                 </Col>
               </Row>
