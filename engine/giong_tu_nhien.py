@@ -3425,6 +3425,7 @@ def doc_vina_continuous_essay(
                     pass
 
         is_clone = False
+        ref_sig = None
         voice_name = str(voice or '').strip() or 'Đức Trí'
         ra = str(ref_audio or '').strip()
         if ra and os.path.isfile(ra):
@@ -3452,14 +3453,18 @@ def doc_vina_continuous_essay(
 
         voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
         eff_speed = round(max(0.75, min(1.45, float(speed or 1.0))), 3)
+        eff_temp = 0.54 if is_clone else 0.68
+        eff_top_k = 14 if is_clone else 20
+        eff_top_p = 0.84 if is_clone else 0.90
+        eff_rep = 1.22
         pl = {
             'input': full_script,
             'voice': voice_name,
             'speed': eff_speed,
-            'temperature': 0.56 if is_clone else 0.68,
-            'top_k': 14 if is_clone else 20,
-            'top_p': 0.85 if is_clone else 0.90,
-            'repetition_penalty': 1.18,
+            'temperature': eff_temp,
+            'top_k': eff_top_k,
+            'top_p': eff_top_p,
+            'repetition_penalty': eff_rep,
             'pause': round(max(0.35, min(1.5, float(pause_scale or 0.72))), 3),
             'loudness': -16.0,
             'seed': voice_seed,
@@ -3489,7 +3494,198 @@ def doc_vina_continuous_essay(
         with open(raw_wav, 'wb') as fh:
             fh.write(wav_bytes)
 
-        # Master 1 lần duy nhất (KHÔNG rubberband, KHÔNG atempo kéo tốc độ lần 2)
+        # Pass 2: Kiểm toán âm học từng cảnh & vá cục bộ Best-of-3 cho giọng clone (giữ nguyên bản gốc nếu tất cả đã chuẩn!)
+        patched_scenes_count = 0
+        custom_beats_timed = None
+        custom_scene_bounds = None
+        if is_clone and len(cleaned_paras) >= 2:
+            raw_pcm, raw_sr = _decode_wav_bytes(wav_bytes)
+            init_beats, init_bounds = align_subtitled_segments_to_beats(segs, scene_beats_meta, raw_pcm, sr=raw_sr)
+            if len(init_bounds) == len(cleaned_paras):
+                sc_pcms = []
+                sc_sigs = []
+                for sb in init_bounds:
+                    i0 = max(0, min(raw_pcm.size, int(round(float(sb['t0']) * raw_sr))))
+                    i1 = max(i0, min(raw_pcm.size, int(round(float(sb['t1']) * raw_sr))))
+                    sl = raw_pcm[i0:i1].copy()
+                    sc_pcms.append(sl)
+                    sc_sigs.append(measure_voice_acoustic_signature(sl, sr=raw_sr))
+
+                sc_hms = compute_batch_voice_harmonization(
+                    sc_sigs,
+                    target_f0_deadband_st=0.55,
+                    max_pitch_st=1.5,
+                    f0_pull=0.72,
+                    low_pull=0.65,
+                    mid_pull=0.60,
+                    tilt_pull=0.68,
+                    ref_signature=ref_sig,
+                )
+                anchor = {
+                    'anchor_f0': sc_hms[0]['anchor_f0'],
+                    'anchor_low': sc_hms[0]['anchor_low'],
+                    'anchor_mid': sc_hms[0]['anchor_mid'],
+                    'anchor_tilt': sc_hms[0]['anchor_tilt'],
+                }
+
+                # Vá cục bộ Best-of-3 cho chỉ những cảnh lệch tông/âm sắc rõ rệt
+                for idx_s, p_txt in enumerate(cleaned_paras):
+                    f0_e, sp_e, best_sc = voice_acoustic_drift(sc_sigs[idx_s], anchor)
+                    if f0_e <= 0.75 and sp_e <= 1.50:
+                        continue
+                    best_pcm = None
+                    best_sig = sc_sigs[idx_s]
+                    for k in (1, 2, 3):
+                        cand_seed = voice_seed + 137 * k
+                        pl_s = {
+                            'input': p_txt,
+                            'voice': voice_name,
+                            'speed': eff_speed,
+                            'temperature': eff_temp,
+                            'top_k': eff_top_k,
+                            'top_p': eff_top_p,
+                            'repetition_penalty': eff_rep,
+                            'loudness': -16.0,
+                            'seed': cand_seed,
+                            'response_format': 'wav',
+                            'sample_rate': raw_sr,
+                        }
+                        try:
+                            wb_s, st_s = _http_json(
+                                f'{srv_url}/v1/audio/speech',
+                                method='POST',
+                                payload=pl_s,
+                                timeout=120.0,
+                            )
+                            if st_s != 200 or len(wb_s) < 200:
+                                continue
+                            c_raw, c_sr = _decode_wav_bytes(wb_s)
+                            if c_raw.size < int(c_sr * 0.15):
+                                continue
+                            if c_sr != raw_sr:
+                                from scipy.signal import resample_poly
+                                g_r = math.gcd(int(c_sr), int(raw_sr))
+                                c_raw = resample_poly(c_raw, int(raw_sr) // g_r, int(c_sr) // g_r).astype(np.float32)
+                            c_comp = compress_long_internal_pauses(c_raw, raw_sr, max_pause_s=0.45, target_pause_s=0.22)
+                            c_sig = measure_voice_acoustic_signature(c_comp, sr=raw_sr)
+                            cf0_e, csp_e, c_sc = voice_acoustic_drift(c_sig, anchor)
+                            if c_sc < best_sc:
+                                best_sc = c_sc
+                                best_pcm = c_comp
+                                best_sig = c_sig
+                            if cf0_e <= 0.55 and csp_e <= 1.15:
+                                break
+                        except Exception:
+                            continue
+                    if best_pcm is not None:
+                        sc_pcms[idx_s] = best_pcm
+                        sc_sigs[idx_s] = best_sig
+                        patched_scenes_count += 1
+
+                final_hms = compute_batch_voice_harmonization(
+                    sc_sigs,
+                    target_f0_deadband_st=0.55,
+                    max_pitch_st=1.4,
+                    f0_pull=0.72,
+                    low_pull=0.65,
+                    mid_pull=0.60,
+                    tilt_pull=0.68,
+                    max_low_db=2.2,
+                    max_mid_db=2.0,
+                    max_tilt_db=2.4,
+                    ref_signature=ref_sig,
+                )
+                needs_dsp = any(
+                    abs(h['pitch_st']) >= 0.05 or abs(h['low_eq_db']) >= 0.25 or abs(h['mid_eq_db']) >= 0.25 or abs(h['tilt_db']) >= 0.25
+                    for h in final_hms
+                )
+                if patched_scenes_count > 0 or needs_dsp:
+                    # Trim nhẹ khoảng lặng thừa 2 đầu từng cảnh & chỉ chạy DSP phần dư trên cảnh thật sự lệch
+                    gap_s = round(0.34 / max(0.85, min(1.35, eff_speed)), 3)
+                    gap_arr = np.zeros(int(round(gap_s * raw_sr)), dtype=np.float32)
+                    adj_pcms = []
+                    for idx_s, (spcm, hm) in enumerate(zip(sc_pcms, final_hms)):
+                        clean_sl = compress_long_internal_pauses(spcm, raw_sr, max_pause_s=0.45, target_pause_s=0.22)
+                        if abs(hm['pitch_st']) >= 0.05 or abs(hm['low_eq_db']) >= 0.25 or abs(hm['mid_eq_db']) >= 0.25 or abs(hm['tilt_db']) >= 0.25:
+                            fd_i, tmp_si = tempfile.mkstemp(prefix='vina_sc_i_', suffix='.wav')
+                            os.close(fd_i)
+                            fd_o, tmp_so = tempfile.mkstemp(prefix='vina_sc_o_', suffix='.wav')
+                            os.close(fd_o)
+                            tmp_files.extend([tmp_si, tmp_so])
+                            _write_pcm16_wav(tmp_si, clean_sl, raw_sr)
+                            master_voice_wav(
+                                tmp_si, tmp_so, speed=1.0, gain_db=0.0,
+                                ff=ff_bin, sr=raw_sr, emotion='neutral',
+                                apply_pitch=False,
+                                pitch_override_semitones=hm['pitch_st'],
+                                low_eq_db=hm['low_eq_db'],
+                                mid_eq_db=hm['mid_eq_db'],
+                                tilt_eq_db=hm['tilt_db'],
+                                engine_mode='vina',
+                                acting_style='natural',
+                            )
+                            with open(tmp_so, 'rb') as fh:
+                                clean_sl, _ = _decode_wav_bytes(fh.read())
+                        adj_pcms.append(clean_sl)
+
+                    # Ghép liền mạch lại thành 1 track với khoảng nghỉ tự nhiên giữa cảnh + crossfade 18ms
+                    stitched_chunks = []
+                    rebuilt_beats = []
+                    rebuilt_bounds = []
+                    cursor_s = 0.0
+                    by_si_meta = {}
+                    for bt in (scene_beats_meta or []):
+                        by_si_meta.setdefault(int(bt[0]), []).append(bt)
+
+                    for idx_s, (sb_orig, sl_pcm) in enumerate(zip(init_bounds, adj_pcms)):
+                        sc_si = int(sb_orig['si'])
+                        sc_dur = sl_pcm.size / float(raw_sr)
+                        sc_t0 = 0.0 if idx_s == 0 else max(0.0, cursor_s - 0.5 * gap_s)
+                        sc_t1 = cursor_s + sc_dur + (0.0 if idx_s == len(adj_pcms) - 1 else 0.5 * gap_s)
+                        rebuilt_bounds.append({'si': sc_si, 't0': round(sc_t0, 3), 't1': round(max(sc_t0 + 0.2, sc_t1), 3)})
+
+                        s_metas = by_si_meta.get(sc_si, [])
+                        if s_metas:
+                            ws = [max(1.0, _estimate_spoken_syllables(strip_vina_tags(str(m[2] or '')))) for m in s_metas]
+                            tw = max(1.0, sum(ws))
+                            c_acc = 0.0
+                            local_prev = cursor_s
+                            for bi, (m_item, wb) in enumerate(zip(s_metas, ws)):
+                                bt0 = cursor_s if bi == 0 else (cursor_s + (c_acc / tw) * sc_dur)
+                                c_acc += wb
+                                bt1 = (cursor_s + sc_dur) if bi == len(s_metas) - 1 else (cursor_s + (c_acc / tw) * sc_dur)
+                                if bi > 0 and bi < len(s_metas):
+                                    sn = _snap_to_silence_valley(sl_pcm, raw_sr, bt0 - cursor_s, radius_s=0.40) + cursor_s
+                                    if sn >= rebuilt_beats[-1]['t0'] + 0.12 and sn <= cursor_s + sc_dur - 0.12:
+                                        rebuilt_beats[-1]['t1'] = round(sn, 3)
+                                        bt0 = sn
+                                        local_prev = sn
+                                bt0 = max(local_prev, bt0)
+                                bt1 = max(bt0 + 0.10, min(cursor_s + sc_dur, bt1))
+                                rebuilt_beats.append({
+                                    'si': sc_si,
+                                    't0': round(bt0, 3),
+                                    't1': round(bt1, 3),
+                                    'clean_text': strip_vina_tags(str(m_item[2] or '')),
+                                })
+                                local_prev = bt1
+
+                        stitched_chunks.append(sl_pcm)
+                        cursor_s += sc_dur
+                        if idx_s < len(adj_pcms) - 1:
+                            stitched_chunks.append(gap_arr)
+                            cursor_s += gap_s
+
+                    # Bảo đảm ranh giới cảnh khép kín chính xác
+                    for k_b in range(1, len(rebuilt_bounds)):
+                        rebuilt_bounds[k_b]['t0'] = rebuilt_bounds[k_b - 1]['t1']
+
+                    merged_pcm = _concat_crossfade(stitched_chunks, sr=raw_sr, fade_ms=18.0)
+                    _write_pcm16_wav(raw_wav, merged_pcm, raw_sr)
+                    custom_beats_timed = rebuilt_beats
+                    custom_scene_bounds = rebuilt_bounds
+
+        # Pass 3: Master 1 lần duy nhất (giữ nguyên chất giọng tự nhiên, ấm áp kiểu radio đêm khuya)
         master_voice_wav(
             raw_wav, out_wav, speed=1.0, gain_db=0.0,
             ff=ff_bin, sr=sr, emotion='neutral',
@@ -3500,7 +3696,12 @@ def doc_vina_continuous_essay(
         with open(out_wav, 'rb') as fh:
             pcm_arr, out_sr = _decode_wav_bytes(fh.read())
         dur_s = pcm_arr.size / float(out_sr) if out_sr > 0 else 0.0
-        beats_timed, scene_bounds = align_subtitled_segments_to_beats(segs, scene_beats_meta, pcm_arr, sr=out_sr)
+        if custom_beats_timed is not None and custom_scene_bounds is not None:
+            beats_timed, scene_bounds = custom_beats_timed, custom_scene_bounds
+            if scene_bounds:
+                scene_bounds[-1]['t1'] = round(max(scene_bounds[-1]['t0'] + 0.2, dur_s), 3)
+        else:
+            beats_timed, scene_bounds = align_subtitled_segments_to_beats(segs, scene_beats_meta, pcm_arr, sr=out_sr)
         return {
             'ok': True,
             'out_wav': out_wav,
@@ -3511,6 +3712,7 @@ def doc_vina_continuous_essay(
             'scene_bounds': scene_bounds,
             'segments': segs,
             'voice': voice_name,
+            'patched_scenes': patched_scenes_count,
         }
     finally:
         for cid in clone_ids:

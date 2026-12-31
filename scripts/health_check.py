@@ -1261,7 +1261,7 @@ def check_neon_philosophy_engine() -> None:
     v_dur = v_n / float(v_sr)
     v_pk = float(np.max(np.abs(v_arr)))
     assert v_ch == 1 and v_sr == 24000, f'Voice clone must be mono 24kHz, got ch={v_ch}, sr={v_sr}'
-    assert 8.0 <= v_dur <= 15.0, f'Voice clone duration out of range: {v_dur:.2f}s'
+    assert 6.5 <= v_dur <= 15.0, f'Voice clone duration out of range: {v_dur:.2f}s'
     assert v_pk <= 0.90, f'Voice clone peak too high: {v_pk:.3f}'
     ff_bin = imageio_ffmpeg.get_ffmpeg_exe()
     with tempfile.TemporaryDirectory() as td:

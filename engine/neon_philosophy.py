@@ -40,8 +40,12 @@ import wave
 
 SR = 44100
 FPS = 24
-DEFAULT_PHILOSOPHY_VOICE = 'vina:Đức Trí'
 DEFAULT_VOICE_CLONE_FILE = 'triet_ly_dem_khuya.wav'
+DEFAULT_PHILOSOPHY_VOICE = (
+    f'vina:clone:{DEFAULT_VOICE_CLONE_FILE}'
+    if os.path.isfile(os.path.join(HERE, 'assets', 'giong', DEFAULT_VOICE_CLONE_FILE))
+    else 'vina:Đức Trí'
+)
 DEFAULT_MUSIC_KEY = 'triet_ly_dem_khuya'
 
 

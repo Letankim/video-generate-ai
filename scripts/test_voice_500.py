@@ -858,6 +858,7 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
                 and pl_c.get('temperature') == 0.68
                 and pl_c.get('top_k') == 20
                 and pl_c.get('top_p') == 0.90
+                and pl_c.get('repetition_penalty') == 1.22
                 and pl_c.get('speed') == 1.0
                 and pl_c.get('pause') == 0.72
                 and pl_c.get('loudness') == -16.0,
@@ -893,6 +894,136 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
     finally:
         sub_srv.shutdown()
         sub_srv.server_close()
+
+    # Mock Clone Continuous Essay Scene-Audit & Surgical Best-of-3 Patching
+    cp_state = {'voice_paths': [], 'sub_calls': [], 'patch_calls': []}
+    cp_s1 = _synth_voiced_harmonic(160.0, dur_s=1.80, sr=48000, bright_gain=0.07)
+    cp_gap = np.zeros(int(0.24 * 48000), dtype=np.float32)
+    cp_s2 = _synth_voiced_harmonic(162.0, dur_s=1.80, sr=48000, bright_gain=0.07)
+    cp_s3_bad = _synth_voiced_harmonic(134.0, dur_s=1.80, sr=48000, bright_gain=0.07)
+    cp_s3_good = _synth_voiced_harmonic(161.0, dur_s=1.80, sr=48000, bright_gain=0.07)
+    cp_full_b64 = base64.b64encode(_make_wav_bytes(np.concatenate([cp_s1, cp_gap, cp_s2, cp_gap, cp_s3_bad]), sr=48000)).decode('ascii')
+    cp_patch_wav = _make_wav_bytes(cp_s3_good, sr=48000)
+
+    class ClonePatchHandler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            ln = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(ln)
+            if self.path.startswith('/v1/voices'):
+                cp_state['voice_paths'].append(self.path)
+                resp = b'{"ok":true}'
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(resp)))
+                self.end_headers()
+                self.wfile.write(resp)
+                return
+            pl = json.loads(body.decode('utf-8'))
+            if self.path == '/v1/audio/subtitled':
+                cp_state['sub_calls'].append(pl)
+                resp = json.dumps({
+                    'audio': cp_full_b64,
+                    'duration': 5.88,
+                    'srt': '',
+                    'segments': [
+                        {'text': 'Cảnh một giữ nguyên giọng ấm chuẩn mẫu.', 'start': 0.0, 'end': 1.80},
+                        {'text': 'Cảnh hai tiếp tục đều giọng rất tự nhiên.', 'start': 2.04, 'end': 3.84},
+                        {'text': 'Cảnh ba bị tụt trầm cần được vá lại ngay.', 'start': 4.08, 'end': 5.88},
+                    ],
+                }, ensure_ascii=False).encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(resp)))
+                self.end_headers()
+                self.wfile.write(resp)
+                return
+            cp_state['patch_calls'].append(pl)
+            self.send_response(200)
+            self.send_header('Content-Type', 'audio/wav')
+            self.send_header('Content-Length', str(len(cp_patch_wav)))
+            self.end_headers()
+            self.wfile.write(cp_patch_wav)
+
+        def do_DELETE(self):
+            resp = b'{"ok":true}'
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+
+    cp_srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), ClonePatchHandler)
+    cp_port = cp_srv.server_address[1]
+    threading.Thread(target=cp_srv.serve_forever, daemon=True).start()
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            clean_ref2 = os.path.join(td, 'clean_ref2.wav')
+            sil_r = np.zeros(int(0.20 * 24000), dtype=np.float32)
+            _write_wav_file(
+                clean_ref2,
+                np.concatenate([sil_r, _synth_voiced_harmonic(161.0, dur_s=1.0, sr=24000, bright_gain=0.07), sil_r]),
+                sr=24000,
+            )
+            cp_paras = [
+                'Cảnh một giữ nguyên giọng ấm chuẩn mẫu.',
+                'Cảnh hai tiếp tục đều giọng rất tự nhiên.',
+                'Cảnh ba bị tụt trầm cần được vá lại ngay.',
+            ]
+            cp_meta = [
+                (0, 0, 'Cảnh một giữ nguyên giọng ấm chuẩn mẫu.'),
+                (1, 0, 'Cảnh hai tiếp tục đều giọng rất tự nhiên.'),
+                (2, 0, 'Cảnh ba bị tụt trầm cần được vá lại ngay.'),
+            ]
+            out_cp = os.path.join(td, 'essay_clone.wav')
+            res_cp = GTN.doc_vina_continuous_essay(
+                scene_paragraphs=cp_paras,
+                scene_beats_meta=cp_meta,
+                out_wav=out_cp,
+                voice='',
+                ref_audio=clean_ref2,
+                speed=1.0,
+                sr=SR,
+                base_url=f'http://127.0.0.1:{cp_port}',
+                acting_style='midnight_essay',
+                pause_scale=0.72,
+            )
+            tr.check(cat, 'clone_essay:denoise_false', any('denoise=false' in p for p in cp_state['voice_paths']), str(cp_state['voice_paths']))
+            sub_pl = cp_state['sub_calls'][0] if cp_state['sub_calls'] else {}
+            tr.check(
+                cat,
+                'clone_essay:sampling_params',
+                len(cp_state['sub_calls']) == 1 and sub_pl.get('temperature') == 0.54 and sub_pl.get('top_k') == 14 and sub_pl.get('top_p') == 0.84 and sub_pl.get('repetition_penalty') == 1.22,
+                str(sub_pl),
+            )
+            tr.check(
+                cat,
+                'clone_essay:only_scene3_patched',
+                len(cp_state['patch_calls']) == 1 and 'Cảnh ba' in cp_state['patch_calls'][0].get('input', '') and res_cp.get('patched_scenes') == 1,
+                f'patches={len(cp_state["patch_calls"])} patched_scenes={res_cp.get("patched_scenes")}',
+            )
+            arr_cp, sr_cp = _read_wav_f32(out_cp)
+            sbs_cp = res_cp['scene_bounds']
+            bts_cp = res_cp['beats']
+            mono_cp = (
+                len(bts_cp) == 3 and len(sbs_cp) == 3
+                and all(b['t0'] < b['t1'] for b in bts_cp)
+                and all(bts_cp[i]['t0'] >= bts_cp[i - 1]['t1'] for i in range(1, len(bts_cp)))
+                and all(sbs_cp[i]['t0'] == sbs_cp[i - 1]['t1'] for i in range(1, len(sbs_cp)))
+            )
+            tr.check(cat, 'clone_essay:monotonic_rebuilt_bounds', mono_cp, f'bts={bts_cp} sbs={sbs_cp}')
+            sc_f0s = []
+            for sb in sbs_cp:
+                a0 = max(0, int(sb['t0'] * sr_cp))
+                a1 = min(arr_cp.size, int(sb['t1'] * sr_cp))
+                sc_f0s.append(GTN.measure_voice_acoustic_signature(arr_cp[a0:a1], sr=sr_cp)['f0_hz'])
+            cp_spread = 12.0 * math.log2(max(sc_f0s) / min(sc_f0s))
+            tr.check(cat, 'clone_essay:patched_f0_spread_tight', cp_spread < 0.7, f'sc_f0s={sc_f0s} spread={cp_spread:.2f}st')
+    finally:
+        cp_srv.shutdown()
+        cp_srv.server_close()
 
 
 def test_11_elevenlabs_mock_batch(tr: TestRunner) -> None:
