@@ -40,6 +40,7 @@ import wave
 
 SR = 44100
 FPS = 24
+DEFAULT_PHILOSOPHY_VOICE = 'vina:Đức Trí'
 DEFAULT_VOICE_CLONE_FILE = 'triet_ly_dem_khuya.wav'
 DEFAULT_MUSIC_KEY = 'triet_ly_dem_khuya'
 
@@ -363,15 +364,23 @@ def _mix_audio(
     music_key: str,
     music_vol: float,
     work: str,
+    continuous_pcm: np.ndarray | None = None,
+    pad_start_s: float = 0.20,
 ) -> Tuple[str, List[float]]:
     n_tot = int(math.ceil(total_s * SR)) + SR
     vo = np.zeros(n_tot, dtype=np.float32)
 
-    for b, arr in zip(beats, wavs):
-        i0 = max(0, int(b['t0'] * SR))
-        m = min(len(arr), n_tot - i0)
+    if continuous_pcm is not None and len(continuous_pcm) > 0:
+        i0 = max(0, int(pad_start_s * SR))
+        m = min(len(continuous_pcm), n_tot - i0)
         if m > 0:
-            vo[i0 : i0 + m] += arr[:m]
+            vo[i0 : i0 + m] += continuous_pcm[:m]
+    else:
+        for b, arr in zip(beats, wavs):
+            i0 = max(0, int(b['t0'] * SR))
+            m = min(len(arr), n_tot - i0)
+            if m > 0:
+                vo[i0 : i0 + m] += arr[:m]
 
     # Không chèn bất kỳ âm thanh chuyển cảnh (SFX) nào để giữ mạch cảm xúc sâu lắng thuần khiết.
     step = SR // 100
@@ -403,7 +412,7 @@ def _mix_audio(
             gain = 0.16 * (10.0 ** ((-13.0 + (float(music_vol) - 50.0) * 0.24) / 20.0))
             m_norm = (m_arr / m_rms) * gain
             reps = (n_tot // m_norm.shape[0]) + 1
-            duck = (1.0 - 0.74 * noi)[:, None]
+            duck = (1.0 - 0.78 * noi)[:, None]
             mu = np.tile(m_norm, (reps, 1))[:n_tot] * duck
             fi = min(int(1.2 * SR), n_tot // 4)
             mu[:fi] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)[:, None]
@@ -1354,17 +1363,16 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
 
     has_custom_mus = os.path.isfile(os.path.join(HERE, 'assets', 'nhac', f'{DEFAULT_MUSIC_KEY}.m4a'))
     music_key = str(job.get('nhac') or meta['music'] or (DEFAULT_MUSIC_KEY if has_custom_mus else 'tram_lang')).strip()
-    music_vol = float(job.get('nhac_vol', 34))
+    music_vol = float(job.get('nhac_vol', 28))
 
-    has_custom_voice = os.path.isfile(os.path.join(HERE, 'assets', 'giong', DEFAULT_VOICE_CLONE_FILE))
-    default_voice = f'vina:clone:{DEFAULT_VOICE_CLONE_FILE}' if has_custom_voice else 'vina:Quang Sơn'
-    voice = str(job.get('voice') or default_voice).strip()
-    voice_style = str(job.get('voice_style') or 'natural').strip()
+    voice = str(job.get('voice') or DEFAULT_PHILOSOPHY_VOICE).strip()
+    voice_style = str(job.get('voice_style') or 'midnight_essay').strip()
     custom_el = str(job.get('elevenlabs_voice_id') or '').strip()
     speed = float(job.get('toc_do') or 1.0)
 
     loi_items = []
     beat_meta = []
+    scene_paragraphs = [' '.join(sc['lines']).strip() for sc in scenes]
     for si, sc in enumerate(scenes):
         for li, raw_line_txt in enumerate(sc['lines']):
             for sub_idx, beat_txt in enumerate(_split_into_clean_beats(raw_line_txt)):
@@ -1377,41 +1385,109 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
 
     import dung_phim as DP
     v_eng = 'elevenlabs' if voice.startswith('elevenlabs:') else ('vina' if voice.startswith('vina:') else ('edge' if voice.startswith('edge:') else 'vieneu'))
-    log(f"Triết Lý: {meta['title']} | {len(scenes)} cảnh/{TOTAL_EXPANDED_SCENES} kho | {len(loi_items)} câu | {voice} ({voice_style} · khóa tông)")
-    giong, _ = DP.doc_giong(
-        loi_items, work,
-        engine=v_eng, speed=speed, voice=voice,
-        acting_style=voice_style, custom_elevenlabs_id=custom_el,
-        lock_tone=True,
-    )
+    log(f"Triết Lý: {meta['title']} | {len(scenes)} cảnh/{TOTAL_EXPANDED_SCENES} kho | {len(loi_items)} câu | {voice} ({voice_style})")
 
-    spd_div = max(0.85, min(1.40, float(speed or 1.0)))
-    same_scene_gap = round(0.13 / spd_div, 3)
-    scene_change_gap = round(0.21 / spd_div, 3)
-    ellip_gap = round(0.28 / spd_div, 3)
+    continuous_pcm: np.ndarray | None = None
     beats: List[Dict[str, Any]] = []
-    t_cur = 0.20
-    cur_si = -1
-    for (si, li, raw_txt), arr in zip(beat_meta, giong):
-        if si != cur_si:
-            if cur_si >= 0:
-                t_cur += scene_change_gap
-            scenes[si]['t0'] = round(t_cur - (0.20 if si == 0 else 0.10), 3)
-            cur_si = si
-        dur = max(0.75, len(arr) / float(SR))
-        beats.append({
-            'si': si,
-            't0': round(t_cur, 3),
-            't1': round(t_cur + dur, 3),
-            'clean_text': GTN.strip_vina_tags(raw_txt),
-        })
-        t_cur += dur + (ellip_gap if raw_txt.rstrip().endswith(('...', '…')) else same_scene_gap)
-        scenes[si]['t1'] = round(t_cur, 3)
+    giong: List[np.ndarray] = []
+    pad_start = 0.20
 
-    total_s = max(3.0, t_cur + 0.85)
-    scenes[-1]['t1'] = round(total_s, 3)
+    if v_eng == 'vina' and not os.environ.get('FAKE_TTS'):
+        try:
+            _, pa_map = DP.phat_am()
+            v_inner = voice[5:].strip() if voice.startswith('vina:') else voice
+            ref_audio_path = None
+            chosen_v = 'Đức Trí'
+            if v_inner.startswith('clone:'):
+                cand = os.path.join(HERE, 'assets', 'giong', v_inner[6:].strip())
+                if not os.path.isfile(cand):
+                    raise RuntimeError(f'Không tìm thấy file giọng mẫu: {v_inner[6:]}')
+                ref_wav = os.path.join(work, 'clone_ref.wav')
+                subprocess.run([FF, '-v', 'error', '-y', '-i', cand, '-ac', '1', '-ar', '24000', '-t', '15', ref_wav], check=True)
+                ref_audio_path = ref_wav
+                chosen_v = ''
+            elif v_inner == 'auto:nam_bo':
+                chosen_v = 'Đức Trí'
+            elif v_inner == 'auto:nu':
+                chosen_v = 'Thục Đoan'
+            elif v_inner in ('', 'auto', 'auto:nam'):
+                chosen_v = 'Đức Trí'
+            else:
+                chosen_v = v_inner
+            essay_wav = os.path.join(work, 'tl_continuous.wav')
+            essay_res = GTN.doc_vina_continuous_essay(
+                scene_paragraphs=scene_paragraphs,
+                scene_beats_meta=beat_meta,
+                out_wav=essay_wav,
+                voice=chosen_v,
+                ref_audio=ref_audio_path,
+                speed=speed,
+                ff=FF,
+                sr=SR,
+                phat_am_map=pa_map,
+                acting_style=voice_style,
+                pause_scale=0.72,
+            )
+            continuous_pcm = essay_res['pcm']
+            dur_voice = float(essay_res['duration'])
+            total_s = max(3.0, pad_start + dur_voice + 0.85)
+            for b in essay_res['beats']:
+                beats.append({
+                    'si': int(b['si']),
+                    't0': round(pad_start + float(b['t0']), 3),
+                    't1': round(pad_start + float(b['t1']), 3),
+                    'clean_text': b['clean_text'],
+                })
+            bound_map = {int(sb['si']): sb for sb in essay_res['scene_bounds']}
+            for si in range(len(scenes)):
+                sb = bound_map.get(si)
+                if sb:
+                    scenes[si]['t0'] = 0.0 if si == 0 else round(pad_start + float(sb['t0']), 3)
+                    scenes[si]['t1'] = round(total_s, 3) if si == len(scenes) - 1 else round(pad_start + float(sb['t1']), 3)
+                else:
+                    scenes[si]['t0'] = round((si / max(1, len(scenes))) * total_s, 3)
+                    scenes[si]['t1'] = round(((si + 1) / max(1, len(scenes))) * total_s, 3)
+            log(f"[Triết Lý] tổng hợp liền mạch 1 lượt (Vina-TTS subtitled · {voice} · {voice_style}) -> {dur_voice:.1f}s")
+        except Exception as exc:
+            log(f"[Triết Lý] chuyển về đọc từng câu ({exc})")
+            continuous_pcm = None
+            beats = []
 
-    mix_wav, voice_env = _mix_audio(beats, giong, scenes, total_s, music_key, music_vol, work)
+    if continuous_pcm is None:
+        giong, _ = DP.doc_giong(
+            loi_items, work,
+            engine=v_eng, speed=speed, voice=voice,
+            acting_style=voice_style, custom_elevenlabs_id=custom_el,
+            lock_tone=True,
+        )
+        spd_div = max(0.85, min(1.40, float(speed or 1.0)))
+        same_scene_gap = round(0.14 / spd_div, 3)
+        scene_change_gap = round(0.24 / spd_div, 3)
+        ellip_gap = round(0.30 / spd_div, 3)
+        t_cur = pad_start
+        cur_si = -1
+        for (si, li, raw_txt), arr in zip(beat_meta, giong):
+            if si != cur_si:
+                if cur_si >= 0:
+                    t_cur += scene_change_gap
+                scenes[si]['t0'] = round(t_cur - (pad_start if si == 0 else 0.12), 3)
+                cur_si = si
+            dur = max(0.75, len(arr) / float(SR))
+            beats.append({
+                'si': si,
+                't0': round(t_cur, 3),
+                't1': round(t_cur + dur, 3),
+                'clean_text': GTN.strip_vina_tags(raw_txt),
+            })
+            t_cur += dur + (ellip_gap if raw_txt.rstrip().endswith(('...', '…')) else same_scene_gap)
+            scenes[si]['t1'] = round(t_cur, 3)
+        total_s = max(3.0, t_cur + 0.85)
+        scenes[-1]['t1'] = round(total_s, 3)
+
+    mix_wav, voice_env = _mix_audio(
+        beats, giong, scenes, total_s, music_key, music_vol, work,
+        continuous_pcm=continuous_pcm, pad_start_s=pad_start,
+    )
     html_doc = _build_html_doc(
         {
             'theme': ACCENT_THEMES[accent_id],

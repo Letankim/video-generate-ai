@@ -638,7 +638,8 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             # Southern combo cue + quote clause split produced >1 request
             tr.check(cat, 'cue+clause:split_active', len(seen['payloads']) > len(items), f'calls={len(seen["payloads"])} > items={len(items)}')
 
-            # Verify lock_tone=True sends uniform mood (None), speed=1.08, seed, temperature=0.20, top_k=6, top_p=0.72, repetition_penalty=1.18
+            # Verify lock_tone=True preset voice sends natural conversational settings:
+            # uniform mood (None), speed=1.0, seed, temperature=0.68, top_k=20, top_p=0.90, repetition_penalty=1.18
             # AND strips inline [dịu dàng] + leading [nghỉ 0.4s]!
             seen['payloads'].clear()
             lt_items = [
@@ -658,13 +659,13 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             lt_leaks = sum(1 for p in seen['payloads'] if 'dịu dàng' in p.get('input', '').lower() or 'nghỉ' in p.get('input', '').lower() or '[' in p.get('input', ''))
             tr.check(
                 cat,
-                'lock_tone:uniform_mood_speed_temp_seed_topk_topp',
+                'lock_tone:preset_natural_mood_speed_temp_seed_topk_topp',
                 len(seen['payloads']) == 4
                 and lt_moods == {None}
-                and lt_speeds == {1.08}
-                and lt_temps == {0.20}
-                and lt_topk == {6}
-                and lt_topp == {0.72}
+                and lt_speeds == {1.0}
+                and lt_temps == {0.68}
+                and lt_topk == {20}
+                and lt_topp == {0.90}
                 and lt_rep == {1.18}
                 and len(lt_seeds) == 1
                 and lt_leaks == 0,
@@ -753,6 +754,10 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             ]
             GTN.doc_vina_batch(rr_items, sr=SR, base_url=f'http://127.0.0.1:{adv_port}', max_workers=1, acting_style='natural', lock_tone=True)
             tr.check(cat, 'clone:clean_ref_denoise_false', any('denoise=false' in p for p in adv_state['voice_paths']), str(adv_state['voice_paths']))
+            cl_temps = {p.get('temperature') for p in adv_state['speech_calls']}
+            cl_topk = {p.get('top_k') for p in adv_state['speech_calls']}
+            cl_topp = {p.get('top_p') for p in adv_state['speech_calls']}
+            tr.check(cat, 'clone:lock_tone_sampling_params', cl_temps == {0.56} and cl_topk == {14} and cl_topp == {0.85}, f't={cl_temps} k={cl_topk} p={cl_topp}')
             tr.check(cat, 'best_of_k:only_outlier_rerolled', adv_state['outlier_attempts'] == 2 and len(adv_state['speech_calls']) == 5, f'outlier_attempts={adv_state["outlier_attempts"]} total_calls={len(adv_state["speech_calls"])}')
             rr_f0s = [GTN.measure_voice_acoustic_signature(it['out_wav'])['f0_hz'] for it in rr_items]
             rr_spread = 12.0 * math.log2(max(rr_f0s) / min(rr_f0s))
@@ -781,6 +786,113 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
     finally:
         adv_srv.shutdown()
         adv_srv.server_close()
+
+    # Mock /v1/audio/subtitled for doc_vina_continuous_essay() single-pass synthesis + alignment
+    import base64
+    sub_state = {'calls': []}
+    # Build 6.0s synthetic WAV with real silence valleys at 1.95s..2.15s and 3.95s..4.15s
+    seg_a = _synth_voiced_harmonic(132.0, dur_s=1.95, sr=48000, bright_gain=0.07)
+    sil_m = np.zeros(int(0.20 * 48000), dtype=np.float32)
+    seg_b = _synth_voiced_harmonic(133.0, dur_s=1.80, sr=48000, bright_gain=0.07)
+    seg_c = _synth_voiced_harmonic(131.5, dur_s=1.85, sr=48000, bright_gain=0.07)
+    full_essay_wav = _make_wav_bytes(np.concatenate([seg_a, sil_m, seg_b, sil_m, seg_c]), sr=48000)
+    full_essay_b64 = base64.b64encode(full_essay_wav).decode('ascii')
+
+    class SubHandler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            ln = int(self.headers.get('Content-Length', 0))
+            pl = json.loads(self.rfile.read(ln).decode('utf-8'))
+            sub_state['calls'].append((self.path, pl))
+            resp = json.dumps({
+                'audio': full_essay_b64,
+                'duration': 6.0,
+                'srt': '',
+                'segments': [
+                    {'text': 'Có một kiểu chiến thắng xong lại thấy trống rỗng.', 'start': 0.0, 'end': 1.95},
+                    {'text': 'Đó là khi ta cãi thắng người mình thương nhất.', 'start': 2.15, 'end': 3.95},
+                    {'text': 'Giữ được bình yên mới giữ nhau ở lại lâu dài.', 'start': 4.15, 'end': 6.0},
+                ],
+            }, ensure_ascii=False).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+
+    sub_srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), SubHandler)
+    sub_port = sub_srv.server_address[1]
+    threading.Thread(target=sub_srv.serve_forever, daemon=True).start()
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            paras = [
+                'Có một kiểu chiến thắng xong lại thấy trống rỗng.',
+                'Đó là khi ta cãi thắng người mình thương nhất. Giữ được bình yên mới giữ nhau ở lại lâu dài.',
+            ]
+            beats_meta = [
+                (0, 0, 'Có một kiểu chiến thắng xong lại thấy trống rỗng.'),
+                (1, 0, 'Đó là khi ta cãi thắng người mình thương nhất.'),
+                (1, 1, 'Giữ được bình yên mới giữ nhau ở lại lâu dài.'),
+            ]
+            out_e = os.path.join(td, 'essay.wav')
+            res_e = GTN.doc_vina_continuous_essay(
+                scene_paragraphs=paras,
+                scene_beats_meta=beats_meta,
+                out_wav=out_e,
+                voice='Đức Trí',
+                speed=1.0,
+                sr=SR,
+                base_url=f'http://127.0.0.1:{sub_port}',
+                acting_style='midnight_essay',
+                pause_scale=0.72,
+            )
+            tr.check(cat, 'continuous:single_http_call', len(sub_state['calls']) == 1 and sub_state['calls'][0][0] == '/v1/audio/subtitled', str(len(sub_state['calls'])))
+            pl_c = sub_state['calls'][0][1]
+            tr.check(
+                cat,
+                'continuous:payload_natural_params',
+                '\n\n' in pl_c.get('input', '')
+                and pl_c.get('voice') == 'Đức Trí'
+                and pl_c.get('temperature') == 0.68
+                and pl_c.get('top_k') == 20
+                and pl_c.get('top_p') == 0.90
+                and pl_c.get('speed') == 1.0
+                and pl_c.get('pause') == 0.72
+                and pl_c.get('loudness') == -16.0,
+                str(pl_c),
+            )
+            arr_e, sr_e = _read_wav_f32(out_e)
+            tr.check(cat, 'continuous:out_wav_clean', sr_e == SR and arr_e.size > int(5.5 * SR) and bool(np.isfinite(arr_e).all()) and float(np.max(np.abs(arr_e))) <= 0.96, f'sr={sr_e} n={arr_e.size}')
+            bts = res_e['beats']
+            sbs = res_e['scene_bounds']
+            mono_ok = len(bts) == 3 and all(b['t0'] < b['t1'] for b in bts) and all(bts[i]['t0'] >= bts[i - 1]['t1'] for i in range(1, len(bts)))
+            tr.check(cat, 'continuous:align_1to1_monotonic', mono_ok and len(sbs) == 2 and sbs[0]['t0'] == 0.0 and sbs[0]['t1'] == sbs[1]['t0'], f'bts={bts} sbs={sbs}')
+
+            # Alignment edge cases: (1) 1 long segment split into 2 beats using silence valley, (2) many segments in 1 scene
+            pcm_test = np.concatenate([
+                _synth_voiced_harmonic(132.0, dur_s=1.95, sr=SR, bright_gain=0.07),
+                np.zeros(int(0.20 * SR), dtype=np.float32),
+                _synth_voiced_harmonic(132.0, dur_s=1.85, sr=SR, bright_gain=0.07),
+            ])
+            bts_split, sbs_split = GTN.align_subtitled_segments_to_beats(
+                [{'text': 'Nửa đầu câu rất dài để kiểm tra chia đôi. Nửa sau câu cũng dài tương đương.', 'start': 0.0, 'end': 4.0}],
+                [(0, 0, 'Nửa đầu câu rất dài để kiểm tra chia đôi.'), (0, 1, 'Nửa sau câu cũng dài tương đương.')],
+                pcm_test,
+                sr=SR,
+            )
+            tr.check(cat, 'continuous:align_split_valley', len(bts_split) == 2 and 1.85 <= bts_split[0]['t1'] <= 2.25 and bts_split[1]['t0'] == bts_split[0]['t1'], str(bts_split))
+            bts_many, sbs_many = GTN.align_subtitled_segments_to_beats(
+                [{'text': 'Câu một ngắn.', 'start': 0.0, 'end': 1.0}, {'text': 'Câu hai tiếp.', 'start': 1.1, 'end': 2.3}, {'text': 'Câu ba cuối.', 'start': 2.4, 'end': 3.9}],
+                [(0, 0, 'Câu một ngắn. Câu hai tiếp. Câu ba cuối.')],
+                pcm_test,
+                sr=SR,
+            )
+            tr.check(cat, 'continuous:align_many_to_one_scene', len(bts_many) == 1 and len(sbs_many) == 1 and sbs_many[0]['t0'] == 0.0 and sbs_many[0]['t1'] >= 3.9, f'{bts_many} {sbs_many}')
+    finally:
+        sub_srv.shutdown()
+        sub_srv.server_close()
 
 
 def test_11_elevenlabs_mock_batch(tr: TestRunner) -> None:

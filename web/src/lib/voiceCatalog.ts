@@ -88,9 +88,9 @@ function formatVieneuLabel(name: string, region: 'Bắc' | 'Nam/Trung'): string 
 export function buildVoiceSelectOptions(
   voices: string[] = [],
   clones: string[] = [],
-  opts: { multiRole?: boolean; vieneuPrefix?: string; customElevenLabsId?: string } = {}
+  opts: { multiRole?: boolean; vieneuPrefix?: string; customElevenLabsId?: string; philosophyMode?: boolean } = {}
 ): VoiceOptionGroup[] {
-  const { multiRole = false, vieneuPrefix = 'vieneu:', customElevenLabsId = '' } = opts;
+  const { multiRole = false, vieneuPrefix = 'vieneu:', customElevenLabsId = '', philosophyMode = false } = opts;
 
   const elOpts: VoiceOptionItem[] = [];
   if (multiRole) {
@@ -209,6 +209,21 @@ export function buildVoiceSelectOptions(
   }
 
   const groups: VoiceOptionGroup[] = [
+    ...(philosophyMode
+      ? [
+          {
+            label: '🌙 Giọng Triết Lý Đêm Khuya (Đồng nhất 100% · Truyền cảm nhất)',
+            options: [
+              { value: 'vina:Đức Trí', label: '★ Đức Trí — Nam Miền Nam Trầm Ấm Radio Đêm Khuya (Khuyên dùng · Đồng nhất 100%)' },
+              { value: 'vina:Thái Sơn', label: '★ Thái Sơn — Nam Miền Nam Kể Chuyện Sâu Lắng (Đồng nhất 100%)' },
+              { value: 'vina:Thiền Tâm Đức', label: '★ Thiền Tâm Đức — Nam Miền Bắc Thiền Tĩnh Triết Lý (Đồng nhất 100%)' },
+              { value: 'vina:Thanh Bình', label: 'Thanh Bình — Nam Miền Bắc Trầm Ổn Kể Chuyện' },
+              { value: 'vina:Thục Đoan', label: 'Thục Đoan — Nữ Miền Nam Dịu Dàng Tâm Sự' },
+              { value: 'vina:Ngọc Linh', label: 'Ngọc Linh — Nữ Miền Bắc Trầm Ấm Sâu Lắng' },
+            ],
+          },
+        ]
+      : []),
     { label: '✨ Giọng ElevenLabs Biểu Cảm (v3 · Cười / Thở / Quát như người thật)', options: elOpts },
     { label: '🔥 Giọng Vina-TTS Cảm Xúc (Rust · Siêu nhanh 13× · 5 sắc thái gốc + 16 biểu cảm)', options: vinaOpts },
     { label: '★ Giọng người thật VieNeu v3-Turbo Python (chuẩn VideoPaint)', options: northOpts },
@@ -222,11 +237,11 @@ export function buildVoiceSelectOptions(
       if (c === 'triet_ly_dem_khuya.wav') {
         cloneOpts.push({
           value: `vina:clone:${c}`,
-          label: '🎙 Giọng mẫu Triết Lý Đêm Khuya (Nam trầm ấm · Vina-TTS)',
+          label: 'Giọng nhân bản từ mẫu (thử nghiệm · có thể nhẹ khác biệt giữa cảnh dài)',
         });
         cloneOpts.push({
           value: `clone:${c}`,
-          label: '🎙 Giọng mẫu Triết Lý Đêm Khuya (Nam trầm ấm · VieNeu)',
+          label: 'Giọng nhân bản từ mẫu · VieNeu (thử nghiệm)',
         });
       } else {
         cloneOpts.push({ value: `vina:clone:${c}`, label: `Giọng nhân bản (Vina-TTS siêu nhanh): ${c}` });

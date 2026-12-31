@@ -246,9 +246,9 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
   const [accentTheme, setAccentTheme] = useState(TEMPLATES[0].theme);
   const [hostStyle, setHostStyle] = useState(TEMPLATES[0].host);
   const [music, setMusic] = useState(DEFAULT_MUSIC_KEY);
-  const [musicVol, setMusicVol] = useState(34);
-  const [voice, setVoice] = useState(`vina:clone:${DEFAULT_CLONE_FILE}`);
-  const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>('natural');
+  const [musicVol, setMusicVol] = useState(28);
+  const [voice, setVoice] = useState('vina:Đức Trí');
+  const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>('midnight_essay');
   const [speed, setSpeed] = useState(1.0);
   const [showBrand, setShowBrand] = useState(true);
   const [brandText, setBrandText] = useState('GÓC SUY NGẪM');
@@ -318,6 +318,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
         multiRole: false,
         vieneuPrefix: 'vieneu:',
         customElevenLabsId: voiceDefaults.elevenlabsVoiceId,
+        philosophyMode: true,
       }),
     [voices, mergedClones, voiceDefaults.elevenlabsVoiceId]
   );

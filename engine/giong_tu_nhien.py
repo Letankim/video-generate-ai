@@ -2644,14 +2644,19 @@ def doc_vina_batch(
             speaker_key = ra if is_clone else voice_name
             is_fem = voice_name.lower() in _VINA_FEMALE_VOICES
             user_speed = float(it.get('speed', 1.0) or 1.0)
-            eff_speed = round(max(0.70, min(1.50, user_speed * (1.08 if lock_tone else vina_speed))), 3)
+            eff_speed = round(max(0.70, min(1.50, user_speed * (1.0 if lock_tone else vina_speed))), 3)
             # Khóa cố định seed theo TÊN GIỌNG để 100% các câu giữ nguyên âm sắc 1 người đọc
             voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
-            # Siết chặt sampling (temperature, top_k, top_p) khi lock_tone=True hoặc clone giọng
+            # Cân bằng sampling tự nhiên cho giọng kể chuyện (không bó quá chặt làm mất nhạc điệu!)
             if lock_tone:
-                base_temp = 0.20
-                req_top_k = 6
-                req_top_p = 0.72
+                if is_clone:
+                    base_temp = 0.56
+                    req_top_k = 14
+                    req_top_p = 0.85
+                else:
+                    base_temp = 0.68
+                    req_top_k = 20
+                    req_top_p = 0.90
             elif is_clone:
                 base_temp = round(max(0.56, min(0.64, vina_temp * 0.78)), 3)
                 req_top_k = 12
@@ -2901,12 +2906,19 @@ def doc_vina_batch(
                 if r and not r.get('skip_master'):
                     groups.setdefault(r['speaker_key'], []).append(r['pos'])
 
-            # Pass 1.5: Best-of-K Acoustic Outlier Re-Ranking (chỉ re-roll những câu lệch tông/âm sắc rõ rệt)
+            # Pass 1.5: Best-of-K Acoustic Outlier Re-Ranking (ưu tiên mạnh cho giọng clone vốn dễ trôi tông hơn giọng gốc)
             reroll_tasks = []
             for sk, pos_list in groups.items():
                 grp_sigs = [sigs[p] for p in pos_list]
                 grp_ref = clone_ref_sigs.get(sk)
-                init_hms = compute_batch_voice_harmonization(grp_sigs, ref_signature=grp_ref)
+                is_grp_clone = grp_ref is not None
+                init_hms = compute_batch_voice_harmonization(
+                    grp_sigs,
+                    target_f0_deadband_st=(0.55 if is_grp_clone else 0.85),
+                    max_pitch_st=(2.0 if is_grp_clone else 1.8),
+                    f0_pull=(0.78 if is_grp_clone else 0.68),
+                    ref_signature=grp_ref,
+                )
                 anchor = {
                     'anchor_f0': init_hms[0]['anchor_f0'],
                     'anchor_low': init_hms[0]['anchor_low'],
@@ -2918,7 +2930,9 @@ def doc_vina_batch(
                     if r['syl'] < 4.0:
                         continue
                     f0_e, sp_e, sc_e = voice_acoustic_drift(sigs[p], anchor)
-                    if f0_e > 0.85 or sp_e > 1.65:
+                    f0_thr = 0.85 if is_grp_clone else 1.25
+                    sp_thr = 1.65 if is_grp_clone else 2.20
+                    if f0_e > f0_thr or sp_e > sp_thr:
                         reroll_tasks.append((p, anchor, sc_e))
 
             def _reroll_outlier(task):
@@ -3006,11 +3020,19 @@ def doc_vina_batch(
 
             harms = [None] * len(items)
             for sk, pos_list in groups.items():
-                grp_hms = compute_batch_voice_harmonization([sigs[p] for p in pos_list], ref_signature=clone_ref_sigs.get(sk))
+                grp_ref = clone_ref_sigs.get(sk)
+                is_grp_clone = grp_ref is not None
+                grp_hms = compute_batch_voice_harmonization(
+                    [sigs[p] for p in pos_list],
+                    target_f0_deadband_st=(0.55 if is_grp_clone else 0.85),
+                    max_pitch_st=(2.0 if is_grp_clone else 1.8),
+                    f0_pull=(0.78 if is_grp_clone else 0.68),
+                    ref_signature=grp_ref,
+                )
                 for p, hm in zip(pos_list, grp_hms):
                     harms[p] = hm
 
-            # Pass 3: Master song song — rubberband bảo toàn formant + EQ 3 dải âm sắc + nhịp nói (±3%)
+            # Pass 3: Master song song — giữ độ mượt tự nhiên (hạn chế kéo DSP không cần thiết trên giọng gốc đã chuẩn)
             def _master_locked(pair):
                 r, hm = pair
                 if r.get('skip_master') or hm is None:
@@ -3018,7 +3040,7 @@ def doc_vina_batch(
                     return {'out_wav': r['out_wav'], 'ok': True, 'syl': 0.0, 'raw_sps': 0.0, 'tempo': 1.0, 'mood': 'normal'}
                 ct = compute_human_cadence_tempo(
                     r['raw_sps'], anchor_sps=anchor_sps, syllables=r['syl'],
-                    user_speed=1.0, deadband=0.03, max_shift=0.20,
+                    user_speed=1.0, deadband=(0.06 if r['is_clone'] else 0.08), max_shift=0.16,
                 )
                 master_voice_wav(
                     r['raw_wav'], r['out_wav'], speed=ct, gain_db=0.0,
@@ -3121,6 +3143,375 @@ def doc_vina_batch(
                 if progress_cb:
                     progress_cb(done_n, len(items), items[pos])
         return results
+    finally:
+        for cid in clone_ids:
+            try:
+                q_cid = urllib.parse.quote(cid, safe='')
+                _http_json(f'{srv_url}/v1/voices/{q_cid}', method='DELETE', timeout=5.0)
+            except Exception:
+                pass
+        if proc is not None:
+            try:
+                proc.terminate()
+                proc.wait(timeout=5)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+        for p in tmp_files:
+            if os.path.exists(p):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+
+
+def _norm_align_words(text: str) -> list:
+    s = strip_vina_tags(str(text or '')).lower()
+    s = re.sub(r'[^\w\s]', ' ', s)
+    return [w for w in s.split() if w]
+
+
+def _snap_to_silence_valley(pcm: np.ndarray, sr: int, t_sec: float, radius_s: float = 0.25) -> float:
+    """Dịch nhẹ mốc cắt phụ đề về điểm năng lượng RMS thấp nhất gần nhất (±radius_s)."""
+    arr = np.asarray(pcm, dtype=np.float32).flatten()
+    if arr.size < max(64, sr // 10) or sr <= 0:
+        return max(0.0, float(t_sec))
+    dur = arr.size / float(sr)
+    c_sec = max(0.0, min(dur, float(t_sec)))
+    lo = max(0, int((c_sec - radius_s) * sr))
+    hi = min(arr.size, int((c_sec + radius_s) * sr))
+    win = max(1, int(0.025 * sr))
+    hop = max(1, int(0.008 * sr))
+    if hi - lo <= win * 2:
+        return c_sec
+    best_pos = int(c_sec * sr)
+    best_rms = float('inf')
+    for i in range(lo, hi - win, hop):
+        r = float(np.sqrt(np.mean(arr[i : i + win] ** 2) + 1e-12))
+        if r < best_rms:
+            best_rms = r
+            best_pos = i + win // 2
+    return best_pos / float(sr)
+
+
+def align_subtitled_segments_to_beats(
+    segments: list,
+    scene_beats_meta: list,
+    full_pcm: np.ndarray,
+    sr: int = 44100,
+) -> tuple:
+    """Căn chỉnh chính xác mốc thời gian `segments` từ `/v1/audio/subtitled` về từng nhịp phụ đề & ranh giới cảnh.
+    Luôn bảo đảm `t0 < t1` đơn điệu, không vượt `total_dur`, và đặt mốc chuyển cảnh giữa khoảng nghỉ tự nhiên.
+    """
+    arr = np.asarray(full_pcm, dtype=np.float32).flatten()
+    total_dur = max(0.5, arr.size / float(sr)) if sr > 0 else 1.0
+    if not scene_beats_meta:
+        return [], []
+
+    clean_segs = []
+    for sg in (segments or []):
+        try:
+            st = max(0.0, min(total_dur, float(sg.get('start', 0.0))))
+            en = max(st, min(total_dur, float(sg.get('end', st))))
+        except (TypeError, ValueError):
+            continue
+        if en - st >= 0.02:
+            clean_segs.append({
+                'text': str(sg.get('text') or '').strip(),
+                'start': st,
+                'end': en,
+                'syl': max(1.0, _estimate_spoken_syllables(strip_vina_tags(str(sg.get('text') or '')))),
+                'words': _norm_align_words(str(sg.get('text') or '')),
+            })
+
+    # Chuẩn bị trọng số âm tiết cho từng beat
+    beat_weights = [
+        max(1.0, _estimate_spoken_syllables(strip_vina_tags(str(bt[2] or ''))))
+        for bt in scene_beats_meta
+    ]
+    n_beats = len(scene_beats_meta)
+    beats_timed = []
+
+    if len(clean_segs) == n_beats:
+        for (si, _, raw_txt), sg in zip(scene_beats_meta, clean_segs):
+            t0 = max(0.0, min(total_dur - 0.05, sg['start']))
+            t1 = max(t0 + 0.08, min(total_dur, sg['end']))
+            beats_timed.append({
+                'si': int(si),
+                't0': round(t0, 3),
+                't1': round(t1, 3),
+                'clean_text': strip_vina_tags(raw_txt),
+            })
+    elif clean_segs:
+        # Nội suy mượt trên dòng thời gian speech tích lũy của clean_segs (bảo toàn khoảng nghỉ giữa các segment)
+        seg_cum = []
+        acc_s = 0.0
+        for sg in clean_segs:
+            seg_cum.append((acc_s, acc_s + sg['syl'], sg['start'], sg['end']))
+            acc_s += sg['syl']
+        total_seg_syl = max(1.0, acc_s)
+        total_beat_syl = max(1.0, sum(beat_weights))
+
+        def _map_frac(frac: float, is_start: bool) -> float:
+            target_syl = max(0.0, min(total_seg_syl, frac * total_seg_syl))
+            for a_s, b_s, t_a, t_b in seg_cum:
+                if target_syl <= b_s + 1e-6 or (a_s, b_s, t_a, t_b) == seg_cum[-1]:
+                    span_s = max(1e-6, b_s - a_s)
+                    local_f = max(0.0, min(1.0, (target_syl - a_s) / span_s))
+                    if is_start and local_f < 0.04:
+                        return t_a
+                    if not is_start and local_f > 0.96:
+                        return t_b
+                    return t_a + local_f * (t_b - t_a)
+            return clean_segs[-1]['end']
+
+        cum_b = 0.0
+        prev_end = 0.0
+        for i, ((si, _, raw_txt), w_b) in enumerate(zip(scene_beats_meta, beat_weights)):
+            f0 = cum_b / total_beat_syl
+            f1 = (cum_b + w_b) / total_beat_syl
+            cum_b += w_b
+            raw_t0 = clean_segs[0]['start'] if i == 0 else _map_frac(f0, True)
+            raw_t1 = clean_segs[-1]['end'] if i == n_beats - 1 else _map_frac(f1, False)
+            # Bắt chính xác đáy im lặng khi mốc cắt giữa 2 beat rơi vào trong 1 segment dài (kéo cả t1 beat trước & t0 beat sau)
+            if i > 0 and i < n_beats:
+                snapped = _snap_to_silence_valley(arr, sr, raw_t0, radius_s=0.45)
+                if snapped >= beats_timed[-1]['t0'] + 0.12 and snapped <= total_dur - 0.12:
+                    beats_timed[-1]['t1'] = round(snapped, 3)
+                    raw_t0 = snapped
+                    prev_end = snapped
+            if i == n_beats - 1:
+                raw_t1 = min(total_dur, max(raw_t0 + 0.15, raw_t1))
+            else:
+                raw_t1 = max(raw_t0 + 0.12, min(total_dur - 0.04 * (n_beats - 1 - i), raw_t1))
+            # Nếu beat trước liền kề trong cùng khoảng nói, khép gọn tránh nhảy hụt
+            if i > 0 and raw_t0 < prev_end:
+                raw_t0 = prev_end
+            if raw_t1 <= raw_t0:
+                raw_t1 = min(total_dur, raw_t0 + 0.12)
+            beats_timed.append({
+                'si': int(si),
+                't0': round(raw_t0, 3),
+                't1': round(raw_t1, 3),
+                'clean_text': strip_vina_tags(raw_txt),
+            })
+            prev_end = raw_t1
+    else:
+        # Fallback khi không có segments: chia tỷ lệ âm tiết trên toàn bộ audio
+        total_w = max(1.0, sum(beat_weights))
+        cur_t = 0.0
+        for i, ((si, _, raw_txt), w_b) in enumerate(zip(scene_beats_meta, beat_weights)):
+            dur_b = (w_b / total_w) * total_dur
+            nxt_t = total_dur if i == n_beats - 1 else min(total_dur, cur_t + max(0.12, dur_b))
+            beats_timed.append({
+                'si': int(si),
+                't0': round(cur_t, 3),
+                't1': round(max(cur_t + 0.08, nxt_t), 3),
+                'clean_text': strip_vina_tags(raw_txt),
+            })
+            cur_t = nxt_t
+
+    # Khắc phục chặt tính đơn điệu trên toàn mảng beats_timed
+    for i in range(1, len(beats_timed)):
+        if beats_timed[i]['t0'] < beats_timed[i - 1]['t1']:
+            mid = round(0.5 * (beats_timed[i]['t0'] + beats_timed[i - 1]['t1']), 3)
+            beats_timed[i - 1]['t1'] = max(round(beats_timed[i - 1]['t0'] + 0.08, 3), mid)
+            beats_timed[i]['t0'] = beats_timed[i - 1]['t1']
+        if beats_timed[i]['t1'] <= beats_timed[i]['t0']:
+            beats_timed[i]['t1'] = round(min(total_dur, beats_timed[i]['t0'] + 0.12), 3)
+
+    # Tính ranh giới cảnh (chuyển cảnh đúng giữa khoảng nghỉ tự nhiên giữa cảnh i và cảnh i+1)
+    scene_indices = sorted({int(b['si']) for b in beats_timed})
+    by_scene = {si: [b for b in beats_timed if b['si'] == si] for si in scene_indices}
+    scene_bounds = []
+    for k, si in enumerate(scene_indices):
+        sb = by_scene[si]
+        if k == 0:
+            sc_t0 = 0.0
+        else:
+            prev_last = by_scene[scene_indices[k - 1]][-1]['t1']
+            sc_t0 = round(0.5 * (prev_last + sb[0]['t0']), 3)
+        if k == len(scene_indices) - 1:
+            sc_t1 = round(total_dur, 3)
+        else:
+            next_first = by_scene[scene_indices[k + 1]][0]['t0']
+            sc_t1 = round(0.5 * (sb[-1]['t1'] + next_first), 3)
+        scene_bounds.append({'si': si, 't0': sc_t0, 't1': max(round(sc_t0 + 0.2, 3), sc_t1)})
+    return beats_timed, scene_bounds
+
+
+def doc_vina_continuous_essay(
+    scene_paragraphs: list,
+    scene_beats_meta: list,
+    out_wav: str,
+    voice: str = 'Đức Trí',
+    ref_audio: str = None,
+    speed: float = 1.0,
+    ff: str = None,
+    sr: int = 44100,
+    phat_am_map=None,
+    base_url: str = None,
+    acting_style: str = 'midnight_essay',
+    pause_scale: float = 0.72,
+) -> dict:
+    """Tổng hợp TOÀN BỘ bài luận Triết Lý trong **1 lượt gọi duy nhất** (`POST /v1/audio/subtitled`):
+    - Giữ 100% một giọng, một hơi thở, một mạch cảm xúc liên tục từ đầu đến cuối video.
+    - KHÔNG cắt ghép rời rạc, KHÔNG chạy `rubberband` / `atempo` làm rè tiếng.
+    - Trả về PCM liền mạch (44.1kHz mono) cùng mốc thời gian `beats` & `scene_bounds` chuẩn từng khung hình.
+    """
+    import base64
+
+    cleaned_paras = []
+    for p in (scene_paragraphs or []):
+        cp = _clean_text_for_vina(str(p or ''), allow_mood_tags=False)
+        if cp:
+            cleaned_paras.append(cp)
+    if not cleaned_paras:
+        raise RuntimeError('Nội dung bài luận trống, không thể tổng hợp giọng đọc liền mạch.')
+
+    full_script = '\n\n'.join(cleaned_paras)
+    ff_bin = _ff(ff)
+    proc = None
+    srv_url = (base_url or '').rstrip('/')
+    clone_ids = []
+    tmp_files = []
+
+    try:
+        if not srv_url:
+            bin_path, ready = vina_tts_ready()
+            if not bin_path or not ready:
+                raise RuntimeError(
+                    f'vina-tts chưa sẵn sàng (bin={bin_path}, model_dir={vina_home_dir()}).'
+                )
+            port = _pick_free_port()
+            threads = max(2, min(4, os.cpu_count() or 2))
+            srv_url = f'http://127.0.0.1:{port}'
+            proc = subprocess.Popen(
+                [bin_path, 'serve', '--host', '127.0.0.1', '--port', str(port), '--threads', str(threads)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            deadline = time.time() + 25.0
+            healthy = False
+            while time.time() < deadline:
+                if proc.poll() is not None:
+                    raise RuntimeError(f'Tiến trình vina-tts thoát sớm (code={proc.returncode}).')
+                try:
+                    _, st = _http_json(f'{srv_url}/health', timeout=2.0)
+                    if st == 200:
+                        healthy = True
+                        break
+                except Exception:
+                    time.sleep(0.15)
+            if not healthy:
+                raise RuntimeError('Hết thời gian chờ vina-tts serve khởi động (/health).')
+
+        # Đồng bộ từ điển phát âm (best-effort)
+        if isinstance(phat_am_map, dict):
+            for wk, wv in phat_am_map.items():
+                wk_s, wv_s = str(wk or '').strip(), str(wv or '').strip()
+                if not wk_s or not wv_s:
+                    continue
+                try:
+                    _http_json(
+                        f'{srv_url}/v1/words',
+                        method='POST',
+                        payload={'word': wk_s, 'text': wv_s},
+                        timeout=5.0,
+                    )
+                except Exception:
+                    pass
+
+        is_clone = False
+        voice_name = str(voice or '').strip() or 'Đức Trí'
+        ra = str(ref_audio or '').strip()
+        if ra and os.path.isfile(ra):
+            cid = 'studio_clone_' + hashlib.md5(ra.encode('utf-8')).hexdigest()[:10]
+            try:
+                ref_sig = measure_voice_acoustic_signature(ra)
+            except Exception:
+                ref_sig = {}
+            denoise_q = '&denoise=false' if float(ref_sig.get('snr_db') or 0.0) >= 34.0 else ''
+            with open(ra, 'rb') as fh:
+                raw_ref = fh.read()
+            q_name = urllib.parse.quote(cid, safe='')
+            req = urllib.request.Request(
+                f'{srv_url}/v1/voices?name={q_name}{denoise_q}',
+                data=raw_ref,
+                headers={'Content-Type': 'audio/wav'},
+                method='POST',
+            )
+            with urllib.request.urlopen(req, timeout=45.0) as resp:
+                if resp.status >= 400:
+                    raise RuntimeError(f'Không đăng ký được giọng clone lên vina-tts (HTTP {resp.status}).')
+            voice_name = cid
+            clone_ids.append(cid)
+            is_clone = True
+
+        voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
+        eff_speed = round(max(0.75, min(1.45, float(speed or 1.0))), 3)
+        pl = {
+            'input': full_script,
+            'voice': voice_name,
+            'speed': eff_speed,
+            'temperature': 0.56 if is_clone else 0.68,
+            'top_k': 14 if is_clone else 20,
+            'top_p': 0.85 if is_clone else 0.90,
+            'repetition_penalty': 1.18,
+            'pause': round(max(0.35, min(1.5, float(pause_scale or 0.72))), 3),
+            'loudness': -16.0,
+            'seed': voice_seed,
+            'response_format': 'wav',
+            'sample_rate': 48000,
+        }
+        raw_resp, st_code = _http_json(
+            f'{srv_url}/v1/audio/subtitled',
+            method='POST',
+            payload=pl,
+            timeout=180.0,
+        )
+        if st_code != 200 or not raw_resp:
+            raise RuntimeError(f'vina-tts /v1/audio/subtitled lỗi HTTP {st_code}')
+        data = json.loads(raw_resp.decode('utf-8'))
+        audio_b64 = data.get('audio') or ''
+        if not audio_b64:
+            raise RuntimeError('vina-tts /v1/audio/subtitled không trả về dữ liệu audio.')
+        wav_bytes = base64.b64decode(audio_b64)
+        if len(wav_bytes) < 200:
+            raise RuntimeError('vina-tts /v1/audio/subtitled trả về audio quá ngắn.')
+        segs = list(data.get('segments') or [])
+
+        fd, raw_wav = tempfile.mkstemp(prefix='vina_essay_', suffix='.wav')
+        os.close(fd)
+        tmp_files.append(raw_wav)
+        with open(raw_wav, 'wb') as fh:
+            fh.write(wav_bytes)
+
+        # Master 1 lần duy nhất (KHÔNG rubberband, KHÔNG atempo kéo tốc độ lần 2)
+        master_voice_wav(
+            raw_wav, out_wav, speed=1.0, gain_db=0.0,
+            ff=ff_bin, sr=sr, emotion='neutral',
+            apply_pitch=False,
+            engine_mode='vina',
+            acting_style=acting_style,
+        )
+        with open(out_wav, 'rb') as fh:
+            pcm_arr, out_sr = _decode_wav_bytes(fh.read())
+        dur_s = pcm_arr.size / float(out_sr) if out_sr > 0 else 0.0
+        beats_timed, scene_bounds = align_subtitled_segments_to_beats(segs, scene_beats_meta, pcm_arr, sr=out_sr)
+        return {
+            'ok': True,
+            'out_wav': out_wav,
+            'pcm': pcm_arr,
+            'sr': out_sr,
+            'duration': dur_s,
+            'beats': beats_timed,
+            'scene_bounds': scene_bounds,
+            'segments': segs,
+            'voice': voice_name,
+        }
     finally:
         for cid in clone_ids:
             try:
