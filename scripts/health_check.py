@@ -1300,16 +1300,47 @@ def check_neon_philosophy_engine() -> None:
         'host_accessory': 'khan_choang',
         'show_brand': True,
         'brand': 'GÓC SUY NGẪM',
-        'scenes': [],
+        'scenes': [{
+            't0': 0.0, 't1': 4.0, 'scene': 'hanh_lang_vo_tan', 'base': 'hanh_lang_vo_tan', 'arch': 'corridor',
+            'variant': 'tinh_lang', 'accent_override': '', 'params': {}, 'metaphor': 'con_lac', 'metaphor_style': 'co_dien',
+            'left': '', 'right': '', 'labels': [], 'time': '0:00', 'pose': 'dung', 'position': 'tu_dong',
+            'host_override': '', 'accessory_override': '',
+        }],
         'beats': [],
         'env': [],
     }, 1080, 1920)
     js_m = re.search(r'<script>(.*)</script>', sample_html, re.S)
     assert js_m, 'Missing <script> block in generated philosophy HTML'
     with tempfile.TemporaryDirectory() as td:
+        import json
         js_p = os.path.join(td, 'tl_check.js')
         open(js_p, 'w', encoding='utf-8').write(js_m.group(1))
         subprocess.run(['node', '--check', js_p], check=True)
+        # Xác minh Safe Zone 9:16 (TikTok/Reels/Shorts) cho toàn bộ 12 vị trí dàn dựng
+        sz_p = os.path.join(td, 'tl_safezone.js')
+        pos_ids = sorted(NP.PHILOSOPHY_POSITIONS)
+        sz_code = (
+            "const fs=require('fs'),vm=require('vm');"
+            "const fakeCtx=()=>new Proxy({},{get:(_,k)=>k==='measureText'?()=>({width:60}):k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):()=>{}});"
+            "const fakeEl={width:1080,height:1920,getContext:fakeCtx};"
+            "const sb={console,Math,Object,Array,String,Number,document:{getElementById:()=>fakeEl}};"
+            "sb.window=sb;sb.globalThis=sb;vm.createContext(sb);"
+            f"vm.runInContext(fs.readFileSync({json.dumps(js_p)},'utf8'),sb);"
+            f"for(const pos of {json.dumps(pos_ids)}){{"
+            "  const lay=sb.computeStageLayout({position:pos,pose:'dung'},0,0.5);"
+            "  if(lay.showHost){"
+            "    if(lay.footY>1920*0.77) throw new Error(pos+' footY too low for TikTok: '+lay.footY);"
+            "    if(lay.hx>1080*0.76) throw new Error(pos+' hx overlaps TikTok right bar: '+lay.hx);"
+            "    if(lay.partner&&lay.partner.show&&lay.partner.x>1080*0.76) throw new Error(pos+' partner overlaps right bar: '+lay.partner.x);"
+            "    const headTop=lay.footY-260*lay.hostScale;"
+            "    if(headTop<=lay.metY+60) throw new Error(pos+' head overlaps metaphor: '+headTop+' <= '+(lay.metY+60));"
+            "  }"
+            "}"
+            "console.log('SAFE_ZONE_9_16_OK');"
+        )
+        open(sz_p, 'w', encoding='utf-8').write(sz_code)
+        r_sz = subprocess.run(['node', sz_p], capture_output=True, text=True)
+        assert r_sz.returncode == 0 and 'SAFE_ZONE_9_16_OK' in r_sz.stdout, f'9:16 Safe Zone check failed: {r_sz.stderr or r_sz.stdout}'
     long_para = 'Điều gì bào mòn bạn nhanh hơn cả thất bại? Là ngồi đợi đủ hoàn hảo rồi mới làm. Trong phòng vẽ tối đèn, khung tranh cứ bỏ trắng mãi chỉ vì ta sợ nét cọ đầu tiên bị lệch.'
     split_beats = NP._split_into_clean_beats(long_para)
     assert 2 <= len(split_beats) <= 3 and ' '.join(split_beats) == long_para, f'Bad beat split: {split_beats}'

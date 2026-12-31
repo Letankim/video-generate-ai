@@ -2230,71 +2230,71 @@ function computeStageLayout(sc, scIdx, p) {
 
   let showHost = pos !== 'an_nhan_vat';
   let hx = IS_VERT ? W * 0.24 : W * 0.16;
-  let footY = IS_VERT ? H * 0.91 : H * 0.90;
-  let hostScale = IS_VERT ? 0.88 : 0.96;
+  let footY = IS_VERT ? H * 0.750 : H * 0.90;
+  let hostScale = IS_VERT ? 0.84 : 0.96;
   let flipX = false;
   let metX = W * 0.5;
-  let metY = IS_VERT ? H * 0.48 : H * 0.50;
-  let metScale = IS_VERT ? 0.90 : 0.98;
-  let partner = { show: false, x: W * 0.72, scale: hostScale, alpha: 0, flipX: true };
+  let metY = IS_VERT ? H * 0.435 : H * 0.50;
+  let metScale = IS_VERT ? 0.86 : 0.98;
+  let partner = { show: false, x: W * 0.70, scale: hostScale, alpha: 0, flipX: true };
 
   if (pos === 'trai') {
-    hx = IS_VERT ? W * 0.22 : W * 0.16;
+    hx = IS_VERT ? W * 0.24 : W * 0.16;
     metX = IS_VERT ? W * 0.50 : W * 0.56;
   } else if (pos === 'phai') {
-    hx = IS_VERT ? W * 0.78 : W * 0.84;
+    hx = IS_VERT ? W * 0.70 : W * 0.84;
     flipX = true;
     metX = IS_VERT ? W * 0.50 : W * 0.44;
   } else if (pos === 'giua_duoi') {
     hx = W * 0.50;
-    hostScale = IS_VERT ? 0.82 : 0.84;
-    footY = IS_VERT ? H * 0.93 : H * 0.93;
-    metY = IS_VERT ? H * 0.44 : H * 0.43;
-    metScale = IS_VERT ? 0.88 : 0.92;
+    hostScale = IS_VERT ? 0.80 : 0.84;
+    footY = IS_VERT ? H * 0.755 : H * 0.93;
+    metY = IS_VERT ? H * 0.42 : H * 0.43;
+    metScale = IS_VERT ? 0.84 : 0.92;
   } else if (pos === 'goc_trai_sau') {
-    hx = IS_VERT ? W * 0.18 : W * 0.12;
-    hostScale = IS_VERT ? 0.68 : 0.70;
-    footY = IS_VERT ? H * 0.86 : H * 0.84;
+    hx = IS_VERT ? W * 0.20 : W * 0.12;
+    hostScale = IS_VERT ? 0.66 : 0.70;
+    footY = IS_VERT ? H * 0.720 : H * 0.84;
     metX = IS_VERT ? W * 0.52 : W * 0.54;
   } else if (pos === 'goc_phai_sau') {
-    hx = IS_VERT ? W * 0.82 : W * 0.88;
-    hostScale = IS_VERT ? 0.68 : 0.70;
-    footY = IS_VERT ? H * 0.86 : H * 0.84;
+    hx = IS_VERT ? W * 0.74 : W * 0.88;
+    hostScale = IS_VERT ? 0.66 : 0.70;
+    footY = IS_VERT ? H * 0.720 : H * 0.84;
     flipX = true;
     metX = IS_VERT ? W * 0.48 : W * 0.46;
   } else if (pos === 'can_trai') {
-    hx = IS_VERT ? W * 0.26 : W * 0.22;
-    hostScale = IS_VERT ? 1.02 : 1.12;
-    footY = IS_VERT ? H * 0.96 : H * 0.98;
+    hx = IS_VERT ? W * 0.28 : W * 0.22;
+    hostScale = IS_VERT ? 0.92 : 1.12;
+    footY = IS_VERT ? H * 0.765 : H * 0.98;
     metX = IS_VERT ? W * 0.52 : W * 0.60;
-    metScale = IS_VERT ? 0.84 : 0.90;
+    metScale = IS_VERT ? 0.82 : 0.90;
   } else if (pos === 'can_phai') {
-    hx = IS_VERT ? W * 0.74 : W * 0.78;
-    hostScale = IS_VERT ? 1.02 : 1.12;
-    footY = IS_VERT ? H * 0.96 : H * 0.98;
+    hx = IS_VERT ? W * 0.68 : W * 0.78;
+    hostScale = IS_VERT ? 0.92 : 1.12;
+    footY = IS_VERT ? H * 0.765 : H * 0.98;
     flipX = true;
     metX = IS_VERT ? W * 0.48 : W * 0.40;
-    metScale = IS_VERT ? 0.84 : 0.90;
+    metScale = IS_VERT ? 0.82 : 0.90;
   } else if (pos === 'doi_dien') {
     hx = IS_VERT ? W * 0.24 : W * 0.24;
-    partner = { show: true, x: IS_VERT ? W * 0.76 : W * 0.76, scale: hostScale, alpha: clamp(1 - easeInOut((p - 0.55) / 0.35), 0.15, 0.88), flipX: true };
-    metY = IS_VERT ? H * 0.46 : H * 0.46;
-    metScale = IS_VERT ? 0.88 : 0.92;
+    partner = { show: true, x: IS_VERT ? W * 0.70 : W * 0.76, scale: hostScale, alpha: clamp(1 - easeInOut((p - 0.55) / 0.35), 0.15, 0.88), flipX: true };
+    metY = IS_VERT ? H * 0.435 : H * 0.46;
+    metScale = IS_VERT ? 0.84 : 0.92;
   } else if (pos === 'cung_huong') {
-    hx = IS_VERT ? W * 0.34 : W * 0.22;
-    partner = { show: true, x: IS_VERT ? W * 0.66 : W * 0.33, scale: hostScale * 0.96, alpha: 0.78, flipX: false };
+    hx = IS_VERT ? W * 0.32 : W * 0.22;
+    partner = { show: true, x: IS_VERT ? W * 0.62 : W * 0.33, scale: hostScale * 0.96, alpha: 0.78, flipX: false };
     metX = IS_VERT ? W * 0.50 : W * 0.62;
   } else if (pos === 'xa_trung_tam') {
     hx = W * 0.50;
     hostScale = IS_VERT ? 0.56 : 0.58;
-    footY = IS_VERT ? H * 0.84 : H * 0.82;
-    metY = IS_VERT ? H * 0.43 : H * 0.42;
-    metScale = IS_VERT ? 0.92 : 0.98;
+    footY = IS_VERT ? H * 0.710 : H * 0.82;
+    metY = IS_VERT ? H * 0.42 : H * 0.42;
+    metScale = IS_VERT ? 0.88 : 0.98;
   } else if (pos === 'an_nhan_vat') {
     showHost = false;
     metX = W * 0.50;
-    metY = IS_VERT ? H * 0.54 : H * 0.54;
-    metScale = IS_VERT ? 1.0 : 1.08;
+    metY = IS_VERT ? H * 0.48 : H * 0.54;
+    metScale = IS_VERT ? 0.96 : 1.08;
   }
   return { showHost, hx, footY, hostScale, flipX, partner, metX, metY, metScale };
 }
@@ -2312,7 +2312,7 @@ function drawTopBrand() {
   }
   G.textAlign = 'center'; G.textBaseline = 'middle'; G.lineWidth = 2.2;
   G.strokeStyle = 'rgba(248,250,252,0.88)';
-  G.strokeText(txt, W / 2, IS_VERT ? H * 0.055 : H * 0.068, maxW);
+  G.strokeText(txt, W / 2, IS_VERT ? H * 0.082 : H * 0.068, maxW);
   G.restore();
 }
 
@@ -2373,7 +2373,7 @@ function drawSubtitle(beatText, alpha=1.0) {
     font = `italic 700 ${sz}px "Be Vietnam Pro", "Segoe UI", sans-serif`;
     lines = wrapLines(beatText, font, maxW);
   }
-  const y0 = IS_VERT ? H * 0.135 : H * 0.165, lh = sz * 1.32;
+  const y0 = IS_VERT ? H * 0.150 : H * 0.165, lh = sz * 1.32;
   G.font = font; G.textAlign = 'center'; G.textBaseline = 'middle';
   lines.forEach((ln, i) => {
     const yy = y0 + i * lh;
