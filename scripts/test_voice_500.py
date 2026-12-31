@@ -638,24 +638,149 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             # Southern combo cue + quote clause split produced >1 request
             tr.check(cat, 'cue+clause:split_active', len(seen['payloads']) > len(items), f'calls={len(seen["payloads"])} > items={len(items)}')
 
-            # Verify lock_tone=True sends identical mood (None), speed, seed, temperature=0.38 AND strips inline [dịu dàng]!
+            # Verify lock_tone=True sends uniform mood (None), speed=1.08, seed, temperature=0.20, top_k=6, top_p=0.72, repetition_penalty=1.18
+            # AND strips inline [dịu dàng] + leading [nghỉ 0.4s]!
             seen['payloads'].clear()
             lt_items = [
                 {'text': 'Tôi buồn đến rơi nước mắt và thất vọng lắm.', 'out_wav': os.path.join(td, 'lt0.wav'), 'voice': 'Quang Sơn', 'emotion': 'sad', 'speed': 1.0},
                 {'text': 'Đồ khốn nạn! Dừng lại ngay lập tức!', 'out_wav': os.path.join(td, 'lt1.wav'), 'voice': 'Quang Sơn', 'emotion': 'dramatic', 'speed': 1.0},
                 {'text': 'Thật tuyệt vời! Chúc mừng mọi người vui vẻ!', 'out_wav': os.path.join(td, 'lt2.wav'), 'voice': 'Quang Sơn', 'emotion': 'excited', 'speed': 1.0},
-                {'text': '[dịu dàng] Đứng trên đỉnh đồi đón bình minh, mọi thứ thật nhẹ nhàng.', 'out_wav': os.path.join(td, 'lt3.wav'), 'voice': 'Quang Sơn', 'emotion': 'calm', 'speed': 1.0},
+                {'text': '[dịu dàng] [nghỉ 0.4s] Đứng trên đỉnh đồi đón bình minh, mọi thứ thật nhẹ nhàng.', 'out_wav': os.path.join(td, 'lt3.wav'), 'voice': 'Quang Sơn', 'emotion': 'calm', 'speed': 1.0},
             ]
             GTN.doc_vina_batch(lt_items, sr=SR, base_url=f'http://127.0.0.1:{port}', max_workers=1, acting_style='natural', lock_tone=True)
             lt_moods = {p.get('mood') for p in seen['payloads']}
             lt_speeds = {p.get('speed') for p in seen['payloads']}
             lt_temps = {p.get('temperature') for p in seen['payloads']}
+            lt_topk = {p.get('top_k') for p in seen['payloads']}
+            lt_topp = {p.get('top_p') for p in seen['payloads']}
+            lt_rep = {p.get('repetition_penalty') for p in seen['payloads']}
             lt_seeds = {p.get('seed') for p in seen['payloads']}
-            lt_leaks = sum(1 for p in seen['payloads'] if 'dịu dàng' in p.get('input', '').lower() or '[' in p.get('input', ''))
-            tr.check(cat, 'lock_tone:uniform_mood_speed_temp_seed', len(seen['payloads']) == 4 and lt_moods == {None} and lt_speeds == {1.08} and lt_temps == {0.36} and len(lt_seeds) == 1 and lt_leaks == 0, f'n={len(seen["payloads"])} moods={lt_moods} speeds={lt_speeds} temps={lt_temps} seeds={lt_seeds} leaks={lt_leaks}')
+            lt_leaks = sum(1 for p in seen['payloads'] if 'dịu dàng' in p.get('input', '').lower() or 'nghỉ' in p.get('input', '').lower() or '[' in p.get('input', ''))
+            tr.check(
+                cat,
+                'lock_tone:uniform_mood_speed_temp_seed_topk_topp',
+                len(seen['payloads']) == 4
+                and lt_moods == {None}
+                and lt_speeds == {1.08}
+                and lt_temps == {0.20}
+                and lt_topk == {6}
+                and lt_topp == {0.72}
+                and lt_rep == {1.18}
+                and len(lt_seeds) == 1
+                and lt_leaks == 0,
+                f'n={len(seen["payloads"])} moods={lt_moods} speeds={lt_speeds} temps={lt_temps} topk={lt_topk} topp={lt_topp} rep={lt_rep} seeds={lt_seeds} leaks={lt_leaks}',
+            )
+
     finally:
         srv.shutdown()
         srv.server_close()
+
+    # Additional mock server testing: (a) clean ref denoise=false, (b) Pass 1.5 Best-of-K outlier re-ranking,
+    # (c) Per-speaker harmonization when lock_tone=False (Nam ~130Hz & Nữ ~220Hz must NOT blend together)
+    adv_state = {'voice_paths': [], 'speech_calls': [], 'outlier_attempts': 0}
+
+    class AdvHandler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_POST(self):
+            ln = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(ln)
+            if self.path.startswith('/v1/voices'):
+                adv_state['voice_paths'].append(self.path)
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                resp = b'{"ok":true}'
+                self.send_header('Content-Length', str(len(resp)))
+                self.end_headers()
+                self.wfile.write(resp)
+                return
+            pl = json.loads(body.decode('utf-8'))
+            adv_state['speech_calls'].append(pl)
+            txt = pl.get('input', '')
+            voice = pl.get('voice', '')
+            if 'OUTLIER_BEAT' in txt:
+                adv_state['outlier_attempts'] += 1
+                f0 = 196.0 if adv_state['outlier_attempts'] == 1 else 153.0
+                wav_b = _make_wav_bytes(_synth_voiced_harmonic(f0, dur_s=0.9, sr=48000, bright_gain=0.08), sr=48000)
+            elif 'CLEAN_BEAT_' in txt:
+                wav_b = _make_wav_bytes(_synth_voiced_harmonic(152.0, dur_s=0.9, sr=48000, bright_gain=0.08), sr=48000)
+            elif 'FEMALE_DRIFT' in txt:
+                wav_b = _make_wav_bytes(_synth_voiced_harmonic(252.0, dur_s=0.9, sr=48000, bright_gain=0.08), sr=48000)
+            elif 'FEMALE_BASE' in txt:
+                wav_b = _make_wav_bytes(_synth_voiced_harmonic(220.0, dur_s=0.9, sr=48000, bright_gain=0.08), sr=48000)
+            elif 'MALE_DRIFT' in txt:
+                wav_b = _make_wav_bytes(_synth_voiced_harmonic(150.0, dur_s=0.9, sr=48000, bright_gain=0.08), sr=48000)
+            elif 'MALE_BASE' in txt:
+                wav_b = _make_wav_bytes(_synth_voiced_harmonic(130.0, dur_s=0.9, sr=48000, bright_gain=0.08), sr=48000)
+            else:
+                wav_b = _make_wav_bytes(_synth_voiced_harmonic(152.0 if 'studio_clone_' in voice else 160.0, dur_s=0.9, sr=48000), sr=48000)
+            self.send_response(200)
+            self.send_header('Content-Type', 'audio/wav')
+            self.send_header('Content-Length', str(len(wav_b)))
+            self.end_headers()
+            self.wfile.write(wav_b)
+
+        def do_DELETE(self):
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            resp = b'{"ok":true}'
+            self.send_header('Content-Length', str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+
+    adv_srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), AdvHandler)
+    adv_port = adv_srv.server_address[1]
+    threading.Thread(target=adv_srv.serve_forever, daemon=True).start()
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            # (a) Clean ref audio (high SNR) -> denoise=false & (b) Outlier re-ranking in lock_tone=True
+            clean_ref = os.path.join(td, 'clean_ref.wav')
+            sil_gap = np.zeros(int(0.25 * 24000), dtype=np.float32)
+            ref_sig = np.concatenate([
+                sil_gap,
+                _synth_voiced_harmonic(152.0, dur_s=0.8, sr=24000, bright_gain=0.08),
+                sil_gap,
+                _synth_voiced_harmonic(153.0, dur_s=0.8, sr=24000, bright_gain=0.08),
+                sil_gap,
+            ])
+            _write_wav_file(clean_ref, ref_sig, sr=24000)
+            rr_items = [
+                {'text': 'CLEAN_BEAT_1 là câu nói tự nhiên đầu tiên của bài.', 'out_wav': os.path.join(td, 'rr0.wav'), 'ref_audio': clean_ref, 'emotion': 'neutral', 'speed': 1.0},
+                {'text': 'CLEAN_BEAT_2 là câu nói tự nhiên thứ hai trong cảnh.', 'out_wav': os.path.join(td, 'rr1.wav'), 'ref_audio': clean_ref, 'emotion': 'neutral', 'speed': 1.0},
+                {'text': 'CLEAN_BEAT_3 là câu nói tự nhiên thứ ba thật ổn định.', 'out_wav': os.path.join(td, 'rr2.wav'), 'ref_audio': clean_ref, 'emotion': 'neutral', 'speed': 1.0},
+                {'text': 'OUTLIER_BEAT là câu bị lệch cao độ cần được tạo lại ngay.', 'out_wav': os.path.join(td, 'rr3.wav'), 'ref_audio': clean_ref, 'emotion': 'neutral', 'speed': 1.0},
+            ]
+            GTN.doc_vina_batch(rr_items, sr=SR, base_url=f'http://127.0.0.1:{adv_port}', max_workers=1, acting_style='natural', lock_tone=True)
+            tr.check(cat, 'clone:clean_ref_denoise_false', any('denoise=false' in p for p in adv_state['voice_paths']), str(adv_state['voice_paths']))
+            tr.check(cat, 'best_of_k:only_outlier_rerolled', adv_state['outlier_attempts'] == 2 and len(adv_state['speech_calls']) == 5, f'outlier_attempts={adv_state["outlier_attempts"]} total_calls={len(adv_state["speech_calls"])}')
+            rr_f0s = [GTN.measure_voice_acoustic_signature(it['out_wav'])['f0_hz'] for it in rr_items]
+            rr_spread = 12.0 * math.log2(max(rr_f0s) / min(rr_f0s))
+            tr.check(cat, 'best_of_k:final_f0_spread_tight', rr_spread < 0.6, f'f0s={rr_f0s} spread={rr_spread:.2f}st')
+
+            # (c) Per-speaker harmonization when lock_tone=False (must NOT mix Nam & Nữ anchors!)
+            ps_items = [
+                {'text': 'MALE_BASE một câu mở đầu của nhân vật nam trầm ấm.', 'out_wav': os.path.join(td, 'pm0.wav'), 'voice': 'Quang Sơn', 'emotion': 'neutral', 'speed': 1.0},
+                {'text': 'MALE_BASE hai câu tiếp nối giữ nguyên giọng nam chuẩn.', 'out_wav': os.path.join(td, 'pm1.wav'), 'voice': 'Quang Sơn', 'emotion': 'neutral', 'speed': 1.0},
+                {'text': 'MALE_DRIFT ba câu của nhân vật nam bị trôi tông hơi cao.', 'out_wav': os.path.join(td, 'pm2.wav'), 'voice': 'Quang Sơn', 'emotion': 'neutral', 'speed': 1.0},
+                {'text': 'FEMALE_BASE một câu mở đầu của nhân vật nữ trong trẻo.', 'out_wav': os.path.join(td, 'pf0.wav'), 'voice': 'Ngọc Trân', 'emotion': 'neutral', 'speed': 1.0},
+                {'text': 'FEMALE_BASE hai câu tiếp nối giữ nguyên giọng nữ chuẩn.', 'out_wav': os.path.join(td, 'pf1.wav'), 'voice': 'Ngọc Trân', 'emotion': 'neutral', 'speed': 1.0},
+                {'text': 'FEMALE_DRIFT ba câu của nhân vật nữ bị trôi tông hơi cao.', 'out_wav': os.path.join(td, 'pf2.wav'), 'voice': 'Ngọc Trân', 'emotion': 'neutral', 'speed': 1.0},
+            ]
+            GTN.doc_vina_batch(ps_items, sr=SR, base_url=f'http://127.0.0.1:{adv_port}', max_workers=2, acting_style='natural', lock_tone=False)
+            m_f0s = [GTN.measure_voice_acoustic_signature(ps_items[i]['out_wav'])['f0_hz'] for i in (0, 1, 2)]
+            f_f0s = [GTN.measure_voice_acoustic_signature(ps_items[i]['out_wav'])['f0_hz'] for i in (3, 4, 5)]
+            m_spread_raw = 12.0 * math.log2(150.0 / 130.0)
+            m_spread_out = 12.0 * math.log2(max(m_f0s) / min(m_f0s))
+            f_spread_raw = 12.0 * math.log2(252.0 / 220.0)
+            f_spread_out = 12.0 * math.log2(max(f_f0s) / min(f_f0s))
+            tr.check(cat, 'per_speaker:male_stays_male', 120.0 <= float(np.median(m_f0s)) <= 142.0, f'm_f0s={m_f0s}')
+            tr.check(cat, 'per_speaker:female_stays_female', 208.0 <= float(np.median(f_f0s)) <= 236.0, f'f_f0s={f_f0s}')
+            tr.check(cat, 'per_speaker:male_spread_reduced', m_spread_out < m_spread_raw * 0.65, f'{m_spread_raw:.2f}st -> {m_spread_out:.2f}st ({m_f0s})')
+            tr.check(cat, 'per_speaker:female_spread_reduced', f_spread_out < f_spread_raw * 0.65, f'{f_spread_raw:.2f}st -> {f_spread_out:.2f}st ({f_f0s})')
+    finally:
+        adv_srv.shutdown()
+        adv_srv.server_close()
 
 
 def test_11_elevenlabs_mock_batch(tr: TestRunner) -> None:
@@ -946,6 +1071,35 @@ def test_13_voice_consistency_harmonizer(tr: TestRunner) -> None:
         for i in range(len(spds) - 1):
             tr.check(cat, f'speed_mono:{spds[i]}<{spds[i+1]}', durs[spds[i]] > durs[spds[i + 1]], f'{durs[spds[i]]:.3f}s vs {durs[spds[i+1]]:.3f}s')
         tr.check(cat, 'speed_ratio:1.35_vs_0.85', abs((durs[0.85] / durs[1.35]) - (1.35 / 0.85)) < 0.08, f'{durs[0.85]/durs[1.35]:.2f}x')
+
+    # 7. Rubberband formant-preserving check + 3-band EQ harmonization check
+    tr.check(cat, 'ffmpeg:has_rubberband', GTN._has_rubberband(), 'rubberband filter must be available locally')
+    with tempfile.TemporaryDirectory() as td:
+        rb_in = os.path.join(td, 'rb_in.wav')
+        _write_wav_file(rb_in, _synth_voiced_harmonic(155.0, dur_s=1.0, sr=SR, bright_gain=0.10), sr=SR)
+        rb_out = os.path.join(td, 'rb_out.wav')
+        GTN.master_voice_wav(rb_in, rb_out, speed=1.0, gain_db=0.0, sr=SR, emotion='neutral', apply_pitch=False, pitch_override_semitones=+2.5, engine_mode='vina', acting_style='natural')
+        sig_in = GTN.measure_voice_acoustic_signature(rb_in)
+        sig_rb = GTN.measure_voice_acoustic_signature(rb_out)
+        shift_meas = 12.0 * math.log2(sig_rb['f0_hz'] / max(1.0, sig_in['f0_hz']))
+        tr.check(cat, 'rubberband:pitch_shift_accurate', abs(shift_meas - 2.5) < 0.45, f'shift={shift_meas:.2f}st ({sig_in["f0_hz"]}->{sig_rb["f0_hz"]}Hz)')
+
+        # 3-band spectral EQ steering check (isolated per band so cross-band skirts don't mask measurements)
+        def _eq_sig(l_db=0.0, m_db=0.0, t_db=0.0, tag='x'):
+            op = os.path.join(td, f'eq_{tag}.wav')
+            GTN.master_voice_wav(
+                rb_in, op, speed=1.0, gain_db=0.0, sr=SR, emotion='neutral',
+                apply_pitch=False, low_eq_db=l_db, mid_eq_db=m_db, tilt_eq_db=t_db,
+                engine_mode='vina', acting_style='natural',
+            )
+            return GTN.measure_voice_acoustic_signature(op)
+
+        eq_lo_hi, eq_lo_lo = _eq_sig(l_db=+2.4, tag='lh'), _eq_sig(l_db=-2.4, tag='ll')
+        eq_mi_hi, eq_mi_lo = _eq_sig(m_db=+2.2, tag='mh'), _eq_sig(m_db=-2.2, tag='ml')
+        eq_ti_hi, eq_ti_lo = _eq_sig(t_db=+3.0, tag='th'), _eq_sig(t_db=-3.0, tag='tl')
+        tr.check(cat, 'eq3:low_band_steers', eq_lo_hi['low_db'] > eq_lo_lo['low_db'] + 1.5, f'{eq_lo_hi["low_db"]} vs {eq_lo_lo["low_db"]}')
+        tr.check(cat, 'eq3:mid_band_steers', eq_mi_hi['mid_db'] > eq_mi_lo['mid_db'] + 1.5, f'{eq_mi_hi["mid_db"]} vs {eq_mi_lo["mid_db"]}')
+        tr.check(cat, 'eq3:tilt_band_steers', eq_ti_hi['hi_mi_db'] > eq_ti_lo['hi_mi_db'] + 1.5, f'{eq_ti_hi["hi_mi_db"]} vs {eq_ti_lo["hi_mi_db"]}')
 
 
 def main() -> int:
