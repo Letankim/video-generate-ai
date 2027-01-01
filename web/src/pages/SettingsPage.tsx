@@ -83,12 +83,15 @@ export const SettingsPage: React.FC<Props> = ({ me, themeId, onChangeTheme }) =>
   const [chLogoMime, setChLogoMime] = useState<'image/png' | 'image/jpeg' | 'image/webp'>('image/png');
   const [chRemoveLogo, setChRemoveLogo] = useState(false);
   const [chSaving, setChSaving] = useState(false);
+  const [failedLogos, setFailedLogos] = useState<Record<string, boolean>>({});
   const logoInputRef = useRef<HTMLInputElement | null>(null);
 
   const loadChannels = useCallback(async () => {
     setChLoading(true);
     try {
-      setChannels(await fetchChannels());
+      const list = await fetchChannels();
+      setChannels(list);
+      setFailedLogos({});
     } catch {
       setChannels([]);
     } finally {
@@ -305,10 +308,12 @@ export const SettingsPage: React.FC<Props> = ({ me, themeId, onChangeTheme }) =>
                         padding: 10,
                       }}
                     >
-                      {ch.hasLogo ? (
+                      {ch.hasLogo && !failedLogos[ch.logoUrl] ? (
                         <img
+                          key={ch.logoUrl}
                           src={ch.logoUrl}
                           alt={ch.name}
+                          onError={() => setFailedLogos((prev) => ({ ...prev, [ch.logoUrl]: true }))}
                           style={{
                             maxHeight: 54,
                             maxWidth: '92%',

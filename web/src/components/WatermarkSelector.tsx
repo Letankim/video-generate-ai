@@ -28,12 +28,14 @@ const CHECKER_BG: React.CSSProperties = {
 export const WatermarkSelector: React.FC<Props> = ({ value, onChange, onOpenSettings }) => {
   const [channels, setChannels] = useState<ChannelProfile[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failedLogos, setFailedLogos] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const list = await fetchChannels();
       setChannels(list);
+      setFailedLogos({});
     } catch {
       setChannels([]);
     } finally {
@@ -155,10 +157,12 @@ export const WatermarkSelector: React.FC<Props> = ({ value, onChange, onOpenSett
                     value: ch.id,
                     label: (
                       <Space size={8}>
-                        {ch.hasLogo ? (
+                        {ch.hasLogo && !failedLogos[ch.logoUrl] ? (
                           <img
+                            key={ch.logoUrl}
                             src={ch.logoUrl}
                             alt={ch.name}
+                            onError={() => setFailedLogos((prev) => ({ ...prev, [ch.logoUrl]: true }))}
                             style={{ width: 28, height: 18, objectFit: 'contain', borderRadius: 3, background: '#0f172a', padding: 1 }}
                           />
                         ) : (
@@ -189,10 +193,12 @@ export const WatermarkSelector: React.FC<Props> = ({ value, onChange, onOpenSett
                     minHeight: 46,
                   }}
                 >
-                  {selected.hasLogo ? (
+                  {selected.hasLogo && !failedLogos[selected.logoUrl] ? (
                     <img
+                      key={selected.logoUrl}
                       src={selected.logoUrl}
                       alt={selected.name}
+                      onError={() => setFailedLogos((prev) => ({ ...prev, [selected.logoUrl]: true }))}
                       style={{
                         maxHeight: 34,
                         maxWidth: '65%',

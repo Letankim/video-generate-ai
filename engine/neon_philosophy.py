@@ -2649,10 +2649,28 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
                 raise RuntimeError('Lỗi vẽ JS: ' + js_errs[0])
             return {'ok': True, 'loai': 'triet_ly', 'frames': len(req_frames), 'seconds': round(total_s, 1)}
 
-        cover_uri = pg.evaluate('t => window.renderFrame(t)', min(total_s * 0.14, total_s - 0.2))
+        s0_t1 = float(scenes[0].get('t1') or 5.0) if scenes else total_s * 0.3
+        t_cover = min(max(1.8, s0_t1 * 0.45), max(0.5, total_s - 0.3))
+        cover_uri = pg.evaluate('t => window.renderFrame(t)', t_cover)
         tmp_png = os.path.join(work, 'cover.png')
         open(tmp_png, 'wb').write(base64.b64decode(cover_uri.split(',', 1)[1]))
-        subprocess.run([FF, '-v', 'error', '-y', '-i', tmp_png, '-q:v', '3', os.path.join(out, 'bia.jpg')], check=True)
+        bia_out = os.path.join(out, 'bia.jpg')
+        try:
+            import thumbnail_pro as TH
+            TH.generate_pro_thumbnail(
+                tmp_png, bia_out,
+                engine='triet_ly',
+                title=meta['title'],
+                script=job.get('script', ''),
+                width=W, height=H,
+                accent_theme=accent_id,
+                show_brand=show_brand,
+                brand_label=brand_text,
+                watermark=job.get('watermark'),
+            )
+        except Exception as _bia_err:
+            log(f'[Triết Lý] fallback bìa gốc: {_bia_err}')
+            subprocess.run([FF, '-v', 'error', '-y', '-i', tmp_png, '-q:v', '3', bia_out], check=True)
 
         vid_tmp = os.path.join(work, 'vid.mp4')
         ff_proc = subprocess.Popen(

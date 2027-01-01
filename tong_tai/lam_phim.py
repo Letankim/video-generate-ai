@@ -51,7 +51,28 @@ def lam(job, out, gd=None, che='ca'):
         D.log(f'Giọng xong sau {time.time() - t0:.0f}s'); dai = [round(len(x) / D.SR, 3) for x in giong]; tl = pg.evaluate('d=>dung(kb,d)', dai)
         w, env = D.tron_tieng(tl, giong, job.get('nhac') or kb['nhac'], float(job.get('nhac_vol', 50)), tam); json.dump({'script': job['script'], 'dai': dai, 'env': env, 'show_brand': show_brand, 'studio': studio_cfg}, open(f'{tam}/du_lieu.json', 'w', encoding='utf-8'), ensure_ascii=False)
         ban = [n for n in ('doc', 'ngang') if che in ('ca', n)]; pg.evaluate('async()=>{await nap(kb)}')
-        for n in ban: pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920}', int(n == 'ngang')); open(f'{out}/bia_{n}.jpg', 'wb').write(anh(pg, "n=>{bia(n);return C.toDataURL('image/jpeg',.92)}", int(n == 'ngang')))
+        for n in ban:
+            is_ng = int(n == 'ngang')
+            bw, bh = (1920, 1080) if is_ng else (1080, 1920)
+            pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920}', is_ng)
+            bia_out = f'{out}/bia_{n}.jpg'
+            try:
+                import thumbnail_pro as TH
+                t_hero = min(float(tl['T']) * 0.25, 4.5)
+                hero_png = os.path.join(tam, f'bia_hero_{n}.png')
+                open(hero_png, 'wb').write(anh(pg, "([t,n])=>{ve(t,n);return C.toDataURL('image/png')}", [t_hero, is_ng]))
+                TH.generate_pro_thumbnail(
+                    hero_png, bia_out,
+                    engine='kich_tinh',
+                    title=kb['ten'],
+                    script=job['script'],
+                    width=bw, height=bh,
+                    show_brand=show_brand,
+                    watermark=job.get('watermark'),
+                )
+            except Exception as _bia_err:
+                D.log('Fallback bìa kịch tính:', _bia_err)
+                open(bia_out, 'wb').write(anh(pg, "n=>{bia(n);return C.toDataURL('image/jpeg',.92)}", is_ng))
         br.close(); assert not loi, loi
     N = int(tl['T'] * FPS); may = max(2, os.cpu_count() or 2); khuc = max(120, -(-N // (may * 2))); viec = [(n, a, min(N, a + khuc)) for n in ban for a in range(0, N, khuc)]; chay = []
     while viec or chay:

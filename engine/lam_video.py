@@ -1507,48 +1507,46 @@ class Chapter:
 
 
 # =========================================================== ảnh bìa cho TikTok / Reels / Shorts
-def make_cover(b, title, outpath, brand_label='AI VIDEO STUDIO PRO', show_brand=True):
-    """Ảnh bìa 9:16 chuẩn thương mại. Lưới hồ sơ TikTok chỉ hiện phần giữa 3:4 (y 240..1680), nên chữ và hình đặt gọn trong đó."""
-    im = Image.fromarray(paper(W, H, seed=7)).convert('RGBA')
-    d = ImageDraw.Draw(im)
-    y = 320
-    if show_brand:
-        tag = VP.detect_cover_tag(title, b['say'], brand_label)
-        f = F(44, 'ExtraBold'); tw = d.textlength(tag, font=f)
-        d.rounded_rectangle(((W - tw) / 2 - 36, 300, (W + tw) / 2 + 36, 376), radius=38, fill=BLUE)
-        d.text(((W - tw) / 2, 310), tag, font=f, fill=(15, 23, 42) if ACTIVE_THEME['dark'] else 'white')
-        y = 410
-    # tiêu đề viết tay thật to
-    big = hand_text(b['big'], 190 if len(b['big']) <= 10 else 150, RED, 980)
-    im.alpha_composite(Image.fromarray(big), ((W - big.shape[1]) // 2, y)); y += int(big.shape[0] * 0.9)
-    if b['small']:
-        sm = hand_text(b['small'], 104, INK, 980)
-        im.alpha_composite(Image.fromarray(sm), ((W - sm.shape[1]) // 2, y)); y += sm.shape[0]
-    # hình màu
-    if b.get('image') and b['image'] != 'logo' and not b['image'].startswith('@'):
-        if b['image'].startswith('comp/') or SC.has_component(b['image']):
-            pic = SC.render_component(b['image'], size=760).convert('RGBA')
-        else:
-            pic = Image.open(A + (b['image'] if b['image'].startswith('truong/') else 'kho/' + b['image'] + '.png')).convert('RGBA')
-        room = 1560 - y - 20
-        k = min(900 / pic.width, room / pic.height)
-        if k > 0.2:
-            pic = pic.resize((int(pic.width * k), int(pic.height * k)), Image.LANCZOS)
-            im.alpha_composite(pic, ((W - pic.width) // 2, y + 10))
-    if show_brand:
-        # đáy tối dần (chỗ TikTok in số lượt xem) + logo
-        g = np.zeros((H, W, 4), np.uint8); g[:, :, :3] = (24, 34, 64)
-        al = np.zeros(H, np.float32); al[1460:1860] = np.linspace(0, 0.56, 400); al[1860:] = 0.56
-        g[:, :, 3] = (al[:, None] * 255).astype(np.uint8)
-        im.alpha_composite(Image.fromarray(g))
-        logo = Image.open(A + 'logo.png').convert('RGBA'); logo.thumbnail((300, 110))
-        pad = 12
-        lg_bg = Image.new('RGBA', (logo.width + pad * 2, logo.height + pad * 2), (0, 0, 0, 0))
-        ImageDraw.Draw(lg_bg).rounded_rectangle((0, 0, lg_bg.width - 1, lg_bg.height - 1), radius=18, fill=(255, 255, 255, 240))
-        lg_bg.alpha_composite(logo, (pad, pad))
-        im.alpha_composite(lg_bg, (W - lg_bg.width - 54, 1510))
-    im.convert('RGB').save(outpath, quality=92)
-    return outpath
+def make_cover(
+    b,
+    title,
+    outpath,
+    brand_label='AI VIDEO STUDIO PRO',
+    show_brand=True,
+    script='',
+    watermark=None,
+    hero_frame=None,
+):
+    """Ảnh bìa chuyên nghiệp chuẩn biên tập cho TikTok / Reels / Shorts (vùng an toàn 3:4)."""
+    import thumbnail_pro as TH
+    hero_im = None
+    if b.get('image') and b['image'] != 'logo' and not str(b['image']).startswith('@'):
+        try:
+            if b['image'].startswith('comp/') or SC.has_component(b['image']):
+                pic = SC.render_component(b['image'], size=820).convert('RGBA')
+            else:
+                pic = Image.open(A + (b['image'] if b['image'].startswith('truong/') else 'kho/' + b['image'] + '.png')).convert('RGBA')
+            bg = Image.new('RGBA', (max(760, pic.width + 64), max(620, pic.height + 64)), (255, 252, 246, 255))
+            bg.alpha_composite(pic, ((bg.width - pic.width) // 2, (bg.height - pic.height) // 2))
+            hero_im = bg.convert('RGB')
+        except Exception:
+            hero_im = None
+    if hero_im is None and hero_frame is not None:
+        hero_im = hero_frame
+    hook_txt = (b.get('say') or '').strip() if not script else ''
+    return TH.generate_pro_thumbnail(
+        hero_im,
+        outpath,
+        engine='vetay',
+        title=title or b.get('big') or 'Giải thích nhanh',
+        script=script or b.get('say') or '',
+        hook=hook_txt,
+        width=W,
+        height=H,
+        show_brand=show_brand,
+        brand_label=brand_label,
+        watermark=watermark,
+    )
 
 
 # =========================================================== tự kiểm tra video sau khi làm
@@ -1983,7 +1981,16 @@ def make(job, outdir):
     ff.stdin.close(); ff.wait()
     title = d.get('title') or blocks[0]['big']
     try:
-        make_cover(blocks[0], title, os.path.join(outdir, 'bia.jpg'), brand_name or 'AI VIDEO STUDIO PRO', show_brand=show_brand)
+        make_cover(
+            blocks[0],
+            title,
+            os.path.join(outdir, 'bia.jpg'),
+            brand_name or 'AI VIDEO STUDIO PRO',
+            show_brand=show_brand,
+            script=job.get('script', ''),
+            watermark=job.get('watermark'),
+            hero_frame=cover,
+        )
     except Exception as e:                                         # bìa lỗi: dùng khung hình trong video
         log('Không vẽ được bìa:', e)
         if cover is not None:

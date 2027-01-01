@@ -651,7 +651,33 @@ def dung(job, out):
         else: ban = [('video.mp4', 0), ('video_ngang.mp4', 1)]                         # cả hai: chung giọng, chung nhịp
         khung = 'ngang' if ban == [('video.mp4', 1)] else 'doc' if len(ban) == 1 else 'ca_hai'
         pg.evaluate("async e=>{window.ENV=e;window.G=document.getElementById('c').getContext('2d',{alpha:false});const sc=document.createElement('canvas');window._SC=sc;window._SG=sc.getContext('2d',{alpha:false});await KC.load([tl]);window.KH=(t,n)=>{const c=document.getElementById('c');KC.draw(G,tl,t,x=>ENV[Math.floor(x*60)]||0,n);sc.width=n?1280:720;sc.height=n?720:1280;_SG.drawImage(c,0,0,sc.width,sc.height);return sc.toDataURL('image/jpeg',.86)}}", env)
-        bia = pg.evaluate("o=>{const c=document.getElementById('c');c.width=o.ngang?1920:1080;c.height=o.ngang?1080:1920;KC.bia(c.getContext('2d'),tl,o);return c.toDataURL('image/jpeg',.92)}", {**(job.get('bia') or {}), 'ngang': 1 if khung == 'ngang' else 0}); open(os.path.join(out, 'bia.jpg'), 'wb').write(base64.b64decode(bia.split(',')[1]))
+        is_wide_bia = (khung == 'ngang')
+        bw_bia, bh_bia = (1920, 1080) if is_wide_bia else (1080, 1920)
+        bia_out = os.path.join(out, 'bia.jpg')
+        try:
+            import thumbnail_pro as TH
+            c0_t1 = float(tl['canh'][0]['t1']) if tl.get('canh') else tl['T'] * 0.3
+            t_hero = min(float(tl['T']) * 0.22, max(1.5, c0_t1 * 0.55))
+            raw_hero_uri = pg.evaluate(
+                "([t,n])=>{const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920;KC.draw(c.getContext('2d',{alpha:false}),tl,t,x=>ENV[Math.floor(x*60)]||0,n);return c.toDataURL('image/png')}",
+                [t_hero, 1 if is_wide_bia else 0],
+            )
+            tmp_hero = os.path.join(work, 'bia_hero.png')
+            open(tmp_hero, 'wb').write(base64.b64decode(raw_hero_uri.split(',', 1)[1]))
+            TH.generate_pro_thumbnail(
+                tmp_hero, bia_out,
+                engine='ke_chuyen',
+                title=kb.get('ten') or 'Câu chuyện đáng xem',
+                script=job.get('script', ''),
+                width=bw_bia, height=bh_bia,
+                show_brand=show_brand,
+                brand_label=kenh_val or '',
+                watermark=job.get('watermark'),
+            )
+        except Exception as _bia_err:
+            log('Fallback bìa kể chuyện:', _bia_err)
+            bia = pg.evaluate("o=>{const c=document.getElementById('c');c.width=o.ngang?1920:1080;c.height=o.ngang?1080:1920;KC.bia(c.getContext('2d'),tl,o);return c.toDataURL('image/jpeg',.92)}", {**(job.get('bia') or {}), 'ngang': 1 if is_wide_bia else 0})
+            open(bia_out, 'wb').write(base64.b64decode(bia.split(',')[1]))
         if n <= 120:
             for ten_f, ng in ban:
                 pg.evaluate("n=>{const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920}", ng)

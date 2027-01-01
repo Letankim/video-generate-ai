@@ -121,8 +121,30 @@ def main():
             t_bia = max(0.5, min(float(job['shots'][0].get('seconds', 4)) * 0.5, T - 0.5))
         else:
             t_bia = min(T * 0.28, max(0.5, T - 0.5))
-        bia_b64 = pg.evaluate("t=>ve(t).toDataURL('image/jpeg',.93)", t_bia).split(',')[1]
-        open(f'{out}/bia.jpg', 'wb').write(base64.b64decode(bia_b64))
+        bia_raw = base64.b64decode(pg.evaluate("t=>ve(t).toDataURL('image/png')", t_bia).split(',')[1])
+        bia_out = f'{out}/bia.jpg'
+        try:
+            from PIL import Image as _PILImage
+            import thumbnail_pro as TH
+            raw_im = _PILImage.open(io.BytesIO(bia_raw)).convert('RGB')
+            shots_txt = ' '.join(
+                f"{sh.get('title', '')}. {sh.get('sub', '')}"
+                for sh in ((job or {}).get('shots') or [])
+                if isinstance(sh, dict)
+            )
+            TH.generate_pro_thumbnail(
+                raw_im, bia_out,
+                engine='anime',
+                title=str((job or {}).get('title') or src),
+                script=shots_txt,
+                width=1080, height=1920,
+                show_brand=True,
+                brand_label=str((job or {}).get('brand') or ''),
+                watermark=(job or {}).get('watermark'),
+            )
+        except Exception as _bia_err:
+            print(f'Fallback bìa Anime 3D: {_bia_err}', flush=True)
+            open(bia_out, 'wb').write(base64.b64decode(pg.evaluate("t=>ve(t).toDataURL('image/jpeg',.93)", t_bia).split(',')[1]))
         b.close()
         assert not loi, loi
 

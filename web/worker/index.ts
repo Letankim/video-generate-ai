@@ -697,21 +697,29 @@ export default {
     }
 
     // Public signed channel watermark logo endpoint (fetched by browser previews & GitHub Actions renderers)
-    const wmLogoMatch = p.match(/^\/wmlogo\/(ch_[a-z0-9]+)\/([a-f0-9]{16,64})$/);
+    const wmLogoMatch = p.match(/^\/wmlogo\/(ch_[A-Za-z0-9_-]{4,48})\/([A-Za-z0-9_-]{8,64})$/);
     if (wmLogoMatch && req.method === 'GET') {
       const ch = await channelsDb(env).getChannelById(wmLogoMatch[1]);
       if (!ch || !ch.logo_data || ch.logo_token !== wmLogoMatch[2]) {
         return new Response('Not found', { status: 404 });
       }
-      const binStr = atob(ch.logo_data);
-      const bytes = new Uint8Array(binStr.length);
-      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-      return new Response(bytes, {
-        headers: {
-          'content-type': ch.logo_mime || 'image/png',
-          'cache-control': 'public, max-age=86400',
-        },
-      });
+      try {
+        const cleanB64 = String(ch.logo_data)
+          .replace(/^data:image\/[a-z0-9.+-]+;base64,/i, '')
+          .replace(/\s+/g, '');
+        const binStr = atob(cleanB64);
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        return new Response(bytes, {
+          headers: {
+            'content-type': ch.logo_mime || 'image/png',
+            'cache-control': 'public, max-age=86400, immutable',
+            'x-content-type-options': 'nosniff',
+          },
+        });
+      } catch {
+        return new Response('Not found', { status: 404 });
+      }
     }
 
     // Public shared scene & character engine assets for live Studio previews (zero secret data)

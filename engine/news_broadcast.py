@@ -1204,9 +1204,27 @@ def make(job: dict, outdir: str) -> dict:
             br.close()
             return {'ok': True, 'proofs': len(only)}
 
-        # Ảnh bìa
-        pg.evaluate('window.renderAt(0.8)')
-        pg.screenshot(path=os.path.join(outdir, 'bia.jpg'), type='jpeg', quality=92)
+        # Ảnh bìa chuyên nghiệp
+        t_bia = min(1.8, max(0.8, total * 0.22))
+        pg.evaluate(f'window.renderAt({t_bia:.3f})')
+        tmp_bia = os.path.join(work, 'cover_raw.png')
+        bia_out = os.path.join(outdir, 'bia.jpg')
+        pg.screenshot(path=tmp_bia, type='png')
+        try:
+            import thumbnail_pro as TH
+            TH.generate_pro_thumbnail(
+                tmp_bia, bia_out,
+                engine='ban_tin',
+                title=meta['title'],
+                script=job.get('script', ''),
+                width=W, height=H,
+                show_brand=bool(meta.get('show_brand', True)),
+                brand_label=str(meta.get('brand') or job.get('brand') or ''),
+                watermark=job.get('watermark'),
+            )
+        except Exception as _bia_err:
+            log('Fallback bìa bản tin:', _bia_err)
+            pg.screenshot(path=bia_out, type='jpeg', quality=92)
 
         ff = subprocess.Popen(
             [FF, '-v', 'error', '-y', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-framerate', str(FPS),

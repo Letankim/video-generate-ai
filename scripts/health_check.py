@@ -28,6 +28,7 @@ PY_FILES = [
     'engine/media_fetcher.py',
     'engine/news_broadcast.py',
     'engine/neon_philosophy.py',
+    'engine/thumbnail_pro.py',
     'ke_chuyen/dung_phim.py',
     'tong_tai/lam_phim.py',
 ]
@@ -1525,6 +1526,51 @@ def check_io_standard() -> None:
     print(f'[OK]   I/O broadcast standard & watermark overlay (0 SyntaxWarning, 6-engine normalize_job, {len(nhac_meta)} music tracks, H.264 yuv420p 1080x1920 + AAC 48kHz stereo -14 LUFS, WM diff_tr={diff_tr:.1f})')
 
 
+def check_pro_thumbnails() -> None:
+    """Kiểm thử sinh ảnh bìa chuyên nghiệp cho cả 6 engine ở cả 2 tỉ lệ 9:16 và 16:9."""
+    import tempfile
+    import numpy as np
+    from PIL import Image, ImageDraw
+    sys.path.insert(0, os.path.join(ROOT, 'engine'))
+    import thumbnail_pro as TH
+
+    cases = [
+        ('triet_ly', 'Đợi Thời Điểm Hoàn Hảo Là Cách Trì Hoãn Đau Nhất', 'Ta cứ tự nhủ: đợi khi nào rảnh hơn, đủ tự tin rồi mới làm.'),
+        ('kich_tinh', 'Cú Lật Mặt Ngay Trên Sân Khấu Ra Mắt 500 Tỷ', 'Sếp ơi, toàn bộ bằng chứng thử nghiệm đã bị lộ rồi!'),
+        ('ke_chuyen', 'Hành Trình 5 Năm Từ Căn Phòng Trọ Tới Nhà Riêng', 'Không ai tin tôi làm được cho đến ngày nhận chìa khóa.'),
+        ('vetay', 'Tại Sao Càng Làm Nhiều Bạn Càng Mệt Mỏi?', 'Não người không được thiết kế để chuyển việc liên tục mỗi phút.'),
+        ('ban_tin', 'Làn Sóng AI Tự Động Hóa Tác Động Mạnh Tới Thị Trường', 'Nhiều doanh nghiệp Việt đã cắt giảm 40% thời gian dựng nội dung.'),
+        ('anime', 'Mưa Cuối Hẻm Và Lời Hẹn Bị Bỏ Quên', 'Khoảnh khắc đèn phố bật sáng, tôi hiểu có những người không quay lại.'),
+    ]
+    with tempfile.TemporaryDirectory() as td:
+        bg_im = Image.new('RGB', (1080, 1920), (22, 28, 42))
+        d = ImageDraw.Draw(bg_im)
+        d.ellipse([240, 620, 840, 1220], fill=(196, 143, 54))
+        d.rectangle([0, 1250, 1080, 1920], fill=(12, 16, 28))
+
+        logo_p = os.path.join(td, 'logo.png')
+        lg = Image.new('RGBA', (320, 96), (0, 0, 0, 0))
+        ImageDraw.Draw(lg).rounded_rectangle([4, 4, 316, 92], radius=14, fill=(244, 239, 230, 255))
+        lg.save(logo_p, format='PNG')
+
+        for eng, title, script in cases:
+            for (tw, th), use_wm in [((1080, 1920), True), ((1920, 1080), False)]:
+                out_p = os.path.join(td, f'{eng}_{tw}x{th}.jpg')
+                TH.generate_pro_thumbnail(
+                    bg_im, out_p,
+                    engine=eng, title=title, script=script,
+                    width=tw, height=th,
+                    show_brand=True, brand_label='Studio Pro',
+                    watermark={'enabled': True, 'logo_path': logo_p, 'opacity': 0.9} if use_wm else None,
+                )
+                assert os.path.isfile(out_p) and os.path.getsize(out_p) > 8000, f'Bad thumb size: {out_p}'
+                arr = np.asarray(Image.open(out_p).convert('RGB'), dtype=np.float32)
+                assert arr.shape == (th, tw, 3), f'Wrong shape {arr.shape} vs {(th, tw, 3)}'
+                std_val = float(np.std(arr))
+                assert std_val > 28.0, f'Low-contrast flat thumbnail {eng} {tw}x{th}: std={std_val:.1f}'
+    print('[OK]   Pro thumbnail generator (6 engines × 9:16 & 16:9, Vietnamese typography, watermark, contrast verified)')
+
+
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
     run(['node', 'scripts/build_characters.mjs', '--check'], 'Character catalog sync & integrity (1,500+ chars)')
@@ -1537,6 +1583,7 @@ def main() -> None:
     check_cjk()
     check_sfx()
     check_io_standard()
+    check_pro_thumbnails()
     check_illustrated_bgs()
     check_script_resolution()
     check_no_character_overlap()
