@@ -1,8 +1,33 @@
+export type UserPlan = 'trial' | 'standard' | 'pro' | 'unlimited';
+export type VideoEngineKey = 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'ban_tin' | 'triet_ly' | 'anime';
+
+export const USER_PLAN_OPTIONS: { value: UserPlan; label: string; color: string }[] = [
+  { value: 'trial', label: 'Dùng thử', color: 'gold' },
+  { value: 'standard', label: 'Tiêu chuẩn', color: 'blue' },
+  { value: 'pro', label: 'Chuyên nghiệp', color: 'purple' },
+  { value: 'unlimited', label: 'Không giới hạn', color: 'green' },
+];
+
+export const VIDEO_ENGINE_OPTIONS: { value: VideoEngineKey; label: string; short: string; color: string }[] = [
+  { value: 'vetay', label: 'HD Vẽ Tay', short: 'Vẽ Tay', color: 'blue' },
+  { value: 'ke_chuyen', label: 'Kể Chuyện 2D', short: 'Kể Chuyện', color: 'green' },
+  { value: 'kich_tinh', label: 'Phim Kịch Tính', short: 'Kịch Tính', color: 'magenta' },
+  { value: 'ban_tin', label: 'Bản Tin & Tài Liệu', short: 'Bản Tin', color: 'red' },
+  { value: 'triet_ly', label: 'Triết Lý', short: 'Triết Lý', color: 'geekblue' },
+  { value: 'anime', label: 'Anime 3D', short: 'Anime 3D', color: 'purple' },
+];
+
 export interface AuthUser {
   id: string;
   email: string;
   fullName: string;
   role: 'admin' | 'user';
+  plan?: UserPlan;
+  videoLimit?: number | null;
+  videosUsed?: number;
+  allowedEngines?: VideoEngineKey[] | null;
+  expiresAt?: string | null;
+  isExpired?: boolean;
 }
 
 export interface MeResponse {
@@ -76,6 +101,13 @@ export interface AdminUserRow {
   fullName: string;
   role: 'admin' | 'user';
   isActive: boolean;
+  plan: UserPlan;
+  videoLimit: number | null;
+  videosUsed: number;
+  allowedEngines: VideoEngineKey[] | null;
+  expiresAt: string | null;
+  isExpired: boolean;
+  note: string;
   videoCount: number;
   shareCount: number;
   createdAt: string;

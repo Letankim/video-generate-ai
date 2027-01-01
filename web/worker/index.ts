@@ -21,11 +21,15 @@ import {
   SESSION_TTL_MS,
   signSession,
   signShareUnlock,
+  UserPlan,
   UserRole,
+  VALID_VIDEO_ENGINES,
+  VideoEngineKey,
   verifyPassword,
   verifySession,
   verifyShareUnlock,
 } from './auth';
+import type { UserRow } from './db';
 import {
   buildAnimeJob,
   buildDramaJob,
@@ -146,6 +150,100 @@ function formatShare(s: VideoShareRow, origin: string) {
   };
 }
 
+const ENGINE_LABELS: Record<VideoEngineKey, string> = {
+  vetay: 'HD Vẽ Tay',
+  ke_chuyen: 'Kể Chuyện 2D',
+  kich_tinh: 'Phim Kịch Tính',
+  ban_tin: 'Bản Tin & Tài Liệu',
+  triet_ly: 'Triết Lý',
+  anime: 'Anime 3D',
+};
+
+const VALID_USER_PLANS: readonly UserPlan[] = ['trial', 'standard', 'pro', 'unlimited'];
+
+function parsePlan(raw: unknown, fallback: UserPlan = 'unlimited'): UserPlan {
+  const s = String(raw || '').trim().toLowerCase() as UserPlan;
+  return VALID_USER_PLANS.includes(s) ? s : fallback;
+}
+
+function parseAllowedEngines(raw: unknown): VideoEngineKey[] | null {
+  let list: string[] = [];
+  if (Array.isArray(raw)) {
+    list = raw.map((x) => String(x || '').trim());
+  } else if (typeof raw === 'string' && raw.trim()) {
+    list = raw.split(',').map((x) => x.trim());
+  } else {
+    return null;
+  }
+  const clean = [...new Set(list)].filter((x): x is VideoEngineKey =>
+    (VALID_VIDEO_ENGINES as readonly string[]).includes(x)
+  );
+  if (clean.length === 0 || clean.length === VALID_VIDEO_ENGINES.length) return null;
+  return clean;
+}
+
+function serializeAllowedEngines(raw: unknown): string {
+  const parsed = parseAllowedEngines(raw);
+  return parsed ? parsed.join(',') : '';
+}
+
+function parseVideoLimit(raw: unknown): number | null {
+  if (raw === null || raw === undefined || raw === '' || raw === false) return null;
+  const n = Math.floor(Number(raw));
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.min(100000, n);
+}
+
+function formatPublicUser(dbUser: Omit<UserRow, 'password_hash'>): AuthUserPublic {
+  const isAdmin = dbUser.role === 'admin';
+  const expiresAt = isAdmin ? null : dbUser.expires_at || null;
+  const isExpired = !!(expiresAt && Date.parse(expiresAt) < Date.now());
+  return {
+    id: dbUser.id,
+    email: dbUser.email,
+    fullName: dbUser.full_name,
+    role: dbUser.role,
+    plan: isAdmin ? 'unlimited' : parsePlan(dbUser.plan, 'unlimited'),
+    videoLimit: isAdmin ? null : dbUser.video_limit ?? null,
+    videosUsed: Number(dbUser.videos_used || 0),
+    allowedEngines: isAdmin ? null : parseAllowedEngines(dbUser.allowed_engines),
+    expiresAt,
+    isExpired,
+  };
+}
+
+async function assertCanCreateVideo(
+  env: Env,
+  currentUser: AuthUserPublic,
+  engine: VideoEngineKey
+): Promise<Response | null> {
+  if (currentUser.role === 'admin') return null;
+  const dbUser = await authDb(env).getUserById(currentUser.id);
+  if (!dbUser || dbUser.is_active !== 1) {
+    return errRes('Tài khoản của bạn đang bị khóa. Vui lòng liên hệ quản trị viên.', 403);
+  }
+  if (dbUser.expires_at && Date.parse(dbUser.expires_at) < Date.now()) {
+    return errRes('Tài khoản dùng thử đã hết hạn sử dụng. Vui lòng liên hệ quản trị viên để gia hạn hoặc nâng cấp.', 403);
+  }
+  const allowed = parseAllowedEngines(dbUser.allowed_engines);
+  if (allowed && !allowed.includes(engine)) {
+    const allowedText = allowed.map((k) => ENGINE_LABELS[k] || k).join(', ');
+    return errRes(
+      `Tài khoản của bạn chưa được mở quyền tạo loại video "${ENGINE_LABELS[engine] || engine}". Hiện tài khoản được dùng: ${allowedText}.`,
+      403
+    );
+  }
+  const limit = dbUser.video_limit;
+  const used = Number(dbUser.videos_used || 0);
+  if (limit !== null && limit !== undefined && limit > 0 && used >= limit) {
+    return errRes(
+      `Bạn đã dùng hết hạn mức tạo video (${used}/${limit} video). Vui lòng liên hệ để mua thêm lượt hoặc nâng cấp gói.`,
+      403
+    );
+  }
+  return null;
+}
+
 async function getCurrentUser(req: Request, env: Env, verifyLive = false): Promise<AuthUserPublic | null> {
   const secret = getSigningSecret(env);
   const session = await verifySession(cookieVal(req, SESSION_COOKIE), secret);
@@ -162,12 +260,7 @@ async function getCurrentUser(req: Request, env: Env, verifyLive = false): Promi
   if (!dbUser || dbUser.is_active !== 1 || dbUser.token_version !== session.tv) {
     return null;
   }
-  return {
-    id: dbUser.id,
-    email: dbUser.email,
-    fullName: dbUser.full_name,
-    role: dbUser.role,
-  };
+  return formatPublicUser(dbUser);
 }
 
 async function assertCanAccessVideo(user: AuthUserPublic, env: Env, engine: string, id: string): Promise<boolean> {
@@ -750,12 +843,7 @@ export default {
       if (dbUser.is_active !== 1) return errRes('Tài khoản này đã bị tạm khóa. Vui lòng liên hệ quản trị viên.', 403);
       const ok = await verifyPassword(password, dbUser.password_hash);
       if (!ok) return errRes('Email hoặc mật khẩu không đúng.', 401);
-      const user: AuthUserPublic = {
-        id: dbUser.id,
-        email: dbUser.email,
-        fullName: dbUser.full_name,
-        role: dbUser.role,
-      };
+      const user = formatPublicUser(dbUser);
       const sessionToken = await signSession(
         {
           uid: user.id,
@@ -789,14 +877,14 @@ export default {
         password_hash,
         full_name: fullName,
         role: 'user',
+        plan: 'trial',
+        video_limit: 3,
+        allowed_engines: '',
+        expires_at: parseExpiry(7),
+        note: 'Tự đăng ký (Dùng thử mặc định)',
       });
       if (!created.ok || !created.user) return errRes(created.error || 'Email này đã được đăng ký.', 409);
-      const user: AuthUserPublic = {
-        id: created.user.id,
-        email: created.user.email,
-        fullName: created.user.full_name,
-        role: created.user.role,
-      };
+      const user = formatPublicUser(created.user);
       const sessionToken = await signSession(
         {
           uid: user.id,
@@ -928,21 +1016,34 @@ export default {
           const totalVideos = videoCounts.reduce((acc, x) => acc + x.count, 0);
           const activeShares = shareCounts.reduce((acc, x) => acc + x.count, 0);
           return jsonRes({
-            users: users.map((u) => ({
-              id: u.id,
-              email: u.email,
-              fullName: u.full_name,
-              role: u.role,
-              isActive: u.is_active === 1,
-              videoCount: vMap.get(u.id) || 0,
-              shareCount: sMap.get(u.id) || 0,
-              createdAt: u.created_at,
-              updatedAt: u.updated_at,
-            })),
+            users: users.map((u) => {
+              const isAdmin = u.role === 'admin';
+              const expiresAt = isAdmin ? null : u.expires_at || null;
+              const isExpired = !!(expiresAt && Date.parse(expiresAt) < Date.now());
+              return {
+                id: u.id,
+                email: u.email,
+                fullName: u.full_name,
+                role: u.role,
+                isActive: u.is_active === 1,
+                plan: isAdmin ? 'unlimited' : parsePlan(u.plan, 'unlimited'),
+                videoLimit: isAdmin ? null : u.video_limit ?? null,
+                videosUsed: Number(u.videos_used || 0),
+                allowedEngines: isAdmin ? null : parseAllowedEngines(u.allowed_engines),
+                expiresAt,
+                isExpired,
+                note: String(u.note || ''),
+                videoCount: vMap.get(u.id) || 0,
+                shareCount: sMap.get(u.id) || 0,
+                createdAt: u.created_at,
+                updatedAt: u.updated_at,
+              };
+            }),
             allowRegister: allowRegVal !== '0',
             stats: {
               totalUsers: users.length,
               adminCount: users.filter((u) => u.role === 'admin').length,
+              trialCount: users.filter((u) => u.role !== 'admin' && (u.plan === 'trial' || (u.video_limit !== null && u.video_limit > 0))).length,
               totalVideos,
               activeShares,
               dbEngine: 'Cloudflare Workers SQLite (3 shards)',
@@ -955,6 +1056,12 @@ export default {
             password?: string;
             fullName?: string;
             role?: UserRole;
+            plan?: UserPlan;
+            videoLimit?: number | null;
+            allowedEngines?: string[] | string | null;
+            expiresInDays?: number | null;
+            expiresAt?: string | null;
+            note?: string;
           };
           const email = normalizeEmail(body.email);
           const password = String(body.password || '');
@@ -963,6 +1070,18 @@ export default {
           if (!isValidEmail(email)) return errRes('Địa chỉ Email không hợp lệ.', 400);
           if (password.length < 6) return errRes('Mật khẩu phải có ít nhất 6 ký tự.', 400);
           if (!fullName) return errRes('Vui lòng nhập họ và tên.', 400);
+          const plan: UserPlan = role === 'admin' ? 'unlimited' : parsePlan(body.plan, 'trial');
+          const videoLimit = role === 'admin' ? null : parseVideoLimit(body.videoLimit);
+          const allowedEnginesStr = role === 'admin' ? '' : serializeAllowedEngines(body.allowedEngines);
+          const expiresAt =
+            role === 'admin'
+              ? null
+              : body.expiresInDays !== undefined
+              ? parseExpiry(body.expiresInDays)
+              : body.expiresAt
+              ? String(body.expiresAt)
+              : null;
+          const note = String(body.note || '').trim().slice(0, 240);
           const password_hash = await hashPassword(password);
           const created = await authDb(env).createUser({
             id: generateUserId(),
@@ -970,17 +1089,20 @@ export default {
             password_hash,
             full_name: fullName,
             role,
+            plan,
+            video_limit: videoLimit,
+            allowed_engines: allowedEnginesStr,
+            expires_at: expiresAt,
+            note,
           });
           if (!created.ok || !created.user) return errRes(created.error || 'Email này đã tồn tại.', 409);
           return jsonRes(
             {
               ok: true,
               user: {
-                id: created.user.id,
-                email: created.user.email,
-                fullName: created.user.full_name,
-                role: created.user.role,
+                ...formatPublicUser(created.user),
                 isActive: created.user.is_active === 1,
+                note: created.user.note || '',
               },
             },
             201
@@ -999,15 +1121,31 @@ export default {
             role?: UserRole;
             isActive?: boolean;
             newPassword?: string;
+            plan?: UserPlan;
+            videoLimit?: number | null;
+            addVideoLimit?: number;
+            resetVideosUsed?: boolean;
+            allowedEngines?: string[] | string | null;
+            expiresInDays?: number | null;
+            expiresAt?: string | null;
+            note?: string;
           };
           if (targetId === currentUser.id && (body.isActive === false || body.role === 'user')) {
             return errRes('Không thể tự khóa hoặc hạ quyền tài khoản Quản trị viên đang đăng nhập.', 400);
           }
+          const existingTarget = await authDb(env).getUserById(targetId);
+          if (!existingTarget) return errRes('Không tìm thấy tài khoản.', 404);
           const patch: {
             full_name?: string;
             role?: UserRole;
             is_active?: boolean;
             password_hash?: string;
+            plan?: UserPlan;
+            video_limit?: number | null;
+            videos_used?: number;
+            allowed_engines?: string;
+            expires_at?: string | null;
+            note?: string;
           } = {};
           if (body.fullName !== undefined) patch.full_name = String(body.fullName).trim().slice(0, 80);
           if (body.role === 'admin' || body.role === 'user') patch.role = body.role;
@@ -1017,16 +1155,26 @@ export default {
             if (np.length < 6) return errRes('Mật khẩu mới phải có ít nhất 6 ký tự.', 400);
             patch.password_hash = await hashPassword(np);
           }
+          if (body.plan !== undefined) patch.plan = parsePlan(body.plan, existingTarget.plan || 'unlimited');
+          if (body.videoLimit !== undefined) patch.video_limit = parseVideoLimit(body.videoLimit);
+          if (typeof body.addVideoLimit === 'number' && Number.isFinite(body.addVideoLimit) && body.addVideoLimit > 0) {
+            const baseLimit = existingTarget.video_limit ?? Number(existingTarget.videos_used || 0);
+            patch.video_limit = Math.min(100000, Math.floor(baseLimit + body.addVideoLimit));
+          }
+          if (body.resetVideosUsed === true) patch.videos_used = 0;
+          if (body.allowedEngines !== undefined) patch.allowed_engines = serializeAllowedEngines(body.allowedEngines);
+          if (body.expiresInDays !== undefined) patch.expires_at = parseExpiry(body.expiresInDays);
+          else if (body.expiresAt !== undefined) patch.expires_at = body.expiresAt ? String(body.expiresAt) : null;
+          if (body.note !== undefined) patch.note = String(body.note || '').trim().slice(0, 240);
+
           const updated = await authDb(env).updateUser(targetId, patch);
           if (!updated) return errRes('Không tìm thấy tài khoản.', 404);
           return jsonRes({
             ok: true,
             user: {
-              id: updated.id,
-              email: updated.email,
-              fullName: updated.full_name,
-              role: updated.role,
+              ...formatPublicUser(updated),
               isActive: updated.is_active === 1,
+              note: updated.note || '',
             },
           });
         }
@@ -1363,11 +1511,18 @@ export default {
             await deleteRelease(env, prefix, jobId).catch(() => {});
           }
           if (savedJob && wf) {
+            if (rEngine && rEngine !== 'nghe_thu') {
+              const quotaErr = await assertCanCreateVideo(env, currentUser, rEngine as VideoEngineKey);
+              if (quotaErr) return quotaErr;
+            }
             const dr = await gh(env, `/actions/workflows/${wf}/dispatches`, {
               method: 'POST',
               body: JSON.stringify({ ref: 'main', inputs: { job_id: jobId, job: JSON.stringify(savedJob) } }),
             });
             if (!dr.ok) return ghDispatchError(dr, wf);
+            if (rEngine && rEngine !== 'nghe_thu' && currentUser.role !== 'admin') {
+              await authDb(env).incrementVideosUsed(currentUser.id);
+            }
             return jsonRes({ ok: true, mode: 'dispatch', jobId });
           }
         }
@@ -1379,9 +1534,16 @@ export default {
             409
           );
         }
+        if (currentUser.role !== 'admin' && rEngine && rEngine !== 'nghe_thu') {
+          const quotaErr = await assertCanCreateVideo(env, currentUser, rEngine as VideoEngineKey);
+          if (quotaErr) return quotaErr;
+        }
         const rr = await gh(env, `/actions/runs/${runId}/rerun`, { method: 'POST' });
         if (!rr.ok && rr.status !== 201 && rr.status !== 202) {
           return ghDispatchError(rr, `actions/runs/${runId}/rerun`);
+        }
+        if (currentUser.role !== 'admin' && rEngine && rEngine !== 'nghe_thu') {
+          await authDb(env).incrementVideosUsed(currentUser.id);
         }
         return jsonRes({ ok: true, mode: 'rerun', jobId });
       }
@@ -1510,6 +1672,8 @@ export default {
 
       // ---------- WHITEBOARD ENGINE ----------
       if (p === '/api/tao' && req.method === 'POST') {
+        const quotaErr = await assertCanCreateVideo(env, currentUser, 'vetay');
+        if (quotaErr) return quotaErr;
         const d = (await req.json()) as any;
         const script = String(d.script || '');
         if (script.trim().length < 20) return errRes('Kịch bản quá ngắn (tối thiểu 20 ký tự).');
@@ -1522,6 +1686,7 @@ export default {
         });
         if (!r.ok) return ghDispatchError(r, WF_WHITEBOARD);
         invalidateReleasesCache();
+        if (currentUser.role !== 'admin') await authDb(env).incrementVideosUsed(currentUser.id);
         await catalogDb(env).registerVideo({
           engine: 'vetay',
           video_id: id,
@@ -1618,6 +1783,8 @@ export default {
         return jsonRes({ ok: true });
       }
       if (p === '/api/kc/tao' && req.method === 'POST') {
+        const quotaErr = await assertCanCreateVideo(env, currentUser, 'ke_chuyen');
+        if (quotaErr) return quotaErr;
         const d = (await req.json()) as any;
         const script = String(d.script || '');
         if (script.trim().length < 20) return errRes('Kịch bản quá ngắn.');
@@ -1630,6 +1797,7 @@ export default {
         });
         if (!r.ok) return ghDispatchError(r, WF_STORY);
         invalidateReleasesCache();
+        if (currentUser.role !== 'admin') await authDb(env).incrementVideosUsed(currentUser.id);
         await catalogDb(env).registerVideo({
           engine: 'ke_chuyen',
           video_id: id,
@@ -1692,6 +1860,8 @@ export default {
           : new Response('Not found', { status: 404 });
       }
       if (p === '/api/kt/tao' && req.method === 'POST') {
+        const quotaErr = await assertCanCreateVideo(env, currentUser, 'kich_tinh');
+        if (quotaErr) return quotaErr;
         const d = (await req.json()) as any;
         const script = String(d.script || '');
         if (script.trim().length < 20) return errRes('Kịch bản quá ngắn.');
@@ -1704,6 +1874,7 @@ export default {
         });
         if (!r.ok) return ghDispatchError(r, WF_DRAMA);
         invalidateReleasesCache();
+        if (currentUser.role !== 'admin') await authDb(env).incrementVideosUsed(currentUser.id);
         await catalogDb(env).registerVideo({
           engine: 'kich_tinh',
           video_id: id,
@@ -1745,6 +1916,8 @@ export default {
 
       // ---------- NEWS BROADCAST & EDITORIAL PRESS DOC ENGINE ----------
       if (p === '/api/bt/tao' && req.method === 'POST') {
+        const quotaErr = await assertCanCreateVideo(env, currentUser, 'ban_tin');
+        if (quotaErr) return quotaErr;
         const d = (await req.json()) as any;
         const script = String(d.script || '');
         if (script.trim().length < 20) return errRes('Kịch bản bản tin quá ngắn (tối thiểu 20 ký tự).');
@@ -1757,6 +1930,7 @@ export default {
         });
         if (!r.ok) return ghDispatchError(r, WF_NEWS);
         invalidateReleasesCache();
+        if (currentUser.role !== 'admin') await authDb(env).incrementVideosUsed(currentUser.id);
         await catalogDb(env).registerVideo({
           engine: 'ban_tin',
           video_id: id,
@@ -1793,6 +1967,8 @@ export default {
 
       // ---------- NEON PHILOSOPHY MOTION-ESSAY ENGINE ----------
       if (p === '/api/tl/tao' && req.method === 'POST') {
+        const quotaErr = await assertCanCreateVideo(env, currentUser, 'triet_ly');
+        if (quotaErr) return quotaErr;
         const d = (await req.json()) as any;
         const script = String(d.script || '');
         if (script.trim().length < 20) return errRes('Kịch bản Triết Lý quá ngắn (tối thiểu 20 ký tự).');
@@ -1805,6 +1981,7 @@ export default {
         });
         if (!r.ok) return ghDispatchError(r, WF_PHILOSOPHY);
         invalidateReleasesCache();
+        if (currentUser.role !== 'admin') await authDb(env).incrementVideosUsed(currentUser.id);
         await catalogDb(env).registerVideo({
           engine: 'triet_ly',
           video_id: id,
@@ -1855,6 +2032,8 @@ export default {
           : new Response('Not found', { status: 404 });
       }
       if (p === '/api/anime/tao' && req.method === 'POST') {
+        const quotaErr = await assertCanCreateVideo(env, currentUser, 'anime');
+        if (quotaErr) return quotaErr;
         const d = (await req.json()) as any;
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         const wm = await resolveWatermarkForDispatch(env, currentUser, d.watermark, url.origin);
@@ -1868,6 +2047,7 @@ export default {
         });
         if (!r.ok) return ghDispatchError(r, WF_ANIME);
         invalidateReleasesCache();
+        if (currentUser.role !== 'admin') await authDb(env).incrementVideosUsed(currentUser.id);
         await catalogDb(env).registerVideo({
           engine: 'anime',
           video_id: id,

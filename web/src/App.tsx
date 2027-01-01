@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Badge,
   Button,
   ConfigProvider,
@@ -9,6 +10,7 @@ import {
   Layout,
   Menu,
   notification,
+  Result,
   Select,
   Space,
   Spin,
@@ -27,6 +29,7 @@ import {
   FolderOpenOutlined,
   GlobalOutlined,
   LoadingOutlined,
+  LockOutlined,
   LogoutOutlined,
   MenuOutlined,
   RocketOutlined,
@@ -35,7 +38,7 @@ import {
   UserOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons';
-import { apiFetch, MeResponse, MusicTrack, RenderRun, VideoItem } from './lib/api';
+import { apiFetch, MeResponse, MusicTrack, RenderRun, VIDEO_ENGINE_OPTIONS, VideoEngineKey, VideoItem } from './lib/api';
 import {
   getStudioTheme,
   getStudioThemeId,
@@ -301,15 +304,39 @@ export const App: React.FC = () => {
 
   const runningCount = runs.filter((r) => r.status !== 'completed').length;
   const isAdmin = me?.user?.role === 'admin';
+  const curUser = me?.user;
+  const isEngineAllowed = (eng: VideoEngineKey) => {
+    if (!curUser || isAdmin) return true;
+    const list = curUser.allowedEngines;
+    if (!list || list.length === 0) return true;
+    return list.includes(eng);
+  };
+  const usedCount = curUser?.videosUsed ?? 0;
+  const limitCount = curUser?.videoLimit ?? null;
+  const quotaReached = !isAdmin && limitCount !== null && limitCount > 0 && usedCount >= limitCount;
+  const accountExpired = !isAdmin && !!curUser?.isExpired;
+  const hasQuotaBadge = !isAdmin && !!curUser && (curUser.plan === 'trial' || (limitCount !== null && limitCount > 0) || accountExpired);
+  const studioKeys: VideoEngineKey[] = ['vetay', 'ke_chuyen', 'kich_tinh', 'ban_tin', 'triet_ly', 'anime'];
+  const isCurrentLocked = studioKeys.includes(activeKey as VideoEngineKey) && !isEngineAllowed(activeKey as VideoEngineKey);
+  const renderLockedLabel = (label: string, eng: VideoEngineKey) =>
+    isEngineAllowed(eng) ? (
+      label
+    ) : (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, opacity: 0.58 }}>
+        <span>{label}</span>
+        <LockOutlined style={{ fontSize: 11 }} />
+      </span>
+    );
+
   const navItems = [
     { key: 'dashboard', icon: <DashboardOutlined />, label: 'Tổng quan' },
     { type: 'divider' as const },
-    { key: 'vetay', icon: <EditOutlined />, label: 'HD Vẽ Tay' },
-    { key: 'ke_chuyen', icon: <BgColorsOutlined />, label: 'Kể Chuyện 2D' },
-    { key: 'kich_tinh', icon: <VideoCameraOutlined />, label: 'Phim Kịch Tính' },
-    { key: 'ban_tin', icon: <GlobalOutlined />, label: 'Bản Tin & Tài Liệu' },
-    { key: 'triet_ly', icon: <BulbOutlined />, label: 'Triết Lý' },
-    { key: 'anime', icon: <RocketOutlined />, label: 'Anime 3D (WebGL2)' },
+    { key: 'vetay', icon: <EditOutlined />, label: renderLockedLabel('HD Vẽ Tay', 'vetay') },
+    { key: 'ke_chuyen', icon: <BgColorsOutlined />, label: renderLockedLabel('Kể Chuyện 2D', 'ke_chuyen') },
+    { key: 'kich_tinh', icon: <VideoCameraOutlined />, label: renderLockedLabel('Phim Kịch Tính', 'kich_tinh') },
+    { key: 'ban_tin', icon: <GlobalOutlined />, label: renderLockedLabel('Bản Tin & Tài Liệu', 'ban_tin') },
+    { key: 'triet_ly', icon: <BulbOutlined />, label: renderLockedLabel('Triết Lý', 'triet_ly') },
+    { key: 'anime', icon: <RocketOutlined />, label: renderLockedLabel('Anime 3D (WebGL2)', 'anime') },
     { type: 'divider' as const },
     { key: 'library', icon: <FolderOpenOutlined />, label: 'Thư viện Video' },
     { key: 'assets', icon: <DatabaseOutlined />, label: 'Tài nguyên & Giọng' },
@@ -466,6 +493,18 @@ export const App: React.FC = () => {
                 )}
               </Space>
               <Space wrap size={8}>
+                {hasQuotaBadge && (
+                  <Tag
+                    color={accountExpired || quotaReached ? 'error' : 'gold'}
+                    style={{ margin: 0, fontWeight: 600 }}
+                  >
+                    {accountExpired
+                      ? 'Tài khoản đã hết hạn'
+                      : limitCount
+                      ? `Còn ${Math.max(0, limitCount - usedCount)}/${limitCount} video`
+                      : 'Tài khoản Dùng thử'}
+                  </Tag>
+                )}
                 <Select
                   size="small"
                   value={themeId}
@@ -567,6 +606,42 @@ export const App: React.FC = () => {
               </Space>
             </Header>
             <Content className="studio-content">
+              {(accountExpired || quotaReached) && activeKey !== 'library' && activeKey !== 'settings' && (
+                <Alert
+                  type={accountExpired ? 'error' : 'warning'}
+                  showIcon
+                  style={{ marginBottom: 16 }}
+                  message={
+                    accountExpired
+                      ? 'Tài khoản dùng thử của bạn đã hết hạn sử dụng'
+                      : `Bạn đã dùng hết hạn mức tạo video (${usedCount}/${limitCount} video)`
+                  }
+                  description="Bạn vẫn có thể xem, chia sẻ và tải về các video đã tạo trong Thư viện. Vui lòng liên hệ quản trị viên để gia hạn hoặc nâng cấp gói."
+                  action={
+                    <Button size="small" onClick={() => setActiveKey('library')}>
+                      Mở Thư viện
+                    </Button>
+                  }
+                />
+              )}
+              {isCurrentLocked ? (
+                <Result
+                  status="403"
+                  icon={<LockOutlined />}
+                  title={`Chưa mở quyền tạo video ${VIDEO_ENGINE_OPTIONS.find((x) => x.value === activeKey)?.label || ''}`}
+                  subTitle="Tài khoản của bạn hiện chỉ mở một số Studio nhất định. Bạn có thể chuyển sang các Studio đã mở bên dưới hoặc liên hệ quản trị viên để nâng cấp."
+                  extra={
+                    <Space wrap>
+                      {VIDEO_ENGINE_OPTIONS.filter((opt) => isEngineAllowed(opt.value)).map((opt) => (
+                        <Button key={opt.value} type="primary" onClick={() => setActiveKey(opt.value)}>
+                          Mở {opt.label}
+                        </Button>
+                      ))}
+                      <Button onClick={() => setActiveKey('dashboard')}>Về Tổng quan</Button>
+                    </Space>
+                  }
+                />
+              ) : (
               <Suspense
                 fallback={
                   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 280 }}>
@@ -594,6 +669,7 @@ export const App: React.FC = () => {
                   onJobStarted={(id) => {
                     saveActiveJob('vetay', id);
                     loadRuns();
+                    loadMe();
                   }}
                   onJobReset={() => saveActiveJob('vetay', null)}
                   onVideoCreated={() => loadVideos()}
@@ -610,6 +686,7 @@ export const App: React.FC = () => {
                   onJobStarted={(id) => {
                     saveActiveJob('ke_chuyen', id);
                     loadRuns();
+                    loadMe();
                   }}
                   onJobReset={() => saveActiveJob('ke_chuyen', null)}
                   onVideoCreated={() => loadVideos()}
@@ -626,6 +703,7 @@ export const App: React.FC = () => {
                   onJobStarted={(id) => {
                     saveActiveJob('kich_tinh', id);
                     loadRuns();
+                    loadMe();
                   }}
                   onJobReset={() => saveActiveJob('kich_tinh', null)}
                   onVideoCreated={() => loadVideos()}
@@ -642,6 +720,7 @@ export const App: React.FC = () => {
                   onJobStarted={(id) => {
                     saveActiveJob('ban_tin', id);
                     loadRuns();
+                    loadMe();
                   }}
                   onJobReset={() => saveActiveJob('ban_tin', null)}
                   onVideoCreated={() => loadVideos()}
@@ -658,6 +737,7 @@ export const App: React.FC = () => {
                   onJobStarted={(id) => {
                     saveActiveJob('triet_ly', id);
                     loadRuns();
+                    loadMe();
                   }}
                   onJobReset={() => saveActiveJob('triet_ly', null)}
                   onVideoCreated={() => loadVideos()}
@@ -672,6 +752,7 @@ export const App: React.FC = () => {
                   onJobStarted={(id) => {
                     saveActiveJob('anime', id);
                     loadRuns();
+                    loadMe();
                   }}
                   onJobReset={() => saveActiveJob('anime', null)}
                   onVideoCreated={() => loadVideos()}
@@ -687,6 +768,7 @@ export const App: React.FC = () => {
                 <SettingsPage me={me} themeId={themeId} onChangeTheme={handleChangeTheme} />
               )}
               </Suspense>
+              )}
             </Content>
           </Layout>
           <RenderQueueDrawer

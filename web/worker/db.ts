@@ -3,7 +3,7 @@
 // Every RPC method executes ONLY synchronous sub-millisecond SQLite queries — zero PBKDF2, zero fetch I/O.
 
 import { DurableObject } from 'cloudflare:workers';
-import { DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_ID, DEFAULT_ADMIN_PASSWORD, hashPassword, UserRole } from './auth';
+import { DEFAULT_ADMIN_EMAIL, DEFAULT_ADMIN_ID, DEFAULT_ADMIN_PASSWORD, hashPassword, UserPlan, UserRole } from './auth';
 
 export type UserRow = {
   id: string;
@@ -13,6 +13,12 @@ export type UserRow = {
   role: UserRole;
   is_active: number;
   token_version: number;
+  plan: UserPlan;
+  video_limit: number | null;
+  videos_used: number;
+  allowed_engines: string;
+  expires_at: string | null;
+  note: string;
   created_at: string;
   updated_at: string;
 };
@@ -97,6 +103,12 @@ export class StudioSqlite extends DurableObject<any> {
         role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('admin','user')),
         is_active INTEGER NOT NULL DEFAULT 1,
         token_version INTEGER NOT NULL DEFAULT 1,
+        plan TEXT NOT NULL DEFAULT 'unlimited',
+        video_limit INTEGER,
+        videos_used INTEGER NOT NULL DEFAULT 0,
+        allowed_engines TEXT NOT NULL DEFAULT '',
+        expires_at TEXT,
+        note TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       );
@@ -152,6 +164,24 @@ export class StudioSqlite extends DurableObject<any> {
       );
       CREATE INDEX IF NOT EXISTS idx_channels_owner ON channels(owner_id, created_at DESC);
     `);
+
+    // Idempotent schema migration for existing live SQLite Durable Objects
+    const existingCols = new Set(
+      sql.exec<{ name: string }>('PRAGMA table_info(users)').toArray().map((c) => c.name)
+    );
+    const migrations: [string, string][] = [
+      ['plan', "TEXT NOT NULL DEFAULT 'unlimited'"],
+      ['video_limit', 'INTEGER'],
+      ['videos_used', 'INTEGER NOT NULL DEFAULT 0'],
+      ['allowed_engines', "TEXT NOT NULL DEFAULT ''"],
+      ['expires_at', 'TEXT'],
+      ['note', "TEXT NOT NULL DEFAULT ''"],
+    ];
+    for (const [col, def] of migrations) {
+      if (!existingCols.has(col)) {
+        sql.exec(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
+      }
+    }
   }
 
   // ---------- AUTH SHARD ----------
@@ -165,8 +195,8 @@ export class StudioSqlite extends DurableObject<any> {
   seedAdminUser(input: { id: string; email: string; password_hash: string; full_name: string }): boolean {
     const now = new Date().toISOString();
     this.ctx.storage.sql.exec(
-      `INSERT OR IGNORE INTO users (id, email, password_hash, full_name, role, is_active, token_version, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'admin', 1, 1, ?, ?)`,
+      `INSERT OR IGNORE INTO users (id, email, password_hash, full_name, role, is_active, token_version, plan, video_limit, videos_used, allowed_engines, expires_at, note, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'admin', 1, 1, 'unlimited', NULL, 0, '', NULL, '', ?, ?)`,
       input.id,
       input.email.trim().toLowerCase(),
       input.password_hash,
@@ -194,7 +224,7 @@ export class StudioSqlite extends DurableObject<any> {
   listUsers(): Omit<UserRow, 'password_hash'>[] {
     return this.ctx.storage.sql
       .exec<Omit<UserRow, 'password_hash'>>(
-        `SELECT id, email, full_name, role, is_active, token_version, created_at, updated_at
+        `SELECT id, email, full_name, role, is_active, token_version, plan, video_limit, videos_used, allowed_engines, expires_at, note, created_at, updated_at
          FROM users
          ORDER BY CASE WHEN role = 'admin' THEN 0 ELSE 1 END, created_at ASC`
       )
@@ -207,6 +237,11 @@ export class StudioSqlite extends DurableObject<any> {
     password_hash: string;
     full_name: string;
     role: UserRole;
+    plan?: UserPlan;
+    video_limit?: number | null;
+    allowed_engines?: string;
+    expires_at?: string | null;
+    note?: string;
   }): { ok: boolean; error?: string; user?: Omit<UserRow, 'password_hash'> } {
     const email = input.email.trim().toLowerCase();
     const existing = this.getUserByEmail(email);
@@ -214,14 +249,25 @@ export class StudioSqlite extends DurableObject<any> {
       return { ok: false, error: 'Email này đã được đăng ký.' };
     }
     const now = new Date().toISOString();
+    const role: UserRole = input.role === 'admin' ? 'admin' : 'user';
+    const plan: UserPlan = role === 'admin' ? 'unlimited' : input.plan || 'unlimited';
+    const videoLimit = role === 'admin' ? null : input.video_limit ?? null;
+    const allowedEngines = role === 'admin' ? '' : String(input.allowed_engines || '');
+    const expiresAt = role === 'admin' ? null : input.expires_at ?? null;
+    const note = String(input.note || '').slice(0, 240);
     this.ctx.storage.sql.exec(
-      `INSERT INTO users (id, email, password_hash, full_name, role, is_active, token_version, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 1, 1, ?, ?)`,
+      `INSERT INTO users (id, email, password_hash, full_name, role, is_active, token_version, plan, video_limit, videos_used, allowed_engines, expires_at, note, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 1, 1, ?, ?, 0, ?, ?, ?, ?, ?)`,
       input.id,
       email,
       input.password_hash,
       input.full_name.trim(),
-      input.role === 'admin' ? 'admin' : 'user',
+      role,
+      plan,
+      videoLimit,
+      allowedEngines,
+      expiresAt,
+      note,
       now,
       now
     );
@@ -231,9 +277,15 @@ export class StudioSqlite extends DurableObject<any> {
         id: input.id,
         email,
         full_name: input.full_name.trim(),
-        role: input.role === 'admin' ? 'admin' : 'user',
+        role,
         is_active: 1,
         token_version: 1,
+        plan,
+        video_limit: videoLimit,
+        videos_used: 0,
+        allowed_engines: allowedEngines,
+        expires_at: expiresAt,
+        note,
         created_at: now,
         updated_at: now,
       },
@@ -248,6 +300,12 @@ export class StudioSqlite extends DurableObject<any> {
       is_active?: boolean;
       password_hash?: string;
       bump_token?: boolean;
+      plan?: UserPlan;
+      video_limit?: number | null;
+      videos_used?: number;
+      allowed_engines?: string;
+      expires_at?: string | null;
+      note?: string;
     }
   ): Omit<UserRow, 'password_hash'> | null {
     const cur = this.getUserById(id);
@@ -256,6 +314,12 @@ export class StudioSqlite extends DurableObject<any> {
     const role: UserRole = patch.role === 'admin' || patch.role === 'user' ? patch.role : cur.role;
     const isActive = patch.is_active !== undefined ? (patch.is_active ? 1 : 0) : cur.is_active;
     const passwordHash = patch.password_hash || cur.password_hash;
+    const plan: UserPlan = patch.plan !== undefined ? patch.plan : cur.plan || 'unlimited';
+    const videoLimit = patch.video_limit !== undefined ? patch.video_limit : cur.video_limit ?? null;
+    const videosUsed = patch.videos_used !== undefined ? Math.max(0, Math.floor(patch.videos_used)) : Number(cur.videos_used || 0);
+    const allowedEngines = patch.allowed_engines !== undefined ? String(patch.allowed_engines || '') : String(cur.allowed_engines || '');
+    const expiresAt = patch.expires_at !== undefined ? patch.expires_at : cur.expires_at ?? null;
+    const note = patch.note !== undefined ? String(patch.note || '').slice(0, 240) : String(cur.note || '');
     const shouldBump =
       !!patch.bump_token ||
       patch.password_hash !== undefined ||
@@ -266,13 +330,21 @@ export class StudioSqlite extends DurableObject<any> {
 
     this.ctx.storage.sql.exec(
       `UPDATE users
-       SET full_name = ?, role = ?, is_active = ?, password_hash = ?, token_version = ?, updated_at = ?
+       SET full_name = ?, role = ?, is_active = ?, password_hash = ?, token_version = ?,
+           plan = ?, video_limit = ?, videos_used = ?, allowed_engines = ?, expires_at = ?, note = ?,
+           updated_at = ?
        WHERE id = ?`,
       fullName,
       role,
       isActive,
       passwordHash,
       tokenVersion,
+      plan,
+      videoLimit,
+      videosUsed,
+      allowedEngines,
+      expiresAt,
+      note,
       now,
       id
     );
@@ -284,9 +356,30 @@ export class StudioSqlite extends DurableObject<any> {
       role,
       is_active: isActive,
       token_version: tokenVersion,
+      plan,
+      video_limit: videoLimit,
+      videos_used: videosUsed,
+      allowed_engines: allowedEngines,
+      expires_at: expiresAt,
+      note,
       created_at: cur.created_at,
       updated_at: now,
     };
+  }
+
+  incrementVideosUsed(id: string): number {
+    const now = new Date().toISOString();
+    this.ctx.storage.sql.exec(
+      `UPDATE users
+       SET videos_used = COALESCE(videos_used, 0) + 1, updated_at = ?
+       WHERE id = ?`,
+      now,
+      id
+    );
+    const rows = this.ctx.storage.sql
+      .exec<{ videos_used: number }>('SELECT videos_used FROM users WHERE id = ? LIMIT 1', id)
+      .toArray();
+    return Number(rows[0]?.videos_used || 0);
   }
 
   deleteUser(id: string): boolean {

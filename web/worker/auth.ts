@@ -17,6 +17,16 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 
 export type UserRole = 'admin' | 'user';
+export type UserPlan = 'trial' | 'standard' | 'pro' | 'unlimited';
+export type VideoEngineKey = 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'ban_tin' | 'triet_ly' | 'anime';
+export const VALID_VIDEO_ENGINES: readonly VideoEngineKey[] = [
+  'vetay',
+  'ke_chuyen',
+  'kich_tinh',
+  'ban_tin',
+  'triet_ly',
+  'anime',
+];
 
 export interface SessionPayload {
   uid: string;
@@ -32,6 +42,12 @@ export interface AuthUserPublic {
   email: string;
   fullName: string;
   role: UserRole;
+  plan?: UserPlan;
+  videoLimit?: number | null;
+  videosUsed?: number;
+  allowedEngines?: VideoEngineKey[] | null;
+  expiresAt?: string | null;
+  isExpired?: boolean;
 }
 
 function bytesToHex(bytes: Uint8Array): string {

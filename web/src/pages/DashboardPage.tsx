@@ -6,12 +6,13 @@ import {
   BulbOutlined,
   EditOutlined,
   GlobalOutlined,
+  LockOutlined,
   PlayCircleOutlined,
   RocketOutlined,
   SettingOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons';
-import { MeResponse, RenderRun, VideoItem } from '../lib/api';
+import { MeResponse, RenderRun, USER_PLAN_OPTIONS, VIDEO_ENGINE_OPTIONS, VideoEngineKey, VideoItem } from '../lib/api';
 import { TOTAL_COMPONENTS, TOTAL_DOMAINS } from '../data/componentStats';
 import { TOTAL_CHARACTERS } from '../data/characterCatalog';
 import {
@@ -100,6 +101,26 @@ const ENGINE_TAGS: Record<VideoItem['engine'], { label: string; color: string }>
 export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, onOpenQueue, onNavigate }) => {
   const byEngine = (k: VideoItem['engine']) => videos.filter((v) => v.engine === k).length;
   const runningRuns = runs.filter((r) => r.status !== 'completed');
+  const curUser = me?.user;
+  const isAdmin = curUser?.role === 'admin';
+  const isEngineAllowed = (eng: string) => {
+    if (!curUser || isAdmin) return true;
+    const list = curUser.allowedEngines;
+    if (!list || list.length === 0) return true;
+    return list.includes(eng as VideoEngineKey);
+  };
+  const showPlanBanner =
+    !isAdmin &&
+    !!curUser &&
+    (curUser.plan === 'trial' ||
+      (curUser.videoLimit !== null && curUser.videoLimit !== undefined && curUser.videoLimit > 0) ||
+      (curUser.allowedEngines && curUser.allowedEngines.length > 0) ||
+      !!curUser.expiresAt);
+  const planMeta = USER_PLAN_OPTIONS.find((p) => p.value === (curUser?.plan || 'unlimited')) || USER_PLAN_OPTIONS[3];
+  const used = curUser?.videosUsed ?? 0;
+  const limit = curUser?.videoLimit ?? null;
+  const remaining = limit ? Math.max(0, limit - used) : null;
+  const expStr = curUser?.expiresAt ? new Date(curUser.expiresAt).toLocaleDateString('vi-VN') : null;
 
   return (
     <Space direction="vertical" size={20} style={{ width: '100%' }}>
@@ -190,6 +211,40 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
         </Row>
       </Card>
 
+      {showPlanBanner && curUser && (
+        <Alert
+          type={curUser.isExpired || (remaining !== null && remaining <= 0) ? 'error' : 'info'}
+          showIcon
+          message={
+            <Space wrap size={8}>
+              <span>Gói hiện tại:</span>
+              <Tag color={planMeta.color} style={{ margin: 0, fontWeight: 600 }}>
+                {planMeta.label}
+              </Tag>
+              {limit ? (
+                <Tag color={remaining === 0 ? 'error' : 'processing'} style={{ margin: 0 }}>
+                  Còn {remaining}/{limit} lượt tạo video
+                </Tag>
+              ) : (
+                <Tag color="success" style={{ margin: 0 }}>Không giới hạn lượt</Tag>
+              )}
+              {expStr && (
+                <Tag color={curUser.isExpired ? 'error' : 'cyan'} style={{ margin: 0 }}>
+                  {curUser.isExpired ? `Đã hết hạn (${expStr})` : `Hạn dùng đến ${expStr}`}
+                </Tag>
+              )}
+            </Space>
+          }
+          description={
+            curUser.allowedEngines && curUser.allowedEngines.length > 0
+              ? `Studio đang mở trên tài khoản: ${curUser.allowedEngines
+                  .map((k) => VIDEO_ENGINE_OPTIONS.find((o) => o.value === k)?.label || k)
+                  .join(', ')}.`
+              : 'Bạn đang được mở tất cả 6 Studio tạo video.'
+          }
+        />
+      )}
+
       {runningRuns.length > 0 && (
         <Alert
           type="info"
@@ -207,11 +262,13 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
       )}
 
       <div className="engine-card-grid">
-        {ENGINES.map((eng) => (
+        {ENGINES.map((eng) => {
+          const allowed = isEngineAllowed(eng.key);
+          return (
           <Card
             key={eng.key}
             className="engine-card"
-            style={{ height: '100%' }}
+            style={{ height: '100%', opacity: allowed ? 1 : 0.72 }}
             onClick={() => onNavigate(eng.key)}
             styles={{ body: { display: 'flex', flexDirection: 'column', gap: 12, height: '100%', padding: 18 } }}
           >
@@ -230,9 +287,15 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
               >
                 {eng.icon}
               </div>
-              <Tag color={eng.color} style={{ margin: 0, fontWeight: 600 }}>
-                {eng.tag}
-              </Tag>
+              {allowed ? (
+                <Tag color={eng.color} style={{ margin: 0, fontWeight: 600 }}>
+                  {eng.tag}
+                </Tag>
+              ) : (
+                <Tag icon={<LockOutlined />} color="default" style={{ margin: 0 }}>
+                  Chưa mở
+                </Tag>
+              )}
             </div>
             <Typography.Title level={5} style={{ margin: 0, lineHeight: 1.35 }}>
               {eng.title}
@@ -252,11 +315,20 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 {byEngine(eng.key as VideoItem['engine'])} video gần đây
               </Typography.Text>
               <Typography.Link strong style={{ whiteSpace: 'nowrap' }}>
-                Mở Studio <ArrowRightOutlined />
+                {allowed ? (
+                  <>
+                    Mở Studio <ArrowRightOutlined />
+                  </>
+                ) : (
+                  <>
+                    <LockOutlined /> Chưa mở quyền
+                  </>
+                )}
               </Typography.Link>
             </div>
           </Card>
-        ))}
+          );
+        })}
       </div>
 
       <Row gutter={[16, 16]}>
