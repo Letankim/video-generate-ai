@@ -1,0 +1,108 @@
+name: Setup Render Environment
+description: Unified Python 3.12, venv, TTS models (VieNeu/Vina-TTS), Playwright & FFmpeg setup with shared caches across all Studio workflows.
+
+inputs:
+  requirements:
+    description: "Requirements file path (leave empty for lightweight Anime 3D deps)"
+    required: false
+    default: "ke_chuyen/requirements.txt"
+  install_tts:
+    description: "Install and cache VieNeu-TTS & Vina-TTS"
+    required: false
+    default: "true"
+  install_playwright:
+    description: "Install and cache Playwright Chromium headless shell"
+    required: false
+    default: "true"
+  install_ffmpeg:
+    description: "Ensure system ffmpeg is installed"
+    required: false
+    default: "true"
+  install_noto_cjk:
+    description: "Ensure fonts-noto-cjk is installed (legacy fallback)"
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+
+    - id: venv
+      uses: actions/cache@v6
+      with:
+        path: ~/venv
+        key: studio-venv-${{ runner.os }}-py312-${{ inputs.requirements != '' && hashFiles(inputs.requirements) || 'anime-lite' }}-${{ inputs.install_tts }}-v4
+
+    - if: inputs.install_tts == 'true'
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cache/huggingface
+          ~/.cache/vieneu
+        key: studio-tts-models-v2
+
+    - if: inputs.install_tts == 'true'
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.local/bin/vina-tts
+          ~/.vina-tts
+        key: vina-tts-${{ runner.os }}-v0.2.0
+
+    - if: inputs.install_playwright == 'true'
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: studio-playwright-${{ runner.os }}-v2
+
+    - if: inputs.install_tts == 'true'
+      shell: bash
+      run: |
+        if [ ! -x "$HOME/.local/bin/vina-tts" ] || [ ! -f "$HOME/.vina-tts/speech.vina" ]; then
+          curl -fsSL https://raw.githubusercontent.com/musknguyen-dev/vina-tts/main/install.sh | sh -s -- --no-start || echo "WARNING: vina-tts install skipped, will fallback to VieNeu-TTS"
+        fi
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+    - if: inputs.install_ffmpeg == 'true' || inputs.install_noto_cjk == 'true'
+      shell: bash
+      run: |
+        NEED_FFMPEG=0
+        NEED_NOTO=0
+        if [ "${{ inputs.install_ffmpeg }}" = "true" ] && ! command -v ffmpeg >/dev/null 2>&1; then
+          NEED_FFMPEG=1
+        fi
+        if [ "${{ inputs.install_noto_cjk }}" = "true" ] && ! fc-list : family 2>/dev/null | grep -qi noto; then
+          NEED_NOTO=1
+        fi
+        PKGS=""
+        [ "$NEED_FFMPEG" = "1" ] && PKGS="$PKGS ffmpeg"
+        [ "$NEED_NOTO" = "1" ] && PKGS="$PKGS fonts-noto-cjk"
+        if [ -n "$PKGS" ]; then
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq $PKGS && break
+            sleep 5
+          done
+        fi
+
+    - if: steps.venv.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        python -m venv ~/venv
+        if [ -n "${{ inputs.requirements }}" ]; then
+          ~/venv/bin/pip install -r "${{ inputs.requirements }}"
+        else
+          ~/venv/bin/pip install numpy scipy pillow playwright imageio-ffmpeg
+        fi
+        if [ "${{ inputs.install_tts }}" = "true" ]; then
+          ~/venv/bin/pip install vieneu==3.8.7 tokenizers==0.22.2 huggingface-hub==1.33.0 --extra-index-url https://download.pytorch.org/whl/cpu
+        fi
+
+    - if: inputs.install_playwright == 'true'
+      shell: bash
+      run: |
+        if ! find ~/.cache/ms-playwright -maxdepth 2 -name 'chromium*' 2>/dev/null | grep -q .; then
+          ~/venv/bin/playwright install --with-deps chromium-headless-shell || ~/venv/bin/playwright install chromium
+        fi

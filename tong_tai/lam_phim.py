@@ -24,7 +24,9 @@ def phan(tam, n, a, b):  # một tiến trình dựng một khúc hình
     with sync_playwright() as p:
         br, pg, loi, _ = mo(p, d['script']); pg.evaluate('async ([d,e,sb,st])=>{window.SHOW_BRAND=sb;window.TEMPLATE_STYLE=st.template_style||"drama_classic";window.STUDIO_LOOK=st.look;window.STUDIO_TRANS=st.transition;window.SUB_STYLE=st.sub_style;window.STUDIO_FX=st.studio_fx;dung(kb,d);ENV=e;await nap(kb)}', [d['dai'], d['env'], d.get('show_brand', True), d.get('studio', {'template_style': 'drama_classic', 'look': 'studio_paint', 'transition': 'auto', 'sub_style': 'cinema_pill', 'studio_fx': True})]); pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920;const sc=document.createElement("canvas");sc.width=n?1280:720;sc.height=n?720:1280;window._SC=sc;window._SG=sc.getContext("2d",{alpha:false})}', ng)
         tw, th = (1920, 1080) if ng else (1080, 1920)
-        f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={tw}:{th}:flags=bilinear,setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '21', '-preset', 'ultrafast', '-threads', '2', ra + '.t.mp4'], stdin=subprocess.PIPE)
+        wm_info = (d.get('wm_by_n') or {}).get(n)
+        extra_in, filter_args = IO.ffmpeg_wm_filter(wm_info, pre_vf=f'scale={tw}:{th}:flags=bilinear', video_idx=0, wm_idx=1)
+        f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', *extra_in, *filter_args, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '21', '-preset', 'ultrafast', '-threads', '2', ra + '.t.mp4'], stdin=subprocess.PIPE)
         for i in range(a, b, 30):
             for u in pg.evaluate("([a,n,g,fps])=>{const r=[];for(let i=a;i<n;i++){ve(i/fps,g);_SG.drawImage(C,0,0,_SC.width,_SC.height);r.push(_SC.toDataURL('image/jpeg',.86))}return r}", [i, min(b, i + 30), ng, FPS]): f.stdin.write(base64.b64decode(u.split(',')[1]))
         f.stdin.close(); assert f.wait() == 0 and not loi, loi
@@ -49,8 +51,18 @@ def lam(job, out, gd=None, che='ca'):
         else: giong, kt = D.doc_giong(kb['loi'], tam, engine=job.get('voice_engine', 'vieneu'), speed=float(job.get('toc_do') or 1.0), voice=job.get('voice', ''), acting_style=str(job.get('voice_style') or 'storyteller_pro'), custom_elevenlabs_id=str(job.get('elevenlabs_voice_id') or ''))
         if kb['kieu'] == 'ke': giong = [nhanh(x, 1.1) for x in giong]
         D.log(f'Giọng xong sau {time.time() - t0:.0f}s'); dai = [round(len(x) / D.SR, 3) for x in giong]; tl = pg.evaluate('d=>dung(kb,d)', dai)
-        w, env = D.tron_tieng(tl, giong, job.get('nhac') or kb['nhac'], float(job.get('nhac_vol', 50)), tam); json.dump({'script': job['script'], 'dai': dai, 'env': env, 'show_brand': show_brand, 'studio': studio_cfg}, open(f'{tam}/du_lieu.json', 'w', encoding='utf-8'), ensure_ascii=False)
-        ban = [n for n in ('doc', 'ngang') if che in ('ca', n)]; pg.evaluate('async()=>{await nap(kb)}')
+        ban = [n for n in ('doc', 'ngang') if che in ('ca', n)]
+        wm_by_n = {
+            n: IO.prepare_watermark_overlay(
+                job.get('watermark'),
+                1920 if n == 'ngang' else 1080,
+                1080 if n == 'ngang' else 1920,
+                os.path.join(tam, f'wm_{n}.png'),
+            )
+            for n in ban
+        }
+        w, env = D.tron_tieng(tl, giong, job.get('nhac') or kb['nhac'], float(job.get('nhac_vol', 50)), tam); json.dump({'script': job['script'], 'dai': dai, 'env': env, 'show_brand': show_brand, 'studio': studio_cfg, 'wm_by_n': wm_by_n}, open(f'{tam}/du_lieu.json', 'w', encoding='utf-8'), ensure_ascii=False)
+        pg.evaluate('async()=>{await nap(kb)}')
         for n in ban:
             is_ng = int(n == 'ngang')
             bw, bh = (1920, 1080) if is_ng else (1080, 1920)
@@ -85,7 +97,8 @@ def lam(job, out, gd=None, che='ca'):
     for n in ban:
         ds = sorted(f for f in os.listdir(tam) if f.startswith(n + '_') and f.endswith('.mp4') and not f.endswith('.t.mp4')); open(f'{tam}/{n}.txt', 'w').write(''.join(f"file '{f}'\n" for f in ds)); tep[n] = ten + ('_ngang_16x9' if n == 'ngang' else '') + '.mp4'
         subprocess.run([FF, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{tam}/{n}.txt', '-i', aac, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-shortest', '-movflags', '+faststart', f'{out}/{tep[n]}'], check=True)
-        IO.apply_video_watermark(f'{out}/{tep[n]}', job.get('watermark'), ff=FF, width=1920 if n == 'ngang' else 1080, height=1080 if n == 'ngang' else 1920)
+        if (job.get('watermark') or {}).get('enabled') and not wm_by_n.get(n):
+            IO.apply_video_watermark(f'{out}/{tep[n]}', job.get('watermark'), ff=FF, width=1920 if n == 'ngang' else 1080, height=1080 if n == 'ngang' else 1920)
     _main_n = 'doc' if 'doc' in tep else 'ngang'
     return IO.build_standard_info({'ok': True, 'loai': 'kich_tinh', 'kieu': kb['kieu'], 'title': kb['ten'], 'seconds': round(tl['T'], 1), 'file': tep.get('doc') or tep.get('ngang'), 'file_ngang': tep.get('ngang', ''), 'co_doc': 'doc' in tep, 'canh_bao': kb['bao'], 'bai': kb['bai'][:3000], 'doc_chua_ro': [k['cau'] for k in kt if k['diem'] < .8][:20], 'cau_mat_tieng': [k['cau'] for k in kt if k.get('mat_tieng')][:20], 'chua_kiem_giong': any(k.get('chua_kiem') for k in kt), 'phut_dung': round((time.time() - t0) / 60, 1), 'script': job['script']}, engine='kich_tinh', job=job, out_mp4_path=f'{out}/{tep[_main_n]}', expected_w=1080 if _main_n == 'doc' else 1920, expected_h=1920 if _main_n == 'doc' else 1080)
 if __name__ == '__main__':

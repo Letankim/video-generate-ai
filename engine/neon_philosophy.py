@@ -2673,26 +2673,61 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
             subprocess.run([FF, '-v', 'error', '-y', '-i', tmp_png, '-q:v', '3', bia_out], check=True)
 
         vid_tmp = os.path.join(work, 'vid.mp4')
-        ff_proc = subprocess.Popen(
-            [
-                FF, '-v', 'error', '-y',
-                '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-',
-                '-vf', 'setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
-                '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-                '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '20', '-preset', 'veryfast',
-                vid_tmp,
-            ],
-            stdin=subprocess.PIPE,
-        )
-        for a in range(0, n_frames, 24):
-            urls = pg.evaluate('([a, n, fps]) => window.renderBatch(a, n, fps)', [a, min(n_frames, a + 24), FPS])
-            for u in urls:
-                ff_proc.stdin.write(base64.b64decode(u.split(',', 1)[1]))
-        ff_proc.stdin.close()
-        rc = ff_proc.wait()
-        br.close()
-        if rc != 0 or js_errs:
-            raise RuntimeError('Lỗi kết xuất video: ' + (js_errs[0] if js_errs else f'ffmpeg rc={rc}'))
+        wm_info = IO.prepare_watermark_overlay(job.get('watermark'), W, H, os.path.join(work, 'wm_overlay.png'))
+        if n_frames <= 120:
+            extra_in, filter_args = IO.ffmpeg_wm_filter(wm_info, video_idx=0, wm_idx=1)
+            ff_proc = subprocess.Popen(
+                [
+                    FF, '-v', 'error', '-y',
+                    '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-',
+                    *extra_in, *filter_args,
+                    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+                    '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '20', '-preset', 'veryfast',
+                    vid_tmp,
+                ],
+                stdin=subprocess.PIPE,
+            )
+            for a in range(0, n_frames, 24):
+                urls = pg.evaluate('([a, n, fps]) => window.renderBatch(a, n, fps)', [a, min(n_frames, a + 24), FPS])
+                for u in urls:
+                    ff_proc.stdin.write(base64.b64decode(u.split(',', 1)[1]))
+            ff_proc.stdin.close()
+            rc = ff_proc.wait()
+            br.close()
+            if rc != 0 or js_errs:
+                raise RuntimeError('Lỗi kết xuất video: ' + (js_errs[0] if js_errs else f'ffmpeg rc={rc}'))
+        else:
+            br.close()
+            if js_errs:
+                raise RuntimeError('Lỗi vẽ JS: ' + js_errs[0])
+            json.dump(
+                {'html_path': html_path, 'W': W, 'H': H, 'FPS': FPS, 'wm_info': wm_info},
+                open(os.path.join(work, 'chunk_meta.json'), 'w', encoding='utf-8'),
+                ensure_ascii=False,
+            )
+            may = max(2, min(4, os.cpu_count() or 2))
+            khuc = max(120, -(-n_frames // (may * 2)))
+            viec = [(a, min(n_frames, a + khuc)) for a in range(0, n_frames, khuc)]
+            log(f'[Triết Lý] dựng song song {len(viec)} khúc trên {may} tiến trình Chromium...')
+            chay = []
+            while viec or chay:
+                while viec and len(chay) < may:
+                    a_i, b_i = viec.pop(0)
+                    chay.append(subprocess.Popen([sys.executable, os.path.abspath(__file__), '--phan', work, str(a_i), str(b_i)]))
+                time.sleep(0.5)
+                for proc in chay[:]:
+                    if proc.poll() is not None:
+                        chay.remove(proc)
+                        if proc.returncode != 0:
+                            for rem in chay:
+                                rem.terminate()
+                            raise RuntimeError('Lỗi khi dựng hình Triết Lý song song')
+                        log(f'  còn {len(viec) + len(chay)} khúc ({time.time() - t0:.0f}s)')
+            chunks = sorted(f for f in os.listdir(work) if f.startswith('chunk_') and f.endswith('.mp4') and not f.endswith('.t.mp4'))
+            list_f = os.path.join(work, 'chunks.txt')
+            with open(list_f, 'w', encoding='utf-8') as fh:
+                fh.write(''.join(f"file '{fn}'\n" for fn in chunks))
+            subprocess.run([FF, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list_f, '-c', 'copy', vid_tmp], check=True)
 
     slug = re.sub(r'[^a-z0-9]+', '_', unicodedata.normalize('NFD', meta['title'].lower().replace('đ', 'd')).encode('ascii', 'ignore').decode()).strip('_')[:48] or 'triet_ly'
     out_mp4_name = f'{slug}.mp4'
@@ -2704,7 +2739,8 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
         bitrate=IO.BROADCAST_AUDIO_BITRATE, channels=IO.BROADCAST_AUDIO_CHANNELS, sr=IO.BROADCAST_SR,
     )
     IO.mux_broadcast_mp4(vid_tmp, aac, out_mp4_path, ff=FF, audio_already_m4a=True)
-    IO.apply_video_watermark(out_mp4_path, job.get('watermark'), ff=FF, width=W, height=H)
+    if (job.get('watermark') or {}).get('enabled') and not wm_info:
+        IO.apply_video_watermark(out_mp4_path, job.get('watermark'), ff=FF, width=W, height=H)
 
     return IO.build_standard_info({
         'ok': True,
@@ -2721,7 +2757,52 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
     }, engine='triet_ly', job=job, out_mp4_path=out_mp4_path, expected_w=W, expected_h=H)
 
 
+def phan_render(work_dir: str, a: int, b: int) -> None:
+    """Một tiến trình con dựng một khúc hình [a, b) cho Triết Lý (tăng tốc đa nhân)."""
+    from playwright.sync_api import sync_playwright
+    meta = json.load(open(os.path.join(work_dir, 'chunk_meta.json'), encoding='utf-8'))
+    W, H, fps = int(meta['W']), int(meta['H']), int(meta['FPS'])
+    html_path = str(meta['html_path'])
+    wm_info = meta.get('wm_info')
+    ra = os.path.join(work_dir, f'chunk_{a:06d}.mp4')
+    extra_in, filter_args = IO.ffmpeg_wm_filter(wm_info, video_idx=0, wm_idx=1)
+    with sync_playwright() as p:
+        args = ['--allow-file-access-from-files', '--force-color-profile=srgb']
+        try:
+            br = p.chromium.launch(args=args)
+        except Exception:
+            br = p.chromium.launch(args=args, channel='chrome')
+        pg = br.new_page(viewport={'width': W, 'height': H})
+        js_errs = []
+        pg.on('pageerror', lambda e: js_errs.append(str(e)))
+        pg.goto(Path(html_path).resolve().as_uri(), wait_until='domcontentloaded')
+        ff_proc = subprocess.Popen(
+            [
+                FF, '-v', 'error', '-y',
+                '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(fps), '-i', '-',
+                *extra_in, *filter_args,
+                '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+                '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '20', '-preset', 'veryfast',
+                '-threads', '2', ra + '.t.mp4',
+            ],
+            stdin=subprocess.PIPE,
+        )
+        for i in range(a, b, 24):
+            urls = pg.evaluate('([x, y, fps]) => window.renderBatch(x, y, fps)', [i, min(b, i + 24), fps])
+            for u in urls:
+                ff_proc.stdin.write(base64.b64decode(u.split(',', 1)[1]))
+        ff_proc.stdin.close()
+        rc = ff_proc.wait()
+        br.close()
+        if rc != 0 or js_errs:
+            raise RuntimeError('Lỗi khúc Triết Lý: ' + (js_errs[0] if js_errs else f'ffmpeg rc={rc}'))
+    os.replace(ra + '.t.mp4', ra)
+
+
 def main() -> int:
+    if len(sys.argv) >= 5 and sys.argv[1] == '--phan':
+        phan_render(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))
+        return 0
     if len(sys.argv) < 3:
         print('Usage: python engine/neon_philosophy.py job.json out/', file=sys.stderr)
         return 1

@@ -642,7 +642,12 @@ def check_workflows() -> None:
         for fn in files:
             with open(os.path.join(wf_dir, fn), encoding='utf-8') as fh:
                 yaml.safe_load(fh)
-        print(f'[OK]   Workflows YAML syntax ({len(files)} files incl. ban-tin.yml)')
+        action_yml = os.path.join(ROOT, '.github', 'actions', 'setup-render-env', 'action.yml')
+        assert os.path.isfile(action_yml), 'Missing .github/actions/setup-render-env/action.yml'
+        with open(action_yml, encoding='utf-8') as fh:
+            act_doc = yaml.safe_load(fh)
+        assert isinstance(act_doc, dict) and act_doc.get('runs', {}).get('using') == 'composite', 'Invalid composite action YAML'
+        print(f'[OK]   Workflows YAML syntax ({len(files)} files incl. ban-tin.yml + setup-render-env action)')
     except ImportError:
         print(f'[OK]   Workflows presence ({len(files)} files incl. ban-tin.yml)')
 
@@ -1484,7 +1489,7 @@ def check_io_standard() -> None:
         assert qa['mean_volume_db'] is not None and -35.0 < qa['mean_volume_db'] < -6.0, f'Bad loudness: {qa}'
         assert qa['max_volume_db'] is not None and qa['max_volume_db'] <= 0.0, f'Clipped audio: {qa}'
 
-        # 6) Kiểm thử E2E apply_video_watermark() với logo RGBA trong suốt
+        # 6) Kiểm thử E2E prepare_watermark_overlay() 1-pass + apply_video_watermark()
         from PIL import Image, ImageDraw
         logo_p = os.path.join(td, 'wm_logo.png')
         im_logo = Image.new('RGBA', (400, 120), (0, 0, 0, 0))
@@ -1492,6 +1497,32 @@ def check_io_standard() -> None:
         d_logo.rounded_rectangle([10, 10, 390, 110], radius=16, fill=(244, 239, 230, 255))
         d_logo.ellipse([30, 30, 90, 90], fill=(196, 143, 54, 255))
         im_logo.save(logo_p, format='PNG')
+
+        # 6a) 1-pass watermark filter trực tiếp khi encode
+        wm_png_1p = os.path.join(td, 'wm_1pass.png')
+        wm_info_1p = IO.prepare_watermark_overlay(
+            {'enabled': True, 'name': 'Chuyên Nói Xàm', 'logo_path': logo_p, 'position': 'top_right', 'opacity': 0.9, 'scale': 0.25},
+            1080, 1920, wm_png_1p,
+        )
+        assert wm_info_1p and os.path.isfile(wm_png_1p), 'prepare_watermark_overlay() failed'
+        extra_in_1p, filter_1p = IO.ffmpeg_wm_filter(wm_info_1p, video_idx=0, wm_idx=1)
+        vid_1p = os.path.join(td, 'vid_1pass.mp4')
+        subprocess.run([
+            ff, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x1e293b:s=1080x1920:r=24:d=1.5',
+            *extra_in_1p, *filter_1p,
+            '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+            '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-preset', 'ultrafast',
+            vid_1p,
+        ], check=True)
+        out_1p = IO.mux_broadcast_mp4(vid_1p, m4a_p, os.path.join(td, 'final_1pass.mp4'), ff=ff, audio_already_m4a=True)
+        qa_1p = IO.verify_media_output(out_1p, ff=ff, expected_w=1080, expected_h=1920, min_duration=1.0, require_audio=True)
+        assert qa_1p['ok'] and qa_1p['codec_v'] == 'h264' and qa_1p['pix_fmt'] == 'yuv420p', f'Bad 1-pass video: {qa_1p}'
+        assert qa_1p['codec_a'] == 'aac' and qa_1p['sample_rate'] == 48000 and qa_1p['channels'] == 2, f'Bad 1-pass audio: {qa_1p}'
+
+        # 6b) Kiểm tra --phan tồn tại trong neon_philosophy.py & news_broadcast.py
+        for fn_par in ('neon_philosophy.py', 'news_broadcast.py'):
+            src_par = open(os.path.join(ROOT, 'engine', fn_par), encoding='utf-8').read()
+            assert 'def phan_render(' in src_par and "'--phan'" in src_par, f'Missing parallel --phan in {fn_par}'
 
         pre_png = os.path.join(td, 'pre_frame.png')
         post_png = os.path.join(td, 'post_frame.png')
@@ -1523,7 +1554,7 @@ def check_io_standard() -> None:
         qa_wm = IO.verify_media_output(out_mp4, ff=ff, expected_w=1080, expected_h=1920, min_duration=1.0, require_audio=True)
         assert qa_wm['ok'] and qa_wm['codec_v'] == 'h264' and qa_wm['pix_fmt'] == 'yuv420p', f'Bad post-WM video: {qa_wm}'
         assert qa_wm['codec_a'] == 'aac' and qa_wm['sample_rate'] == 48000 and qa_wm['channels'] == 2, f'Bad post-WM audio: {qa_wm}'
-    print(f'[OK]   I/O broadcast standard & watermark overlay (0 SyntaxWarning, 6-engine normalize_job, {len(nhac_meta)} music tracks, H.264 yuv420p 1080x1920 + AAC 48kHz stereo -14 LUFS, WM diff_tr={diff_tr:.1f})')
+    print(f'[OK]   I/O broadcast standard, 1-pass watermark & parallel --phan (0 SyntaxWarning, 6-engine normalize_job, {len(nhac_meta)} music tracks, H.264 yuv420p 1080x1920 + AAC 48kHz stereo -14 LUFS, WM diff_tr={diff_tr:.1f})')
 
 
 def check_pro_thumbnails() -> None:

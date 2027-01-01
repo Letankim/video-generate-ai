@@ -58,9 +58,10 @@ def phan(tam, a, b):
             pg.evaluate('c=>napCustom(c)', d['job'])
         else:
             pg.evaluate('t=>nap(t)', d['src'])
+        extra_in, filter_args = IO.ffmpeg_wm_filter(d.get('wm_info'), pre_vf='scale=1080:1920:flags=bilinear', video_idx=0, wm_idx=1)
         f = subprocess.Popen(
             [ff, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(fps), '-i', '-',
-             '-vf', 'scale=1080:1920:flags=bilinear,setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709',
+             *extra_in, *filter_args, '-colorspace', 'bt709',
              '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '21',
              '-preset', 'ultrafast', '-threads', '2', ra + '.t.mp4'],
             stdin=subprocess.PIPE,
@@ -151,8 +152,9 @@ def main():
     n = max(1, int(T * FPS))
     print(f'Anime 3D: {T:.1f}s ({n} khung @ {FPS}fps, scale={RS}) — bìa xong sau {time.time() - t0:.1f}s', flush=True)
 
-    # Bước 2: dựng hình song song đa tiến trình Chromium SwiftShader
-    json.dump({'src': src, 'job': job, 'T': T, 'fps': FPS, 'render_scale': RS}, open(os.path.join(tam, 'du_lieu.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+    # Bước 2: dựng hình song song đa tiến trình Chromium SwiftShader (ghép watermark 1-pass)
+    wm_info = IO.prepare_watermark_overlay((job or {}).get('watermark'), 1080, 1920, os.path.join(tam, 'wm_anime.png')) if job else None
+    json.dump({'src': src, 'job': job, 'T': T, 'fps': FPS, 'render_scale': RS, 'wm_info': wm_info}, open(os.path.join(tam, 'du_lieu.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     may = max(2, min(4, os.cpu_count() or 2))
     if n <= 48:
         phan(tam, 0, n)
@@ -244,7 +246,7 @@ def main():
     IO.master_audio_to_m4a(w, aac, ff=ff, target_lufs=IO.BROADCAST_LUFS, true_peak=IO.BROADCAST_TP, lra=IO.BROADCAST_LRA, bitrate=IO.BROADCAST_AUDIO_BITRATE, channels=IO.BROADCAST_AUDIO_CHANNELS, sr=IO.BROADCAST_SR)
     out_vid = f'{out}/video.mp4'
     IO.mux_broadcast_mp4(f'{out}/hinh.mp4', aac, out_vid, ff=ff, audio_already_m4a=True)
-    if job:
+    if job and (job.get('watermark') or {}).get('enabled') and not wm_info:
         IO.apply_video_watermark(out_vid, job.get('watermark'), ff=ff, width=1080, height=1920)
     info = IO.build_standard_info({'ok': True, 'loai': 'anime', 'title': title, 'seconds': round(T, 1), 'file': _slug(title) + '.mp4', 'scene': (job or {}).get('scene', src), 'phut_dung': round((time.time() - t0) / 60, 1)}, engine='anime', job=job or {}, out_mp4_path=out_vid, expected_w=1080, expected_h=1920)
     json.dump(info, open(f'{out}/info.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

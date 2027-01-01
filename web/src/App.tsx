@@ -121,6 +121,8 @@ export const App: React.FC = () => {
   const [queueOpen, setQueueOpen] = useState(false);
   const [activeJobs, setActiveJobs] = useState<Partial<Record<VideoItem['engine'], string>>>({});
   const prevRunningRef = useRef<Set<number>>(new Set());
+  const hasRunningRef = useRef(false);
+  const pollTimerRef = useRef<number | null>(null);
   const [api, contextHolder] = notification.useNotification();
   const shareMatch =
     typeof window !== 'undefined'
@@ -128,6 +130,7 @@ export const App: React.FC = () => {
       : null;
 
   const saveActiveJob = useCallback((engine: VideoItem['engine'], jobId: string | null) => {
+    if (jobId) hasRunningRef.current = true;
     const key = activeJobsKeyFor(me?.user?.id);
     setActiveJobs((prev) => {
       const next = { ...prev };
@@ -151,22 +154,14 @@ export const App: React.FC = () => {
 
   const loadVideos = useCallback(async (all = false) => {
     const q = all ? '?het=1' : '';
-    const settled = await Promise.allSettled([
-      apiFetch<{ items: VideoItem[] }>(`/api/ds${q}`),
-      apiFetch<{ items: VideoItem[] }>(`/api/kc/ds${q}`),
-      apiFetch<{ items: VideoItem[] }>(`/api/kt/ds${q}`),
-      apiFetch<{ items: VideoItem[] }>(`/api/bt/ds${q}`),
-      apiFetch<{ items: VideoItem[] }>(`/api/tl/ds${q}`),
-      apiFetch<{ items: VideoItem[] }>(`/api/anime/ds${q}`),
-    ]);
-    const merged: VideoItem[] = [];
-    for (const r of settled) {
-      if (r.status === 'fulfilled' && Array.isArray(r.value.items)) {
-        merged.push(...r.value.items);
+    try {
+      const res = await apiFetch<{ items: VideoItem[] }>(`/api/videos${q}`);
+      if (Array.isArray(res.items)) {
+        setVideos(res.items);
       }
+    } catch {
+      // Fallback safely if endpoint temporarily unavailable
     }
-    merged.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-    setVideos(merged);
   }, []);
 
   const loadMeta = useCallback(async () => {
@@ -221,6 +216,7 @@ export const App: React.FC = () => {
         }
       }
       prevRunningRef.current = nowRunning;
+      hasRunningRef.current = nowRunning.size > 0;
 
       // Also restore any currently-running job per engine if not already shown
       setActiveJobs((prev) => {
@@ -248,9 +244,34 @@ export const App: React.FC = () => {
     setActiveJobs(loadSavedActiveJobs(me?.user?.id));
     loadVideos();
     loadMeta();
-    loadRuns();
-    const timer = setInterval(loadRuns, 8000);
-    return () => clearInterval(timer);
+
+    let cancelled = false;
+    const scheduleNext = () => {
+      if (cancelled) return;
+      if (pollTimerRef.current !== null) window.clearTimeout(pollTimerRef.current);
+      const delayMs = hasRunningRef.current ? 8000 : 45000;
+      pollTimerRef.current = window.setTimeout(async () => {
+        if (cancelled) return;
+        if (document.visibilityState === 'visible') {
+          await loadRuns();
+        }
+        scheduleNext();
+      }, delayMs);
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && !cancelled) {
+        loadRuns().finally(scheduleNext);
+      }
+    };
+
+    loadRuns().finally(scheduleNext);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      cancelled = true;
+      if (pollTimerRef.current !== null) window.clearTimeout(pollTimerRef.current);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [me?.authed, me?.user?.id, loadVideos, loadMeta, loadRuns, !!shareMatch]);
 
   const handleLogout = async () => {

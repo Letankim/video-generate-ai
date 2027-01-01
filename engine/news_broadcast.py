@@ -28,6 +28,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 from pathlib import Path
 
@@ -1226,33 +1227,71 @@ def make(job: dict, outdir: str) -> dict:
             log('Fallback bìa bản tin:', _bia_err)
             pg.screenshot(path=bia_out, type='jpeg', quality=92)
 
-        ff = subprocess.Popen(
-            [FF, '-v', 'error', '-y', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-framerate', str(FPS),
-             '-i', '-', '-i', mix_wav,
-             '-vf', IO.video_vf_standard(W, H),
-             '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-             '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-preset', 'ultrafast', '-crf', '21',
-             '-ar', str(IO.BROADCAST_SR), '-ac', str(IO.BROADCAST_AUDIO_CHANNELS),
-             '-c:a', 'aac', '-b:a', IO.BROADCAST_AUDIO_BITRATE,
-             '-af', f'alimiter=limit=0.95,loudnorm=I={IO.BROADCAST_LUFS:.1f}:TP={IO.BROADCAST_TP:.1f}:LRA={IO.BROADCAST_LRA:.1f}',
-             '-shortest', '-movflags', '+faststart', out_mp4],
-            stdin=subprocess.PIPE,
-        )
-        for fi in range(n_frames):
-            pg.evaluate(f'window.renderAt({fi / float(FPS):.3f})')
-            shot = pg.screenshot(type='jpeg', quality=86)
-            ff.stdin.write(shot)
-            if fi % 120 == 0:
-                log(f'  Khung {fi}/{n_frames}')
-        ff.stdin.close()
-        assert ff.wait() == 0, 'Lỗi FFmpeg khi đóng gói MP4 bản tin'
-        br.close()
+        wm_info = IO.prepare_watermark_overlay(job.get('watermark'), W, H, os.path.join(work, 'wm_overlay.png'))
+        vid_tmp = os.path.join(work, 'vid.mp4')
+        if n_frames <= 96:
+            extra_in, filter_args = IO.ffmpeg_wm_filter(wm_info, video_idx=0, wm_idx=1)
+            ff = subprocess.Popen(
+                [FF, '-v', 'error', '-y', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-framerate', str(FPS),
+                 '-i', '-', *extra_in, *filter_args,
+                 '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+                 '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-preset', 'ultrafast', '-crf', '21',
+                 vid_tmp],
+                stdin=subprocess.PIPE,
+            )
+            for fi in range(n_frames):
+                pg.evaluate(f'window.renderAt({fi / float(FPS):.3f})')
+                shot = pg.screenshot(type='jpeg', quality=86)
+                ff.stdin.write(shot)
+                if fi % 120 == 0:
+                    log(f'  Khung {fi}/{n_frames}')
+            ff.stdin.close()
+            assert ff.wait() == 0, 'Lỗi FFmpeg khi đóng gói MP4 bản tin'
+            br.close()
+        else:
+            br.close()
+            json.dump(
+                {'html_path': html_path, 'W': W, 'H': H, 'FPS': FPS, 'wm_info': wm_info},
+                open(os.path.join(work, 'chunk_meta.json'), 'w', encoding='utf-8'),
+                ensure_ascii=False,
+            )
+            t_par = time.time()
+            may = max(2, min(4, os.cpu_count() or 2))
+            khuc = max(96, -(-n_frames // (may * 2)))
+            viec = [(a_i, min(n_frames, a_i + khuc)) for a_i in range(0, n_frames, khuc)]
+            log(f'  dựng song song {len(viec)} khúc bản tin trên {may} tiến trình Chromium...')
+            chay = []
+            while viec or chay:
+                while viec and len(chay) < may:
+                    a_i, b_i = viec.pop(0)
+                    chay.append(subprocess.Popen([sys.executable, os.path.abspath(__file__), '--phan', work, str(a_i), str(b_i)]))
+                time.sleep(0.5)
+                for proc in chay[:]:
+                    if proc.poll() is not None:
+                        chay.remove(proc)
+                        if proc.returncode != 0:
+                            for rem in chay:
+                                rem.terminate()
+                            raise RuntimeError('Lỗi khi dựng hình bản tin song song')
+                        log(f'  còn {len(viec) + len(chay)} khúc ({time.time() - t_par:.0f}s)')
+            chunks = sorted(f for f in os.listdir(work) if f.startswith('chunk_') and f.endswith('.mp4') and not f.endswith('.t.mp4'))
+            list_f = os.path.join(work, 'chunks.txt')
+            with open(list_f, 'w', encoding='utf-8') as fh:
+                fh.write(''.join(f"file '{fn}'\n" for fn in chunks))
+            subprocess.run([FF, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list_f, '-c', 'copy', vid_tmp], check=True)
 
+    aac = os.path.join(work, 'audio.m4a')
+    IO.master_audio_to_m4a(
+        mix_wav, aac, ff=FF,
+        target_lufs=IO.BROADCAST_LUFS, true_peak=IO.BROADCAST_TP, lra=IO.BROADCAST_LRA,
+        bitrate=IO.BROADCAST_AUDIO_BITRATE, channels=IO.BROADCAST_AUDIO_CHANNELS, sr=IO.BROADCAST_SR,
+    )
     slug = re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFD', meta['title'].lower().replace('đ', 'd')).encode('ascii', 'ignore').decode()).strip('-')[:60] or 'ban-tin'
     final_name = f'{slug}.mp4'
     final_path = os.path.join(outdir, final_name)
-    os.replace(out_mp4, final_path)
-    IO.apply_video_watermark(final_path, job.get('watermark'), ff=FF, width=W, height=H)
+    IO.mux_broadcast_mp4(vid_tmp, aac, final_path, ff=FF, audio_already_m4a=True)
+    if (job.get('watermark') or {}).get('enabled') and not wm_info:
+        IO.apply_video_watermark(final_path, job.get('watermark'), ff=FF, width=W, height=H)
     info = IO.build_standard_info({
         'ok': True,
         'loai': 'ban_tin',
@@ -1267,7 +1306,49 @@ def make(job: dict, outdir: str) -> dict:
     return info
 
 
+def phan_render(work_dir: str, a: int, b: int) -> None:
+    """Một tiến trình con dựng một khúc hình [a, b) cho Bản Tin & Tài Liệu (tăng tốc đa nhân)."""
+    from playwright.sync_api import sync_playwright
+    meta = json.load(open(os.path.join(work_dir, 'chunk_meta.json'), encoding='utf-8'))
+    W, H, fps = int(meta['W']), int(meta['H']), int(meta['FPS'])
+    html_path = str(meta['html_path'])
+    wm_info = meta.get('wm_info')
+    ra = os.path.join(work_dir, f'chunk_{a:06d}.mp4')
+    extra_in, filter_args = IO.ffmpeg_wm_filter(wm_info, video_idx=0, wm_idx=1)
+    with sync_playwright() as p:
+        try:
+            br = p.chromium.launch(args=['--allow-file-access-from-files'])
+        except Exception:
+            br = p.chromium.launch(args=['--allow-file-access-from-files'], channel='chrome')
+        pg = br.new_page(viewport={'width': W, 'height': H})
+        page_errors: list[str] = []
+        pg.on('pageerror', lambda e: page_errors.append(str(e)))
+        pg.goto(Path(html_path).resolve().as_uri(), wait_until='load')
+        pg.wait_for_timeout(80)
+        ff = subprocess.Popen(
+            [FF, '-v', 'error', '-y', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-framerate', str(fps),
+             '-i', '-', *extra_in, *filter_args,
+             '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+             '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-preset', 'ultrafast', '-crf', '21',
+             '-threads', '2', ra + '.t.mp4'],
+            stdin=subprocess.PIPE,
+        )
+        for fi in range(a, b):
+            pg.evaluate(f'window.renderAt({fi / float(fps):.3f})')
+            shot = pg.screenshot(type='jpeg', quality=86)
+            ff.stdin.write(shot)
+        ff.stdin.close()
+        rc = ff.wait()
+        br.close()
+        if rc != 0 or page_errors:
+            raise RuntimeError('Lỗi khúc bản tin: ' + (page_errors[0][:300] if page_errors else f'ffmpeg rc={rc}'))
+    os.replace(ra + '.t.mp4', ra)
+
+
 if __name__ == '__main__':
+    if len(sys.argv) >= 5 and sys.argv[1] == '--phan':
+        phan_render(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))
+        sys.exit(0)
     job_data = json.load(open(sys.argv[1], encoding='utf-8'))
     out_d = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else 'out')
     try:

@@ -20,37 +20,11 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: ./.github/actions/setup-render-env
         with:
-          python-version: "3.12"
-      - id: venv
-        uses: actions/cache@v6
-        with:
-          path: ~/venv
-          key: venv-${{ runner.os }}-py312-${{ hashFiles('requirements.txt') }}-v3
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cache/huggingface
-            ~/.cache/vieneu
-          key: vieneu-models-v1
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.local/bin/vina-tts
-            ~/.vina-tts
-          key: vina-tts-${{ runner.os }}-v0.2.0
-      - name: Cai dat vina-tts (Rust sieu nhanh 13x)
-        run: |
-          if [ ! -x "$HOME/.local/bin/vina-tts" ] || [ ! -f "$HOME/.vina-tts/speech.vina" ]; then
-            curl -fsSL https://raw.githubusercontent.com/musknguyen-dev/vina-tts/main/install.sh | sh -s -- --no-start || echo "WARNING: vina-tts install skipped, will fallback to VieNeu-TTS"
-          fi
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - if: steps.venv.outputs.cache-hit != 'true'
-        run: |
-          python -m venv ~/venv
-          ~/venv/bin/pip install -r requirements.txt
-          ~/venv/bin/pip install vieneu==3.8.7 tokenizers==0.22.2 huggingface-hub==1.33.0 --extra-index-url https://download.pytorch.org/whl/cpu
+          requirements: "requirements.txt"
+          install_playwright: "false"
+          install_ffmpeg: "false"
       - env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           VIENEU_BACKBONE_REPO: ${{ secrets.VIENEU_BACKBONE_REPO }}

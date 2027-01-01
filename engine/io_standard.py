@@ -623,41 +623,29 @@ def _load_watermark_image(cfg: dict[str, Any]):
     return im
 
 
-def apply_video_watermark(
-    mp4_path: str,
+def prepare_watermark_overlay(
     watermark_cfg: dict | None,
-    *,
-    ff: str | None = None,
-    width: int | None = None,
-    height: int | None = None,
-) -> bool:
-    """Ghép logo watermark kênh (PNG/RGBA) lên MP4 đã xuất, giữ nguyên âm thanh (-c:a copy)."""
+    width: int,
+    height: int,
+    out_png_path: str,
+) -> dict[str, Any] | None:
+    """Chuẩn bị sẵn ảnh PNG RGBA đã resize + áp opacity và tọa độ (ox, oy) để ghép 1-pass trong FFmpeg."""
     if not isinstance(watermark_cfg, dict) or not watermark_cfg.get('enabled'):
-        return False
-    if not mp4_path or not os.path.isfile(mp4_path):
-        return False
-
+        return None
     try:
         from PIL import Image
-        import tempfile
 
-        ffmpeg_bin = ff or find_ffmpeg()
         logo_im = _load_watermark_image(watermark_cfg)
         if logo_im is None:
-            return False
+            return None
 
-        w_vid, h_vid = int(width or 0), int(height or 0)
-        if w_vid <= 0 or h_vid <= 0:
-            qa_pre = verify_media_output(mp4_path, ff=ffmpeg_bin, min_duration=0.1, require_audio=False)
-            w_vid, h_vid = int(qa_pre.get('width') or 1080), int(qa_pre.get('height') or 1920)
-
+        w_vid, h_vid = max(16, int(width)), max(16, int(height))
         scale_ratio = _clamp_float(watermark_cfg.get('scale', 0.22), 0.08, 0.35, 0.22)
         opacity = _clamp_float(watermark_cfg.get('opacity', 0.85), 0.15, 1.0, 0.85)
         pos = str(watermark_cfg.get('position') or 'top_right').strip().lower()
         if pos not in VALID_WATERMARK_POSITIONS:
             pos = 'top_right'
 
-        # Resize keeping aspect ratio + clamp height <= 22% of frame
         target_w = max(48, int(round(w_vid * scale_ratio)))
         aspect = logo_im.height / float(max(1, logo_im.width))
         target_h = max(16, int(round(target_w * aspect)))
@@ -667,7 +655,6 @@ def apply_video_watermark(
             target_w = max(32, int(round(target_h / max(0.01, aspect))))
 
         resized = logo_im.resize((target_w, target_h), Image.Resampling.LANCZOS)
-        # Apply opacity directly to alpha channel
         r, g, b, a = resized.split()
         a_np = (np.asarray(a, dtype=np.float32) * float(opacity)).clip(0, 255).astype(np.uint8)
         resized = Image.merge('RGBA', (r, g, b, Image.fromarray(a_np, mode='L')))
@@ -690,21 +677,75 @@ def apply_video_watermark(
         else:  # top_right
             ox, oy = max(pad_x, w_vid - target_w - pad_x), pad_top
 
+        os.makedirs(os.path.dirname(os.path.abspath(out_png_path)), exist_ok=True)
+        resized.save(out_png_path, format='PNG')
+        return {'png': out_png_path, 'ox': int(ox), 'oy': int(oy), 'w': int(target_w), 'h': int(target_h)}
+    except Exception as exc:
+        print(f'[watermark] Warning: failed to prepare watermark overlay ({exc})', flush=True)
+        return None
+
+
+def ffmpeg_wm_filter(
+    wm_info: dict[str, Any] | None,
+    *,
+    pre_vf: str = '',
+    video_idx: int = 0,
+    wm_idx: int = 1,
+    audio_idx: int | None = None,
+) -> tuple[list[str], list[str]]:
+    """Trả về (extra_inputs, filter_and_map_args) để ghép watermark 1-pass chuẩn bt709/yuv420p."""
+    tail_vf = 'setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p'
+    if wm_info and wm_info.get('png') and os.path.isfile(str(wm_info['png'])):
+        ox, oy = int(wm_info.get('ox', 0)), int(wm_info.get('oy', 0))
+        if pre_vf:
+            fc = f'[{video_idx}:v]{pre_vf}[bg];[bg][{wm_idx}:v]overlay={ox}:{oy}:format=auto,{tail_vf}[v]'
+        else:
+            fc = f'[{video_idx}:v][{wm_idx}:v]overlay={ox}:{oy}:format=auto,{tail_vf}[v]'
+        map_args = ['-filter_complex', fc, '-map', '[v]']
+        if audio_idx is not None:
+            map_args += ['-map', f'{audio_idx}:a']
+        return (['-i', str(wm_info['png'])], map_args)
+    vf = f'{pre_vf},{tail_vf}' if pre_vf else tail_vf
+    return ([], ['-vf', vf])
+
+
+def apply_video_watermark(
+    mp4_path: str,
+    watermark_cfg: dict | None,
+    *,
+    ff: str | None = None,
+    width: int | None = None,
+    height: int | None = None,
+) -> bool:
+    """Ghép logo watermark kênh (PNG/RGBA) lên MP4 đã xuất, giữ nguyên âm thanh (-c:a copy)."""
+    if not isinstance(watermark_cfg, dict) or not watermark_cfg.get('enabled'):
+        return False
+    if not mp4_path or not os.path.isfile(mp4_path):
+        return False
+
+    try:
+        import tempfile
+
+        ffmpeg_bin = ff or find_ffmpeg()
+        w_vid, h_vid = int(width or 0), int(height or 0)
+        if w_vid <= 0 or h_vid <= 0:
+            qa_pre = verify_media_output(mp4_path, ff=ffmpeg_bin, min_duration=0.1, require_audio=False)
+            w_vid, h_vid = int(qa_pre.get('width') or 1080), int(qa_pre.get('height') or 1920)
+
         with tempfile.TemporaryDirectory(prefix='wm_') as td:
             wm_png = os.path.join(td, 'wm.png')
+            wm_info = prepare_watermark_overlay(watermark_cfg, w_vid, h_vid, wm_png)
+            if not wm_info:
+                return False
             tmp_out = os.path.join(td, 'out_wm.mp4')
-            resized.save(wm_png, format='PNG')
-            fc = (
-                f'[0:v][1:v]overlay={ox}:{oy}:format=auto,'
-                f'setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]'
-            )
+            extra_in, filter_args = ffmpeg_wm_filter(wm_info, video_idx=0, wm_idx=1)
             subprocess.run(
                 [
                     ffmpeg_bin, '-v', 'error', '-y',
                     '-i', mp4_path,
-                    '-i', wm_png,
-                    '-filter_complex', fc,
-                    '-map', '[v]', '-map', '0:a?',
+                    *extra_in,
+                    *filter_args,
+                    '-map', '0:a?',
                     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
                     '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1',
                     '-crf', '19', '-preset', 'veryfast',

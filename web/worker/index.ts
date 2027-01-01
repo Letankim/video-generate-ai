@@ -372,40 +372,157 @@ async function phatAm(env: Env) {
   return { map: JSON.parse(txt) as Record<string, string>, sha: j.sha as string };
 }
 
+const RELEASES_TTL_MS = 20_000;
+let RELEASES_MEMO: { t: number; all: boolean; repo: string; rels: any[] } | null = null;
+
+function invalidateReleasesCache() {
+  RELEASES_MEMO = null;
+}
+
+async function fetchRepoReleases(env: Env, all: boolean): Promise<any[]> {
+  if (
+    RELEASES_MEMO &&
+    RELEASES_MEMO.repo === env.REPO &&
+    Date.now() - RELEASES_MEMO.t < RELEASES_TTL_MS &&
+    (RELEASES_MEMO.all || !all)
+  ) {
+    return RELEASES_MEMO.rels;
+  }
+  const collected: any[] = [];
+  const maxPages = all ? 5 : 1;
+  for (let page = 1; page <= maxPages; page++) {
+    const rels = (await ghJson<any[]>(env, `/releases?per_page=100&page=${page}`)) || [];
+    collected.push(...rels);
+    if (rels.length < 100) break;
+  }
+  RELEASES_MEMO = { t: Date.now(), all, repo: env.REPO, rels: collected };
+  return collected;
+}
+
 async function listReleases(env: Env, url: URL, prefix: string, extra: (i: any) => Record<string, unknown>) {
   const all = url.searchParams.get('het') === '1';
   const cutoff = Date.now() - KEEP_DAYS * 864e5;
   const items: any[] = [];
   let hidden = 0;
-  for (let page = 1; page <= (all ? 5 : 1); page++) {
-    const rels = (await ghJson<any[]>(env, `/releases?per_page=100&page=${page}`)) || [];
-    for (const r of rels) {
-      if (!r.tag_name?.startsWith(prefix)) continue;
-      let info: any = {};
-      try {
-        info = JSON.parse(r.body || '{}');
-      } catch {
-        continue;
-      }
-      if (!info.ok) continue;
-      const at = r.published_at || r.created_at;
-      if (!all && Date.parse(at) < cutoff) {
-        hidden++;
-        continue;
-      }
-      items.push({
-        id: r.tag_name.slice(prefix.length),
-        title: info.title || 'Untitled',
-        seconds: info.seconds || 0,
-        at,
-        script: info.script || '',
-        ...extra(info),
-      });
+  const rels = await fetchRepoReleases(env, all);
+  for (const r of rels) {
+    if (!r.tag_name?.startsWith(prefix)) continue;
+    let info: any = {};
+    try {
+      info = JSON.parse(r.body || '{}');
+    } catch {
+      continue;
     }
-    if (rels.length < 100) break;
+    if (!info.ok) continue;
+    const at = r.published_at || r.created_at;
+    if (!all && Date.parse(at) < cutoff) {
+      hidden++;
+      continue;
+    }
+    items.push({
+      id: r.tag_name.slice(prefix.length),
+      title: info.title || 'Untitled',
+      seconds: info.seconds || 0,
+      at,
+      script: info.script || '',
+      ...extra(info),
+    });
   }
   items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return { items, an: hidden };
+}
+
+const UNIFIED_PREFIXES: {
+  prefix: string;
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'ban_tin' | 'triet_ly' | 'anime';
+  extra: (i: any) => Record<string, unknown>;
+}[] = [
+  { prefix: 'job-', engine: 'vetay', extra: () => ({ engine: 'vetay' }) },
+  {
+    prefix: 'kc-',
+    engine: 'ke_chuyen',
+    extra: (i) => ({
+      engine: 'ke_chuyen',
+      ngang: !!i.file_ngang,
+      khung: i.khung || (i.file_ngang ? 'ca_hai' : 'doc'),
+      che: i.che || 'yt',
+    }),
+  },
+  {
+    prefix: 'kt-',
+    engine: 'kich_tinh',
+    extra: (i) => ({
+      engine: 'kich_tinh',
+      file_ngang: i.file_ngang,
+      co_doc: i.co_doc,
+      bai: i.bai || '',
+    }),
+  },
+  { prefix: 'bt-', engine: 'ban_tin', extra: (i) => ({ engine: 'ban_tin', template_id: i.template_id }) },
+  { prefix: 'tl-', engine: 'triet_ly', extra: (i) => ({ engine: 'triet_ly', khung: i.khung }) },
+  { prefix: 'an-', engine: 'anime', extra: (i) => ({ engine: 'anime', scene: i.scene }) },
+];
+
+async function listAllVideosUnified(env: Env, user: AuthUserPublic, url: URL) {
+  const all = url.searchParams.get('het') === '1';
+  const cutoff = Date.now() - KEEP_DAYS * 864e5;
+  const [rels, ownerRows, shareRows] = await Promise.all([
+    fetchRepoReleases(env, all),
+    user.role === 'admin' ? catalogDb(env).listAllVideos() : catalogDb(env).listVideosByOwner(user.id),
+    user.role === 'admin' ? sharesDb(env).listAllShares() : sharesDb(env).listSharesByOwner(user.id),
+  ]);
+
+  const ownerMap = new Map<string, { owner_id: string; owner_email: string }>();
+  for (const r of ownerRows) {
+    ownerMap.set(`${r.engine}:${r.video_id}`, { owner_id: r.owner_id, owner_email: r.owner_email });
+  }
+  const shareMap = new Map<string, VideoShareRow>();
+  for (const s of shareRows) {
+    const k = `${s.engine}:${s.video_id}`;
+    const prev = shareMap.get(k);
+    if (!prev || s.is_active > prev.is_active) shareMap.set(k, s);
+  }
+
+  const out: any[] = [];
+  let hidden = 0;
+  for (const r of rels) {
+    const tag = String(r.tag_name || '');
+    const spec = UNIFIED_PREFIXES.find((x) => tag.startsWith(x.prefix));
+    if (!spec) continue;
+    let info: any = {};
+    try {
+      info = JSON.parse(r.body || '{}');
+    } catch {
+      continue;
+    }
+    if (!info.ok) continue;
+    const at = r.published_at || r.created_at;
+    if (!all && Date.parse(at) < cutoff) {
+      hidden++;
+      continue;
+    }
+    const id = tag.slice(spec.prefix.length);
+    const key = `${spec.engine}:${id}`;
+    const owner = ownerMap.get(key);
+    if (user.role !== 'admin' && (!owner || owner.owner_id !== user.id)) continue;
+    const share = shareMap.get(key);
+    out.push({
+      id,
+      title: info.title || 'Untitled',
+      seconds: info.seconds || 0,
+      at,
+      script: info.script || '',
+      ...spec.extra(info),
+      ownerId: owner?.owner_id || DEFAULT_ADMIN_ID,
+      ownerEmail: owner?.owner_email || DEFAULT_ADMIN_EMAIL,
+      shareToken: share?.token || undefined,
+      shareProtected: share ? !!share.password_hash : undefined,
+      shareActive: share ? share.is_active === 1 : undefined,
+      shareViews: share?.view_count || 0,
+    });
+  }
+  out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  return { items: out, an: hidden };
 }
 
 async function jobStatus(env: Env, id: string, prefix: string, wf: string) {
@@ -483,6 +600,7 @@ async function videoProxy(req: Request, env: Env, id: string, dl: string, prefix
 async function deleteRelease(env: Env, prefix: string, idRaw: string) {
   const id = String(idRaw || '').replace(/[^a-z0-9]/g, '');
   if (!id) return;
+  invalidateReleasesCache();
   const rel = await ghJson<any>(env, `/releases/tags/${prefix}-${id}`);
   if (rel) {
     await gh(env, `/releases/${rel.id}`, { method: 'DELETE' });
@@ -1384,6 +1502,12 @@ export default {
         return jsonRes({ ok: true });
       }
 
+      // ---------- UNIFIED VIDEO LIST (1 GitHub Releases call + 20s cache) ----------
+      if (p === '/api/videos' && req.method === 'GET') {
+        const res = await listAllVideosUnified(env, currentUser, url);
+        return jsonRes(res, 200);
+      }
+
       // ---------- WHITEBOARD ENGINE ----------
       if (p === '/api/tao' && req.method === 'POST') {
         const d = (await req.json()) as any;
@@ -1397,6 +1521,7 @@ export default {
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
         if (!r.ok) return ghDispatchError(r, WF_WHITEBOARD);
+        invalidateReleasesCache();
         await catalogDb(env).registerVideo({
           engine: 'vetay',
           video_id: id,
@@ -1504,6 +1629,7 @@ export default {
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
         if (!r.ok) return ghDispatchError(r, WF_STORY);
+        invalidateReleasesCache();
         await catalogDb(env).registerVideo({
           engine: 'ke_chuyen',
           video_id: id,
@@ -1577,6 +1703,7 @@ export default {
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
         if (!r.ok) return ghDispatchError(r, WF_DRAMA);
+        invalidateReleasesCache();
         await catalogDb(env).registerVideo({
           engine: 'kich_tinh',
           video_id: id,
@@ -1629,6 +1756,7 @@ export default {
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
         if (!r.ok) return ghDispatchError(r, WF_NEWS);
+        invalidateReleasesCache();
         await catalogDb(env).registerVideo({
           engine: 'ban_tin',
           video_id: id,
@@ -1676,6 +1804,7 @@ export default {
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
         if (!r.ok) return ghDispatchError(r, WF_PHILOSOPHY);
+        invalidateReleasesCache();
         await catalogDb(env).registerVideo({
           engine: 'triet_ly',
           video_id: id,
@@ -1738,6 +1867,7 @@ export default {
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
         if (!r.ok) return ghDispatchError(r, WF_ANIME);
+        invalidateReleasesCache();
         await catalogDb(env).registerVideo({
           engine: 'anime',
           video_id: id,

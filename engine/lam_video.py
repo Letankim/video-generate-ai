@@ -1878,10 +1878,13 @@ def make(job, outdir):
     BB = bottom_band()
     HAND, HAND_C = load_hand('hand'), load_hand('hand_to')
     out_mp4 = os.path.join(outdir, 'video.mp4')
+    wm_png_tmp = os.path.join(outdir, '_wm_overlay.png')
+    wm_info = IO.prepare_watermark_overlay(job.get('watermark'), W, H, wm_png_tmp)
+    extra_wm_in, filter_wm_args = IO.ffmpeg_wm_filter(wm_info, video_idx=0, wm_idx=2, audio_idx=1)
     n = int(total * FPS)
     ff = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS),
-                           '-i', '-', '-i', voice_wav,
-                           '-vf', IO.video_vf_standard(W, H),
+                           '-i', '-', '-i', voice_wav, *extra_wm_in,
+                           *filter_wm_args,
                            '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
                            '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-preset', 'ultrafast', '-crf', '21',
                            '-ar', str(IO.BROADCAST_SR), '-ac', str(IO.BROADCAST_AUDIO_CHANNELS),
@@ -1997,7 +2000,13 @@ def make(job, outdir):
             Image.fromarray(cover).save(os.path.join(outdir, 'bia.jpg'), quality=88)
     kiem_tra = qa_check(job, blocks, chapters, timeline, out_mp4, total, sr, TAIL)
     slug = re.sub(r'[^a-z0-9]+', '-', KB.khong_dau(title)).strip('-')[:60] or 'video'
-    IO.apply_video_watermark(out_mp4, job.get('watermark'), ff=FF, width=W, height=H)
+    if os.path.isfile(wm_png_tmp):
+        try:
+            os.remove(wm_png_tmp)
+        except OSError:
+            pass
+    if (job.get('watermark') or {}).get('enabled') and not wm_info:
+        IO.apply_video_watermark(out_mp4, job.get('watermark'), ff=FF, width=W, height=H)
     info = IO.build_standard_info(
         {'ok': True, 'file': f'{slug}.mp4', 'title': title, 'source': d.get('source', ''),
          'seconds': round(total, 1), 'cells': len(blocks), 'images': [b['image'] for b in blocks],

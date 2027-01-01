@@ -593,9 +593,11 @@ def phan(work, ten_f, ng, a, b):
             [d['script'], d['dai'], d['nhip'], d['env'], ng],
         )
         tw, th = (1920, 1080) if ng else (1080, 1920)
+        wm_info = (d.get('wm_by_ng') or {}).get(str(ng))
+        extra_in, filter_args = IO.ffmpeg_wm_filter(wm_info, pre_vf=f'scale={tw}:{th}:flags=bilinear', video_idx=0, wm_idx=1)
         f = subprocess.Popen(
             [FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-',
-             '-vf', f'scale={tw}:{th}:flags=bilinear,setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709',
+             *extra_in, *filter_args, '-colorspace', 'bt709',
              '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '21',
              '-preset', 'ultrafast', '-threads', '2', ra + '.t.mp4'],
             stdin=subprocess.PIPE,
@@ -678,11 +680,21 @@ def dung(job, out):
             log('Fallback bìa kể chuyện:', _bia_err)
             bia = pg.evaluate("o=>{const c=document.getElementById('c');c.width=o.ngang?1920:1080;c.height=o.ngang?1080:1920;KC.bia(c.getContext('2d'),tl,o);return c.toDataURL('image/jpeg',.92)}", {**(job.get('bia') or {}), 'ngang': 1 if is_wide_bia else 0})
             open(bia_out, 'wb').write(base64.b64decode(bia.split(',')[1]))
+        wm_by_ng = {
+            str(ng): IO.prepare_watermark_overlay(
+                job.get('watermark'),
+                1920 if ng else 1080,
+                1080 if ng else 1920,
+                os.path.join(work, f'wm_{ng}.png'),
+            )
+            for _, ng in ban
+        }
         if n <= 120:
             for ten_f, ng in ban:
                 pg.evaluate("n=>{const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920}", ng)
                 tw, th = (1920, 1080) if ng else (1080, 1920)
-                f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={tw}:{th}:flags=bilinear,setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '21', '-preset', 'ultrafast', os.path.join(work, ten_f)], stdin=subprocess.PIPE)
+                extra_in, filter_args = IO.ffmpeg_wm_filter(wm_by_ng.get(str(ng)), pre_vf=f'scale={tw}:{th}:flags=bilinear', video_idx=0, wm_idx=1)
+                f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', *extra_in, *filter_args, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '21', '-preset', 'ultrafast', os.path.join(work, ten_f)], stdin=subprocess.PIPE)
                 for i in range(0, n, 30):
                     for u in pg.evaluate('([a,n,g])=>{const r=[];for(let i=a;i<n;i++)r.push(KH(i/%d,g));return r}' % FPS, [i, min(n, i + 30), ng]): f.stdin.write(base64.b64decode(u.split(',')[1]))
                     if i % 600 == 0: log(f'  hình {"ngang" if ng else "dọc"} {i}/{n} ({time.time() - t0:.0f}s)')
@@ -692,7 +704,7 @@ def dung(job, out):
     if n > 120:
         json.dump(
             {'script': job['script'], 'kenh': kenh_val or '', 'ghichu': ghichu_val or '', 'che': job.get('che'),
-             'dai': dai, 'nhip': nhip, 'env': env, **studio_opts},
+             'dai': dai, 'nhip': nhip, 'env': env, 'wm_by_ng': wm_by_ng, **studio_opts},
             open(os.path.join(work, 'du_lieu.json'), 'w', encoding='utf-8'), ensure_ascii=False,
         )
         may = max(2, os.cpu_count() or 2)
@@ -720,7 +732,8 @@ def dung(job, out):
     for ten_f, is_wide in ban:
         _out_p = os.path.join(out, ten_f)
         IO.mux_broadcast_mp4(os.path.join(work, ten_f), aac, _out_p, ff=FF, audio_already_m4a=True)
-        IO.apply_video_watermark(_out_p, job.get('watermark'), ff=FF, width=1920 if is_wide else 1080, height=1080 if is_wide else 1920)
+        if (job.get('watermark') or {}).get('enabled') and not wm_by_ng.get(str(is_wide)):
+            IO.apply_video_watermark(_out_p, job.get('watermark'), ff=FF, width=1920 if is_wide else 1080, height=1080 if is_wide else 1920)
     ten = re.sub(r'[^a-z0-9]+', '_', unicodedata.normalize('NFD', kb['ten'].lower().replace('đ', 'd')).encode('ascii', 'ignore').decode()).strip('_')[:50] or 'video'
     _main_w, _main_h = (1920, 1080) if khung == 'ngang' else (1080, 1920)
     info = IO.build_standard_info({'ok': True, 'loai': 'ke_chuyen', 'title': kb['ten'], 'seconds': round(tl['T'], 1), 'file': ten + '.mp4', 'file_ngang': ten + '_ngang_16x9.mp4' if len(ban) > 1 else '', 'khung': khung, 'chuong': tl.get('phan') or [], 'che': job.get('che') or 'duhoc', 'script': job['script'], 'canh_bao': kb['bao'], 'doc_chua_ro': [k for k in kt if k['diem'] < .8], 'cau_mat_tieng': [k['cau'] for k in kt if k.get('mat_tieng')], 'chua_kiem_giong': any(k.get('chua_kiem') for k in kt), 'phut_dung': round((time.time() - t0) / 60, 1)}, engine='ke_chuyen', job=job, out_mp4_path=os.path.join(out, ban[0][0]), expected_w=_main_w, expected_h=_main_h)

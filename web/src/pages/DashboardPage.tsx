@@ -19,7 +19,7 @@ import {
   PHILOSOPHY_OUTFIT_COUNT,
   PHILOSOPHY_TOTAL_SCENES,
 } from '../data/philosophyCatalog';
-import { SCENE_CATALOG } from '../data/sceneCatalog';
+import { TOTAL_SCENES } from '../data/sceneStats';
 import { ILLUSTRATED_SCENES } from '../data/illustratedScenes';
 
 interface Props {
@@ -53,7 +53,7 @@ const ENGINES = [
   {
     key: 'ke_chuyen',
     title: 'Kể Chuyện 2D (Người que)',
-    tag: `${SCENE_CATALOG.length.toLocaleString('vi-VN')}+ cảnh`,
+    tag: `${TOTAL_SCENES.toLocaleString('vi-VN')}+ cảnh`,
     color: '#16a34a',
     icon: <BgColorsOutlined style={{ fontSize: 22 }} />,
     desc: 'Hoạt hình Canvas 2D đa cảnh, 14 kịch bản mẫu sáng tạo + trình sinh kịch bản ngẫu nhiên không lặp.',
@@ -66,7 +66,7 @@ const ENGINES = [
     color: '#db2777',
     icon: <VideoCameraOutlined style={{ fontSize: 22 }} />,
     desc: '2 phong cách: Phim Kịch Tính điện ảnh & Hoạt Hình Giấy Cắt 2.5D chibi viền sticker trắng, bóng đổ nắng & chữ vàng ẦM!',
-    features: ['Giấy Cắt 2.5D', `${SCENE_CATALOG.length.toLocaleString('vi-VN')}+ cảnh`, `${ILLUSTRATED_SCENES.length} tranh HD`],
+    features: ['Giấy Cắt 2.5D', `${TOTAL_SCENES.toLocaleString('vi-VN')}+ cảnh`, `${ILLUSTRATED_SCENES.length} tranh HD`],
   },
   {
     key: 'triet_ly',
@@ -132,7 +132,7 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
               </Typography.Title>
               <Typography.Paragraph style={{ color: 'rgba(241,245,249,0.9)', margin: 0, maxWidth: 640 }}>
                 5 Engine sản xuất chuyên nghiệp, 63+ mẫu kịch bản thương mại, {TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ thành phần vẽ tay ({TOTAL_DOMAINS} lĩnh vực),
-                {' '}{SCENE_CATALOG.length.toLocaleString('vi-VN')}+ bối cảnh 2D/3D ({ILLUSTRATED_SCENES.length} tranh vẽ tay HD), {TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ nhân vật Việt Nam, 14 nhạc nền & giọng đọc Vina-TTS/VieNeu ổn định.
+                {' '}{TOTAL_SCENES.toLocaleString('vi-VN')}+ bối cảnh 2D/3D ({ILLUSTRATED_SCENES.length} tranh vẽ tay HD), {TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ nhân vật Việt Nam, 21 nhạc nền & giọng đọc Vina-TTS/VieNeu ổn định.
               </Typography.Paragraph>
               <Space wrap style={{ marginTop: 4 }}>
                 <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => onNavigate('ke_chuyen')}>
@@ -160,7 +160,7 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 <Card size="small" className="hero-stat-card">
                   <Statistic
                     title={<span style={{ color: '#e2e8f0' }}>Bối cảnh 2D/3D</span>}
-                    value={SCENE_CATALOG.length.toLocaleString('vi-VN')}
+                    value={TOTAL_SCENES.toLocaleString('vi-VN')}
                     suffix="+"
                     valueStyle={{ color: '#7dd3fc', fontWeight: 700 }}
                   />

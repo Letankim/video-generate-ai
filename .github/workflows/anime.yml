@@ -23,28 +23,12 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: ./.github/actions/setup-render-env
         with:
-          python-version: "3.12"
-      - id: venv
-        uses: actions/cache@v6
-        with:
-          path: ~/venv
-          key: an-venv-${{ runner.os }}-py312-v1
-      - uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: an-playwright-v1
-      - run: |
-          command -v ffmpeg >/dev/null || (for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && break; sleep 5; done)
-      - if: steps.venv.outputs.cache-hit != 'true'
-        run: |
-          python -m venv ~/venv
-          ~/venv/bin/pip install numpy scipy pillow playwright imageio-ffmpeg
-      - run: |
-          if ! find ~/.cache/ms-playwright -maxdepth 2 -name 'chromium*' 2>/dev/null | grep -q .; then
-            ~/venv/bin/playwright install --with-deps chromium-headless-shell || ~/venv/bin/playwright install chromium
-          fi
+          requirements: ""
+          install_tts: "false"
+          install_playwright: "true"
+          install_ffmpeg: "true"
       - env:
           JOB: ${{ inputs.job }}
         run: |
