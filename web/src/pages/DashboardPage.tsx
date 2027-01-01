@@ -6,7 +6,6 @@ import {
   BulbOutlined,
   EditOutlined,
   GlobalOutlined,
-  LockOutlined,
   PlayCircleOutlined,
   RocketOutlined,
   SettingOutlined,
@@ -121,6 +120,9 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
   const limit = curUser?.videoLimit ?? null;
   const remaining = limit ? Math.max(0, limit - used) : null;
   const expStr = curUser?.expiresAt ? new Date(curUser.expiresAt).toLocaleDateString('vi-VN') : null;
+  const visibleEngines = ENGINES.filter((eng) => isEngineAllowed(eng.key));
+  const primaryEngine = visibleEngines[0];
+  const secondaryEngine = visibleEngines[1];
 
   return (
     <Space direction="vertical" size={20} style={{ width: '100%' }}>
@@ -156,12 +158,16 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 {' '}{TOTAL_SCENES.toLocaleString('vi-VN')}+ bối cảnh 2D/3D ({ILLUSTRATED_SCENES.length} tranh vẽ tay HD), {TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ nhân vật Việt Nam, 21 nhạc nền & giọng đọc Vina-TTS/VieNeu ổn định.
               </Typography.Paragraph>
               <Space wrap style={{ marginTop: 4 }}>
-                <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => onNavigate('ke_chuyen')}>
-                  Mở Kể Chuyện 2D
-                </Button>
-                <Button size="large" className="hero-glass-btn" icon={<RocketOutlined />} onClick={() => onNavigate('anime')}>
-                  Timeline Anime 3D
-                </Button>
+                {primaryEngine && (
+                  <Button type="primary" size="large" icon={<PlayCircleOutlined />} onClick={() => onNavigate(primaryEngine.key)}>
+                    Mở {primaryEngine.title}
+                  </Button>
+                )}
+                {secondaryEngine && (
+                  <Button size="large" className="hero-glass-btn" icon={secondaryEngine.icon} onClick={() => onNavigate(secondaryEngine.key)}>
+                    Mở {secondaryEngine.title}
+                  </Button>
+                )}
               </Space>
             </Space>
           </Col>
@@ -262,13 +268,11 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
       )}
 
       <div className="engine-card-grid">
-        {ENGINES.map((eng) => {
-          const allowed = isEngineAllowed(eng.key);
-          return (
+        {visibleEngines.map((eng) => (
           <Card
             key={eng.key}
             className="engine-card"
-            style={{ height: '100%', opacity: allowed ? 1 : 0.72 }}
+            style={{ height: '100%' }}
             onClick={() => onNavigate(eng.key)}
             styles={{ body: { display: 'flex', flexDirection: 'column', gap: 12, height: '100%', padding: 18 } }}
           >
@@ -287,15 +291,9 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
               >
                 {eng.icon}
               </div>
-              {allowed ? (
-                <Tag color={eng.color} style={{ margin: 0, fontWeight: 600 }}>
-                  {eng.tag}
-                </Tag>
-              ) : (
-                <Tag icon={<LockOutlined />} color="default" style={{ margin: 0 }}>
-                  Chưa mở
-                </Tag>
-              )}
+              <Tag color={eng.color} style={{ margin: 0, fontWeight: 600 }}>
+                {eng.tag}
+              </Tag>
             </div>
             <Typography.Title level={5} style={{ margin: 0, lineHeight: 1.35 }}>
               {eng.title}
@@ -315,20 +313,11 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 {byEngine(eng.key as VideoItem['engine'])} video gần đây
               </Typography.Text>
               <Typography.Link strong style={{ whiteSpace: 'nowrap' }}>
-                {allowed ? (
-                  <>
-                    Mở Studio <ArrowRightOutlined />
-                  </>
-                ) : (
-                  <>
-                    <LockOutlined /> Chưa mở quyền
-                  </>
-                )}
+                Mở Studio <ArrowRightOutlined />
               </Typography.Link>
             </div>
           </Card>
-          );
-        })}
+        ))}
       </div>
 
       <Row gutter={[16, 16]}>

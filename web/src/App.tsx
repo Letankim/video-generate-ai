@@ -318,25 +318,23 @@ export const App: React.FC = () => {
   const hasQuotaBadge = !isAdmin && !!curUser && (curUser.plan === 'trial' || (limitCount !== null && limitCount > 0) || accountExpired);
   const studioKeys: VideoEngineKey[] = ['vetay', 'ke_chuyen', 'kich_tinh', 'ban_tin', 'triet_ly', 'anime'];
   const isCurrentLocked = studioKeys.includes(activeKey as VideoEngineKey) && !isEngineAllowed(activeKey as VideoEngineKey);
-  const renderLockedLabel = (label: string, eng: VideoEngineKey) =>
-    isEngineAllowed(eng) ? (
-      label
-    ) : (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, opacity: 0.58 }}>
-        <span>{label}</span>
-        <LockOutlined style={{ fontSize: 11 }} />
-      </span>
-    );
+
+  useEffect(() => {
+    if (isCurrentLocked) setActiveKey('dashboard');
+  }, [isCurrentLocked]);
+
+  const studioNavItems = [
+    { key: 'vetay' as VideoEngineKey, icon: <EditOutlined />, label: 'HD Vẽ Tay' },
+    { key: 'ke_chuyen' as VideoEngineKey, icon: <BgColorsOutlined />, label: 'Kể Chuyện 2D' },
+    { key: 'kich_tinh' as VideoEngineKey, icon: <VideoCameraOutlined />, label: 'Phim Kịch Tính' },
+    { key: 'ban_tin' as VideoEngineKey, icon: <GlobalOutlined />, label: 'Bản Tin & Tài Liệu' },
+    { key: 'triet_ly' as VideoEngineKey, icon: <BulbOutlined />, label: 'Triết Lý' },
+    { key: 'anime' as VideoEngineKey, icon: <RocketOutlined />, label: 'Anime 3D (WebGL2)' },
+  ].filter((item) => isEngineAllowed(item.key));
 
   const navItems = [
     { key: 'dashboard', icon: <DashboardOutlined />, label: 'Tổng quan' },
-    { type: 'divider' as const },
-    { key: 'vetay', icon: <EditOutlined />, label: renderLockedLabel('HD Vẽ Tay', 'vetay') },
-    { key: 'ke_chuyen', icon: <BgColorsOutlined />, label: renderLockedLabel('Kể Chuyện 2D', 'ke_chuyen') },
-    { key: 'kich_tinh', icon: <VideoCameraOutlined />, label: renderLockedLabel('Phim Kịch Tính', 'kich_tinh') },
-    { key: 'ban_tin', icon: <GlobalOutlined />, label: renderLockedLabel('Bản Tin & Tài Liệu', 'ban_tin') },
-    { key: 'triet_ly', icon: <BulbOutlined />, label: renderLockedLabel('Triết Lý', 'triet_ly') },
-    { key: 'anime', icon: <RocketOutlined />, label: renderLockedLabel('Anime 3D (WebGL2)', 'anime') },
+    ...(studioNavItems.length > 0 ? [{ type: 'divider' as const }, ...studioNavItems] : []),
     { type: 'divider' as const },
     { key: 'library', icon: <FolderOpenOutlined />, label: 'Thư viện Video' },
     { key: 'assets', icon: <DatabaseOutlined />, label: 'Tài nguyên & Giọng' },
