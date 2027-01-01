@@ -4,10 +4,12 @@ import {
   Button,
   Collapse,
   Input,
+  InputNumber,
   Modal,
-  Segmented,
+  Select,
   Space,
   Steps,
+  Tag,
   Typography,
   message,
 } from 'antd';
@@ -45,6 +47,15 @@ function stripCodeFences(raw: string): string {
   return (m ? m[1] : s).trim();
 }
 
+const QUICK_DURATIONS: { label: string; value: number; unit: 'giay' | 'phut' }[] = [
+  { label: '30s', value: 30, unit: 'giay' },
+  { label: '60s', value: 60, unit: 'giay' },
+  { label: '2p', value: 2, unit: 'phut' },
+  { label: '3p', value: 3, unit: 'phut' },
+  { label: '5p', value: 5, unit: 'phut' },
+  { label: '10p', value: 10, unit: 'phut' },
+];
+
 export const ExternalPromptModal: React.FC<Props> = ({
   open,
   onClose,
@@ -55,10 +66,16 @@ export const ExternalPromptModal: React.FC<Props> = ({
   isJsonOutput = false,
 }) => {
   const [topic, setTopic] = useState(defaultTopic);
-  const [durationSec, setDurationSec] = useState<number>(60);
+  const [durationValue, setDurationValue] = useState<number>(60);
+  const [durationUnit, setDurationUnit] = useState<'giay' | 'phut'>('giay');
   const [extraNotes, setExtraNotes] = useState('');
   const [pasted, setPasted] = useState('');
   const [copied, setCopied] = useState(false);
+
+  const durationSec = Math.max(
+    10,
+    Math.min(3600, Math.round(durationUnit === 'phut' ? (durationValue || 1) * 60 : durationValue || 60))
+  );
 
   const generatedPrompt = useMemo(
     () =>
@@ -132,28 +149,65 @@ export const ExternalPromptModal: React.FC<Props> = ({
             onChange={(e) => setTopic(e.target.value)}
             placeholder={TOPIC_PLACEHOLDERS[engine]}
           />
-          <Space wrap size={10} style={{ marginTop: 8, width: '100%', justifyContent: 'space-between' }}>
-            <Space size={8}>
+          <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <Space wrap size={8} align="center">
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>Thời lượng:</Typography.Text>
-              <Segmented
-                size="small"
-                value={durationSec}
-                onChange={(v) => setDurationSec(Number(v))}
-                options={[
-                  { value: 30, label: '30 giây' },
-                  { value: 60, label: '60 giây' },
-                  { value: 90, label: '90 giây' },
-                ]}
-              />
+              <Space.Compact size="small">
+                <InputNumber
+                  size="small"
+                  min={1}
+                  max={durationUnit === 'phut' ? 60 : 3600}
+                  value={durationValue}
+                  onChange={(v) => setDurationValue(Number(v) || 1)}
+                  style={{ width: 84 }}
+                />
+                <Select
+                  size="small"
+                  value={durationUnit}
+                  onChange={(u: 'giay' | 'phut') => {
+                    if (u === durationUnit) return;
+                    if (u === 'phut') {
+                      setDurationValue(Math.max(1, Math.round((durationValue || 60) / 60)));
+                    } else {
+                      setDurationValue(Math.max(10, Math.round((durationValue || 1) * 60)));
+                    }
+                    setDurationUnit(u);
+                  }}
+                  style={{ width: 74 }}
+                  options={[
+                    { value: 'giay', label: 'giây' },
+                    { value: 'phut', label: 'phút' },
+                  ]}
+                />
+              </Space.Compact>
+              <Space wrap size={4}>
+                {QUICK_DURATIONS.map((q) => {
+                  const targetSec = q.unit === 'phut' ? q.value * 60 : q.value;
+                  const active = durationSec === targetSec;
+                  return (
+                    <Tag
+                      key={q.label}
+                      color={active ? 'blue' : undefined}
+                      style={{ cursor: 'pointer', margin: 0, fontSize: 11.5 }}
+                      onClick={() => {
+                        setDurationValue(q.value);
+                        setDurationUnit(q.unit);
+                      }}
+                    >
+                      {q.label}
+                    </Tag>
+                  );
+                })}
+              </Space>
             </Space>
             <Input
               size="small"
               value={extraNotes}
               onChange={(e) => setExtraNotes(e.target.value)}
               placeholder="Ghi chú thêm (giọng hài, căng thẳng...)"
-              style={{ width: 250, maxWidth: '100%' }}
+              style={{ width: '100%' }}
             />
-          </Space>
+          </div>
         </div>
 
         {/* Bước 2 */}

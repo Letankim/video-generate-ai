@@ -105,12 +105,13 @@ def main():
     speed = float(job.get('speed') or 1.0)
     emotions = list(job.get('emotions') or [])
     acting_style = str(job.get('acting_style') or 'storyteller_pro').strip() or 'storyteller_pro'
+    lock_tone = bool(job.get('lock_tone', False))
     # Giải phóng instance đọc metadata trước khi chạy batch đa tiến trình nếu nhiều câu
     n = len(job['texts'])
     items = []
     for i, (text, out) in enumerate(zip(job['texts'], job['outs'])):
         raw_emo = str(emotions[i] if i < len(emotions) else '').strip()
-        emo = raw_emo if raw_emo else GTN.infer_vietnamese_emotion(text, idx=i, total=n)
+        emo = 'neutral' if lock_tone else (raw_emo if raw_emo else GTN.infer_vietnamese_emotion(text, idx=i, total=n))
         items.append({
             'text': text,
             'out_wav': out,
@@ -124,6 +125,7 @@ def main():
         items,
         sr=44100,
         acting_style=acting_style,
+        lock_tone=lock_tone,
         progress_cb=lambda k, tot, _it: say('STAGE say %d %d' % (k, tot)),
     )
     say('MASTERED')

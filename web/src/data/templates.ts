@@ -1305,9 +1305,9 @@ export const ANIME_3D_PRESETS: Anime3DPreset[] = [
     music: 'cong_nghe',
     description: 'Văn phòng AI → Phòng Livestream → Sân khấu Keynote',
     shots: [
-      { scene: 'van_phong_ai', buoi: 'nhaSang', camera: 'zoom_in', character: 'nam', seconds: 4, title: 'AI VIDEO STUDIO', sub: 'Tạo video chuẩn thương mại' },
-      { scene: 'phong_livestream_3d', buoi: 'nha', camera: 'pan', character: 'nam', seconds: 4, title: 'Đa Engine 2D & 3D', sub: 'WebGL2 chạy ngay trên web' },
-      { scene: 'san_khau_anh_sang', buoi: 'nha', camera: 'zoom_out', character: 'nam', seconds: 4, title: 'Bứt Phá Nội Dung', sub: 'Sẵn sàng thương mại hóa' },
+      { scene: 'van_phong_ai', buoi: 'nhaSang', camera: 'zoom_in', character: 'nam', seconds: 4, title: 'AI VIDEO STUDIO', sub: 'Tạo video nhanh đẹp' },
+      { scene: 'phong_livestream_3d', buoi: 'nha', camera: 'pan', character: 'nam', seconds: 4, title: 'Đa Engine 2D & 3D', sub: 'Chạy ngay trên trình duyệt' },
+      { scene: 'san_khau_anh_sang', buoi: 'nha', camera: 'zoom_out', character: 'nam', seconds: 4, title: 'Bứt Phá Nội Dung', sub: 'Sẵn sàng đăng kênh' },
     ],
   },
   {

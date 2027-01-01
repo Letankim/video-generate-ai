@@ -168,6 +168,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
   };
 
   const parsed = useMemo(() => parseWhiteboardScript(script), [script]);
+  const wbReport = useMemo(() => validateWhiteboardScript(script), [script]);
+
   const musicOptions = (musicList.length ? musicList : MUSIC_OPTIONS_FALLBACK).map((m) => ({
     value: m.key,
     label: m.ten,
@@ -316,7 +318,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 <div style={{ height: 12, borderRadius: 3, background: '#FAF3C8', border: '1px solid #1E1B18' }} />
               </div>
               <div style={{ minWidth: 0 }}>
-                <Typography.Text strong style={{ display: 'block', fontSize: 13 }}>Sketch Cards Explainer</Typography.Text>
+                <Typography.Text strong style={{ display: 'block', fontSize: 13 }}>Thẻ Vẽ Tay</Typography.Text>
                 <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
                   Giấy kem ấm & nhãn vàng kem.
                 </Typography.Text>
@@ -341,7 +343,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 <div style={{ width: 42, height: 16, borderRadius: 4, background: '#FCF6E8', border: '1.5px solid #784A2A' }} />
               </div>
               <div style={{ minWidth: 0 }}>
-                <Typography.Text strong style={{ display: 'block', fontSize: 13 }}>Editorial Mindmap</Typography.Text>
+                <Typography.Text strong style={{ display: 'block', fontSize: 13 }}>Sơ Đồ Tư Duy</Typography.Text>
                 <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
                   Giấy Kraft ấm & thẻ ghim nét đôi.
                 </Typography.Text>
@@ -452,18 +454,6 @@ export const WhiteboardStudio: React.FC<Props> = ({
               <span><strong>{script.trim().split(/\s+/).filter(Boolean).length}</strong> từ</span>
               <span>Ước lượng <strong>~{parsed.estSec}s</strong></span>
             </div>
-            {(() => {
-              const r = validateWhiteboardScript(script);
-              return (
-                <Space size={6} wrap style={{ marginTop: 10 }}>
-                  <Tag icon={r.ok ? <CheckCircleOutlined /> : <WarningOutlined />} color={r.ok ? 'success' : 'error'}>
-                    {r.summary.join(' · ')}
-                  </Tag>
-                  {r.errors.map((e, i) => <Tag key={`e${i}`} color="red">{e}</Tag>)}
-                  {r.warnings.slice(0, 2).map((w, i) => <Tag key={`w${i}`} color="orange">{w}</Tag>)}
-                </Space>
-              );
-            })()}
             <Divider style={{ margin: '14px 0' }} />
             <Space.Compact style={{ width: '100%' }}>
               <Input
@@ -481,7 +471,35 @@ export const WhiteboardStudio: React.FC<Props> = ({
 
         <Col xs={24} lg={9} xl={8}>
           <Space direction="vertical" size={16} className="studio-settings-sticky" style={{ width: '100%' }}>
-            <Card title="Cấu hình kết xuất (Render)" className="studio-settings-card">
+            <Card title="Thiết lập video" className="studio-settings-card">
+              {!wbReport.ok || wbReport.warnings.length > 0 ? (
+                <Alert
+                  type={!wbReport.ok ? 'error' : 'warning'}
+                  showIcon
+                  style={{ marginBottom: 12 }}
+                  message={
+                    <span style={{ fontSize: 12.5, fontWeight: 600 }}>
+                      {!wbReport.ok ? 'Kịch bản chưa sẵn sàng' : 'Lưu ý nhỏ trước khi tạo'}
+                    </span>
+                  }
+                  description={
+                    <div style={{ fontSize: 12 }}>
+                      {wbReport.errors.map((e, i) => (
+                        <div key={`e${i}`}>• {e}</div>
+                      ))}
+                      {wbReport.warnings.slice(0, 2).map((w, i) => (
+                        <div key={`w${i}`}>• {w}</div>
+                      ))}
+                    </div>
+                  }
+                />
+              ) : (
+                <div style={{ marginBottom: 10 }}>
+                  <Tag icon={<CheckCircleOutlined />} color="success" style={{ margin: 0 }}>
+                    {wbReport.summary.join(' · ')}
+                  </Tag>
+                </div>
+              )}
               <Button
                 type="primary"
                 size="large"
@@ -497,7 +515,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
               <Form layout="vertical" size="middle">
                 <Row gutter={12}>
                   <Col span={12}>
-                    <Form.Item label="Giọng đọc (Vina-TTS cảm xúc · VieNeu · Edge)">
+                    <Form.Item label="Giọng đọc">
                       <Select
                         value={voice}
                         onChange={setVoice}
@@ -510,28 +528,34 @@ export const WhiteboardStudio: React.FC<Props> = ({
                     </Form.Item>
                   </Col>
                   <Col span={12}>
-                    <Form.Item label="Nhạc nền (Auto-Duck)">
+                    <Form.Item label="Nhạc nền">
                       <Select value={music} onChange={setMusic} options={musicOptions} showSearch optionFilterProp="label" />
                     </Form.Item>
                   </Col>
                 </Row>
-                <Form.Item label={`Âm lượng nhạc nền: ${musicVol}%`}>
+                <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
                   <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
                 </Form.Item>
-                <Form.Item label="Phong cách diễn xuất">
-                  <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} />
-                </Form.Item>
-                <Form.Item label="Tốc độ giọng đọc">
-                  <Select value={speed} onChange={setSpeed} options={VOICE_SPEED_OPTIONS} />
-                </Form.Item>
+                <Row gutter={12}>
+                  <Col span={12}>
+                    <Form.Item label="Phong cách đọc">
+                      <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} popupMatchSelectWidth={false} />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item label="Tốc độ đọc">
+                      <Select value={speed} onChange={setSpeed} options={VOICE_SPEED_OPTIONS} popupMatchSelectWidth={false} />
+                    </Form.Item>
+                  </Col>
+                </Row>
                 <Row gutter={12} align="middle" style={{ marginBottom: showBrand ? 0 : 12 }}>
                   <Col span={24}>
                     <Form.Item
                       style={{ marginBottom: showBrand ? 10 : 0 }}
-                      extra="Tắt nếu muốn xuất video nền sạch (ẩn logo, nhãn góc trên, hotline và ô kết thương hiệu)."
+                      extra="Tắt nếu muốn xuất video sạch, không hiện tên kênh."
                     >
                       <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                        <Typography.Text strong>Hiện thông tin kênh / thương hiệu</Typography.Text>
+                        <Typography.Text strong>Hiện tên kênh / nhãn</Typography.Text>
                         <Switch checked={showBrand} onChange={setShowBrand} checkedChildren="Hiện" unCheckedChildren="Ẩn" />
                       </Space>
                     </Form.Item>
@@ -540,12 +564,12 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 {showBrand && (
                   <Row gutter={12}>
                     <Col span={12}>
-                      <Form.Item label="Nhãn thương hiệu góc trên">
+                      <Form.Item label="Tên góc trên">
                         <Input value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="AI VIDEO STUDIO" />
                       </Form.Item>
                     </Col>
                     <Col span={12}>
-                      <Form.Item label="Hotline / Zalo cuối video">
+                      <Form.Item label="Hotline / Zalo">
                         <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Để trống nếu không cần" />
                       </Form.Item>
                     </Col>
@@ -553,29 +577,31 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 )}
                 <Row gutter={12}>
                   <Col span={12}>
-                    <Form.Item label="Chất liệu giấy (VideoPaint)">
+                    <Form.Item label="Nền giấy">
                       <Select
                         value={paperStyle}
                         onChange={setPaperStyle}
+                        popupMatchSelectWidth={false}
                         options={[
                           { value: 'paper', label: 'Giấy Kem Mỹ Thuật' },
-                          { value: 'sketch_cream', label: '★ Giấy Kem Ấm (Sketch Cards)' },
-                          { value: 'whiteboard', label: 'Bảng Trắng Marker' },
-                          { value: 'kraft', label: 'Giấy Kraft Cổ Điển' },
+                          { value: 'sketch_cream', label: 'Giấy Kem Ấm' },
+                          { value: 'whiteboard', label: 'Bảng Trắng' },
+                          { value: 'kraft', label: 'Giấy Kraft' },
                           { value: 'notebook', label: 'Sổ Tay Kẻ Ô' },
-                          { value: 'chalkboard', label: 'Bảng Đen Phấn Trắng' },
+                          { value: 'chalkboard', label: 'Bảng Đen Phấn' },
                         ]}
                       />
                     </Form.Item>
                   </Col>
                   <Col span={12}>
-                    <Form.Item label="Hiệu ứng vẽ tay">
+                    <Form.Item label="Kiểu vẽ">
                       <Select
                         value={painterMode}
                         onChange={setPainterMode}
+                        popupMatchSelectWidth={false}
                         options={[
-                          { value: 'vp3stage', label: '★ VideoPaint 3 tầng (Chì → Màu nước)' },
-                          { value: 'classic', label: 'Cổ điển (Nét mực)' },
+                          { value: 'vp3stage', label: 'Vẽ 3 bước (Chì → Màu nước)' },
+                          { value: 'classic', label: 'Vẽ nét mực' },
                         ]}
                       />
                     </Form.Item>
@@ -583,19 +609,20 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 </Row>
                 <Row gutter={12} align="middle">
                   <Col span={12}>
-                    <Form.Item label="Chế độ màu">
+                    <Form.Item label="Màu vẽ">
                       <Select
                         value={colorMode}
                         onChange={setColorMode}
+                        popupMatchSelectWidth={false}
                         options={[
-                          { value: 'het', label: 'Tô màu watercolor toàn bộ' },
-                          { value: 'it', label: 'Nét đen + điểm nhấn màu' },
+                          { value: 'het', label: 'Tô màu nước' },
+                          { value: 'it', label: 'Nét đen + điểm nhấn' },
                         ]}
                       />
                     </Form.Item>
                   </Col>
                   <Col span={12}>
-                    <Form.Item label="Tự thêm kêu gọi hành động">
+                    <Form.Item label="Ô kêu gọi cuối">
                       <Switch
                         checked={showBrand && cta}
                         disabled={!showBrand}
@@ -609,34 +636,6 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
                 <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
               </Form>
-            </Card>
-
-            <Card
-              title={
-                <Space>
-                  <span>Xem trước từng Ô</span>
-                  <Tag color="blue">{parsed.cells.length} ô</Tag>
-                  <Tag color="green">~{parsed.estSec} giây</Tag>
-                </Space>
-              }
-              styles={{ body: { maxHeight: 420, overflowY: 'auto' } }}
-            >
-              <Space direction="vertical" size={10} style={{ width: '100%' }}>
-                {parsed.cells.map((c) => (
-                  <Card size="small" key={c.index}>
-                    <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                      <Typography.Text strong>
-                        {c.index}. {c.big}
-                      </Typography.Text>
-                      {c.cta ? <Tag color="gold">Ô kết @logo</Tag> : c.img ? <Tag color="purple">@{c.img}</Tag> : <Tag>Tự chọn hình</Tag>}
-                    </Space>
-                    {c.small && <Typography.Text type="danger" style={{ display: 'block', fontSize: 12 }}>{c.small}</Typography.Text>}
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      {c.say}
-                    </Typography.Text>
-                  </Card>
-                ))}
-              </Space>
             </Card>
           </Space>
         </Col>

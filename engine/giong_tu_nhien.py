@@ -1530,7 +1530,7 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
     import vocal_cues as VC
     profile = get_voice_style_profile(acting_style)
     pause_scale = float(profile.get('pause_scale', 1.0))
-    use_clause_split = bool(profile.get('clause_split', False))
+    use_clause_split = False if lock_tone else bool(profile.get('clause_split', False))
     cue_mix_ratio = float(profile.get('cue_mix_ratio', 0.42))
     workers = max(1, min(10, int(concurrency or 8)))
     flat_chunks = []  # (item_pos, seg_pos, clean, mp3_tmp, v_id, r_str, p_str, pre_p, post_p, gain_db)
@@ -1574,15 +1574,20 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
                 continue
             clauses = split_expressive_clauses(seg_text, active_emo) if use_clause_split else [(seg_text, active_emo, 0.0)]
             for c_idx, (c_text, c_emo, c_pause) in enumerate(clauses):
-                units = _plan_speaking_units(
-                    c_text,
-                    emotion=c_emo,
-                    idx=idx if (s_idx == 0 and c_idx == 0) else idx + s_idx + c_idx,
-                    total=max(total, len(segs) + len(clauses) - 1),
-                    base_pitch_hz=_parse_int(it.get('pitch', '+0Hz'), 'Hz'),
-                    base_rate_pct=_parse_int(it.get('rate', '+0%'), '%'),
-                    speed=float(it.get('speed', 1.0) or 1.0),
-                )
+                if lock_tone:
+                    b_rate = BASE_VI_EDGE_RATE + _parse_int(it.get('rate', '+0%'), '%') + int(round((float(it.get('speed', 1.0) or 1.0) - 1.0) * 100))
+                    b_pitch = _parse_int(it.get('pitch', '+0Hz'), 'Hz')
+                    units = [(strip_vina_tags(c_text), 0.0, 0.0, f'{b_rate:+d}%', f'{b_pitch:+d}Hz', 0.0)]
+                else:
+                    units = _plan_speaking_units(
+                        c_text,
+                        emotion=c_emo,
+                        idx=idx if (s_idx == 0 and c_idx == 0) else idx + s_idx + c_idx,
+                        total=max(total, len(segs) + len(clauses) - 1),
+                        base_pitch_hz=_parse_int(it.get('pitch', '+0Hz'), 'Hz'),
+                        base_rate_pct=_parse_int(it.get('rate', '+0%'), '%'),
+                        speed=float(it.get('speed', 1.0) or 1.0),
+                    )
                 for clean, pre_p, post_p, r_str, p_str, gain_db in units:
                     gains_acc.append(gain_db)
                     fd, mp3_tmp = tempfile.mkstemp(suffix='.mp3')
@@ -1662,6 +1667,30 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
             futs = [ex.submit(_stitch_and_master, pos) for pos in range(len(items))]
             for fut in futs:
                 fut.result()
+        if lock_tone and len(items) >= 2:
+            rms_vals = {}
+            for p_idx, it_e in enumerate(items):
+                ow = it_e['out_wav']
+                if os.path.isfile(ow):
+                    try:
+                        with open(ow, 'rb') as fh:
+                            arr_m, sr_m = _decode_wav_bytes(fh.read())
+                        rv = _active_speech_rms(arr_m, sr_m)
+                        if rv > 0.01:
+                            rms_vals[p_idx] = (rv, arr_m, sr_m)
+                    except Exception:
+                        pass
+            if len(rms_vals) >= 2:
+                rvs = [v[0] for v in rms_vals.values()]
+                if 20.0 * math.log10(max(rvs) / min(rvs)) > 0.5:
+                    tgt_rms = float(np.median(rvs))
+                    for p_idx, (rv, arr_m, sr_m) in rms_vals.items():
+                        gain = max(0.75, min(1.33, tgt_rms / rv))
+                        scaled = arr_m * gain
+                        pk = float(np.max(np.abs(scaled))) if scaled.size else 0.0
+                        if pk > 0.94:
+                            scaled = scaled * (0.94 / pk)
+                        _write_pcm16_wav(items[p_idx]['out_wav'], scaled.astype(np.float32), sr_m)
     finally:
         for entry in flat_chunks:
             mp3_tmp = entry[3]
@@ -2256,6 +2285,30 @@ def doc_vieneu_batch(items, ff: str = None, sr: int = 44100, max_workers: int = 
 
         with ThreadPoolExecutor(max_workers=max(2, min(6, cpu_n))) as ex:
             final_meta = list(ex.map(_master_one, raw_results))
+        if lock_tone and len(final_meta) >= 2:
+            rms_vals = {}
+            for p_idx, fm in enumerate(final_meta):
+                ow = fm.get('out_wav')
+                if ow and os.path.isfile(ow):
+                    try:
+                        with open(ow, 'rb') as fh:
+                            arr_m, sr_m = _decode_wav_bytes(fh.read())
+                        rv = _active_speech_rms(arr_m, sr_m)
+                        if rv > 0.01:
+                            rms_vals[p_idx] = (rv, arr_m, sr_m)
+                    except Exception:
+                        pass
+            if len(rms_vals) >= 2:
+                rvs = [v[0] for v in rms_vals.values()]
+                if 20.0 * math.log10(max(rvs) / min(rvs)) > 0.5:
+                    tgt_rms = float(np.median(rvs))
+                    for p_idx, (rv, arr_m, sr_m) in rms_vals.items():
+                        gain = max(0.75, min(1.33, tgt_rms / rv))
+                        scaled = arr_m * gain
+                        pk = float(np.max(np.abs(scaled))) if scaled.size else 0.0
+                        if pk > 0.94:
+                            scaled = scaled * (0.94 / pk)
+                        _write_pcm16_wav(final_meta[p_idx]['out_wav'], scaled.astype(np.float32), sr_m)
         return final_meta
     finally:
         for p in tmp_files:
@@ -2965,10 +3018,10 @@ def doc_vina_batch(
                     req_top_p = 0.83
                     eff_rep = 1.22
                 else:
-                    base_temp = 0.60
-                    req_top_k = 16
-                    req_top_p = 0.87
-                    eff_rep = 1.20
+                    base_temp = 0.56
+                    req_top_k = 14
+                    req_top_p = 0.85
+                    eff_rep = 1.22
             elif is_clone:
                 base_temp = round(max(0.56, min(0.64, vina_temp * 0.78)), 3)
                 req_top_k = 12
@@ -3241,11 +3294,11 @@ def doc_vina_batch(
                 }
                 for p in pos_list:
                     r = raw_results[p]
-                    if r['syl'] < 4.0:
+                    if r['syl'] < 2.5:
                         continue
                     f0_e, sp_e, sc_e = voice_acoustic_drift(sigs[p], anchor)
-                    f0_thr = 0.55 if is_grp_clone else 0.85
-                    sp_thr = 1.10 if is_grp_clone else 1.50
+                    f0_thr = 0.55
+                    sp_thr = 1.10 if is_grp_clone else 1.15
                     if f0_e > f0_thr or sp_e > sp_thr:
                         reroll_tasks.append((p, anchor, sc_e))
 
@@ -3328,9 +3381,9 @@ def doc_vina_batch(
             if valid_sps:
                 mid = len(valid_sps) // 2
                 med = valid_sps[mid] if len(valid_sps) % 2 == 1 else 0.5 * (valid_sps[mid - 1] + valid_sps[mid])
-                anchor_sps = max(5.05 * u0, min(5.65 * u0, med))
+                anchor_sps = max(4.75 * u0, min(5.45 * u0, med))
             else:
-                anchor_sps = 5.25 * u0
+                anchor_sps = 5.00 * u0
 
             harms = [None] * len(items)
             for sk, pos_list in groups.items():
@@ -3338,9 +3391,12 @@ def doc_vina_batch(
                 is_grp_clone = grp_ref is not None
                 grp_hms = compute_batch_voice_harmonization(
                     [sigs[p] for p in pos_list],
-                    target_f0_deadband_st=(0.25 if is_grp_clone else 0.45),
+                    target_f0_deadband_st=(0.25 if is_grp_clone else 0.30),
                     max_pitch_st=(2.6 if is_grp_clone else 2.2),
-                    f0_pull=(0.90 if is_grp_clone else 0.80),
+                    f0_pull=(0.90 if is_grp_clone else 0.88),
+                    low_pull=(0.78 if is_grp_clone else 0.72),
+                    mid_pull=(0.76 if is_grp_clone else 0.70),
+                    tilt_pull=(0.82 if is_grp_clone else 0.75),
                     ref_signature=grp_ref,
                     ref_weight=(0.55 if is_grp_clone else 0.40),
                 )

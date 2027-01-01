@@ -1133,17 +1133,12 @@ def make(job: dict, outdir: str) -> dict:
         {
             'loi': sc['say'] or sc['heading'],
             'ai': 'mc',
-            'cam': GTN.infer_vietnamese_emotion(
-                sc['say'] or sc['heading'],
-                idx=i,
-                total=len(scenes),
-                default='serious' if meta['template_id'] == 'news/editorial-press-doc' else ('curious' if i == 0 else 'neutral'),
-            ),
+            'cam': 'neutral',
         }
         for i, sc in enumerate(scenes)
     ]
     v_eng = 'elevenlabs' if voice.startswith('elevenlabs:') else ('vina' if voice.startswith('vina:') else ('edge' if voice.startswith('edge:') else 'vieneu'))
-    giong, _ = DP.doc_giong(loi, work, engine=v_eng, speed=speed, voice=voice, acting_style=voice_style, custom_elevenlabs_id=custom_el)
+    giong, _ = DP.doc_giong(loi, work, engine=v_eng, speed=speed, voice=voice, acting_style=voice_style, custom_elevenlabs_id=custom_el, lock_tone=True)
     scene_gap = 0.20 if voice_style == 'storyteller_pro' else 0.34
     wavs = []
     t_cur = 0.0

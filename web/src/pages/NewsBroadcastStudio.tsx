@@ -19,6 +19,7 @@ import {
 } from 'antd';
 import {
   AppstoreOutlined,
+  CheckCircleOutlined,
   CopyOutlined,
   FileImageOutlined,
   GlobalOutlined,
@@ -235,8 +236,7 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Space size={6} wrap style={{ marginBottom: 4 }}>
-                  <Typography.Text strong style={{ fontSize: 15 }}>Modern TV Breaking News</Typography.Text>
-                  <Tag color="red" style={{ margin: 0, fontSize: 10 }}>news/broadcast-modern</Tag>
+                  <Typography.Text strong style={{ fontSize: 15 }}>Bản Tin Truyền Hình 24H</Typography.Text>
                 </Space>
                 <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
                   Nền studio cầu địa lý, thẻ TRỰC TIẾP nhấp nháy, thanh tiêu đề trắng sắc nét, hộp điểm nhấn viền vàng & ticker tin chạy dưới.
@@ -282,7 +282,6 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Space size={6} wrap style={{ marginBottom: 4 }}>
                   <Typography.Text strong style={{ fontSize: 15 }}>Bản Tin Tài Liệu Báo Chí</Typography.Text>
-                  <Tag color="volcano" style={{ margin: 0, fontSize: 10 }}>news/editorial-press-doc</Tag>
                 </Space>
                 <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
                   Tương phản mạnh kiểu tạp chí báo chí, AI tự tìm ảnh tư liệu thật đúng nội dung mỗi cảnh + 8 bố cục xoay vòng chống trùng.
@@ -381,7 +380,21 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
         </Col>
 
         <Col xs={24} lg={9} xl={8}>
-          <Card title="Thiết lập bản tin & tư liệu" className="studio-settings-card studio-settings-sticky">
+          <Card title="Thiết lập video" className="studio-settings-card studio-settings-sticky">
+            {stats.scenes === 0 ? (
+              <Alert
+                type="warning"
+                showIcon
+                style={{ marginBottom: 12 }}
+                message={<span style={{ fontSize: 12.5 }}>Chưa có cảnh nào (thêm ít nhất 1 dòng CẢNH: ...)</span>}
+              />
+            ) : (
+              <div style={{ marginBottom: 10 }}>
+                <Tag icon={<CheckCircleOutlined />} color="success" style={{ margin: 0 }}>
+                  {stats.scenes} cảnh · ~{stats.estSec}s
+                </Tag>
+              </div>
+            )}
             <Button
               type="primary"
               size="large"
@@ -396,7 +409,7 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
             </Button>
             <Form layout="vertical">
               {templateId === 'news/broadcast-modern' ? (
-                <Form.Item label="Bảng màu trường quay (6 giao diện)">
+                <Form.Item label="Màu trường quay">
                   <Space wrap size={[8, 8]}>
                     {BROADCAST_COLOR_THEMES.map((th) => (
                       <Tag
@@ -427,25 +440,25 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
                   </Space>
                 </Form.Item>
               ) : (
-                <Form.Item label="Tông màu báo chí (Editorial Palette)">
+                <Form.Item label="Màu báo chí">
                   <Select
                     value={editorialPalette}
                     onChange={setEditorialPalette}
                     options={[
-                      { value: 'crimson_press', label: 'Đỏ Đậm Báo Chí (Crimson Press)' },
-                      { value: 'noir_ink', label: 'Đen Trắng Hồ Sơ (Noir Ink)' },
-                      { value: 'slate_news', label: 'Xám Xanh Phóng Sự (Slate News)' },
-                      { value: 'ivory_times', label: 'Giấy Kem Cổ Điển (Ivory Times)' },
+                      { value: 'crimson_press', label: 'Đỏ Báo Chí' },
+                      { value: 'noir_ink', label: 'Đen Trắng Hồ Sơ' },
+                      { value: 'slate_news', label: 'Xám Xanh Phóng Sự' },
+                      { value: 'ivory_times', label: 'Giấy Kem Cổ Điển' },
                     ]}
                   />
                 </Form.Item>
               )}
 
               <Form.Item
-                extra="Tự động tìm ảnh tư liệu báo chí thật (Wikimedia / Wikipedia / Openverse) khớp với keyword tiếng Anh từng cảnh."
+                extra="Tự tìm ảnh tư liệu thật khớp với từ khóa từng cảnh."
               >
                 <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                  <Typography.Text strong>AI tự tìm ảnh tư liệu thật</Typography.Text>
+                  <Typography.Text strong>Tự tìm ảnh tư liệu thật</Typography.Text>
                   <Switch checked={autoMedia} onChange={setAutoMedia} checkedChildren="Bật" unCheckedChildren="Tắt" />
                 </Space>
               </Form.Item>
@@ -454,27 +467,28 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
 
               <Row gutter={12}>
                 <Col span={12}>
-                  <Form.Item label="Khung hình xuất">
+                  <Form.Item label="Khung hình">
                     <Select
                       value={aspect}
                       onChange={setAspect}
+                      popupMatchSelectWidth={false}
                       options={[
-                        { value: 'doc', label: 'Dọc 9:16 (Video dọc)' },
-                        { value: 'ngang', label: 'Ngang 16:9 (Màn hình ngang)' },
+                        { value: 'doc', label: 'Dọc 9:16' },
+                        { value: 'ngang', label: 'Ngang 16:9' },
                       ]}
                     />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
-                  <Form.Item label="Nhạc nền bản tin">
-                    <Select value={music} onChange={setMusic} options={musicOptions} showSearch optionFilterProp="label" />
+                  <Form.Item label="Nhạc nền">
+                    <Select value={music} onChange={setMusic} options={musicOptions} showSearch optionFilterProp="label" popupMatchSelectWidth={false} />
                   </Form.Item>
                 </Col>
               </Row>
 
               <Row gutter={12}>
                 <Col span={14}>
-                  <Form.Item label="Giọng đọc phát thanh viên">
+                  <Form.Item label="Giọng đọc">
                     <Select
                       value={voice}
                       onChange={setVoice}
@@ -486,28 +500,28 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
                   </Form.Item>
                 </Col>
                 <Col span={10}>
-                  <Form.Item label="Tốc độ giọng đọc">
-                    <Select value={speed} onChange={setSpeed} options={VOICE_SPEED_OPTIONS} />
+                  <Form.Item label="Tốc độ đọc">
+                    <Select value={speed} onChange={setSpeed} options={VOICE_SPEED_OPTIONS} popupMatchSelectWidth={false} />
                   </Form.Item>
                 </Col>
               </Row>
 
-              <Form.Item label="Phong cách diễn xuất">
-                <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} />
+              <Form.Item label="Phong cách đọc">
+                <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} popupMatchSelectWidth={false} />
               </Form.Item>
 
-              <Form.Item label={`Âm lượng nhạc nền: ${musicVol}%`}>
+              <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
                 <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
               </Form.Item>
 
               <Form.Item style={{ marginBottom: showBrand ? 10 : 14 }}>
                 <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                  <Typography.Text strong>Hiện tên kênh / đài phát</Typography.Text>
+                  <Typography.Text strong>Hiện tên kênh</Typography.Text>
                   <Switch checked={showBrand} onChange={setShowBrand} checkedChildren="Hiện" unCheckedChildren="Ẩn" />
                 </Space>
               </Form.Item>
               {showBrand && (
-                <Form.Item label="Tên kênh / Đài hiển thị">
+                <Form.Item label="Tên kênh">
                   <Input value={brandName} onChange={(e) => setBrandName(e.target.value)} placeholder="VD: BẢN TIN 24H" />
                 </Form.Item>
               )}

@@ -106,7 +106,7 @@ const TITLES: Record<string, string> = {
   kich_tinh: 'Phim Kịch Tính Studio',
   ban_tin: 'Bản Tin & Tài Liệu Studio',
   triet_ly: 'Triết Lý Studio',
-  anime: 'Anime 3D WebGL2 Studio',
+  anime: 'Anime 3D Studio',
   library: 'Thư viện Video',
   assets: 'Kho Tài nguyên & Giọng đọc',
   admin: 'Quản trị Tài khoản',
@@ -375,7 +375,7 @@ export const App: React.FC = () => {
     { key: 'kich_tinh' as VideoEngineKey, icon: <VideoCameraOutlined />, label: 'Phim Kịch Tính' },
     { key: 'ban_tin' as VideoEngineKey, icon: <GlobalOutlined />, label: 'Bản Tin & Tài Liệu' },
     { key: 'triet_ly' as VideoEngineKey, icon: <BulbOutlined />, label: 'Triết Lý' },
-    { key: 'anime' as VideoEngineKey, icon: <RocketOutlined />, label: 'Anime 3D (WebGL2)' },
+    { key: 'anime' as VideoEngineKey, icon: <RocketOutlined />, label: 'Anime 3D' },
   ].filter((item) => isEngineAllowed(item.key));
 
   const navItems = [

@@ -6,9 +6,9 @@ import {
   Collapse,
   Form,
   Input,
+  InputNumber,
   Modal,
   Row,
-  Segmented,
   Select,
   Space,
   Tag,
@@ -40,14 +40,29 @@ interface Props {
   onOpenSettings?: () => void;
 }
 
+const QUICK_DURATIONS: { label: string; value: number; unit: 'giay' | 'phut' }[] = [
+  { label: '30s', value: 30, unit: 'giay' },
+  { label: '60s', value: 60, unit: 'giay' },
+  { label: '2p', value: 2, unit: 'phut' },
+  { label: '3p', value: 3, unit: 'phut' },
+  { label: '5p', value: 5, unit: 'phut' },
+  { label: '10p', value: 10, unit: 'phut' },
+];
+
 export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, musicList, onApply }) => {
   const [topic, setTopic] = useState('');
   const [niche, setNiche] = useState('Công nghệ & AI');
   const [tone, setTone] = useState('Kể chuyện tự nhiên, cuốn hút như người thật');
-  const [durationSec, setDurationSec] = useState(60);
+  const [durationValue, setDurationValue] = useState(60);
+  const [durationUnit, setDurationUnit] = useState<'giay' | 'phut'>('giay');
   const [extraNotes, setExtraNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  const durationSec = Math.max(
+    10,
+    Math.min(3600, Math.round(durationUnit === 'phut' ? (durationValue || 1) * 60 : durationValue || 60))
+  );
 
   const aiCfg = getAISettings();
   const hasServerAI = !!me?.capabilities?.ai;
@@ -190,18 +205,52 @@ export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, mu
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label="Thời lượng mục tiêu">
-                <Segmented
-                  block
-                  value={durationSec}
-                  onChange={(v) => setDurationSec(Number(v))}
-                  options={[
-                    { value: 30, label: '30s' },
-                    { value: 60, label: '60s' },
-                    { value: 90, label: '90s' },
-                    { value: 120, label: '2p' },
-                  ]}
-                />
+              <Form.Item label="Thời lượng">
+                <Space.Compact style={{ width: '100%' }}>
+                  <InputNumber
+                    min={1}
+                    max={durationUnit === 'phut' ? 60 : 3600}
+                    value={durationValue}
+                    onChange={(v) => setDurationValue(Number(v) || 1)}
+                    style={{ width: '58%' }}
+                  />
+                  <Select
+                    value={durationUnit}
+                    onChange={(u: 'giay' | 'phut') => {
+                      if (u === durationUnit) return;
+                      if (u === 'phut') {
+                        setDurationValue(Math.max(1, Math.round((durationValue || 60) / 60)));
+                      } else {
+                        setDurationValue(Math.max(10, Math.round((durationValue || 1) * 60)));
+                      }
+                      setDurationUnit(u);
+                    }}
+                    style={{ width: '42%' }}
+                    options={[
+                      { value: 'giay', label: 'giây' },
+                      { value: 'phut', label: 'phút' },
+                    ]}
+                  />
+                </Space.Compact>
+                <Space wrap size={4} style={{ marginTop: 6 }}>
+                  {QUICK_DURATIONS.map((q) => {
+                    const targetSec = q.unit === 'phut' ? q.value * 60 : q.value;
+                    const active = durationSec === targetSec;
+                    return (
+                      <Tag
+                        key={q.label}
+                        color={active ? 'blue' : undefined}
+                        style={{ cursor: 'pointer', margin: 0, fontSize: 11 }}
+                        onClick={() => {
+                          setDurationValue(q.value);
+                          setDurationUnit(q.unit);
+                        }}
+                      >
+                        {q.label}
+                      </Tag>
+                    );
+                  })}
+                </Space>
               </Form.Item>
             </Col>
           </Row>

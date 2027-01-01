@@ -236,9 +236,6 @@ export const StoryStudio: React.FC<Props> = ({
                 <Button type="primary" icon={<CopyOutlined />} onClick={() => setPromptModal(true)}>
                   Chép Prompt AI ngoài
                 </Button>
-                <Button icon={<AppstoreAddOutlined />} onClick={() => setDrawerOpen(true)}>
-                  Kho bối cảnh
-                </Button>
                 <Dropdown
                   trigger={['click']}
                   placement="bottomRight"
@@ -255,6 +252,12 @@ export const StoryStudio: React.FC<Props> = ({
                         icon: <ThunderboltOutlined />,
                         label: 'Sinh đa cảnh tự động',
                         onClick: () => setGenOpen(true),
+                      },
+                      {
+                        key: 'scenes',
+                        icon: <AppstoreAddOutlined />,
+                        label: 'Kho bối cảnh',
+                        onClick: () => setDrawerOpen(true),
                       },
                       { type: 'divider' },
                       ...STORY_BLOCKS.map((b, idx) => ({
@@ -278,62 +281,81 @@ export const StoryStudio: React.FC<Props> = ({
               onChange={(e) => setScript(e.target.value)}
               autoSize={{ minRows: 18, maxRows: 28 }}
             />
-            <Space size={6} wrap style={{ marginTop: 10 }}>
-              <Tag
-                icon={storyReport.ok ? <CheckCircleOutlined /> : <WarningOutlined />}
-                color={storyReport.ok ? 'success' : 'error'}
-              >
-                {storyReport.summary.join(' · ')}
-              </Tag>
-              {storyReport.errors.map((e, i) => <Tag key={`e${i}`} color="red">{e}</Tag>)}
-              {storyReport.warnings.slice(0, 2).map((w, i) => <Tag key={`w${i}`} color="orange">{w}</Tag>)}
-            </Space>
           </Card>
         </Col>
 
         <Col xs={24} lg={10} xl={9}>
           <Space direction="vertical" size={16} className="studio-settings-sticky" style={{ width: '100%' }}>
-            <Card title="Cấu hình dựng phim">
+            <Card title="Thiết lập video" className="studio-settings-card">
+              {!storyReport.ok || storyReport.warnings.length > 0 ? (
+                <Alert
+                  type={!storyReport.ok ? 'error' : 'warning'}
+                  showIcon
+                  style={{ marginBottom: 12 }}
+                  message={
+                    <span style={{ fontSize: 12.5, fontWeight: 600 }}>
+                      {!storyReport.ok ? 'Kịch bản chưa sẵn sàng' : 'Lưu ý nhỏ trước khi tạo'}
+                    </span>
+                  }
+                  description={
+                    <div style={{ fontSize: 12 }}>
+                      {storyReport.errors.map((e, i) => (
+                        <div key={`e${i}`}>• {e}</div>
+                      ))}
+                      {storyReport.warnings.slice(0, 2).map((w, i) => (
+                        <div key={`w${i}`}>• {w}</div>
+                      ))}
+                    </div>
+                  }
+                />
+              ) : (
+                <div style={{ marginBottom: 10 }}>
+                  <Tag icon={<CheckCircleOutlined />} color="success" style={{ margin: 0 }}>
+                    {storyReport.summary.join(' · ')}
+                  </Tag>
+                </div>
+              )}
               <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender} style={{ marginBottom: 14 }}>
                 Tạo video
               </Button>
               <Form layout="vertical">
-                <Form.Item label="Phong cách hiển thị">
+                <Form.Item label="Phong cách">
                   <Segmented
                     block
                     value={mode}
                     onChange={(v) => setMode(v as any)}
                     options={[
-                      { value: 'yt', label: 'Nét que hiện đại' },
+                      { value: 'yt', label: 'Nét que' },
                       { value: 'phim', label: 'Nền tranh' },
-                      { value: 'sankhau', label: 'Sân khấu ẩn dụ' },
+                      { value: 'sankhau', label: 'Sân khấu' },
                       { value: 'duhoc', label: 'Kể chuyện' },
                     ]}
                   />
                 </Form.Item>
                 <Row gutter={12}>
                   <Col span={12}>
-                    <Form.Item label="Khung hình xuất">
+                    <Form.Item label="Khung hình">
                       <Select
                         value={aspect}
                         onChange={setAspect}
+                        popupMatchSelectWidth={false}
                         options={[
-                          { value: 'doc', label: 'Dọc 9:16 (Video dọc)' },
-                          { value: 'ngang', label: 'Ngang 16:9 (Màn hình ngang)' },
-                          { value: 'ca_hai', label: 'Xuất cả 2 bản' },
+                          { value: 'doc', label: 'Dọc 9:16' },
+                          { value: 'ngang', label: 'Ngang 16:9' },
+                          { value: 'ca_hai', label: 'Cả 2 bản' },
                         ]}
                       />
                     </Form.Item>
                   </Col>
                   <Col span={12}>
                     <Form.Item label="Nhạc nền">
-                      <Select value={music} onChange={setMusic} options={musicOptions} />
+                      <Select value={music} onChange={setMusic} options={musicOptions} popupMatchSelectWidth={false} />
                     </Form.Item>
                   </Col>
                 </Row>
                 <Row gutter={12}>
                   <Col span={14}>
-                    <Form.Item label="Giọng đọc (Vina-TTS cảm xúc · VieNeu · Edge)">
+                    <Form.Item label="Giọng đọc">
                       <Select
                         value={voice}
                         onChange={setVoice}
@@ -345,25 +367,25 @@ export const StoryStudio: React.FC<Props> = ({
                     </Form.Item>
                   </Col>
                   <Col span={10}>
-                    <Form.Item label="Tốc độ giọng đọc">
-                      <Select value={speed} onChange={setSpeed} options={VOICE_SPEED_OPTIONS} />
+                    <Form.Item label="Tốc độ đọc">
+                      <Select value={speed} onChange={setSpeed} options={VOICE_SPEED_OPTIONS} popupMatchSelectWidth={false} />
                     </Form.Item>
                   </Col>
                 </Row>
-                <Form.Item label="Phong cách diễn xuất">
-                  <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} />
+                <Form.Item label="Phong cách đọc">
+                  <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} popupMatchSelectWidth={false} />
                 </Form.Item>
                 <Form.Item
                   style={{ marginBottom: showBrand ? 10 : 12 }}
-                  extra="Tắt để ẩn tên kênh và dòng ghi chú cuối khung hình."
+                  extra="Tắt để ẩn tên kênh cuối video."
                 >
                   <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                    <Typography.Text strong>Hiện tên kênh & ghi chú trên video</Typography.Text>
+                    <Typography.Text strong>Hiện tên kênh</Typography.Text>
                     <Switch checked={showBrand} onChange={setShowBrand} checkedChildren="Hiện" unCheckedChildren="Ẩn" />
                   </Space>
                 </Form.Item>
                 {showBrand && (
-                  <Form.Item label="Tên kênh hiển thị">
+                  <Form.Item label="Tên kênh">
                     <Input value={channel} onChange={(e) => setChannel(e.target.value)} />
                   </Form.Item>
                 )}

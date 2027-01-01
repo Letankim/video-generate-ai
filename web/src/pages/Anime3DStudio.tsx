@@ -8,7 +8,6 @@ import {
   Form,
   Input,
   InputNumber,
-  Modal,
   Row,
   Segmented,
   Select,
@@ -18,7 +17,7 @@ import {
   Typography,
   message,
 } from 'antd';
-import { CheckCircleOutlined, CopyOutlined, DeleteOutlined, ImportOutlined, MoreOutlined, PlusOutlined, RocketOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CopyOutlined, DeleteOutlined, MoreOutlined, PlusOutlined, RocketOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
 import {
   apiFetch,
   getBrandSettings,
@@ -67,8 +66,6 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
   const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
   const [promptModal, setPromptModal] = useState(false);
-  const [importModal, setImportModal] = useState(false);
-  const [importText, setImportText] = useState('');
 
   const animeReport = useMemo(() => validateAnime3DShots(shots, music), [shots, music]);
 
@@ -107,13 +104,6 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
     } catch (e: any) {
       message.error(`JSON chưa hợp lệ: ${e.message}`);
       return false;
-    }
-  };
-
-  const handleImportJson = () => {
-    if (applyJsonString(importText)) {
-      setImportModal(false);
-      setImportText('');
     }
   };
 
@@ -199,9 +189,6 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
           <Button type="primary" icon={<CopyOutlined />} onClick={() => setPromptModal(true)}>
             Chép Prompt AI ngoài
           </Button>
-          <Button icon={<ImportOutlined />} onClick={() => setImportModal(true)}>
-            Dán JSON AI
-          </Button>
           <Dropdown
             trigger={['click']}
             placement="bottomRight"
@@ -239,33 +226,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
             label: `[${p.category}] ${p.name} — ${p.description}`,
           }))}
         />
-        {(animeReport.errors.length > 0 || animeReport.warnings.length > 0) && (
-          <Space wrap size={[6, 6]} style={{ marginTop: 10 }}>
-            {animeReport.errors.map((e, i) => <Tag key={`e${i}`} color="red">{e}</Tag>)}
-            {animeReport.warnings.map((w, i) => <Tag key={`w${i}`} color="orange">{w}</Tag>)}
-          </Space>
-        )}
       </Card>
-
-      <Modal
-        title="Dán JSON cảnh 3D từ AI bên ngoài (ChatGPT / Gemini / Claude)"
-        open={importModal}
-        onCancel={() => setImportModal(false)}
-        onOk={handleImportJson}
-        okText="Kiểm chuẩn & Nạp vào Timeline"
-      >
-        <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-          Bấm &quot;Chép Prompt AI ngoài&quot; → gửi sang AI → dán nguyên khối JSON trả về vào ô dưới. Hệ thống tự kiểm tra 39 mã cảnh 3D và ánh sáng hợp lệ.
-        </Typography.Paragraph>
-        <Input.TextArea
-          spellCheck={false}
-          rows={10}
-          value={importText}
-          onChange={(e) => setImportText(e.target.value)}
-          placeholder='{"title":"...","recommendedMusic":"tin_tuc","shots":[...]}'
-          style={{ fontFamily: 'Consolas, monospace', fontSize: 12 }}
-        />
-      </Modal>
 
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={13}>
@@ -396,7 +357,35 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
 
         <Col xs={24} lg={11}>
           <Space direction="vertical" size={16} style={{ width: '100%' }}>
-            <Card title="Cấu hình xuất video 3D">
+            <Card title="Thiết lập video" className="studio-settings-card">
+              {!animeReport.ok || animeReport.warnings.length > 0 ? (
+                <Alert
+                  type={!animeReport.ok ? 'error' : 'warning'}
+                  showIcon
+                  style={{ marginBottom: 12 }}
+                  message={
+                    <span style={{ fontSize: 12.5, fontWeight: 600 }}>
+                      {!animeReport.ok ? 'Cần kiểm tra lại cảnh 3D' : 'Lưu ý nhỏ trước khi tạo'}
+                    </span>
+                  }
+                  description={
+                    <div style={{ fontSize: 12 }}>
+                      {animeReport.errors.map((e, i) => (
+                        <div key={`e${i}`}>• {e}</div>
+                      ))}
+                      {animeReport.warnings.map((w, i) => (
+                        <div key={`w${i}`}>• {w}</div>
+                      ))}
+                    </div>
+                  }
+                />
+              ) : (
+                <div style={{ marginBottom: 10 }}>
+                  <Tag icon={<CheckCircleOutlined />} color="success" style={{ margin: 0 }}>
+                    {shots.length} cảnh · {totalSec.toFixed(1)}s
+                  </Tag>
+                </div>
+              )}
               <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender} style={{ marginBottom: 14 }}>
                 Tạo video
               </Button>

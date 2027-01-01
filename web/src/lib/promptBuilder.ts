@@ -58,13 +58,20 @@ export function buildExternalAIPrompt(opts: PromptBuilderOptions): string {
     .map((m) => `- ${m.key}: ${m.ten}${m.mo_ta ? ` (${m.mo_ta})` : ''}`)
     .join('\n');
 
-  const header = `Bạn là Đạo diễn biên kịch chuyên sản xuất video ngắn tiếng Việt chuẩn thương mại cho hệ thống AI Video Studio Pro.
+  const durLabel =
+    durationSec >= 120 || (durationSec >= 60 && durationSec % 60 === 0)
+      ? durationSec % 60 === 0
+        ? `${durationSec / 60} phút (${durationSec} giây)`
+        : `${Math.floor(durationSec / 60)} phút ${durationSec % 60} giây (${durationSec} giây)`
+      : `${durationSec} giây`;
+
+  const header = `Bạn là Đạo diễn biên kịch chuyên sản xuất video tiếng Việt cuốn hút cho hệ thống AI Video Studio.
 YÊU CẦU ĐẦU VÀO:
-- Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (WebGL2 Timeline đa cảnh)' : engine === 'ban_tin' ? 'Bản Tin Truyền Hình & Tài Liệu Báo Chí (Ảnh/Video Thực Tế)' : engine === 'triet_ly' ? 'Triết Lý Studio' : 'HD Vẽ Tay (Whiteboard)'}
+- Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (Timeline đa cảnh)' : engine === 'ban_tin' ? 'Bản Tin Truyền Hình & Tài Liệu Báo Chí (Ảnh/Video Thực Tế)' : engine === 'triet_ly' ? 'Triết Lý Studio' : 'HD Vẽ Tay (Whiteboard)'}
 - Chủ đề: ${topic?.trim() || '(Hãy tự nghĩ 1 ý tưởng mới lạ, cuốn hút, giữ chân người xem)'}
 - Lĩnh vực: ${niche}
 - Phong cách: ${tone}
-- Thời lượng mục tiêu: khoảng ${durationSec} giây
+- Thời lượng mục tiêu: khoảng ${durLabel}
 ${avoidTitles.length ? `- TRÁNH TRÙNG các chủ đề vừa làm: ${avoidTitles.slice(0, 10).join(' | ')}\n` : ''}${avoidScenes.length ? `- HẠN CHẾ lặp lại các bối cảnh vừa dùng: ${avoidScenes.slice(0, 10).join(', ')}\n` : ''}${extraNotes.trim() ? `- Ghi chú riêng: ${extraNotes.trim()}\n` : ''}
 NGUYÊN TẮC BẮT BUỘC:
 1. Viết tiếng Việt tự nhiên, đời thường, câu ngắn gọn có nhịp thở như người thật nói chuyện (KHÔNG văn mẫu sáo rỗng).
@@ -80,10 +87,10 @@ ${musicSection}
 
   const voiceExpressionSection = `=== DIỄN ĐẠT GIỌNG ĐỌC TỰ NHIÊN (ƯU TIÊN CÂU CHỮ ĐỜI THƯỜNG, KHÔNG LẠM DỤNG THẺ) ===
 - Ưu tiên viết câu tiếng Việt trôi chảy, dấu phẩy/dấu chấm đúng nhịp thở tự nhiên — hệ thống tự đọc truyền cảm mà không cần gắn thẻ trên mọi câu.
-- Chỉ chèn thẻ [...] RẤT TIẾT CHẾ ở 1–2 điểm nhấn thật sự cần thiết (nhất là khi dùng ElevenLabs v3):
+- Chỉ chèn thẻ [...] RẤT TIẾT CHẾ ở 1–2 điểm nhấn thật sự cần thiết:
   • Đổi sắc thái cảm xúc: [vui], [buồn], [giận], [ngạc nhiên], [dịu dàng]
   • Nhịp nghỉ kịch tính: [nghỉ 0.4s] / [nghỉ 0.6s]
-  • Thẻ tùy chọn cho ElevenLabs v3: [cười], [cười nhẹ], [thở dài], [há hốc], [thì thầm], [hắng giọng], [hít thở]
+  • Sắc thái bổ sung: [cười], [cười nhẹ], [thở dài], [há hốc], [thì thầm], [hắng giọng], [hít thở]
 - KHÔNG chèn thẻ liên tiếp, KHÔNG ép [thở dài] / [thì thầm] vào câu kể bình thường.`;
 
   if (engine === 'kich_tinh') {
@@ -140,9 +147,11 @@ KẾT: <Dòng chốt 1> | <Dòng chốt 2>`;
   if (engine === 'ke_chuyen') {
     const artList = ILLUSTRATED_SCENES.map((s) => s.keyword).join(', ');
     const sceneText = `• ƯU TIÊN TRANH VẼ TAY HD (${ILLUSTRATED_SCENES.length} ảnh nền thật): ${artList}\n${getPromptScenesForNiche(niche)}`;
+    const minKc = Math.max(4, Math.round(durationSec / 15));
+    const maxKc = Math.max(minKc + 1, Math.round(durationSec / 10));
 
     return `${header}
-=== KHO ${STORY_SCENES_CATALOG.length}+ BỐI CẢNH 2D THEO ${LIFE_NICHES.length} NGÁCH ĐỜI SỐNG (nên dùng 4–5 cảnh khác nhau không lặp) ===
+=== KHO ${STORY_SCENES_CATALOG.length}+ BỐI CẢNH 2D THEO ${LIFE_NICHES.length} NGÁCH ĐỜI SỐNG (nên dùng ${minKc}–${maxKc} cảnh khác nhau không lặp) ===
 ${sceneText}
 
 === TỪ KHÓA ĐẶT TÊN NHÂN VẬT ĐỂ HỆ THỐNG TỰ MẶC ĐÚNG TRANG PHỤC ===
@@ -172,15 +181,17 @@ KẾT: <Dòng chốt 1> | <Dòng chốt 2> | <Câu hỏi kêu gọi bình luận
     const sceneLines = ANIME_3D_SCENES.map(
       (s) => `- "${s.id}": ${s.ten} [ánh sáng hợp lệ: ${s.buoi.join('|')}]`
     ).join('\n');
+    const minShots = Math.max(4, Math.round(durationSec / 8));
+    const maxShots = Math.max(minShots + 2, Math.round(durationSec / 5));
 
     return `${header}
-=== KHO 39 BỐI CẢNH ANIME 3D (WebGL2) ===
+=== KHO 39 BỐI CẢNH ANIME 3D ===
 ${sceneLines}
 
 === THAM SỐ HỢP LỆ ===
 - camera: "zoom_in" | "zoom_out" | "pan" | "orbit" | "static"
 - character: "nam" | "nam_balo" | "me" | "none"
-- seconds: số từ 3 đến 6 (tổng 4–6 shot khác nhau không lặp)
+- seconds: số từ 3 đến 6 (tổng ${minShots}–${maxShots} shot khác nhau không lặp)
 
 === ĐỊNH DẠNG ĐẦU RA BẮT BUỘC (chỉ trả về DUY NHẤT 1 khối JSON hợp lệ để dán thẳng vào Studio) ===
 {
@@ -210,6 +221,8 @@ ${sceneLines}
     const propIds = PHILOSOPHY_ACCESSORIES.map((p) => p.id).join(', ');
     const poseIds = PHILOSOPHY_POSES.map((p) => p.id).join(', ');
     const posIds = PHILOSOPHY_POSITIONS.map((p) => p.id).join(', ');
+    const minSc = Math.max(4, Math.round(durationSec / 12));
+    const maxSc = Math.max(minSc + 2, Math.round(durationSec / 8));
 
     return `${header}
 ${voiceExpressionSection}
@@ -240,15 +253,17 @@ CẢNH: hanh_lang_vo_tan__mua_kinh__amber_cyan | con_lac | trái: giữ lại | 
 CẢNH: hai_dang_vach_da__suong_khuya__amber_cyan | ngon_hai_dang | nhãn: hướng về phía trước | kiểu: vong_song | nhân vật: nam_ao_dai | phụ kiện: den_long | pose: quay_lung | vị trí: xa_trung_tam
 Bạn không chậm trễ. Bạn vẫn đang trở thành phiên bản bình an hơn của chính mình.
 
-(Dùng 5–7 cảnh đa dạng không trùng bối cảnh liền kề, luân phiên vị trí & tư thế, kết thúc bằng cảnh cua_anh_sang hoặc ngon_hai_dang thật đọng lại.)`;
+(Dùng ${minSc}–${maxSc} cảnh đa dạng không trùng bối cảnh liền kề, luân phiên vị trí & tư thế, kết thúc bằng cảnh cua_anh_sang hoặc ngon_hai_dang thật đọng lại.)`;
   }
 
   if (engine === 'ban_tin') {
+    const minSc = Math.max(4, Math.round(durationSec / 14));
+    const maxSc = Math.max(minSc + 1, Math.round(durationSec / 10));
     return `${header}
 ${voiceExpressionSection}
 
 === ĐỊNH DẠNG ĐẦU RA BẮT BUỘC — BẢN TIN HIỆN ĐẠI / TÀI LIỆU BÁO CHÍ ===
-- Dùng 4–5 cảnh khác nhau, mỗi cảnh ghi rõ \`keyword:\` (2–4 từ tiếng Anh cụ thể) để AI tự động tìm ảnh tư liệu báo chí thật không trùng lặp.
+- Dùng ${minSc}–${maxSc} cảnh khác nhau, mỗi cảnh ghi rõ \`keyword:\` (2–4 từ tiếng Anh cụ thể) để AI tự động tìm ảnh tư liệu báo chí thật không trùng lặp.
 
 TIÊU ĐỀ: <Tiêu đề tin ngắn gọn, sắc nét>
 NGUỒN: <BẢN TIN CÔNG NGHỆ 24H / HỒ SƠ BÁO CHÍ>
@@ -260,6 +275,8 @@ CẢNH: <NHÃN IN HOA> | <Tít phụ nổi bật trên bảng tin> | keyword: <e
   }
 
   // vetay
+  const minCells = Math.max(4, Math.round(durationSec / 12));
+  const maxCells = Math.max(minCells + 2, Math.round(durationSec / 8));
   return `${header}
 ${voiceExpressionSection}
 
@@ -267,7 +284,7 @@ ${voiceExpressionSection}
 - Mở đầu bằng:
   TIÊU ĐỀ: <Tiêu đề video>
   NGUỒN: <Nguồn hoặc thể loại>
-- Sau đó là 5 đến 7 Ô vẽ, mỗi Ô cách nhau đúng 1 dòng trống.
+- Sau đó là ${minCells} đến ${maxCells} Ô vẽ, mỗi Ô cách nhau đúng 1 dòng trống.
 - Mỗi Ô gồm 2 phần:
   Dòng 1: <Chữ to ngắn gọn dưới 18 ký tự> | <chữ nhỏ bổ sung>
   Dòng 2 trở đi: Lời đọc tiếng Việt tự nhiên, súc tích (1–2 câu).

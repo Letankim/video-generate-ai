@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Card, Col, Drawer, Dropdown, Form, Input, Modal, Pagination, Row, Segmented, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Col, Collapse, Drawer, Dropdown, Form, Input, Modal, Pagination, Row, Segmented, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
 import { CheckCircleOutlined, CopyOutlined, MoreOutlined, PictureOutlined, RocketOutlined, SearchOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
 import {
   apiFetch,
@@ -375,85 +375,117 @@ export const DramaStudio: React.FC<Props> = ({
         </Col>
         <Col xs={24} lg={9} xl={8}>
           <Space direction="vertical" size={16} className="studio-settings-sticky" style={{ width: '100%' }}>
-            <Card
-              size="small"
-              title={
-                <Space>
-                  {report.ok ? (
-                    <CheckCircleOutlined style={{ color: '#22c55e' }} />
-                  ) : (
-                    <WarningOutlined style={{ color: '#ef4444' }} />
+            <Card title="Thiết lập video" className="studio-settings-card">
+              {!report.ok || report.warnings.length > 0 ? (
+                <Alert
+                  type={!report.ok ? 'error' : 'warning'}
+                  showIcon
+                  style={{ marginBottom: 12 }}
+                  message={
+                    <span style={{ fontSize: 12.5, fontWeight: 600 }}>
+                      {!report.ok ? 'Kịch bản chưa sẵn sàng' : 'Lưu ý trước khi tạo'}
+                    </span>
+                  }
+                  description={
+                    <Space direction="vertical" size={4} style={{ width: '100%', fontSize: 12 }}>
+                      {report.errors.map((e, i) => (
+                        <div key={`e${i}`}>• {e}</div>
+                      ))}
+                      {report.warnings.map((w, i) => (
+                        <div key={`w${i}`}>• {w}</div>
+                      ))}
+                      {report.matchedScenes && report.matchedScenes.some((ms) => !ms.resolved) && (
+                        <Space wrap size={[4, 4]}>
+                          {report.matchedScenes.filter((ms) => !ms.resolved).map((ms, i) => (
+                            <Tag key={`ms${i}`} color="red" style={{ margin: 0 }}>Cảnh: {ms.raw}</Tag>
+                          ))}
+                        </Space>
+                      )}
+                      {report.matchedRoles && report.matchedRoles.some((mr) => !mr.resolved) && (
+                        <Space wrap size={[4, 4]}>
+                          {report.matchedRoles.filter((mr) => !mr.resolved).map((mr, i) => (
+                            <Tag key={`mr${i}`} color="red" style={{ margin: 0 }}>Vai: {mr.alias}</Tag>
+                          ))}
+                        </Space>
+                      )}
+                    </Space>
+                  }
+                />
+              ) : (
+                <div style={{ marginBottom: 10 }}>
+                  <Tag icon={<CheckCircleOutlined />} color="success" style={{ margin: 0 }}>
+                    {report.summary.join(' · ')}
+                  </Tag>
+                  {((report.matchedScenes && report.matchedScenes.length > 0) ||
+                    (report.matchedRoles && report.matchedRoles.length > 0)) && (
+                    <Collapse
+                      ghost
+                      size="small"
+                      style={{ marginTop: 4 }}
+                      items={[
+                        {
+                          key: 'details',
+                          label: <Typography.Text type="secondary" style={{ fontSize: 12 }}>Xem chi tiết bối cảnh &amp; nhân vật khớp</Typography.Text>,
+                          children: (
+                            <Space direction="vertical" size={6} style={{ width: '100%', fontSize: 12 }}>
+                              {report.matchedScenes && report.matchedScenes.length > 0 && (
+                                <div>
+                                  <Typography.Text strong>Bối cảnh: </Typography.Text>
+                                  <Space wrap size={[4, 4]} style={{ marginTop: 4 }}>
+                                    {report.matchedScenes.map((ms, i) => (
+                                      <Tag key={i} color={ms.auto ? 'orange' : 'blue'} style={{ margin: 0 }}>
+                                        {ms.raw} → {ms.resolved}
+                                      </Tag>
+                                    ))}
+                                  </Space>
+                                </div>
+                              )}
+                              {report.matchedRoles && report.matchedRoles.length > 0 && (
+                                <div>
+                                  <Typography.Text strong>Nhân vật: </Typography.Text>
+                                  <Space wrap size={[4, 4]} style={{ marginTop: 4 }}>
+                                    {report.matchedRoles.map((mr, i) => (
+                                      <Tag key={i} color={mr.auto ? 'orange' : 'purple'} style={{ margin: 0 }}>
+                                        {mr.alias}: {mr.resolved}
+                                      </Tag>
+                                    ))}
+                                  </Space>
+                                </div>
+                              )}
+                            </Space>
+                          ),
+                        },
+                      ]}
+                    />
                   )}
-                  <span>Kiểm tra chuẩn kịch bản</span>
-                </Space>
-              }
-              extra={
-                <Tag color={report.ok ? 'success' : 'error'} style={{ margin: 0 }}>
-                  {report.ok ? 'Đạt chuẩn' : 'Cần sửa'}
-                </Tag>
-              }
-            >
-              <Space direction="vertical" size={8} style={{ width: '100%' }}>
-                <Space size={[6, 6]} wrap>
-                  {report.summary.map((s) => (
-                    <Tag key={s} color={report.ok ? 'success' : 'error'} style={{ margin: 0, fontSize: 11 }}>
-                      {s}
-                    </Tag>
-                  ))}
-                </Space>
-                {report.errors.map((e, i) => (
-                  <Alert key={i} type="error" showIcon message={e} style={{ padding: '6px 10px', fontSize: 12 }} />
-                ))}
-                {report.warnings.map((w, i) => (
-                  <Alert key={i} type="warning" showIcon message={w} style={{ padding: '6px 10px', fontSize: 12 }} />
-                ))}
-                {report.matchedScenes && report.matchedScenes.length > 0 && (
-                  <div style={{ fontSize: 12 }}>
-                    <Typography.Text strong>Bối cảnh sẽ dựng: </Typography.Text>
-                    <Space wrap size={[4, 4]} style={{ marginTop: 4 }}>
-                      {report.matchedScenes.map((ms, i) => (
-                        <Tag key={i} color={ms.auto ? 'orange' : ms.resolved ? 'blue' : 'red'} style={{ margin: 0 }}>
-                          {ms.raw} → {ms.resolved || 'KHÔNG KHỚP'}{ms.auto ? ' (tự khớp)' : ''}
-                        </Tag>
-                      ))}
-                    </Space>
-                  </div>
-                )}
-                {report.matchedRoles && report.matchedRoles.length > 0 && (
-                  <div style={{ fontSize: 12 }}>
-                    <Typography.Text strong>Nhân vật khớp: </Typography.Text>
-                    <Space wrap size={[4, 4]} style={{ marginTop: 4 }}>
-                      {report.matchedRoles.map((mr, i) => (
-                        <Tag key={i} color={mr.auto ? 'orange' : mr.resolved ? 'purple' : 'red'} style={{ margin: 0 }}>
-                          {mr.alias}: {mr.resolved || 'CHƯA CÓ'}{mr.auto ? ' (tự khớp)' : ''}
-                        </Tag>
-                      ))}
-                    </Space>
-                  </div>
-                )}
-              </Space>
-            </Card>
-
-            <Card title="Thiết lập dựng phim">
+                </div>
+              )}
               <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender} style={{ marginBottom: 14 }}>
                 Tạo video
               </Button>
               <Form layout="vertical">
-                <Form.Item label="Khung hình xuất">
-                  <Select
-                    value={aspect}
-                    onChange={setAspect}
-                    options={[
-                      { value: 'doc', label: 'Dọc 9:16 (Video dọc)' },
-                      { value: 'ngang', label: 'Ngang 16:9 (Màn hình ngang)' },
-                      { value: 'ca', label: 'Cả hai bản dọc & ngang' },
-                    ]}
-                  />
-                </Form.Item>
-                <Form.Item label={`Nhạc nền (${musicOptions.length} lựa chọn)`}>
-                  <Select value={music} onChange={setMusic} options={musicOptions} showSearch optionFilterProp="label" />
-                </Form.Item>
-                <Form.Item label="Giọng đọc (Vina-TTS cảm xúc · VieNeu · Edge)">
+                <Row gutter={12}>
+                  <Col span={12}>
+                    <Form.Item label="Khung hình">
+                      <Select
+                        value={aspect}
+                        onChange={setAspect}
+                        popupMatchSelectWidth={false}
+                        options={[
+                          { value: 'doc', label: 'Dọc 9:16' },
+                          { value: 'ngang', label: 'Ngang 16:9' },
+                          { value: 'ca', label: 'Cả dọc & ngang' },
+                        ]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item label="Nhạc nền">
+                      <Select value={music} onChange={setMusic} options={musicOptions} showSearch optionFilterProp="label" popupMatchSelectWidth={false} />
+                    </Form.Item>
+                  </Col>
+                </Row>
+                <Form.Item label="Giọng đọc">
                   <Select
                     value={voice}
                     onChange={setVoice}
@@ -463,15 +495,21 @@ export const DramaStudio: React.FC<Props> = ({
                     popupMatchSelectWidth={false}
                   />
                 </Form.Item>
-                <Form.Item label="Phong cách diễn xuất">
-                  <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} />
-                </Form.Item>
-                <Form.Item label="Tốc độ giọng đọc">
-                  <Select value={speed} onChange={setSpeed} options={VOICE_SPEED_OPTIONS} />
-                </Form.Item>
-                <Form.Item extra="Tắt nếu muốn ẩn thẻ tiêu đề phim nổi ở phía trên khung hình.">
+                <Row gutter={12}>
+                  <Col span={12}>
+                    <Form.Item label="Phong cách đọc">
+                      <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} popupMatchSelectWidth={false} />
+                    </Form.Item>
+                  </Col>
+                  <Col span={12}>
+                    <Form.Item label="Tốc độ đọc">
+                      <Select value={speed} onChange={setSpeed} options={VOICE_SPEED_OPTIONS} popupMatchSelectWidth={false} />
+                    </Form.Item>
+                  </Col>
+                </Row>
+                <Form.Item extra="Tắt để ẩn thẻ tiêu đề đầu phim.">
                   <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                    <Typography.Text strong>Hiện thẻ tiêu đề / kênh trên video</Typography.Text>
+                    <Typography.Text strong>Hiện tiêu đề đầu phim</Typography.Text>
                     <Switch checked={showBrand} onChange={setShowBrand} checkedChildren="Hiện" unCheckedChildren="Ẩn" />
                   </Space>
                 </Form.Item>
@@ -481,19 +519,27 @@ export const DramaStudio: React.FC<Props> = ({
                 <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
                 <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
               </Form>
-              <Card size="small" style={{ marginTop: 16 }} title="Ghi chú kịch bản nhanh">
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  • Khai báo vai: <code>VAI: Khôi = CEO Công nghệ; Linh = MC Bản tin</code>
-                  <br />• Phụ kiện riêng: <code>VAI: An = Kỹ sư AI (tai nghe, kính đen, khăn)</code>
-                  <br />• Đổi cảnh: <code>CẢNH: khoang máy bay</code> / <code>CẢNH: tòa án</code>
-                  <br />• Biểu cảm (15 sắc thái): <code>(cười) (lạnh) (giận) (sốc) (khóc) (lo) (vênh) (ấm áp)</code>
-                  <br />• Biểu cảm kịch tính mới: <code>(cười đểu) (ám ảnh) (sợ hãi) (khinh bỉ) (đỏ mặt) (quyết tâm)</code>
-                  <br />• Thẻ nội tuyến Vina-TTS: <code>[vui] [buồn] [giận] [ngạc nhiên] [dịu dàng] [bình thường] [nghỉ 0.5s]</code>
-                  <br />• Cử chỉ mới: <code>bước tới, lùi lại, đập bàn, vỗ tay, nhảy lên, quay lưng, cười lớn, gật đầu, lắc đầu, nhún vai, lau nước mắt, chắp tay, bái lạy</code>
-                  <br />• Đạo cụ cầm tay: <code>gọi điện, uống trà, nâng ly, đưa giấy, đưa tiền, cầm thuốc, cầm usb, cầm mic, cầm quạt</code>
-                  <br />• Điện ảnh: <code>HÌNH: chén trà (ĐỘC)</code> · <code>THỜI GIAN: 2 giờ sau...</code> · <code>CẮT ĐÔI: A | B</code> · <code>* A tát B</code>
-                </Typography.Text>
-              </Card>
+              <Collapse
+                size="small"
+                items={[
+                  {
+                    key: 'syntax',
+                    label: 'Xem cú pháp viết tay (nâng cao)',
+                    children: (
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        • Khai báo vai: <code>VAI: Khôi = CEO Công nghệ; Linh = MC Bản tin</code>
+                        <br />• Phụ kiện riêng: <code>VAI: An = Kỹ sư AI (tai nghe, kính đen, khăn)</code>
+                        <br />• Đổi cảnh: <code>CẢNH: khoang máy bay</code> / <code>CẢNH: tòa án</code>
+                        <br />• Biểu cảm: <code>(cười) (lạnh) (giận) (sốc) (khóc) (lo) (vênh) (ấm áp)</code>
+                        <br />• Biểu cảm nâng cao: <code>(cười đểu) (ám ảnh) (sợ hãi) (khinh bỉ) (đỏ mặt) (quyết tâm)</code>
+                        <br />• Cử chỉ: <code>bước tới, lùi lại, đập bàn, vỗ tay, nhảy lên, quay lưng, gật đầu, lắc đầu, lau nước mắt</code>
+                        <br />• Đạo cụ cầm tay: <code>gọi điện, uống trà, nâng ly, đưa giấy, đưa tiền, cầm usb, cầm mic</code>
+                        <br />• Điện ảnh: <code>HÌNH: chén trà (ĐỘC)</code> · <code>THỜI GIAN: 2 giờ sau...</code> · <code>CẮT ĐÔI: A | B</code> · <code>* A tát B</code>
+                      </Typography.Text>
+                    ),
+                  },
+                ]}
+              />
             </Card>
           </Space>
         </Col>

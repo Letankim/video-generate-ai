@@ -213,7 +213,7 @@ export const AssetsManagerPage: React.FC<Props> = ({ musicList, clones, onReload
               <Space direction="vertical" size={16} style={{ width: '100%' }}>
                 <Card
                   size="small"
-                  title="Nghe thử giọng đọc (Vina-TTS Cảm Xúc & VieNeu-TTS)"
+                  title="Nghe thử giọng đọc"
                   extra={
                     <Space>
                       <Button icon={<ReloadOutlined />} onClick={loadSamples}>

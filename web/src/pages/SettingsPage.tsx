@@ -461,7 +461,7 @@ export const SettingsPage: React.FC<Props> = ({ me, themeId, onChangeTheme }) =>
       </Col>
 
       <Col xs={24} lg={12}>
-        <Card title="Trung tâm Thương hiệu (Commercial Branding)">
+        <Card title="Thông tin kênh & thương hiệu">
           <Form layout="vertical">
             <Form.Item label="Tên thương hiệu (hiển thị góc trên video Vẽ Tay / Anime 3D)">
               <Input value={brand.brandName} onChange={(e) => setBrand({ ...brand, brandName: e.target.value })} />

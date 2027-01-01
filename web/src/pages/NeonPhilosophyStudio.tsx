@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   Col,
+  Collapse,
   Divider,
   Drawer,
   Dropdown,
@@ -25,6 +26,7 @@ import {
 import {
   AppstoreOutlined,
   BulbOutlined,
+  CheckCircleOutlined,
   ControlOutlined,
   CopyOutlined,
   MoreOutlined,
@@ -480,15 +482,6 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                 <Button type="primary" icon={<CopyOutlined />} onClick={() => setPromptModal(true)}>
                   Chép Prompt AI ngoài
                 </Button>
-                <Button
-                  icon={<AppstoreOutlined />}
-                  onClick={() => {
-                    setDrawerTab('scenes');
-                    setDrawerOpen(true);
-                  }}
-                >
-                  Kho {PHILOSOPHY_TOTAL_ELEMENTS.toLocaleString('vi-VN')}+
-                </Button>
                 <Dropdown
                   trigger={['click']}
                   placement="bottomRight"
@@ -551,60 +544,86 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
               <span>Ước lượng <strong>~{parsed.estSec}s</strong></span>
             </div>
 
-            <Divider style={{ margin: '12px 0' }} />
-            <Space direction="vertical" size={8} style={{ width: '100%' }}>
-              <Space wrap size={[4, 4]}>
-                <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Chèn nhanh cảnh:</Typography.Text>
-                {QUICK_BASE_SCENES.map((s) => (
-                  <Tag
-                    key={s.id}
-                    style={{ cursor: 'pointer', margin: 0, fontSize: 11 }}
-                    onClick={() => handleInsert(`\n\nCẢNH: ${s.id} | con_lac | trái: giữ lại | phải: buông tay | pose: dung | vị trí: tu_dong\n`)}
-                  >
-                    {s.label}
-                  </Tag>
-                ))}
-                <Tag
-                  color="geekblue"
-                  style={{ cursor: 'pointer', margin: 0, fontSize: 11 }}
-                  onClick={() => {
-                    setDrawerTab('scenes');
-                    setDrawerOpen(true);
-                  }}
-                >
-                  + Xem đủ {PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} cảnh...
-                </Tag>
-              </Space>
-              <Space wrap size={[4, 4]}>
-                <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Ẩn dụ nổi bật ({PHILOSOPHY_METAPHOR_COUNT}):</Typography.Text>
-                {PHILOSOPHY_METAPHORS.slice(0, 14).map((m) => (
-                  <Tag
-                    key={m.id}
-                    color="cyan"
-                    style={{ cursor: 'pointer', margin: 0, fontSize: 11 }}
-                    onClick={() => handleInsert(` | ${m.id} `)}
-                  >
-                    {m.label}
-                  </Tag>
-                ))}
-                <Tag
-                  color="purple"
-                  style={{ cursor: 'pointer', margin: 0, fontSize: 11 }}
-                  onClick={() => {
-                    setDrawerTab('metaphors');
-                    setDrawerOpen(true);
-                  }}
-                >
-                  + Xem đủ {PHILOSOPHY_METAPHOR_COUNT} ẩn dụ &amp; {PHILOSOPHY_METAPHOR_STYLE_COUNT} kiểu...
-                </Tag>
-              </Space>
-            </Space>
+            <Collapse
+              ghost
+              size="small"
+              style={{ marginTop: 8 }}
+              items={[
+                {
+                  key: 'quick_insert',
+                  label: <Typography.Text type="secondary" style={{ fontSize: 12 }}>Chèn nhanh cảnh &amp; ẩn dụ (tùy chọn)</Typography.Text>,
+                  children: (
+                    <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                      <Space wrap size={[4, 4]}>
+                        <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Chèn nhanh cảnh:</Typography.Text>
+                        {QUICK_BASE_SCENES.map((s) => (
+                          <Tag
+                            key={s.id}
+                            style={{ cursor: 'pointer', margin: 0, fontSize: 11 }}
+                            onClick={() => handleInsert(`\n\nCẢNH: ${s.id} | con_lac | trái: giữ lại | phải: buông tay | pose: dung | vị trí: tu_dong\n`)}
+                          >
+                            {s.label}
+                          </Tag>
+                        ))}
+                        <Tag
+                          color="geekblue"
+                          style={{ cursor: 'pointer', margin: 0, fontSize: 11 }}
+                          onClick={() => {
+                            setDrawerTab('scenes');
+                            setDrawerOpen(true);
+                          }}
+                        >
+                          + Xem đủ {PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')} cảnh...
+                        </Tag>
+                      </Space>
+                      <Space wrap size={[4, 4]}>
+                        <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Ẩn dụ nổi bật ({PHILOSOPHY_METAPHOR_COUNT}):</Typography.Text>
+                        {PHILOSOPHY_METAPHORS.slice(0, 14).map((m) => (
+                          <Tag
+                            key={m.id}
+                            color="cyan"
+                            style={{ cursor: 'pointer', margin: 0, fontSize: 11 }}
+                            onClick={() => handleInsert(` | ${m.id} `)}
+                          >
+                            {m.label}
+                          </Tag>
+                        ))}
+                        <Tag
+                          color="purple"
+                          style={{ cursor: 'pointer', margin: 0, fontSize: 11 }}
+                          onClick={() => {
+                            setDrawerTab('metaphors');
+                            setDrawerOpen(true);
+                          }}
+                        >
+                          + Xem đủ {PHILOSOPHY_METAPHOR_COUNT} ẩn dụ &amp; {PHILOSOPHY_METAPHOR_STYLE_COUNT} kiểu...
+                        </Tag>
+                      </Space>
+                    </Space>
+                  ),
+                },
+              ]}
+            />
           </Card>
         </Space>
       </Col>
 
       <Col xs={24} lg={9} xl={8}>
-        <Card title="Thiết lập Triết Lý Studio" className="studio-settings-card studio-settings-sticky">
+        <Card title="Thiết lập video" className="studio-settings-card studio-settings-sticky">
+          {parsed.sceneCount === 0 ? (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 12 }}
+              message={<span style={{ fontSize: 12.5 }}>Chưa có cảnh nào (thêm ít nhất 1 dòng CẢNH: ...)</span>}
+            />
+          ) : (
+            <div style={{ marginBottom: 10 }}>
+              <Tag icon={<CheckCircleOutlined />} color="success" style={{ margin: 0 }}>
+                {parsed.sceneCount} cảnh · ~{parsed.estSec}s
+              </Tag>
+            </div>
+          )}
           <Button
             type="primary"
             size="large"
@@ -625,15 +644,16 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                     style={{ width: '100%' }}
                     value={aspect}
                     onChange={setAspect}
+                    popupMatchSelectWidth={false}
                     options={[
-                      { value: 'ngang', label: 'Ngang 16:9 (Chuẩn luận điểm)' },
-                      { value: 'doc', label: 'Dọc 9:16 (Toàn màn hình)' },
+                      { value: 'ngang', label: 'Ngang 16:9' },
+                      { value: 'doc', label: 'Dọc 9:16' },
                     ]}
                   />
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12}>
-                <Form.Item label={`Bảng màu (${PHILOSOPHY_ACCENTS.length})`}>
+                <Form.Item label="Bảng màu">
                   <Select
                     style={{ width: '100%' }}
                     value={accentTheme}
@@ -655,7 +675,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
 
             <Row gutter={12}>
               <Col xs={24} sm={12}>
-                <Form.Item label={`Nhân vật (${PHILOSOPHY_OUTFIT_COUNT})`}>
+                <Form.Item label="Nhân vật">
                   <Select
                     style={{ width: '100%' }}
                     value={hostStyle}
@@ -668,7 +688,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                 </Form.Item>
               </Col>
               <Col xs={24} sm={12}>
-                <Form.Item label={`Phụ kiện (${PHILOSOPHY_ACCESSORY_COUNT})`}>
+                <Form.Item label="Phụ kiện">
                   <Select
                     style={{ width: '100%' }}
                     value={hostAccessory}
@@ -682,7 +702,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
               </Col>
             </Row>
 
-            <Form.Item label="Giọng đọc (Tự do chọn giọng phòng thu hoặc giọng mẫu)">
+            <Form.Item label="Giọng đọc">
               <Select
                 value={voice}
                 onChange={setVoice}
@@ -693,45 +713,40 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
               />
             </Form.Item>
 
-            <Form.Item label="Phong cách diễn xuất">
-              <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} />
-            </Form.Item>
-
-            <Form.Item label={`Tốc độ giọng đọc: ${speed.toFixed(2)}×`}>
-              <Space direction="vertical" size={6} style={{ width: '100%' }}>
-                <Select
-                  value={VOICE_SPEED_OPTIONS.some((o) => Math.abs(o.value - speed) < 0.005) ? speed : undefined}
-                  placeholder={`Tùy chỉnh (${speed.toFixed(2)}×)`}
-                  onChange={(v) => setSpeed(Number(v))}
-                  options={VOICE_SPEED_OPTIONS}
-                />
-                <Slider
-                  min={0.8}
-                  max={1.4}
-                  step={0.02}
-                  value={speed}
-                  onChange={(v) => setSpeed(Number(v))}
-                  tooltip={{ formatter: (v) => `${Number(v).toFixed(2)}×` }}
-                />
-              </Space>
-            </Form.Item>
+            <Row gutter={12}>
+              <Col span={12}>
+                <Form.Item label="Phong cách đọc">
+                  <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} popupMatchSelectWidth={false} />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label="Tốc độ đọc">
+                  <Select
+                    value={VOICE_SPEED_OPTIONS.some((o) => Math.abs(o.value - speed) < 0.005) ? speed : 1.0}
+                    onChange={(v) => setSpeed(Number(v))}
+                    options={VOICE_SPEED_OPTIONS}
+                    popupMatchSelectWidth={false}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
 
             <Form.Item label="Nhạc nền">
-              <Select value={music} onChange={setMusic} options={musicOptions} showSearch optionFilterProp="label" />
+              <Select value={music} onChange={setMusic} options={musicOptions} showSearch optionFilterProp="label" popupMatchSelectWidth={false} />
             </Form.Item>
 
-            <Form.Item label={`Âm lượng nhạc nền: ${musicVol}%`}>
+            <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
               <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
             </Form.Item>
 
             <Form.Item style={{ marginBottom: showBrand ? 10 : 14 }}>
               <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                <Typography.Text strong>Hiện tiêu đề viền rỗng đầu video</Typography.Text>
+                <Typography.Text strong>Hiện chữ đầu video</Typography.Text>
                 <Switch checked={showBrand} onChange={setShowBrand} checkedChildren="Hiện" unCheckedChildren="Ẩn" />
               </Space>
             </Form.Item>
             {showBrand && (
-              <Form.Item label="Chữ đầu khung hình">
+              <Form.Item label="Chữ đầu video">
                 <Input value={brandText} onChange={(e) => setBrandText(e.target.value)} maxLength={42} placeholder="GÓC SUY NGẪM" />
               </Form.Item>
             )}

@@ -236,6 +236,7 @@ def main():
                     voice=voice_id,
                     acting_style=str(job.get('voice_style') or 'storyteller_pro'),
                     custom_elevenlabs_id=str(job.get('elevenlabs_voice_id') or ''),
+                    lock_tone=True,
                 )
                 vo_noi = [{'t': x['t']} for x in vo_items]
             except Exception as e_vo:

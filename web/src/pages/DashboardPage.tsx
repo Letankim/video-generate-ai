@@ -47,7 +47,7 @@ const ENGINES = [
     tag: '8 bố cục',
     color: '#dc2626',
     icon: <GlobalOutlined style={{ fontSize: 22 }} />,
-    desc: 'Modern TV Breaking News (TRỰC TIẾP) & Hồ sơ tài liệu báo chí tương phản mạnh, kết hợp ảnh tư liệu thật và đồ họa vẽ tay sắc nét.',
+    desc: 'Bản Tin Truyền Hình (TRỰC TIẾP) & Hồ sơ tài liệu báo chí tương phản mạnh, kết hợp ảnh tư liệu thật và đồ họa vẽ tay sắc nét.',
     features: ['12 chủ đề', '8 bảng màu TV', '8 bố cục khác biệt'],
   },
   {
@@ -57,7 +57,7 @@ const ENGINES = [
     color: '#16a34a',
     icon: <BgColorsOutlined style={{ fontSize: 22 }} />,
     desc: 'Hoạt hình Canvas 2D đa cảnh, 14 kịch bản mẫu sáng tạo + trình sinh kịch bản ngẫu nhiên không lặp.',
-    features: ['14 kịch bản mẫu', 'Xem trước trực tiếp', 'Xuất 9:16 & 16:9'],
+    features: ['14 kịch bản mẫu', 'Nhân vật đa dạng', 'Xuất 9:16 & 16:9'],
   },
   {
     key: 'kich_tinh',
@@ -79,12 +79,12 @@ const ENGINES = [
   },
   {
     key: 'anime',
-    title: 'Anime 3D (WebGL2)',
+    title: 'Anime 3D',
     tag: '39 cảnh 3D',
     color: '#7c3aed',
     icon: <RocketOutlined style={{ fontSize: 22 }} />,
     desc: 'Ghép chuỗi 3–6 cảnh 3D khác nhau có chuyển cảnh mượt, ánh sáng & góc quay riêng từng shot.',
-    features: ['14 preset phim', '39 bối cảnh 3D', 'Cel-shading GLSL'],
+    features: ['14 preset phim', '39 bối cảnh 3D', 'Chuyển cảnh mượt'],
   },
 ];
 
@@ -154,8 +154,8 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
                 Chào mừng đến với {me?.studioName || 'AI Video Studio Pro'}
               </Typography.Title>
               <Typography.Paragraph style={{ color: 'rgba(241,245,249,0.9)', margin: 0, maxWidth: 640 }}>
-                5 Engine sản xuất chuyên nghiệp, 63+ mẫu kịch bản thương mại, {TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ thành phần vẽ tay ({TOTAL_DOMAINS} lĩnh vực),
-                {' '}{TOTAL_SCENES.toLocaleString('vi-VN')}+ bối cảnh 2D/3D ({TOTAL_ILLUSTRATED_SCENES} tranh vẽ tay HD), {TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ nhân vật Việt Nam, 21 nhạc nền & giọng đọc Vina-TTS/VieNeu ổn định.
+                6 Studio sản xuất video tự động, 63+ mẫu kịch bản sẵn có, {TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ thành phần vẽ tay ({TOTAL_DOMAINS} lĩnh vực),
+                {' '}{TOTAL_SCENES.toLocaleString('vi-VN')}+ bối cảnh 2D/3D ({TOTAL_ILLUSTRATED_SCENES} tranh vẽ tay HD), {TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ nhân vật Việt Nam, 21 nhạc nền & giọng đọc tự nhiên.
               </Typography.Paragraph>
               <Space wrap style={{ marginTop: 4 }}>
                 {primaryEngine && (

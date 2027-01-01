@@ -327,8 +327,10 @@ def trim(a, sr=44100):
 VOICES, USED_VOICE = [], ['']
 
 
-def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None, acting_style='storyteller_pro', custom_elevenlabs_id=''):
+def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None, acting_style='storyteller_pro', custom_elevenlabs_id='', lock_tone=True):
     """Đọc từng ô bằng ElevenLabs v3, Vina-TTS, Edge Neural TTS, hoặc VieNeu-TTS.
+    Khi lock_tone=True (mặc định cho HD Vẽ Tay 1 người kể), khóa đồng nhất giọng đọc, cao độ, EQ, tốc độ & âm lượng
+    xuyên suốt từ ô đầu tiên đến ô kết/CTA.
     FAKE_TTS=1: tạo sóng thử."""
     outs = [os.path.join(work, f'say_{i:03d}.wav') for i in range(len(texts))]
     if os.environ.get('FAKE_TTS'):
@@ -350,12 +352,12 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None, a
                     'out_wav': o,
                     'voice': el_v,
                     'speed': float(speed or 1.0),
-                    'emotion': (emotions[i] if emotions and i < len(emotions) else '') or '',
+                    'emotion': 'neutral' if lock_tone else ((emotions[i] if emotions and i < len(emotions) else '') or ''),
                 }
                 for i, (t, o) in enumerate(zip(texts, outs))
             ]
-            log(f'Đọc song song bằng ElevenLabs Expressive ({el_v} · {acting_style})')
-            res = GTN.doc_elevenlabs_batch(items, ff=FF, sr=44100, acting_style=acting_style)
+            log(f'Đọc song song bằng ElevenLabs Expressive ({el_v} · {acting_style}{" · khóa đồng nhất" if lock_tone else ""})')
+            res = GTN.doc_elevenlabs_batch(items, ff=FF, sr=44100, acting_style=acting_style, lock_tone=lock_tone)
             USED_VOICE[0] = f'elevenlabs:{res[0].get("model", "eleven_v3") if res else "eleven_v3"}'
             return outs
         except Exception as e:
@@ -365,20 +367,20 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None, a
         try:
             import giong_tu_nhien as GTN
             edge_v = voice[5:].strip() or 'vi-VN-HoaiMyNeural'
-            log(f'Đọc song song bằng Edge Neural TTS (giọng hội thoại tự nhiên): {edge_v} (tốc độ {speed}× · {acting_style})')
+            log(f'Đọc song song bằng Edge Neural TTS (giọng hội thoại tự nhiên): {edge_v} (tốc độ {speed}× · {acting_style}{" · khóa đồng nhất" if lock_tone else ""})')
             items = [
                 {
                     'text': t,
                     'out_wav': o,
                     'voice': edge_v,
                     'speed': speed,
-                    'emotion': (emotions[i] if emotions and i < len(emotions) else '') or '',
+                    'emotion': 'neutral' if lock_tone else ((emotions[i] if emotions and i < len(emotions) else '') or ''),
                     'idx': i,
                     'total': len(texts),
                 }
                 for i, (t, o) in enumerate(zip(texts, outs))
             ]
-            GTN.doc_edge_tts_batch(items, ff=FF, sr=44100, concurrency=8, acting_style=acting_style)
+            GTN.doc_edge_tts_batch(items, ff=FF, sr=44100, concurrency=8, acting_style=acting_style, lock_tone=lock_tone)
             log(f'  giọng xong {len(texts)}/{len(texts)}')
             USED_VOICE[0] = f'edge:{edge_v}'
             return outs
@@ -396,7 +398,10 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None, a
                 if not os.path.exists(src):
                     raise RuntimeError('Không tìm thấy file giọng mẫu: ' + v_inner[6:])
                 ref = os.path.join(work, 'giong_mau.wav')
-                subprocess.run([FF, '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', '24000', '-t', '15', ref], check=True)
+                try:
+                    GTN.select_golden_clone_window(src, ref, ff=FF)
+                except Exception:
+                    subprocess.run([FF, '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', '24000', '-t', '7.5', ref], check=True)
                 ref_audio = ref
                 chosen_v = None
             elif v_inner == 'auto:nam_bo':
@@ -411,8 +416,11 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None, a
             _, pa_map = phat_am()
             items = []
             for i, (t, o) in enumerate(zip(texts, outs)):
-                raw_emo = (emotions[i] if emotions and i < len(emotions) else '') or ''
-                emo = raw_emo if raw_emo else GTN.infer_vietnamese_emotion(t, idx=i, total=len(texts))
+                if lock_tone:
+                    emo = 'neutral'
+                else:
+                    raw_emo = (emotions[i] if emotions and i < len(emotions) else '') or ''
+                    emo = raw_emo if raw_emo else GTN.infer_vietnamese_emotion(t, idx=i, total=len(texts))
                 items.append({
                     'text': t,
                     'out_wav': o,
@@ -421,8 +429,8 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None, a
                     'emotion': emo,
                     'speed': float(speed or 1.0),
                 })
-            log(f'Đọc song song bằng Vina-TTS (Rust siêu nhanh 13×): {chosen_v or "clone"} (tốc độ {speed}× · {acting_style})')
-            GTN.doc_vina_batch(items, ff=FF, sr=44100, phat_am_map=pa_map, max_workers=4, acting_style=acting_style)
+            log(f'Đọc song song bằng Vina-TTS (Rust siêu nhanh 13×): {chosen_v or "clone"} (tốc độ {speed}× · {acting_style}{" · khóa đồng nhất" if lock_tone else ""})')
+            GTN.doc_vina_batch(items, ff=FF, sr=44100, phat_am_map=pa_map, max_workers=4, acting_style=acting_style, lock_tone=lock_tone)
             log(f'  giọng Vina-TTS xong {len(texts)}/{len(texts)}')
             USED_VOICE[0] = f'vina:{chosen_v or "clone"}'
             return outs
@@ -432,27 +440,34 @@ def tts_all(texts, voice, work, speed=1.0, natural_master=True, emotions=None, a
     if voice and voice.startswith('vieneu:'):
         voice = voice[7:].strip() or 'auto:nam'
     jf = os.path.join(work, 'tts.json')
+    eff_emotions = ['neutral'] * len(texts) if lock_tone else list(emotions or [])
     job = {
         'texts': texts,
         'outs': outs,
         'voice': voice or 'auto:nam',
         'speed': float(speed or 1.0),
-        'emotions': list(emotions or []),
+        'emotions': eff_emotions,
         'acting_style': acting_style,
+        'lock_tone': bool(lock_tone),
     }
     if voice and voice.startswith('clone:'):                     # giọng nhân bản từ file ghi âm trong kho
         src = os.path.join(HERE, 'assets', 'giong', voice[6:])
         if not os.path.exists(src):
             raise RuntimeError('Không tìm thấy file giọng mẫu: ' + voice[6:])
         ref = os.path.join(work, 'giong_mau.wav')
-        subprocess.run([FF, '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', '24000', '-t', '15', ref], check=True)
+        try:
+            import giong_tu_nhien as GTN
+            GTN.select_golden_clone_window(src, ref, ff=FF)
+        except Exception:
+            subprocess.run([FF, '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', '24000', '-t', '7.5', ref], check=True)
         job = {
             'texts': texts,
             'outs': outs,
             'ref_audio': ref,
             'speed': float(speed or 1.0),
-            'emotions': list(emotions or []),
+            'emotions': eff_emotions,
             'acting_style': acting_style,
+            'lock_tone': bool(lock_tone),
         }
     json.dump(job, open(jf, 'w', encoding='utf-8'), ensure_ascii=False)
     p = subprocess.run([sys.executable, os.path.join(HERE, 'vieneu_worker.py'), jf], capture_output=True, text=True)
@@ -1756,7 +1771,7 @@ def make(job, outdir):
     chosen_voice = (job.get('voice') or '').strip() or d.get('voice') or 'vina:Hải Đăng'
     acting_style = str(job.get('voice_style') or 'storyteller_pro').strip()
     custom_el = str(job.get('elevenlabs_voice_id') or '').strip()
-    emo_list = [GTN.infer_vietnamese_emotion(b['say'], idx=i, total=len(blocks)) for i, b in enumerate(blocks)]
+    emo_list = ['neutral'] * len(blocks)
     keep_tags = str(chosen_voice).startswith(('vina:', 'edge:', 'elevenlabs:'))
     say_txt = [clean_say(b['say'], keep_vina_tags=keep_tags) for b in blocks]
     wavs = tts_all(
@@ -1768,6 +1783,7 @@ def make(job, outdir):
         emotions=emo_list,
         acting_style=acting_style,
         custom_elevenlabs_id=custom_el,
+        lock_tone=True,
     )
     clips = [trim(read_wav(w)) for w in wavs]
     # ---- chia chương
