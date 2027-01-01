@@ -75,6 +75,30 @@ function loadSavedActiveJobs(userId?: string): Partial<Record<VideoItem['engine'
   }
 }
 
+const ME_CACHE_KEY = 'aivs_me_cache';
+const META_CACHE_KEY = 'aivs_meta_cache';
+
+function loadCachedMe(): MeResponse | null {
+  try {
+    const raw = sessionStorage.getItem(ME_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as MeResponse;
+    return parsed?.authed ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadCachedMeta(): { musicList: MusicTrack[]; voices: string[]; clones: string[] } | null {
+  try {
+    const raw = sessionStorage.getItem(META_CACHE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 const TITLES: Record<string, string> = {
   dashboard: 'Tổng quan Studio',
   vetay: 'HD Vẽ Tay Studio',
@@ -114,12 +138,14 @@ export const App: React.FC = () => {
     root.setProperty('--studio-bg-layout', activeTheme.colorBgLayout);
   }, [activeTheme]);
   const [activeKey, setActiveKey] = useState('dashboard');
-  const [me, setMe] = useState<MeResponse | null>(null);
-  const [checked, setChecked] = useState(false);
+  const cachedMeInit = useRef<MeResponse | null>(loadCachedMe()).current;
+  const cachedMetaInit = useRef(loadCachedMeta()).current;
+  const [me, setMe] = useState<MeResponse | null>(cachedMeInit);
+  const [checked, setChecked] = useState(!!cachedMeInit);
   const [videos, setVideos] = useState<VideoItem[]>([]);
-  const [musicList, setMusicList] = useState<MusicTrack[]>([]);
-  const [voices, setVoices] = useState<string[]>([]);
-  const [clones, setClones] = useState<string[]>([]);
+  const [musicList, setMusicList] = useState<MusicTrack[]>(cachedMetaInit?.musicList || []);
+  const [voices, setVoices] = useState<string[]>(cachedMetaInit?.voices || []);
+  const [clones, setClones] = useState<string[]>(cachedMetaInit?.clones || []);
   const [runs, setRuns] = useState<RenderRun[]>([]);
   const [queueOpen, setQueueOpen] = useState(false);
   const [activeJobs, setActiveJobs] = useState<Partial<Record<VideoItem['engine'], string>>>({});
@@ -148,8 +174,15 @@ export const App: React.FC = () => {
     try {
       const res = await apiFetch<MeResponse>('/api/me');
       setMe(res);
+      try {
+        if (res?.authed) sessionStorage.setItem(ME_CACHE_KEY, JSON.stringify(res));
+        else sessionStorage.removeItem(ME_CACHE_KEY);
+      } catch {}
     } catch {
       setMe(null);
+      try {
+        sessionStorage.removeItem(ME_CACHE_KEY);
+      } catch {}
     } finally {
       setChecked(true);
     }
@@ -172,11 +205,20 @@ export const App: React.FC = () => {
       apiFetch<{ list: MusicTrack[] }>('/api/nhac'),
       apiFetch<{ voices: string[]; clones: string[] }>('/api/giong'),
     ]);
-    if (m.status === 'fulfilled') setMusicList(m.value.list || []);
+    const nextMusic = m.status === 'fulfilled' ? m.value.list || [] : musicList;
+    const nextVoices = g.status === 'fulfilled' ? g.value.voices || [] : voices;
+    const nextClones = g.status === 'fulfilled' ? g.value.clones || [] : clones;
+    if (m.status === 'fulfilled') setMusicList(nextMusic);
     if (g.status === 'fulfilled') {
-      setVoices(g.value.voices || []);
-      setClones(g.value.clones || []);
+      setVoices(nextVoices);
+      setClones(nextClones);
     }
+    try {
+      sessionStorage.setItem(
+        META_CACHE_KEY,
+        JSON.stringify({ musicList: nextMusic, voices: nextVoices, clones: nextClones })
+      );
+    } catch {}
   }, []);
 
   const loadRuns = useCallback(async () => {
@@ -279,6 +321,10 @@ export const App: React.FC = () => {
 
   const handleLogout = async () => {
     await apiFetch('/api/logout', { method: 'POST' }).catch(() => {});
+    try {
+      sessionStorage.removeItem(ME_CACHE_KEY);
+      sessionStorage.removeItem(META_CACHE_KEY);
+    } catch {}
     setVideos([]);
     setRuns([]);
     setActiveJobs({});

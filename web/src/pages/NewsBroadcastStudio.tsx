@@ -47,6 +47,7 @@ import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
 import { WatermarkSelector } from '../components/WatermarkSelector';
+import { ExternalPromptModal } from '../components/ExternalPromptModal';
 import { TOTAL_COMPONENTS } from '../data/componentStats';
 
 const ComponentBrowserDrawer = lazy(() =>
@@ -112,6 +113,7 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
+  const [promptModal, setPromptModal] = useState(false);
   const [compDrawer, setCompDrawer] = useState(false);
   const taRef = useRef<any>(null);
 
@@ -329,8 +331,8 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
                 ]}
               />
               <div className="studio-toolbar-actions">
-                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                  Đạo diễn AI
+                <Button type="primary" icon={<CopyOutlined />} onClick={() => setPromptModal(true)}>
+                  Chép Prompt AI ngoài
                 </Button>
                 <Dropdown
                   trigger={['click']}
@@ -338,19 +340,16 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
                   menu={{
                     items: [
                       {
+                        key: 'ai_director',
+                        icon: <ThunderboltOutlined />,
+                        label: 'Đạo diễn AI',
+                        onClick: () => setAiModal(true),
+                      },
+                      {
                         key: 'graphics',
                         icon: <AppstoreOutlined />,
                         label: `Kho ${TOTAL_COMPONENTS.toLocaleString('vi-VN')} Đồ họa`,
                         onClick: () => setCompDrawer(true),
-                      },
-                      {
-                        key: 'copy_prompt',
-                        icon: <CopyOutlined />,
-                        label: 'Chép Prompt AI ngoài',
-                        onClick: () => {
-                          navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'ban_tin', musicList }));
-                          message.success('Đã chép Prompt Bản Tin & Tài Liệu Báo Chí!');
-                        },
                       },
                     ],
                   }}
@@ -383,6 +382,18 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
 
         <Col xs={24} lg={9} xl={8}>
           <Card title="Thiết lập bản tin & tư liệu" className="studio-settings-card studio-settings-sticky">
+            <Button
+              type="primary"
+              size="large"
+              block
+              className="render-cta-btn"
+              icon={<RocketOutlined />}
+              loading={submitting}
+              onClick={handleRender}
+              style={{ marginBottom: 14 }}
+            >
+              Tạo video
+            </Button>
             <Form layout="vertical">
               {templateId === 'news/broadcast-modern' ? (
                 <Form.Item label="Bảng màu trường quay (6 giao diện)">
@@ -502,18 +513,6 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
               )}
 
               <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
-
-              <Button
-                type="primary"
-                size="large"
-                block
-                className="render-cta-btn"
-                icon={<RocketOutlined />}
-                loading={submitting}
-                onClick={handleRender}
-              >
-                Kết xuất {templateId === 'news/broadcast-modern' ? 'Bản Tin Truyền Hình' : 'Tài Liệu Báo Chí'} MP4
-              </Button>
             </Form>
           </Card>
         </Col>
@@ -533,6 +532,17 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
           />
         </Suspense>
       )}
+
+      <ExternalPromptModal
+        open={promptModal}
+        onClose={() => setPromptModal(false)}
+        engine="ban_tin"
+        musicList={musicList}
+        onApplyScript={(s) => {
+          setScript(s);
+          message.success('Đã đưa kịch bản vào Bản Tin & Tài Liệu!');
+        }}
+      />
 
       <AIDirectorModal
         open={aiModal}

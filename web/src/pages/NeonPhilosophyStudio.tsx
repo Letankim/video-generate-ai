@@ -74,6 +74,7 @@ import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
 import { WatermarkSelector } from '../components/WatermarkSelector';
+import { ExternalPromptModal } from '../components/ExternalPromptModal';
 
 interface Props {
   me: MeResponse | null;
@@ -290,6 +291,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
+  const [promptModal, setPromptModal] = useState(false);
 
   // Drawer Kho 14.400+ Bối cảnh, 48 Ẩn dụ × 6 kiểu, 24 Nhân vật × 12 Phụ kiện, 16 Tư thế × 12 Vị trí
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -475,8 +477,8 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                 options={TEMPLATES.map((tpl) => ({ value: tpl.id, label: tpl.label }))}
               />
               <div className="studio-toolbar-actions">
-                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                  Đạo diễn AI
+                <Button type="primary" icon={<CopyOutlined />} onClick={() => setPromptModal(true)}>
+                  Chép Prompt AI ngoài
                 </Button>
                 <Button
                   icon={<AppstoreOutlined />}
@@ -493,13 +495,10 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                   menu={{
                     items: [
                       {
-                        key: 'copy_prompt',
-                        icon: <CopyOutlined />,
-                        label: 'Chép Prompt AI ngoài',
-                        onClick: () => {
-                          navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'triet_ly', musicList }));
-                          message.success(`Đã chép Prompt Triết Lý (đủ ${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ cảnh, ${PHILOSOPHY_METAPHOR_COUNT} ẩn dụ, ${PHILOSOPHY_OUTFIT_COUNT} nhân vật)!`);
-                        },
+                        key: 'ai_director',
+                        icon: <ThunderboltOutlined />,
+                        label: 'Đạo diễn AI',
+                        onClick: () => setAiModal(true),
                       },
                       { type: 'divider' },
                       {
@@ -606,6 +605,18 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
 
       <Col xs={24} lg={9} xl={8}>
         <Card title="Thiết lập Triết Lý Studio" className="studio-settings-card studio-settings-sticky">
+          <Button
+            type="primary"
+            size="large"
+            block
+            className="render-cta-btn"
+            icon={<RocketOutlined />}
+            loading={submitting}
+            onClick={handleRender}
+            style={{ marginBottom: 14 }}
+          >
+            Tạo video
+          </Button>
           <Form layout="vertical">
             <Row gutter={12}>
               <Col xs={24} sm={12}>
@@ -726,18 +737,6 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
             )}
 
             <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
-
-            <Button
-              type="primary"
-              size="large"
-              block
-              className="render-cta-btn"
-              icon={<RocketOutlined />}
-              loading={submitting}
-              onClick={handleRender}
-            >
-              Kết xuất Video Triết Lý MP4
-            </Button>
           </Form>
         </Card>
       </Col>
@@ -1080,6 +1079,17 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
           ]}
         />
       </Drawer>
+
+      <ExternalPromptModal
+        open={promptModal}
+        onClose={() => setPromptModal(false)}
+        engine="triet_ly"
+        musicList={musicList}
+        onApplyScript={(s) => {
+          setScript(s);
+          message.success('Đã đưa kịch bản vào Triết Lý Studio!');
+        }}
+      />
 
       <AIDirectorModal
         open={aiModal}

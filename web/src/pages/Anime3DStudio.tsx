@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   Col,
+  Dropdown,
   Form,
   Input,
   InputNumber,
@@ -17,7 +18,7 @@ import {
   Typography,
   message,
 } from 'antd';
-import { CheckCircleOutlined, CopyOutlined, DeleteOutlined, ImportOutlined, PlusOutlined, RocketOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CopyOutlined, DeleteOutlined, ImportOutlined, MoreOutlined, PlusOutlined, RocketOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
 import {
   apiFetch,
   getBrandSettings,
@@ -38,6 +39,7 @@ import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { WatermarkSelector } from '../components/WatermarkSelector';
+import { ExternalPromptModal } from '../components/ExternalPromptModal';
 
 interface Props {
   me: MeResponse | null;
@@ -64,6 +66,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
+  const [promptModal, setPromptModal] = useState(false);
   const [importModal, setImportModal] = useState(false);
   const [importText, setImportText] = useState('');
 
@@ -74,9 +77,9 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
     message.success(`Đã chép Prompt Anime 3D kèm đủ 39 cảnh 3D, ánh sáng hợp lệ & ${MUSIC_OPTIONS_FALLBACK.length - 1} nhạc nền!`);
   };
 
-  const handleImportJson = () => {
+  const applyJsonString = (rawText: string): boolean => {
     try {
-      const cleaned = importText.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+      const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
       const raw = JSON.parse(cleaned);
       const list = Array.isArray(raw) ? raw : Array.isArray(raw.shots) ? raw.shots : [];
       if (!list.length) throw new Error('Không tìm thấy mảng "shots" hợp lệ trong JSON.');
@@ -99,11 +102,18 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
       setShots(normalized);
       if (!Array.isArray(raw) && raw.title) setTitle(String(raw.title));
       if (!Array.isArray(raw) && raw.recommendedMusic) setMusic(String(raw.recommendedMusic));
-      setImportModal(false);
-      setImportText('');
       message.success(`Đã nạp ${normalized.length} cảnh 3D từ JSON AI ngoài (đã tự kiểm chuẩn ánh sáng)!`);
+      return true;
     } catch (e: any) {
       message.error(`JSON chưa hợp lệ: ${e.message}`);
+      return false;
+    }
+  };
+
+  const handleImportJson = () => {
+    if (applyJsonString(importText)) {
+      setImportModal(false);
+      setImportText('');
     }
   };
 
@@ -186,15 +196,28 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
         }
       >
         <div className="studio-toolbar">
-          <Button icon={<CopyOutlined />} onClick={handleCopyPrompt}>
+          <Button type="primary" icon={<CopyOutlined />} onClick={() => setPromptModal(true)}>
             Chép Prompt AI ngoài
           </Button>
           <Button icon={<ImportOutlined />} onClick={() => setImportModal(true)}>
             Dán JSON AI
           </Button>
-          <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-            Đạo diễn AI chọn cảnh 3D
-          </Button>
+          <Dropdown
+            trigger={['click']}
+            placement="bottomRight"
+            menu={{
+              items: [
+                {
+                  key: 'ai_director',
+                  icon: <ThunderboltOutlined />,
+                  label: 'Đạo diễn AI chọn cảnh 3D',
+                  onClick: () => setAiModal(true),
+                },
+              ],
+            }}
+          >
+            <Button icon={<MoreOutlined />} aria-label="Thêm công cụ" />
+          </Dropdown>
         </div>
         <Select
           style={{ width: '100%' }}
@@ -374,6 +397,9 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
         <Col xs={24} lg={11}>
           <Space direction="vertical" size={16} style={{ width: '100%' }}>
             <Card title="Cấu hình xuất video 3D">
+              <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender} style={{ marginBottom: 14 }}>
+                Tạo video
+              </Button>
               <Form layout="vertical">
                 <Form.Item label="Tên video">
                   <Input value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -391,9 +417,6 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
                   </Col>
                 </Row>
                 <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
-                <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
-                  Kết xuất Anime 3D ({shots.length} cảnh · {totalSec.toFixed(1)}s)
-                </Button>
               </Form>
             </Card>
 
@@ -459,6 +482,16 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
           </Space>
         </Col>
       </Row>
+      <ExternalPromptModal
+        open={promptModal}
+        onClose={() => setPromptModal(false)}
+        engine="anime"
+        musicList={musicList}
+        isJsonOutput
+        onApplyScript={(s) => {
+          applyJsonString(s);
+        }}
+      />
       <AIDirectorModal
         open={aiModal}
         onClose={() => setAiModal(false)}

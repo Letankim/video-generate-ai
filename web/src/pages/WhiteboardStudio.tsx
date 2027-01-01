@@ -44,6 +44,7 @@ import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
 import { WatermarkSelector } from '../components/WatermarkSelector';
+import { ExternalPromptModal } from '../components/ExternalPromptModal';
 import { TOTAL_COMPONENTS, TOTAL_DOMAINS } from '../data/componentStats';
 
 const ComponentBrowserDrawer = lazy(() =>
@@ -143,6 +144,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
   const [aiModal, setAiModal] = useState(false);
+  const [promptModal, setPromptModal] = useState(false);
   const [compDrawer, setCompDrawer] = useState(false);
   const [urlInput, setUrlInput] = useState('');
   const [urlLoading, setUrlLoading] = useState(false);
@@ -408,8 +410,8 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 options={WHITEBOARD_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
               />
               <div className="studio-toolbar-actions">
-                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                  Đạo diễn AI
+                <Button type="primary" icon={<CopyOutlined />} onClick={() => setPromptModal(true)}>
+                  Chép Prompt AI ngoài
                 </Button>
                 <Dropdown
                   trigger={['click']}
@@ -417,19 +419,16 @@ export const WhiteboardStudio: React.FC<Props> = ({
                   menu={{
                     items: [
                       {
+                        key: 'ai_director',
+                        icon: <ThunderboltOutlined />,
+                        label: 'Đạo diễn AI',
+                        onClick: () => setAiModal(true),
+                      },
+                      {
                         key: 'components',
                         icon: <AppstoreOutlined />,
                         label: `Kho ${TOTAL_COMPONENTS.toLocaleString('vi-VN')} Thành phần (${TOTAL_DOMAINS} lĩnh vực)`,
                         onClick: () => setCompDrawer(true),
-                      },
-                      {
-                        key: 'copy_prompt',
-                        icon: <CopyOutlined />,
-                        label: 'Chép Prompt AI ngoài',
-                        onClick: () => {
-                          navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'vetay', musicList }));
-                          message.success('Đã chép Prompt HD Vẽ Tay kèm 14 mã nhạc nền!');
-                        },
                       },
                     ],
                   }}
@@ -483,6 +482,18 @@ export const WhiteboardStudio: React.FC<Props> = ({
         <Col xs={24} lg={9} xl={8}>
           <Space direction="vertical" size={16} className="studio-settings-sticky" style={{ width: '100%' }}>
             <Card title="Cấu hình kết xuất (Render)" className="studio-settings-card">
+              <Button
+                type="primary"
+                size="large"
+                className="render-cta-btn"
+                icon={<RocketOutlined />}
+                block
+                loading={submitting}
+                onClick={handleRender}
+                style={{ marginBottom: 14 }}
+              >
+                Tạo video
+              </Button>
               <Form layout="vertical" size="middle">
                 <Row gutter={12}>
                   <Col span={12}>
@@ -597,17 +608,6 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 </Row>
                 <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
                 <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
-                <Button
-                  type="primary"
-                  size="large"
-                  className="render-cta-btn"
-                  icon={<RocketOutlined />}
-                  block
-                  loading={submitting}
-                  onClick={handleRender}
-                >
-                  Tạo video MP4 ({parsed.cells.length} ô · ~{parsed.estSec}s)
-                </Button>
               </Form>
             </Card>
 
@@ -663,6 +663,17 @@ export const WhiteboardStudio: React.FC<Props> = ({
           />
         </Suspense>
       )}
+
+      <ExternalPromptModal
+        open={promptModal}
+        onClose={() => setPromptModal(false)}
+        engine="vetay"
+        musicList={musicList}
+        onApplyScript={(s) => {
+          setScript(s);
+          message.success('Đã đưa kịch bản vào HD Vẽ Tay!');
+        }}
+      />
 
       <AIDirectorModal
         open={aiModal}

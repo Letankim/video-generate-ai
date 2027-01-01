@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Col, Drawer, Dropdown, Form, Input, Modal, Pagination, Row, Segmented, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
-import { CheckCircleOutlined, CopyOutlined, EyeOutlined, MoreOutlined, PictureOutlined, RocketOutlined, SearchOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CopyOutlined, MoreOutlined, PictureOutlined, RocketOutlined, SearchOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
 import {
   apiFetch,
   getVoiceSettings,
@@ -35,6 +35,7 @@ import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
 import { SceneBrowserDrawer } from '../components/SceneBrowserDrawer';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
 import { WatermarkSelector } from '../components/WatermarkSelector';
+import { ExternalPromptModal } from '../components/ExternalPromptModal';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { TOTAL_COMPONENTS } from '../data/componentStats';
 
@@ -77,9 +78,7 @@ export const DramaStudio: React.FC<Props> = ({
   const [showBrand, setShowBrand] = useState(true);
   const [studioStyle, setStudioStyle] = useState<StudioStyleState>(DEFAULT_STUDIO_STYLE);
   const [aiModal, setAiModal] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewReady, setPreviewReady] = useState(false);
-  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [promptModal, setPromptModal] = useState(false);
   const [genOpen, setGenOpen] = useState(false);
   const [genGenre, setGenGenre] = useState<DramaGenreKey>('auto');
   const [genTopic, setGenTopic] = useState('');
@@ -151,82 +150,6 @@ export const DramaStudio: React.FC<Props> = ({
   };
 
   const activePresets = templateStyle === 'paper_cutout_25d' ? PAPER_CUTOUT_TEMPLATES : DRAMA_TEMPLATES;
-
-  useEffect(() => {
-    if (!previewOpen) return;
-    const load = (src: string) =>
-      new Promise<void>((resolve, reject) => {
-        const ex = document.querySelector(`script[src="${src}"]`) as HTMLScriptElement | null;
-        if (ex) {
-          if (ex.dataset.loaded === '1') resolve();
-          else ex.addEventListener('load', () => resolve(), { once: true });
-          return;
-        }
-        const s = document.createElement('script');
-        s.src = src;
-        s.async = false;
-        s.onload = () => {
-          s.dataset.loaded = '1';
-          resolve();
-        };
-        s.onerror = () => reject(new Error(`Không tải được ${src}`));
-        document.head.appendChild(s);
-      });
-    load('/shared/scene_data.js')
-      .then(() => load('/shared/scene_engine.js'))
-      .then(() => load('/kt/nhan_vat.js'))
-      .then(() => load('/kt/kho.js'))
-      .then(() => load('/shared/character_data.js'))
-      .then(() => load('/kt/do_vat.js'))
-      .then(() => load('/kt/paper_cutout.js'))
-      .then(() => load('/kt/may.js'))
-      .then(() => setPreviewReady(true))
-      .catch(() => message.error('Không tải được trình xem trước trực tiếp.'));
-  }, [previewOpen]);
-
-  useEffect(() => {
-    if (!previewOpen || !previewReady || !previewCanvasRef.current) return;
-    const w = window as any;
-    if (typeof w.doc !== 'function' || typeof w.dung !== 'function' || typeof w.ve !== 'function') return;
-    let raf = 0;
-    let stopped = false;
-    (async () => {
-      try {
-        w.TEMPLATE_STYLE = templateStyle;
-        w.SHOW_BRAND = showBrand;
-        w.STUDIO_LOOK = studioStyle.look;
-        w.STUDIO_TRANS = studioStyle.transition;
-        w.SUB_STYLE = studioStyle.subStyle;
-        w.STUDIO_FX = studioStyle.studioFx;
-        const kb = w.doc(script);
-        w.kb = kb;
-        const dai = kb.loi.map((l: any) => Math.max(1.2, String(l.loi || '').split(/\s+/).length / 4.2));
-        const tl = w.dung(kb, dai);
-        w.ENV = new Array(Math.max(10, Math.ceil(tl.T * 60))).fill(0.55);
-        await w.nap(kb);
-        const start = performance.now();
-        const dst = previewCanvasRef.current;
-        const dctx = dst?.getContext('2d');
-        const loop = () => {
-          if (stopped || !dst || !dctx) return;
-          const t = ((performance.now() - start) / 1000) % Math.max(1, tl.T);
-          w.ve(t, 0);
-          if (w.C) {
-            dctx.clearRect(0, 0, dst.width, dst.height);
-            dctx.drawImage(w.C, 0, 0, dst.width, dst.height);
-          }
-          raf = requestAnimationFrame(loop);
-        };
-        loop();
-      } catch {
-        // Bỏ qua lỗi kịch bản tạm thời khi xem trước
-      }
-    })();
-    return () => {
-      stopped = true;
-      cancelAnimationFrame(raf);
-    };
-  }, [previewOpen, previewReady, script, templateStyle, showBrand, studioStyle]);
 
   const handleRender = async () => {
     if (!report.ok) {
@@ -394,11 +317,8 @@ export const DramaStudio: React.FC<Props> = ({
                 options={activePresets.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
               />
               <div className="studio-toolbar-actions">
-                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                  Đạo diễn AI
-                </Button>
-                <Button icon={<EyeOutlined />} onClick={() => setPreviewOpen(true)}>
-                  Xem trước
+                <Button type="primary" icon={<CopyOutlined />} onClick={() => setPromptModal(true)}>
+                  Chép Prompt AI ngoài
                 </Button>
                 <Dropdown
                   trigger={['click']}
@@ -406,16 +326,16 @@ export const DramaStudio: React.FC<Props> = ({
                   menu={{
                     items: [
                       {
+                        key: 'ai_director',
+                        icon: <ThunderboltOutlined />,
+                        label: 'Đạo diễn AI',
+                        onClick: () => setAiModal(true),
+                      },
+                      {
                         key: 'gen',
                         icon: <ThunderboltOutlined />,
                         label: 'Sinh kịch bản nhanh',
                         onClick: () => setGenOpen(true),
-                      },
-                      {
-                        key: 'copy_prompt',
-                        icon: <CopyOutlined />,
-                        label: 'Chép Prompt AI ngoài',
-                        onClick: handleCopyPrompt,
                       },
                       { type: 'divider' },
                       {
@@ -515,6 +435,9 @@ export const DramaStudio: React.FC<Props> = ({
             </Card>
 
             <Card title="Thiết lập dựng phim">
+              <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender} style={{ marginBottom: 14 }}>
+                Tạo video
+              </Button>
               <Form layout="vertical">
                 <Form.Item label="Khung hình xuất">
                   <Select
@@ -557,9 +480,6 @@ export const DramaStudio: React.FC<Props> = ({
                 </Form.Item>
                 <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
                 <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
-                <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
-                  Kết xuất Phim Kịch Tính MP4
-                </Button>
               </Form>
               <Card size="small" style={{ marginTop: 16 }} title="Ghi chú kịch bản nhanh">
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -591,25 +511,18 @@ export const DramaStudio: React.FC<Props> = ({
         }}
       />
 
-      <Modal
-        title={templateStyle === 'paper_cutout_25d' ? 'Xem trước Hoạt Hình Giấy Cắt 2.5D' : 'Xem trước Phim Kịch Tính'}
-        open={previewOpen}
-        onCancel={() => setPreviewOpen(false)}
-        footer={null}
-        width={420}
-      >
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
-          <canvas
-            ref={previewCanvasRef}
-            width={360}
-            height={640}
-            style={{ width: 340, height: 604, borderRadius: 14, background: '#0f172a', boxShadow: '0 12px 32px rgba(0,0,0,0.35)' }}
-          />
-        </div>
-        <Typography.Text type="secondary" style={{ display: 'block', textAlign: 'center', marginTop: 10, fontSize: 12 }}>
-          Đang mô phỏng chuyển động trực tiếp trên trình duyệt (chưa kèm giọng đọc thật).
-        </Typography.Text>
-      </Modal>
+      <ExternalPromptModal
+        open={promptModal}
+        onClose={() => setPromptModal(false)}
+        engine="kich_tinh"
+        musicList={musicList}
+        onApplyScript={(s) => {
+          setScript(s);
+          const m = s.match(/^NHẠC:\s*(\S+)/m);
+          if (m) setMusic(m[1]);
+          message.success('Đã đưa kịch bản vào Phim Kịch Tính!');
+        }}
+      />
 
       <Drawer
         title={`Kho ${totalRoles.toLocaleString('vi-VN')} nhân vật (${TOTAL_BASE_CHARACTERS} gốc × 15 biến thể)`}

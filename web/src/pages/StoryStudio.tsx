@@ -25,9 +25,6 @@ import {
   CheckCircleOutlined,
   CopyOutlined,
   MoreOutlined,
-  PauseCircleOutlined,
-  PlayCircleOutlined,
-  RedoOutlined,
   RocketOutlined,
   ThunderboltOutlined,
   WarningOutlined,
@@ -56,6 +53,7 @@ import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
 import { SceneBrowserDrawer } from '../components/SceneBrowserDrawer';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
 import { WatermarkSelector } from '../components/WatermarkSelector';
+import { ExternalPromptModal } from '../components/ExternalPromptModal';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateStoryScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
@@ -71,26 +69,6 @@ interface Props {
   onJobReset: () => void;
   onVideoCreated: () => void;
   onOpenSettings?: () => void;
-}
-
-declare global {
-  interface Window {
-    KC?: any;
-  }
-}
-
-function loadScriptOnce(src: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (document.querySelector(`script[src="${src}"]`)) {
-      resolve();
-      return;
-    }
-    const s = document.createElement('script');
-    s.src = src;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error(`Không tải được ${src}`));
-    document.head.appendChild(s);
-  });
 }
 
 export const StoryStudio: React.FC<Props> = ({
@@ -120,6 +98,7 @@ export const StoryStudio: React.FC<Props> = ({
   const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>(voiceDefaults.defaultVoiceStyle || 'storyteller_pro');
   const [speed, setSpeed] = useState(1.0);
   const [aiModal, setAiModal] = useState(false);
+  const [promptModal, setPromptModal] = useState(false);
   const [showBrand, setShowBrand] = useState(true);
   const [studioStyle, setStudioStyle] = useState<StudioStyleState>(DEFAULT_STUDIO_STYLE);
   const [channel, setChannel] = useState(brand.channelName);
@@ -151,76 +130,6 @@ export const StoryStudio: React.FC<Props> = ({
   const [genNiche, setGenNiche] = useState('cong_nghe');
   const [genAngle, setGenAngle] = useState<StoryArchetype>('auto');
   const [genCount, setGenCount] = useState(4);
-
-  // Live Canvas Preview
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [engineReady, setEngineReady] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const [curTime, setCurTime] = useState(0);
-  const [duration, setDuration] = useState(1);
-  const [previewErr, setPreviewErr] = useState<string | null>(null);
-  const tlRef = useRef<any>(null);
-
-  useEffect(() => {
-    loadScriptOnce('/shared/scene_data.js')
-      .then(() => loadScriptOnce('/shared/scene_engine.js'))
-      .then(() => loadScriptOnce('/kc/may_dien.js'))
-      .then(() => {
-        if (window.KC) setEngineReady(true);
-      })
-      .catch(() => setPreviewErr('Không tải được trình xem trước trực tiếp. Vui lòng tải lại trang.'));
-  }, []);
-
-  const buildPreview = async () => {
-    if (!window.KC || !canvasRef.current) return;
-    try {
-      setPreviewErr(null);
-      window.KC.dat({
-        kenh: showBrand ? channel : '',
-        ghichu: showBrand ? brand.disclaimer : '',
-        che: mode,
-        nhan: 'huy',
-        look: studioStyle.look,
-        transition: studioStyle.transition,
-        sub_style: studioStyle.subStyle,
-        studio_fx: studioStyle.studioFx,
-      });
-      const kb = window.KC.parse(script);
-      const tl = window.KC.build(kb);
-      await window.KC.load([tl], '/kc/nen/');
-      tlRef.current = tl;
-      setDuration(Math.max(1, tl.T || 1));
-      setCurTime(0);
-      const cv = canvasRef.current;
-      const isWide = aspect === 'ngang';
-      cv.width = isWide ? 1920 : 1080;
-      cv.height = isWide ? 1080 : 1920;
-      const ctx = cv.getContext('2d', { alpha: false });
-      if (ctx) window.KC.draw(ctx, tl, 0, null, isWide ? 1 : 0);
-      setPlaying(true);
-    } catch (e: any) {
-      setPreviewErr(e?.message || 'Lỗi phân tích kịch bản.');
-    }
-  };
-
-  useEffect(() => {
-    if (!playing || !tlRef.current || !canvasRef.current || !window.KC) return;
-    let raf = 0;
-    let last = performance.now();
-    let t = curTime;
-    const isWide = aspect === 'ngang';
-    const loop = (now: number) => {
-      const dt = (now - last) / 1000;
-      last = now;
-      t = (t + dt) % Math.max(1, tlRef.current.T);
-      const ctx = canvasRef.current?.getContext('2d', { alpha: false });
-      if (ctx) window.KC.draw(ctx, tlRef.current, t, null, isWide ? 1 : 0);
-      setCurTime(t);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [playing, aspect]);
 
   const insertText = (txt: string) => {
     setScript((prev) => prev.trimEnd() + '\n' + txt);
@@ -324,8 +233,8 @@ export const StoryStudio: React.FC<Props> = ({
                 options={STORY_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
               />
               <div className="studio-toolbar-actions">
-                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                  Đạo diễn AI
+                <Button type="primary" icon={<CopyOutlined />} onClick={() => setPromptModal(true)}>
+                  Chép Prompt AI ngoài
                 </Button>
                 <Button icon={<AppstoreAddOutlined />} onClick={() => setDrawerOpen(true)}>
                   Kho bối cảnh
@@ -336,16 +245,16 @@ export const StoryStudio: React.FC<Props> = ({
                   menu={{
                     items: [
                       {
+                        key: 'ai_director',
+                        icon: <ThunderboltOutlined />,
+                        label: 'Đạo diễn AI',
+                        onClick: () => setAiModal(true),
+                      },
+                      {
                         key: 'gen',
                         icon: <ThunderboltOutlined />,
                         label: 'Sinh đa cảnh tự động',
                         onClick: () => setGenOpen(true),
-                      },
-                      {
-                        key: 'copy_prompt',
-                        icon: <CopyOutlined />,
-                        label: 'Chép Prompt AI ngoài',
-                        onClick: handleCopyPrompt,
                       },
                       { type: 'divider' },
                       ...STORY_BLOCKS.map((b, idx) => ({
@@ -384,43 +293,10 @@ export const StoryStudio: React.FC<Props> = ({
 
         <Col xs={24} lg={10} xl={9}>
           <Space direction="vertical" size={16} className="studio-settings-sticky" style={{ width: '100%' }}>
-            <Card
-              title="Xem trước trực tiếp (HTML5 Canvas)"
-              extra={
-                <Tag color={engineReady ? 'success' : 'default'}>
-                  {engineReady ? 'Engine sẵn sàng' : 'Chưa nạp engine'}
-                </Tag>
-              }
-            >
-              {previewErr && <Alert type="warning" showIcon message={previewErr} style={{ marginBottom: 12 }} />}
-              <div className="preview-stage">
-                <canvas
-                  ref={canvasRef}
-                  width={1080}
-                  height={1920}
-                  className={aspect === 'ngang' ? 'preview-canvas-ngang' : 'preview-canvas-doc'}
-                />
-                <Space wrap style={{ marginTop: 12 }}>
-                  <Button
-                    type="primary"
-                    icon={playing ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
-                    disabled={!engineReady}
-                    onClick={() => {
-                      if (!tlRef.current) buildPreview();
-                      else setPlaying((p) => !p);
-                    }}
-                  >
-                    {playing ? 'Tạm dừng' : 'Xem trước'}
-                  </Button>
-                  <Button icon={<RedoOutlined />} disabled={!engineReady} onClick={buildPreview}>
-                    Nạp lại
-                  </Button>
-                  <Tag color="blue">{curTime.toFixed(1)}s / {duration.toFixed(1)}s</Tag>
-                </Space>
-              </div>
-            </Card>
-
             <Card title="Cấu hình dựng phim">
+              <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender} style={{ marginBottom: 14 }}>
+                Tạo video
+              </Button>
               <Form layout="vertical">
                 <Form.Item label="Phong cách hiển thị">
                   <Segmented
@@ -496,14 +372,24 @@ export const StoryStudio: React.FC<Props> = ({
                 </Form.Item>
                 <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
                 <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
-                <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
-                  Kết xuất Video 2D MP4
-                </Button>
               </Form>
             </Card>
           </Space>
         </Col>
       </Row>
+
+      <ExternalPromptModal
+        open={promptModal}
+        onClose={() => setPromptModal(false)}
+        engine="ke_chuyen"
+        musicList={musicList}
+        onApplyScript={(s) => {
+          setScript(s);
+          const m = s.match(/^NHẠC:\s*(\S+)/m);
+          if (m) setMusic(m[1]);
+          message.success('Đã đưa kịch bản vào Kể Chuyện 2D!');
+        }}
+      />
 
       <AIDirectorModal
         open={aiModal}

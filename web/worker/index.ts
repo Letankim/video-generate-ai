@@ -467,6 +467,8 @@ async function phatAm(env: Env) {
 
 const RELEASES_TTL_MS = 20_000;
 let RELEASES_MEMO: { t: number; all: boolean; repo: string; rels: any[] } | null = null;
+let NHAC_MEMO: { t: number; repo: string; list: any[] } | null = null;
+let GIONG_MEMO: { t: number; repo: string; voices: string[]; clones: string[] } | null = null;
 
 function invalidateReleasesCache() {
   RELEASES_MEMO = null;
@@ -2123,6 +2125,9 @@ export default {
         return jsonRes({ ok: true });
       }
       if (p === '/api/nhac' && req.method === 'GET') {
+        if (NHAC_MEMO && NHAC_MEMO.repo === env.REPO && Date.now() - NHAC_MEMO.t < 60_000) {
+          return jsonRes({ list: NHAC_MEMO.list });
+        }
         const [dir, ds] = await Promise.all([
           ghJson<any[]>(env, '/contents/engine/assets/nhac'),
           rawFile(env, 'engine/assets/nhac/_danh_sach.json'),
@@ -2137,6 +2142,7 @@ export default {
             return { key: k, file: f, ten: info.ten || k.replace(/_/g, ' '), mo_ta: info.mo_ta || 'Nhạc tải lên', giay: info.giay || 0, tu_soan: !!info.tu_soan };
           })
           .sort((a, b) => Number(b.tu_soan) - Number(a.tu_soan));
+        NHAC_MEMO = { t: Date.now(), repo: env.REPO, list };
         return jsonRes({ list });
       }
       m = p.match(/^\/a\/nhac\/([a-z0-9_]+\.(m4a|mp3|aac|wav|ogg))$/i);
@@ -2166,9 +2172,13 @@ export default {
           method: 'PUT',
           body: JSON.stringify({ message: `Music: meta ${ten}`, content: b64utf8(JSON.stringify(meta, null, 1)), sha: cur?.sha }),
         });
+        NHAC_MEMO = null;
         return jsonRes({ ok: true, key });
       }
       if (p === '/api/giong' && req.method === 'GET') {
+        if (GIONG_MEMO && GIONG_MEMO.repo === env.REPO && Date.now() - GIONG_MEMO.t < 60_000) {
+          return jsonRes({ voices: GIONG_MEMO.voices, clones: GIONG_MEMO.clones });
+        }
         const DEFAULT_VIENEU_VOICES = [
           'Hải Đăng', 'Quốc Tuấn', 'Phạm Tuyên', 'Xuân Vĩnh', 'Thiện Minh',
           'Thanh Bình', 'Minh Đức', 'Thiền Tâm Đức', 'Adam bựa',
@@ -2211,7 +2221,9 @@ export default {
           } catch {}
         }
         const clones = (dir || []).map((f) => f.name).filter((n: string) => /\.(wav|mp3|m4a|aac|ogg|webm)$/i.test(n));
-        return jsonRes({ voices: Array.from(merged), clones });
+        const voices = Array.from(merged);
+        GIONG_MEMO = { t: Date.now(), repo: env.REPO, voices, clones };
+        return jsonRes({ voices, clones });
       }
       if (p === '/api/giong' && req.method === 'POST') {
         const { name, b64, ext } = (await req.json()) as any;
@@ -2225,6 +2237,7 @@ export default {
           body: JSON.stringify({ message: `Voice clone: ${safe}`, content: b64, sha: old?.sha }),
         });
         if (!r.ok) return ghDispatchError(r, path);
+        GIONG_MEMO = null;
         return jsonRes({ ok: true, file: `${safe}.${e}` });
       }
       if (p === '/api/nghethu' && req.method === 'GET') {

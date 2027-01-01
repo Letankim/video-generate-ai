@@ -13,14 +13,14 @@ import {
 } from '@ant-design/icons';
 import { MeResponse, RenderRun, USER_PLAN_OPTIONS, VIDEO_ENGINE_OPTIONS, VideoEngineKey, VideoItem } from '../lib/api';
 import { TOTAL_COMPONENTS, TOTAL_DOMAINS } from '../data/componentStats';
-import { TOTAL_CHARACTERS } from '../data/characterCatalog';
-import {
-  PHILOSOPHY_METAPHOR_COUNT,
-  PHILOSOPHY_OUTFIT_COUNT,
-  PHILOSOPHY_TOTAL_SCENES,
-} from '../data/philosophyCatalog';
 import { TOTAL_SCENES } from '../data/sceneStats';
-import { ILLUSTRATED_SCENES } from '../data/illustratedScenes';
+import {
+  PHILOSOPHY_METAPHOR_COUNT_STAT as PHILOSOPHY_METAPHOR_COUNT,
+  PHILOSOPHY_OUTFIT_COUNT_STAT as PHILOSOPHY_OUTFIT_COUNT,
+  PHILOSOPHY_TOTAL_SCENES_STAT as PHILOSOPHY_TOTAL_SCENES,
+  TOTAL_CHARACTERS_STAT as TOTAL_CHARACTERS,
+  TOTAL_ILLUSTRATED_SCENES,
+} from '../data/studioStats';
 
 interface Props {
   me: MeResponse | null;
@@ -66,7 +66,7 @@ const ENGINES = [
     color: '#db2777',
     icon: <VideoCameraOutlined style={{ fontSize: 22 }} />,
     desc: '2 phong cách: Phim Kịch Tính điện ảnh & Hoạt Hình Giấy Cắt 2.5D chibi viền sticker trắng, bóng đổ nắng & chữ vàng ẦM!',
-    features: ['Giấy Cắt 2.5D', `${TOTAL_SCENES.toLocaleString('vi-VN')}+ cảnh`, `${ILLUSTRATED_SCENES.length} tranh HD`],
+    features: ['Giấy Cắt 2.5D', `${TOTAL_SCENES.toLocaleString('vi-VN')}+ cảnh`, `${TOTAL_ILLUSTRATED_SCENES} tranh HD`],
   },
   {
     key: 'triet_ly',
@@ -155,7 +155,7 @@ export const DashboardPage: React.FC<Props> = ({ me, videos, runs, themeName, on
               </Typography.Title>
               <Typography.Paragraph style={{ color: 'rgba(241,245,249,0.9)', margin: 0, maxWidth: 640 }}>
                 5 Engine sản xuất chuyên nghiệp, 63+ mẫu kịch bản thương mại, {TOTAL_COMPONENTS.toLocaleString('vi-VN')}+ thành phần vẽ tay ({TOTAL_DOMAINS} lĩnh vực),
-                {' '}{TOTAL_SCENES.toLocaleString('vi-VN')}+ bối cảnh 2D/3D ({ILLUSTRATED_SCENES.length} tranh vẽ tay HD), {TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ nhân vật Việt Nam, 21 nhạc nền & giọng đọc Vina-TTS/VieNeu ổn định.
+                {' '}{TOTAL_SCENES.toLocaleString('vi-VN')}+ bối cảnh 2D/3D ({TOTAL_ILLUSTRATED_SCENES} tranh vẽ tay HD), {TOTAL_CHARACTERS.toLocaleString('vi-VN')}+ nhân vật Việt Nam, 21 nhạc nền & giọng đọc Vina-TTS/VieNeu ổn định.
               </Typography.Paragraph>
               <Space wrap style={{ marginTop: 4 }}>
                 {primaryEngine && (

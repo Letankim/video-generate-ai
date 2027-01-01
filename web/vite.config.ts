@@ -11,6 +11,11 @@ export default defineConfig({
         manualChunks: {
           'vendor-antd': ['react', 'react-dom', 'antd'],
           'vendor-icons': ['@ant-design/icons'],
+          'studio-stats': [
+            './src/data/componentStats.ts',
+            './src/data/sceneStats.ts',
+            './src/data/studioStats.ts',
+          ],
           'scene-catalog': ['./src/data/sceneCatalog.ts'],
           'component-catalog': ['./src/data/componentCatalog.ts'],
           'templates-data': ['./src/data/templates.ts'],
