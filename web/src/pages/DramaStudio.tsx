@@ -1,7 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Col, Drawer, Dropdown, Form, Input, Modal, Pagination, Row, Segmented, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
 import { CheckCircleOutlined, CopyOutlined, EyeOutlined, MoreOutlined, PictureOutlined, RocketOutlined, SearchOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
-import { apiFetch, getVoiceSettings, MeResponse, MusicTrack } from '../lib/api';
+import {
+  apiFetch,
+  getVoiceSettings,
+  getWatermarkPrefs,
+  MeResponse,
+  MusicTrack,
+  saveWatermarkPrefs,
+  WatermarkSelection,
+} from '../lib/api';
 import {
   DRAMA_SCENES,
   DRAMA_TEMPLATES,
@@ -26,6 +34,7 @@ import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
 import { SceneBrowserDrawer } from '../components/SceneBrowserDrawer';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
+import { WatermarkSelector } from '../components/WatermarkSelector';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { TOTAL_COMPONENTS } from '../data/componentStats';
 
@@ -38,6 +47,7 @@ interface Props {
   onJobStarted: (id: string) => void;
   onJobReset: () => void;
   onVideoCreated: () => void;
+  onOpenSettings?: () => void;
 }
 
 export const DramaStudio: React.FC<Props> = ({
@@ -49,7 +59,13 @@ export const DramaStudio: React.FC<Props> = ({
   onJobStarted,
   onJobReset,
   onVideoCreated,
+  onOpenSettings,
 }) => {
+  const [watermark, setWatermark] = useState<WatermarkSelection>(() => getWatermarkPrefs());
+  const handleWatermarkChange = (next: WatermarkSelection) => {
+    setWatermark(next);
+    saveWatermarkPrefs(next);
+  };
   const [templateStyle, setTemplateStyle] = useState<'drama_classic' | 'paper_cutout_25d'>('drama_classic');
   const [script, setScript] = useState(DRAMA_TEMPLATES[0].script);
   const [music, setMusic] = useState(DRAMA_TEMPLATES[0].music || 'cong_nghe');
@@ -131,7 +147,7 @@ export const DramaStudio: React.FC<Props> = ({
   const handleCopyPrompt = () => {
     const prompt = buildExternalAIPrompt({ engine: 'kich_tinh', musicList });
     navigator.clipboard.writeText(prompt);
-    message.success(`Đã chép Prompt kèm đủ ${totalRoles} nhân vật, ${DRAMA_SCENES.length} bối cảnh & 14 nhạc nền!`);
+    message.success(`Đã chép Prompt kèm đủ ${totalRoles} nhân vật, ${DRAMA_SCENES.length} bối cảnh & ${MUSIC_OPTIONS_FALLBACK.length - 1} nhạc nền!`);
   };
 
   const activePresets = templateStyle === 'paper_cutout_25d' ? PAPER_CUTOUT_TEMPLATES : DRAMA_TEMPLATES;
@@ -238,6 +254,7 @@ export const DramaStudio: React.FC<Props> = ({
           transition: studioStyle.transition,
           sub_style: studioStyle.subStyle,
           studio_fx: studioStyle.studioFx,
+          watermark: watermark.enabled ? watermark : { enabled: false },
         }),
       });
       onJobStarted(res.id);
@@ -538,6 +555,7 @@ export const DramaStudio: React.FC<Props> = ({
                 <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
                   <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
                 </Form.Item>
+                <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
                 <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
                 <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
                   Kết xuất Phim Kịch Tính MP4
@@ -630,8 +648,8 @@ export const DramaStudio: React.FC<Props> = ({
               value={charMode}
               onChange={(v) => { setCharMode(v as 'all' | 'base' | 'variant'); setCharPage(1); }}
               options={[
-                { value: 'all', label: 'Đủ 1.200' },
-                { value: 'base', label: '80 gốc' },
+                { value: 'all', label: `Đủ ${totalRoles.toLocaleString('vi-VN')}` },
+                { value: 'base', label: '100 gốc' },
                 { value: 'variant', label: 'Biến thể' },
               ]}
             />

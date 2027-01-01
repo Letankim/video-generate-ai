@@ -7,6 +7,8 @@ import base64, io, json, os, re, subprocess, sys, time, unicodedata
 from pathlib import Path
 O = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(O, '..', 'ke_chuyen'))
+sys.path.insert(0, os.path.join(O, '..', 'engine'))
+import io_standard as IO
 from playwright.sync_api import sync_playwright
 
 def _ffmpeg():
@@ -58,8 +60,8 @@ def phan(tam, a, b):
             pg.evaluate('t=>nap(t)', d['src'])
         f = subprocess.Popen(
             [ff, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(fps), '-i', '-',
-             '-vf', 'scale=1080:1920:flags=bilinear,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709',
-             '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '21',
+             '-vf', 'scale=1080:1920:flags=bilinear,setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709',
+             '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '21',
              '-preset', 'ultrafast', '-threads', '2', ra + '.t.mp4'],
             stdin=subprocess.PIPE,
         )
@@ -87,7 +89,7 @@ def main():
     FPS = int(os.environ.get('ANIME_FPS', '18'))
     RS = float(os.environ.get('ANIME_SCALE', '0.45'))
     is_job = src.endswith('.json') and os.path.isfile(src)
-    job = json.load(open(src, encoding='utf-8')) if is_job else None
+    job = IO.normalize_job(json.load(open(src, encoding='utf-8')), 'anime') if is_job else None
     ff = _ffmpeg()
     os.environ['FFMPEG'] = ff
 
@@ -180,9 +182,49 @@ def main():
     else:
         nhac, vol, canh, am = TIENG.get(src, ('cong_nghe', 55, [(0, T, 'que')], [(0.2, 'vut_nhe', .5)]))
         title = src
-    w, _ = D.tron_tieng(dict(T=T, noi=[], shots=[], am=[dict(t=a, ten=b, to=c) for a, b, c in am], canh=[dict(t0=a, t1=b, amb=c) for a, b, c in canh]), [], nhac, vol, out)
-    subprocess.run([ff, '-v', 'error', '-y', '-i', f'{out}/hinh.mp4', '-i', w, '-map', '0:v', '-map', '1:a', '-af', 'loudnorm=I=-15:TP=-1.5', '-ar', '44100', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-c:v', 'copy', '-movflags', '+faststart', f'{out}/video.mp4'], check=True)
-    info = {'ok': True, 'loai': 'anime', 'title': title, 'seconds': round(T, 1), 'file': _slug(title) + '.mp4', 'scene': (job or {}).get('scene', src), 'phut_dung': round((time.time() - t0) / 60, 1)}
+    vo_noi = []
+    vo_giong = []
+    if job and job.get('voice'):
+        voice_id = str(job['voice']).strip()
+        v_eng = 'elevenlabs' if voice_id.startswith('elevenlabs:') else ('vina' if voice_id.startswith('vina:') else ('edge' if voice_id.startswith('edge:') else 'vieneu'))
+        shots_j = job.get('shots') or []
+        vo_items = []
+        acc_t = 0.0
+        for s in shots_j:
+            dur = max(1.5, min(30.0, float(s.get('seconds', 4))))
+            txt = str(s.get('sub') or '').strip()
+            if txt:
+                vo_items.append({'t': acc_t + 0.15, 'loi': txt, 'ai': 'ke', 'cam': 'neutral'})
+            acc_t += dur
+        if not vo_items and isinstance(job.get('captions'), list):
+            caps = [str(c).strip() for c in job['captions'] if isinstance(c, str) and str(c).strip()]
+            if caps:
+                step_t = T / float(len(caps))
+                for ci, txt in enumerate(caps):
+                    vo_items.append({'t': ci * step_t + 0.15, 'loi': txt, 'ai': 'ke', 'cam': 'neutral'})
+        if vo_items:
+            try:
+                vo_giong, _ = D.doc_giong(
+                    [{'loi': x['loi'], 'ai': x['ai'], 'cam': x['cam']} for x in vo_items],
+                    tam,
+                    engine=v_eng,
+                    speed=float(job.get('toc_do') or 1.0),
+                    voice=voice_id,
+                    acting_style=str(job.get('voice_style') or 'storyteller_pro'),
+                    custom_elevenlabs_id=str(job.get('elevenlabs_voice_id') or ''),
+                )
+                vo_noi = [{'t': x['t']} for x in vo_items]
+            except Exception as e_vo:
+                print('Bỏ qua lồng tiếng Anime 3D:', e_vo, flush=True)
+                vo_noi, vo_giong = [], []
+    w, _ = D.tron_tieng(dict(T=T, noi=vo_noi, shots=[], am=[dict(t=a, ten=b, to=c) for a, b, c in am], canh=[dict(t0=a, t1=b, amb=c) for a, b, c in canh]), vo_giong, nhac, vol, out)
+    aac = os.path.join(tam, 'audio.m4a')
+    IO.master_audio_to_m4a(w, aac, ff=ff, target_lufs=IO.BROADCAST_LUFS, true_peak=IO.BROADCAST_TP, lra=IO.BROADCAST_LRA, bitrate=IO.BROADCAST_AUDIO_BITRATE, channels=IO.BROADCAST_AUDIO_CHANNELS, sr=IO.BROADCAST_SR)
+    out_vid = f'{out}/video.mp4'
+    IO.mux_broadcast_mp4(f'{out}/hinh.mp4', aac, out_vid, ff=ff, audio_already_m4a=True)
+    if job:
+        IO.apply_video_watermark(out_vid, job.get('watermark'), ff=ff, width=1080, height=1920)
+    info = IO.build_standard_info({'ok': True, 'loai': 'anime', 'title': title, 'seconds': round(T, 1), 'file': _slug(title) + '.mp4', 'scene': (job or {}).get('scene', src), 'phut_dung': round((time.time() - t0) / 60, 1)}, engine='anime', job=job or {}, out_mp4_path=out_vid, expected_w=1080, expected_h=1920)
     json.dump(info, open(f'{out}/info.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('xong', info, flush=True)
 

@@ -11,6 +11,7 @@ from scipy.signal import butter, lfilter, resample_poly
 HERE = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.dirname(HERE); SR = 44100; FPS = 24
 sys.path.insert(0, os.path.join(GOC, 'engine'))
 import studio_sfx as SFX
+import io_standard as IO
 import shutil
 def _find_ff():
     e = os.environ.get('FFMPEG')
@@ -562,12 +563,7 @@ def tron_tieng(tl, giong, nhac, vol, work):
     for s in tl['shots']:                                        # màn chữ và chỗ "lặng": nhạc lùi xuống
         if s['co'] == 'chu': mu *= 1 - .75 * np.clip((T - s['t0'] + .2) / .4, 0, 1) * np.clip((s['t1'] - T) / .6, 0, 1)
     y = (vo * 1.05 + fx * .78 * (1 - .28 * noi) + am * (1 - .42 * noi) + mu)[:N]; k = min(int(1.1 * SR), len(y) // 3); y[-k:] *= np.linspace(1, 0, k)
-    # Soft-knee limiter sạch: tuyến tính 1:1 dưới 0.84, chỉ nén mượt đỉnh > 0.84 (không méo tiếng tanh toàn cục)
-    ay = np.abs(y); thr = 0.84; knee = 0.12
-    y = np.where(ay <= thr, y, np.sign(y) * (thr + knee * np.tanh((ay - thr) / knee)))
-    pk = float(np.abs(y).max()) if len(y) else 0.0
-    if pk > 0.92: y = y * (0.92 / pk)
-    elif pk > 1e-6: y = y * min(1.0, 0.92 / max(pk, 0.92))
+    y = IO.sanitize_pcm(y, sr=SR, peak_ceiling=0.92, fade_ms=6.0)
     p = os.path.join(work, 'tieng.wav')
     wavfile.write(p, SR, (np.clip(y, -0.98, 0.98) * 32767).astype(np.int16)); h = SR // 60; e = np.sqrt(np.add.reduceat(vo[:N] ** 2, np.arange(0, N, h)) / h)
     return p, [round(float(z), 2) for z in np.clip(e / .22, 0, 1.1)]
@@ -599,8 +595,8 @@ def phan(work, ten_f, ng, a, b):
         tw, th = (1920, 1080) if ng else (1080, 1920)
         f = subprocess.Popen(
             [FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-',
-             '-vf', f'scale={tw}:{th}:flags=bilinear,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709',
-             '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '21',
+             '-vf', f'scale={tw}:{th}:flags=bilinear,setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709',
+             '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '21',
              '-preset', 'ultrafast', '-threads', '2', ra + '.t.mp4'],
             stdin=subprocess.PIPE,
         )
@@ -615,6 +611,7 @@ def phan(work, ten_f, ng, a, b):
 
 def dung(job, out):
     from playwright.sync_api import sync_playwright
+    job = IO.normalize_job(job, 'ke_chuyen')
     t0 = time.time(); os.makedirs(out, exist_ok=True); work = os.path.join(out, '_tam'); os.makedirs(work, exist_ok=True)
     show_brand = job.get('show_brand', True) is not False
     kenh_val = (job.get('kenh') if show_brand else '')
@@ -659,7 +656,7 @@ def dung(job, out):
             for ten_f, ng in ban:
                 pg.evaluate("n=>{const c=document.getElementById('c');c.width=n?1920:1080;c.height=n?1080:1920}", ng)
                 tw, th = (1920, 1080) if ng else (1080, 1920)
-                f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={tw}:{th}:flags=bilinear,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '21', '-preset', 'ultrafast', os.path.join(work, ten_f)], stdin=subprocess.PIPE)
+                f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={tw}:{th}:flags=bilinear,setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '21', '-preset', 'ultrafast', os.path.join(work, ten_f)], stdin=subprocess.PIPE)
                 for i in range(0, n, 30):
                     for u in pg.evaluate('([a,n,g])=>{const r=[];for(let i=a;i<n;i++)r.push(KH(i/%d,g));return r}' % FPS, [i, min(n, i + 30), ng]): f.stdin.write(base64.b64decode(u.split(',')[1]))
                     if i % 600 == 0: log(f'  hình {"ngang" if ng else "dọc"} {i}/{n} ({time.time() - t0:.0f}s)')
@@ -692,10 +689,15 @@ def dung(job, out):
             list_f = os.path.join(work, ten_f + '.txt')
             open(list_f, 'w', encoding='utf-8').write(''.join(f"file '{f}'\n" for f in ds))
             subprocess.run([FF, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list_f, '-c', 'copy', os.path.join(work, ten_f)], check=True)
-    aac = os.path.join(work, 'tieng.m4a'); subprocess.run([FF, '-v', 'error', '-y', '-i', tieng_f, '-af', 'loudnorm=I=-15:TP=-1.5', '-ar', '44100', '-c:a', 'aac', '-b:a', '160k', aac], check=True)
-    for ten_f, _ in ban: subprocess.run([FF, '-v', 'error', '-y', '-i', os.path.join(work, ten_f), '-i', aac, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-shortest', '-movflags', '+faststart', os.path.join(out, ten_f)], check=True)
+    aac = os.path.join(work, 'tieng.m4a')
+    IO.master_audio_to_m4a(tieng_f, aac, ff=FF, target_lufs=IO.BROADCAST_LUFS, true_peak=IO.BROADCAST_TP, lra=IO.BROADCAST_LRA, bitrate=IO.BROADCAST_AUDIO_BITRATE, channels=IO.BROADCAST_AUDIO_CHANNELS, sr=IO.BROADCAST_SR)
+    for ten_f, is_wide in ban:
+        _out_p = os.path.join(out, ten_f)
+        IO.mux_broadcast_mp4(os.path.join(work, ten_f), aac, _out_p, ff=FF, audio_already_m4a=True)
+        IO.apply_video_watermark(_out_p, job.get('watermark'), ff=FF, width=1920 if is_wide else 1080, height=1080 if is_wide else 1920)
     ten = re.sub(r'[^a-z0-9]+', '_', unicodedata.normalize('NFD', kb['ten'].lower().replace('đ', 'd')).encode('ascii', 'ignore').decode()).strip('_')[:50] or 'video'
-    info = {'ok': True, 'loai': 'ke_chuyen', 'title': kb['ten'], 'seconds': round(tl['T'], 1), 'file': ten + '.mp4', 'file_ngang': ten + '_ngang_16x9.mp4' if len(ban) > 1 else '', 'khung': khung, 'chuong': tl.get('phan') or [], 'che': job.get('che') or 'duhoc', 'script': job['script'], 'canh_bao': kb['bao'], 'doc_chua_ro': [k for k in kt if k['diem'] < .8], 'cau_mat_tieng': [k['cau'] for k in kt if k.get('mat_tieng')], 'chua_kiem_giong': any(k.get('chua_kiem') for k in kt), 'phut_dung': round((time.time() - t0) / 60, 1)}
+    _main_w, _main_h = (1920, 1080) if khung == 'ngang' else (1080, 1920)
+    info = IO.build_standard_info({'ok': True, 'loai': 'ke_chuyen', 'title': kb['ten'], 'seconds': round(tl['T'], 1), 'file': ten + '.mp4', 'file_ngang': ten + '_ngang_16x9.mp4' if len(ban) > 1 else '', 'khung': khung, 'chuong': tl.get('phan') or [], 'che': job.get('che') or 'duhoc', 'script': job['script'], 'canh_bao': kb['bao'], 'doc_chua_ro': [k for k in kt if k['diem'] < .8], 'cau_mat_tieng': [k['cau'] for k in kt if k.get('mat_tieng')], 'chua_kiem_giong': any(k.get('chua_kiem') for k in kt), 'phut_dung': round((time.time() - t0) / 60, 1)}, engine='ke_chuyen', job=job, out_mp4_path=os.path.join(out, ban[0][0]), expected_w=_main_w, expected_h=_main_h)
     json.dump(kt, open(os.path.join(out, 'kiem_tra_giong.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); return info
 
 if __name__ == '__main__':

@@ -39,6 +39,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(GOC, 'ke_chuyen'))
 
 import giong_tu_nhien as GTN  # noqa: E402
+import io_standard as IO  # noqa: E402
 import media_fetcher as MF  # noqa: E402
 import sketch_components as SC  # noqa: E402
 import studio_sfx as SFX  # noqa: E402
@@ -706,7 +707,7 @@ function renderEditorial(sc, idx, tRel, tAbs) {{
     ? `<img src="${{sc.img_uri}}" style="width:100%;height:100%;object-fit:cover;transform:scale(${{z}}) translate(${{panX}}px,${{panY}}px);${{mediaFilter}}" />`
     : compCard;
   const dateline = sc.dateline || `${{sc.kicker || 'TIÊU ĐIỂM'}} • 2026`;
-  const autoStat = (bt && bt.stat) || sc.stat || ((sc.heading + ' ' + (sc.clean_say || '')).match(/(\d+(?:[.,]\d+)?\s*(?:%|tỷ|triệu|nghìn|đô|năm|giờ|ngày)?)/i)?.[1] || `#${{String(idx + 1).padStart(2, '0')}}`);
+  const autoStat = (bt && bt.stat) || sc.stat || ((sc.heading + ' ' + (sc.clean_say || '')).match(/(\\d+(?:[.,]\\d+)?\\s*(?:%|tỷ|triệu|nghìn|đô|năm|giờ|ngày)?)/i)?.[1] || `#${{String(idx + 1).padStart(2, '0')}}`);
   const summaryTxt = (biInfo.total >= 2 && bt && bt.caption) ? bt.caption : trimWords((sc.clean_say || sc.heading || '').split(/[.!?]/)[0], 130);
   const edOverlay = `
     <div style="position:fixed;top:0;left:0;height:6px;width:${{scenePct}}%;background:${{ep.accent}};z-index:95;"></div>
@@ -994,10 +995,7 @@ def _mix_audio(scenes: list[dict], wavs: list[str], total: float, music_key: str
     fade = min(int(0.8 * SR), out_n // 4)
     if fade > 1:
         y[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
-    y = np.tanh(y)
-    pk = float(np.max(np.abs(y))) if len(y) else 1.0
-    if pk > 0.92:
-        y = y * (0.92 / pk)
+    y = IO.sanitize_pcm(y, sr=SR, peak_ceiling=0.92, fade_ms=8.0)
     out_wav = os.path.join(work, 'news_mix.wav')
     GTN._write_pcm16_wav(out_wav, y, SR)
     # Envelope RMS theo từng khung FPS để cột sóng âm thanh nhún thật theo giọng đọc
@@ -1017,6 +1015,7 @@ def _mix_audio(scenes: list[dict], wavs: list[str], total: float, music_key: str
 
 def make(job: dict, outdir: str) -> dict:
     from playwright.sync_api import sync_playwright
+    job = IO.normalize_job(job, 'ban_tin')
     outdir = os.path.abspath(outdir)
     os.makedirs(outdir, exist_ok=True)
     work = os.path.join(outdir, '_tmp')
@@ -1211,8 +1210,13 @@ def make(job: dict, outdir: str) -> dict:
 
         ff = subprocess.Popen(
             [FF, '-v', 'error', '-y', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-framerate', str(FPS),
-             '-i', '-', '-i', mix_wav, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '21',
-             '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11',
+             '-i', '-', '-i', mix_wav,
+             '-vf', IO.video_vf_standard(W, H),
+             '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+             '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-preset', 'ultrafast', '-crf', '21',
+             '-ar', str(IO.BROADCAST_SR), '-ac', str(IO.BROADCAST_AUDIO_CHANNELS),
+             '-c:a', 'aac', '-b:a', IO.BROADCAST_AUDIO_BITRATE,
+             '-af', f'alimiter=limit=0.95,loudnorm=I={IO.BROADCAST_LUFS:.1f}:TP={IO.BROADCAST_TP:.1f}:LRA={IO.BROADCAST_LRA:.1f}',
              '-shortest', '-movflags', '+faststart', out_mp4],
             stdin=subprocess.PIPE,
         )
@@ -1228,8 +1232,10 @@ def make(job: dict, outdir: str) -> dict:
 
     slug = re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFD', meta['title'].lower().replace('đ', 'd')).encode('ascii', 'ignore').decode()).strip('-')[:60] or 'ban-tin'
     final_name = f'{slug}.mp4'
-    os.replace(out_mp4, os.path.join(outdir, final_name))
-    info = {
+    final_path = os.path.join(outdir, final_name)
+    os.replace(out_mp4, final_path)
+    IO.apply_video_watermark(final_path, job.get('watermark'), ff=FF, width=W, height=H)
+    info = IO.build_standard_info({
         'ok': True,
         'loai': 'ban_tin',
         'template_id': meta['template_id'],
@@ -1237,7 +1243,7 @@ def make(job: dict, outdir: str) -> dict:
         'seconds': round(total, 1),
         'file': final_name,
         'script': job.get('script', '')[:60000],
-    }
+    }, engine='ban_tin', job=job, out_mp4_path=final_path, expected_w=W, expected_h=H)
     json.dump(info, open(os.path.join(outdir, 'info.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     log('Xong bản tin:', info['title'], f'{info["seconds"]}s')
     return info

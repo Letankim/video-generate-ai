@@ -12,6 +12,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from lam_video import FF, clean_say  # noqa: E402
+import io_standard as IO  # noqa: E402
 
 CAU = (
     'Xin chào, đây là giọng đọc mẫu của AI Video Studio Pro. '
@@ -119,11 +120,18 @@ VIENEU_COMPARE_VOICES = [
 
 
 def _encode_m4a(wav_path: str, m4a_path: str, af: str = None) -> None:
-    cmd = [FF, '-v', 'error', '-y', '-i', wav_path]
-    if af:
-        cmd.extend(['-af', af])
-    cmd.extend(['-ac', '1', '-ar', '44100', '-c:a', 'aac', '-b:a', '96k', m4a_path])
-    subprocess.run(cmd, check=True)
+    IO.master_audio_to_m4a(
+        wav_path,
+        m4a_path,
+        ff=FF,
+        target_lufs=-16.0,
+        true_peak=-1.5,
+        lra=7.0,
+        extra_af=af or '',
+        bitrate=IO.BROADCAST_PREVIEW_BITRATE,
+        channels=IO.BROADCAST_AUDIO_CHANNELS,
+        sr=IO.BROADCAST_SR,
+    )
     os.remove(wav_path)
 
 

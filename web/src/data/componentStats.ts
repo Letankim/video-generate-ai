@@ -6,10 +6,10 @@ export interface ComponentDomainMeta {
   count: number;
 }
 
-export const TOTAL_COMPONENTS = 10240;
-export const TOTAL_DOMAINS = 40;
-export const TOTAL_MOTIFS = 72;
-export const TOTAL_PALETTES = 20;
+export const TOTAL_COMPONENTS = 12288;
+export const TOTAL_DOMAINS = 48;
+export const TOTAL_MOTIFS = 88;
+export const TOTAL_PALETTES = 24;
 
 export const COMPONENT_DOMAINS: ComponentDomainMeta[] = [
   { id: 'tam_ly', label: "Tâm lý & Não bộ", palette: 'psych', count: 256 },
@@ -52,4 +52,12 @@ export const COMPONENT_DOMAINS: ComponentDomainMeta[] = [
   { id: 'y_hoc_dinh_duong', label: "Dinh dưỡng & Chăm sóc chủ động", palette: 'health', count: 256 },
   { id: 'du_hoc_nghe_nghiep', label: "Học bổng, Ngoại ngữ & Hội nhập", palette: 'education', count: 256 },
   { id: 'giai_tri_van_hoa', label: "Điện ảnh, Âm nhạc & Xu hướng", palette: 'cinema', count: 256 },
+  { id: 'thue_ke_toan', label: "Thuế, Kế toán & Hóa đơn", palette: 'tax_slate', count: 256 },
+  { id: 'nhuong_quyen_fnb', label: "Nhượng quyền & Chuỗi cửa hàng", palette: 'retail_amber', count: 256 },
+  { id: 'tu_dong_hoa_ai', label: "Tự động hóa AI & Quy trình", palette: 'tech', count: 256 },
+  { id: 'suc_khoe_tinh_than', label: "Phòng chống Burnout & Cân bằng", palette: 'wellness_sage', count: 256 },
+  { id: 'thue_nha_cho_thue', label: "Thuê nhà, Hợp đồng & An cư", palette: 'realestate', count: 256 },
+  { id: 'thang_tien_cong_so', label: "Thăng tiến, Phỏng vấn & Công sở", palette: 'tax_slate', count: 256 },
+  { id: 'an_toan_giao_thong_vn', label: "Giao thông, Du lịch & Di chuyển VN", palette: 'travel_ocean', count: 256 },
+  { id: 'thuong_mai_tmdt_live', label: "TMĐT, Livestream & Bán hàng số", palette: 'retail_amber', count: 256 },
 ];

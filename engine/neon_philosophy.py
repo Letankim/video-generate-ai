@@ -38,6 +38,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(GOC, 'ke_chuyen'))
 
 import giong_tu_nhien as GTN  # noqa: E402
+import io_standard as IO  # noqa: E402
 
 SR = 44100
 FPS = 24
@@ -557,13 +558,10 @@ def _mix_audio(
     fo = min(int(1.4 * SR), y.shape[0] // 4)
     if fo > 4:
         y[-fo:] *= np.linspace(1.0, 0.0, fo, dtype=np.float32)[:, None]
-    ay = np.abs(y)
-    thr = 0.86
-    knee = 0.10
-    y = np.where(ay <= thr, y, np.sign(y) * (thr + knee * np.tanh((ay - thr) / knee)))
-    pk = float(np.max(np.abs(y))) if y.size else 0.0
-    if pk > 0.92:
-        y = y * (0.92 / pk)
+    y = np.stack([
+        IO.sanitize_pcm(y[:, 0], sr=SR, peak_ceiling=0.92, fade_ms=8.0),
+        IO.sanitize_pcm(y[:, 1], sr=SR, peak_ceiling=0.92, fade_ms=8.0),
+    ], axis=1)
     out_wav = os.path.join(work, 'tl_mix.wav')
     _write_stereo_pcm16_wav(out_wav, y, SR)
 
@@ -2442,6 +2440,7 @@ def _build_html_doc(data: Dict[str, Any], w: int, h: int) -> str:
 
 def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
     t0 = time.time()
+    job = IO.normalize_job(job, 'triet_ly')
     os.makedirs(out, exist_ok=True)
     work = tempfile.mkdtemp(prefix='tl_')
 
@@ -2660,9 +2659,9 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
             [
                 FF, '-v', 'error', '-y',
                 '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-',
-                '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
+                '-vf', 'setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
                 '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-                '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast',
+                '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '20', '-preset', 'veryfast',
                 vid_tmp,
             ],
             stdin=subprocess.PIPE,
@@ -2679,11 +2678,17 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
 
     slug = re.sub(r'[^a-z0-9]+', '_', unicodedata.normalize('NFD', meta['title'].lower().replace('đ', 'd')).encode('ascii', 'ignore').decode()).strip('_')[:48] or 'triet_ly'
     out_mp4_name = f'{slug}.mp4'
+    out_mp4_path = os.path.join(out, out_mp4_name)
     aac = os.path.join(work, 'audio.m4a')
-    subprocess.run([FF, '-v', 'error', '-y', '-i', mix_wav, '-af', 'loudnorm=I=-13.5:LRA=9:TP=-1.2', '-ar', str(SR), '-c:a', 'aac', '-b:a', '160k', aac], check=True)
-    subprocess.run([FF, '-v', 'error', '-y', '-i', vid_tmp, '-i', aac, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-shortest', '-movflags', '+faststart', os.path.join(out, out_mp4_name)], check=True)
+    IO.master_audio_to_m4a(
+        mix_wav, aac, ff=FF,
+        target_lufs=IO.BROADCAST_LUFS, true_peak=IO.BROADCAST_TP, lra=IO.BROADCAST_LRA,
+        bitrate=IO.BROADCAST_AUDIO_BITRATE, channels=IO.BROADCAST_AUDIO_CHANNELS, sr=IO.BROADCAST_SR,
+    )
+    IO.mux_broadcast_mp4(vid_tmp, aac, out_mp4_path, ff=FF, audio_already_m4a=True)
+    IO.apply_video_watermark(out_mp4_path, job.get('watermark'), ff=FF, width=W, height=H)
 
-    return {
+    return IO.build_standard_info({
         'ok': True,
         'loai': 'triet_ly',
         'title': meta['title'],
@@ -2695,7 +2700,7 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
         'host_accessory': host_accessory,
         'phut_dung': round((time.time() - t0) / 60.0, 2),
         'script': job['script'],
-    }
+    }, engine='triet_ly', job=job, out_mp4_path=out_mp4_path, expected_w=W, expected_h=H)
 
 
 def main() -> int:

@@ -29,7 +29,7 @@ function fail(msg) {
   process.exit(1);
 }
 
-// 9 new everyday Vietnamese archetypes (71 + 9 = 80 base roles)
+// 29 everyday & commercial Vietnamese archetypes (71 + 29 = 100 base roles -> 1,500 characters)
 const EXTRA_GROUPS = [
   ['ĐỜI THƯỜNG & NGHỀ SÁNG TẠO MỚI', [
     ['hoc_sinh_nam', 'Học sinh nam', { ao: '#f8fafc', quan: '#1e3a8a', toc: 'side_part', mau: '#1f1916', do: 'dong_phuc', vien: '#1d4ed8', cavat: '#dc2626', balo: '#1d4ed8', giay: '#f8fafc' }, 'cuoi'],
@@ -41,6 +41,28 @@ const EXTRA_GROUPS = [
     ['huong_dan_vien', 'Hướng dẫn viên du lịch', { ao: '#0d9488', quan: '#1e293b', toc: 'mu_luoi_trai', mu_mau: '#0f766e', do: 'so_mi', khan_ran: 1, tui_cheo: '#ca8a04', giay: '#f8fafc' }, 'cuoi'],
     ['nhac_si', 'Nhạc sĩ / Ca sĩ Indie', { ao: '#312e81', quan: '#1e1b4b', toc: 'mu_len', mu_mau: '#d97706', do: 'ao_len', kinh_tron: 1, tainghe: '#fbbf24', giay: '#f8fafc' }, 'thuong'],
     ['streamer_nu', 'Streamer nữ / Creator', { nu: 1, son: '#f43f5e', ao: '#a855f7', vay: '#581c87', toc: 'xoan_ngan', mau: '#7c2d12', do: 'yem_jean', quan: '#3b82f6', tainghe: '#f472b6', giay: '#fff' }, 'cuoi'],
+  ]],
+  ['CHUYÊN GIA & THƯƠNG MẠI VIỆT NAM', [
+    ['ke_toan_truong', 'Kế toán trưởng', { nu: 1, son: '#be123c', ao: '#334155', vay: '#1e293b', toc: 'bui', mau: '#231c19', do: 'vest', so: '#f8fafc', kinh: 1, giay: '#0f172a' }, 'nghiem'],
+    ['chuyen_vien_bds', 'Chuyên viên bất động sản', { ao: '#1e3a8a', quan: '#0f172a', toc: 'nguoc', mau: '#1c1917', do: 'vest', so: '#ffffff', cavat: '#f59e0b', giay: '#111827' }, 'cuoi'],
+    ['nha_si', 'Nha sĩ / Bác sĩ răng hàm mặt', { nu: 1, son: '#e11d48', ao: '#f8fafc', vay: '#0284c7', toc: 'duoi', mau: '#27201c', do: 'blouse', so: '#e0f2fe', the_nv: '#0284c7', giay: '#f8fafc' }, 'cuoi'],
+    ['ky_su_xay_dung', 'Kỹ sư xây dựng', { ao: '#d97706', quan: '#334155', toc: 'cua', mau: '#1f1916', do: 'ao_khoac', so: '#fef3c7', kinh: 1, giay: '#292524' }, 'nghiem'],
+    ['tho_sua_xe', 'Thợ sửa xe / Gara', { ao: '#0f766e', quan: '#1e293b', toc: 'roi', mau: '#1f1916', do: 'ao_khoac', so: '#99f6e4', bang_dau: '#f97316', giay: '#111827' }, 'cuoi'],
+    ['chu_tiem_vang', 'Chủ tiệm vàng', { nu: 1, son: '#dc2626', ao: '#991b1b', vay: '#450a0a', toc: 'bui_cao', mau: '#1f1916', do: 'aodai', ngoc: 1, ghim_ao: '#facc15', giay: '#78350f' }, 'vua'],
+    ['duoc_si', 'Dược sĩ nhà thuốc', { nu: 1, son: '#e0607a', ao: '#ecfeff', vay: '#0e7490', toc: 'layer', mau: '#2b1e16', do: 'blouse', so: '#ffffff', the_nv: '#0d9488', giay: '#f8fafc' }, 'cuoi'],
+    ['hlv_yoga', 'Huấn luyện viên Yoga', { nu: 1, son: '#f472b6', ao: '#10b981', vay: '#064e3b', toc: 'bui_cao', mau: '#3b2418', do: 'the_thao', bang_dau: '#d1fae5', giay: '#ecfdf5' }, 'cuoi'],
+    ['mc_su_kien', 'MC sự kiện / Hội thảo', { ao: '#6d28d9', quan: '#1e1b4b', toc: 'vuot', mau: '#1f1916', do: 'vestmo', so: '#f5f3ff', mic_cai: 1, giay: '#09090b' }, 'cuoi'],
+    ['nv_ngan_hang', 'Nhân viên ngân hàng', { nu: 1, son: '#e11d48', ao: '#0f766e', vay: '#134e4a', toc: 'bob', mau: '#231c19', do: 'vest', so: '#ffffff', khan: '#14b8a6', giay: '#111827' }, 'cuoi'],
+    ['chu_quan_cafe', 'Chủ quán cà phê', { ao: '#78350f', quan: '#292524', toc: 'side_part', mau: '#27201c', do: 'tapde', td: '#b45309', so: '#fef3c7', kinh_tron: 1, giay: '#292524' }, 'cuoi'],
+    ['bep_pho', 'Bếp phó / Đầu bếp Việt', { ao: '#f8fafc', quan: '#1e293b', toc: 'mu_bep', mu_mau: '#f8fafc', do: 'so_mi', khan: '#dc2626', giay: '#111827' }, 'cuoi'],
+    ['chuyen_gia_mkt', 'Chuyên gia Marketing', { nu: 1, son: '#ec4899', ao: '#ea580c', vay: '#1e293b', toc: 'xoan', mau: '#5c3a21', do: 'vestmo', so: '#fff7ed', kinh_tron: 1, giay: '#0f172a' }, 'vua'],
+    ['nv_ban_hang', 'Nhân viên bán hàng', { ao: '#2563eb', quan: '#1e293b', toc: 'nam', mau: '#1f1916', do: 'dong_phuc', vien: '#facc15', the_nv: '#2563eb', giay: '#f8fafc' }, 'cuoi'],
+    ['bien_tap_vien', 'Biên tập viên nội dung', { nu: 1, son: '#e11d48', ao: '#4f46e5', vay: '#1e1b4b', toc: 'layer', mau: '#3b2418', do: 'ao_len', kinh: 1, tainghe: '#a5b4fc', giay: '#1e293b' }, 'thuong'],
+    ['tho_cat_toc', 'Thợ cắt tóc / Barber', { ao: '#18181b', quan: '#27272a', toc: 'vuot', mau: '#475569', do: 'tapde', td: '#0f172a', so: '#e4e4e7', kinhden: 1, giay: '#09090b' }, 'lanh'],
+    ['tai_xe_xe_tai', 'Tài xế xe tải đường dài', { ao: '#3f6212', quan: '#1e293b', toc: 'mu_luoi_trai', mu_mau: '#365314', do: 'ao_khoac', khan_ran: 1, giay: '#292524' }, 'thuong'],
+    ['cong_nhan_nha_may', 'Công nhân nhà máy', { ao: '#0284c7', quan: '#1e3a8a', toc: 'cua', mau: '#1f1916', do: 'dong_phuc', vien: '#38bdf8', the_nv: '#0369a1', giay: '#1e293b' }, 'thuong'],
+    ['ky_thuat_it', 'Kỹ thuật viên IT / Helpdesk', { ao: '#1e293b', quan: '#0f172a', toc: 'roi', mau: '#1f1916', do: 'hoodie', kinh: 1, tainghe: '#38bdf8', giay: '#f8fafc' }, 'lanh'],
+    ['giang_vien_dh', 'Giảng viên đại học', { ao: '#475569', quan: '#1e293b', toc: 'hoi', mau: '#64748b', do: 'vestmo', so: '#f8fafc', kinh_tron: 1, cavat: '#1e3a8a', giay: '#0f172a' }, 'nghiem'],
   ]],
 ];
 

@@ -55,6 +55,10 @@ PALETTES: dict[str, dict[str, tuple[int, int, int, int]]] = {
     'creator':    {'main': (224, 72, 118, 255),  'sub': (254, 220, 232, 255), 'accent': (244, 174, 38, 255), 'blob': (254, 236, 242, 200), 'dark': (148, 34, 72, 255)},
     'quant':      {'main': (24, 148, 132, 255),  'sub': (206, 242, 236, 255), 'accent': (236, 158, 36, 255), 'blob': (224, 248, 244, 200), 'dark': (14, 92, 82, 255)},
     'cinema':     {'main': (138, 76, 198, 255),  'sub': (234, 220, 252, 255), 'accent': (236, 124, 52, 255), 'blob': (242, 234, 254, 200), 'dark': (82, 38, 128, 255)},
+    'retail_amber':  {'main': (218, 118, 42, 255),  'sub': (255, 232, 208, 255), 'accent': (44, 148, 132, 255), 'blob': (255, 240, 224, 200), 'dark': (146, 68, 18, 255)},
+    'tax_slate':     {'main': (74, 96, 122, 255),   'sub': (218, 228, 240, 255), 'accent': (198, 72, 62, 255),  'blob': (232, 238, 246, 200), 'dark': (38, 54, 74, 255)},
+    'wellness_sage': {'main': (92, 148, 116, 255),  'sub': (220, 240, 228, 255), 'accent': (224, 152, 74, 255), 'blob': (234, 246, 238, 200), 'dark': (48, 92, 68, 255)},
+    'travel_ocean':  {'main': (36, 134, 178, 255),  'sub': (206, 236, 250, 255), 'accent': (242, 144, 54, 255), 'blob': (224, 244, 252, 200), 'dark': (18, 78, 112, 255)},
 }
 
 # =========================================================== primitives vẽ tay 2x
@@ -1394,6 +1398,234 @@ def _m_compass_globe_flight(sk: _Sketch, p: dict):
     sk.sparkle(250, 320, 24, p['accent'])
 
 
+def _m_tax_invoice(sk: _Sketch, p):
+    sk.blob(600, 580, 345, p['blob'])
+    sk.shadow(600, 950, 240, 22)
+    pts = [(350, 220), (850, 220), (850, 900), (800, 860), (750, 900), (700, 860), (650, 900), (600, 860), (550, 900), (500, 860), (450, 900), (400, 860), (350, 900)]
+    sk.polyline(pts, fill=WHITE, col=INK, w=12, close=True)
+    sk.rrect(390, 265, 810, 355, r=18, fill=p['sub'], col=INK, w=9, off=(0, 0))
+    for i in range(4):
+        yy = 415 + i * 76
+        sk.line((405, yy), (645, yy), col=INK, w=9)
+        sk.line((695, yy), (795, yy), col=p['main'], w=10)
+    sk.rrect(405, 725, 795, 815, r=16, fill=p['accent'], col=INK, w=9, off=(3, 3))
+    sk.ellipse(795, 295, 62, 62, fill=p['main'], col=INK, w=9)
+    sk.line((775, 295), (815, 295), col=WHITE, w=7, amp=0.5)
+    sk.line((795, 275), (795, 315), col=WHITE, w=7, amp=0.5)
+
+
+def _m_franchise_shop(sk: _Sketch, p):
+    sk.blob(600, 580, 350, p['blob'])
+    sk.shadow(600, 945, 285, 22)
+    sk.rrect(300, 445, 900, 905, r=24, fill=WHITE, col=INK, w=13)
+    for i in range(5):
+        x0 = 265 + i * 134
+        col = p['main'] if i % 2 == 0 else p['sub']
+        sk.rrect(x0, 345, x0 + 134, 465, r=22, fill=col, col=INK, w=10, off=(0, 0))
+    sk.rrect(365, 530, 585, 765, r=16, fill=p['sub'], col=INK, w=10)
+    sk.rrect(635, 530, 815, 900, r=16, fill=p['accent'], col=INK, w=10)
+    sk.ellipse(775, 720, 14, 14, fill=WHITE, col=INK, w=4, off=(0, 0))
+    for nx in (380, 600, 820):
+        sk.line((nx, 250), (nx, 345), col=p['dark'], w=8)
+        sk.ellipse(nx, 225, 36, 36, fill=p['accent'], col=INK, w=9)
+    sk.line((416, 225), (784, 225), col=p['dark'], w=8)
+
+
+def _m_ai_workflow_nodes(sk: _Sketch, p):
+    sk.blob(600, 580, 350, p['blob'])
+    sk.shadow(600, 945, 260, 22)
+    nodes = [(340, 370), (860, 370), (600, 580), (340, 790), (860, 790)]
+    for a, b in ((nodes[0], nodes[2]), (nodes[1], nodes[2]), (nodes[2], nodes[3]), (nodes[2], nodes[4]), (nodes[0], nodes[1])):
+        sk.arrow(a, b, col=p['dark'], w=10, head=28)
+    for i, (nx, ny) in enumerate(nodes):
+        col = p['accent'] if i == 2 else (p['main'] if i % 2 == 0 else p['sub'])
+        r = 88 if i == 2 else 68
+        sk.rrect(nx - r, ny - r * 0.72, nx + r, ny + r * 0.72, r=24, fill=col, col=INK, w=11)
+        sk.line((nx - r * 0.48, ny), (nx + r * 0.48, ny), col=WHITE if i == 2 else INK, w=8)
+    sk.sparkle(600, 255, 28, p['accent'])
+
+
+def _m_burnout_candle(sk: _Sketch, p):
+    sk.blob(600, 580, 340, p['blob'])
+    sk.shadow(600, 940, 220, 22)
+    sk.ellipse(600, 895, 235, 38, fill=p['dark'], col=INK, w=11)
+    sk.rrect(470, 505, 730, 885, r=32, fill=CREAM, col=INK, w=13)
+    sk.polyline([(470, 545), (535, 650), (575, 560), (645, 700), (685, 575), (730, 545)], fill=p['sub'], col=INK, w=9)
+    sk.line((600, 445), (600, 508), col=INK, w=11)
+    sk.polyline([(600, 215), (685, 365), (660, 440), (600, 460), (540, 440), (515, 365)], fill=p['accent'], col=INK, w=11, close=True)
+    sk.ellipse(600, 392, 34, 48, fill=(254, 240, 138, 255), col=None, w=0, off=(0, 0))
+    sk.rays(600, 330, 120, 165, (-145, -110, -70, -35), col=p['accent'], w=8)
+
+
+def _m_rental_key_contract(sk: _Sketch, p):
+    sk.blob(600, 580, 345, p['blob'])
+    sk.shadow(600, 945, 255, 22)
+    sk.rrect(310, 245, 740, 890, r=26, fill=WHITE, col=INK, w=12)
+    sk.rrect(355, 295, 695, 375, r=16, fill=p['sub'], col=INK, w=8, off=(0, 0))
+    for i in range(4):
+        yy = 445 + i * 75
+        sk.line((360, yy), (675, yy), col=INK_SOFT, w=9)
+    sk.ellipse(815, 420, 102, 102, fill=p['accent'], col=INK, w=13)
+    sk.ellipse(815, 420, 42, 42, fill=WHITE, col=INK, w=9, off=(0, 0))
+    sk.rrect(790, 520, 840, 880, r=16, fill=p['accent'], col=INK, w=12)
+    sk.rrect(835, 720, 925, 765, r=10, fill=p['accent'], col=INK, w=10)
+    sk.rrect(835, 800, 905, 845, r=10, fill=p['accent'], col=INK, w=10)
+
+
+def _m_office_ladder(sk: _Sketch, p):
+    sk.blob(600, 580, 345, p['blob'])
+    sk.shadow(600, 945, 255, 22)
+    cols = [p['sub'], p['sub'], p['main'], p['accent']]
+    for i in range(4):
+        x0 = 260 + i * 170
+        y0 = 735 - i * 125
+        sk.rrect(x0, y0, x0 + 148, 910, r=18, fill=cols[i], col=INK, w=11)
+    sk.arrow((300, 645), (845, 265), col=p['dark'], w=14, head=38)
+    sk.sparkle(850, 220, 32, (250, 204, 21, 255))
+
+
+def _m_traffic_shield(sk: _Sketch, p):
+    sk.blob(600, 580, 345, p['blob'])
+    sk.shadow(600, 945, 235, 22)
+    pts = [(600, 215), (900, 320), (860, 675), (600, 920), (340, 675), (300, 320)]
+    sk.polyline(pts, fill=p['main'], col=INK, w=14, close=True)
+    sk.rrect(510, 350, 690, 760, r=38, fill=p['dark'], col=INK, w=11)
+    for cy, lc in ((445, (239, 68, 68, 255)), (555, (250, 204, 21, 255)), (665, (34, 197, 94, 255))):
+        sk.ellipse(600, cy, 42, 42, fill=lc, col=INK, w=7, off=(0, 0))
+
+
+def _m_vn_motorbike_trip(sk: _Sketch, p):
+    sk.blob(600, 580, 350, p['blob'])
+    sk.shadow(600, 920, 310, 22)
+    sk.ellipse(380, 770, 108, 108, fill=p['dark'], col=INK, w=13)
+    sk.ellipse(380, 770, 48, 48, fill=WHITE, col=INK, w=8, off=(0, 0))
+    sk.ellipse(825, 770, 108, 108, fill=p['dark'], col=INK, w=13)
+    sk.ellipse(825, 770, 48, 48, fill=WHITE, col=INK, w=8, off=(0, 0))
+    body = [(330, 670), (500, 540), (650, 630), (765, 420), (835, 420), (790, 645), (860, 700), (470, 700)]
+    sk.polyline(body, fill=p['main'], col=INK, w=13, close=True)
+    sk.rrect(410, 520, 600, 575, r=24, fill=p['accent'], col=INK, w=10)
+    sk.line((745, 375), (855, 360), col=INK, w=13)
+    sk.ellipse(845, 465, 30, 26, fill=(254, 240, 138, 255), col=INK, w=8)
+    for ly in (510, 575, 640):
+        sk.line((210, ly), (305, ly), col=p['accent'], w=8)
+
+
+def _m_podcast_wave(sk: _Sketch, p):
+    sk.blob(600, 580, 345, p['blob'])
+    sk.shadow(600, 940, 245, 22)
+    sk.rrect(510, 260, 690, 600, r=86, fill=p['main'], col=INK, w=14)
+    for hy in (370, 430, 490):
+        sk.line((535, hy), (665, hy), col=WHITE, w=7, amp=0.5)
+    sk.arc((440, 410, 760, 690), 0, 180, col=INK, w=13)
+    sk.line((600, 690), (600, 865), col=INK, w=14)
+    sk.line((490, 865), (710, 865), col=INK, w=15)
+    heights = [75, 145, 105, 175]
+    for i, hh in enumerate(heights):
+        xl = 390 - i * 52
+        xr = 810 + i * 52
+        sk.line((xl, 455 - hh), (xl, 455 + hh), col=p['accent'], w=16)
+        sk.line((xr, 455 - hh), (xr, 455 + hh), col=p['accent'], w=16)
+
+
+def _m_livestream_cart(sk: _Sketch, p):
+    sk.blob(600, 580, 345, p['blob'])
+    sk.shadow(600, 945, 265, 22)
+    sk.rrect(355, 250, 705, 860, r=36, fill=WHITE, col=INK, w=13)
+    sk.rrect(390, 315, 670, 780, r=18, fill=p['sub'], col=INK, w=8, off=(0, 0))
+    sk.rrect(410, 335, 535, 395, r=14, fill=(220, 38, 38, 255), col=INK, w=7, off=(0, 0))
+    sk.ellipse(530, 540, 76, 76, fill=SKIN, col=INK, w=9)
+    sk.polyline([(640, 550), (705, 550), (745, 765), (945, 765), (975, 600), (715, 600)], fill=p['accent'], col=INK, w=12)
+    sk.ellipse(775, 825, 32, 32, fill=p['dark'], col=INK, w=8)
+    sk.ellipse(920, 825, 32, 32, fill=p['dark'], col=INK, w=8)
+    sk.sparkle(860, 445, 28, p['accent'])
+
+
+def _m_qr_payment(sk: _Sketch, p):
+    sk.blob(600, 580, 340, p['blob'])
+    sk.shadow(600, 945, 240, 22)
+    sk.rrect(330, 280, 870, 820, r=34, fill=WHITE, col=INK, w=14)
+    for qx, qy in ((385, 335), (675, 335), (385, 625)):
+        sk.rrect(qx, qy, qx + 140, qy + 140, r=18, fill=p['main'], col=INK, w=10, off=(0, 0))
+        sk.rrect(qx + 34, qy + 34, qx + 106, qy + 106, r=10, fill=WHITE, col=INK, w=6, off=(0, 0))
+    for dx, dy in ((690, 640), (755, 640), (690, 705), (755, 705), (565, 520), (620, 575)):
+        sk.rrect(dx, dy, dx + 42, dy + 42, r=8, fill=p['dark'], col=INK, w=5, off=(0, 0))
+    sk.line((260, 550), (940, 550), col=p['accent'], w=14)
+
+
+def _m_family_dinner(sk: _Sketch, p):
+    sk.blob(600, 580, 350, p['blob'])
+    sk.shadow(600, 940, 290, 22)
+    sk.ellipse(600, 680, 305, 130, fill=p['sub'], col=INK, w=13)
+    sk.rrect(565, 785, 635, 920, r=14, fill=p['dark'], col=INK, w=10)
+    sk.arc((490, 560, 710, 735), 0, 180, col=INK, w=12)
+    sk.ellipse(600, 645, 110, 36, fill=p['accent'], col=INK, w=10)
+    sk.ellipse(415, 695, 56, 26, fill=WHITE, col=INK, w=9)
+    sk.ellipse(785, 695, 56, 26, fill=WHITE, col=INK, w=9)
+    for sx in (555, 600, 645):
+        sk.polyline([(sx, 585), (sx - 16, 525), (sx + 16, 465), (sx, 415)], col=p['main'], w=8)
+    sk.ellipse(600, 295, 54, 54, fill=p['accent'], col=INK, w=10)
+    sk.rays(600, 295, 78, 115, (-150, -90, -30, 150, 30), col=p['accent'], w=7)
+
+
+def _m_diploma_cap(sk: _Sketch, p):
+    sk.blob(600, 580, 345, p['blob'])
+    sk.shadow(600, 945, 255, 22)
+    cap = [(600, 270), (930, 415), (600, 560), (270, 415)]
+    sk.polyline(cap, fill=p['dark'], col=INK, w=13, close=True)
+    sk.polyline([(410, 480), (410, 645), (600, 725), (790, 645), (790, 480)], fill=p['main'], col=INK, w=12)
+    sk.line((880, 435), (880, 645), col=p['accent'], w=12)
+    sk.ellipse(880, 665, 28, 36, fill=p['accent'], col=INK, w=8)
+    sk.rrect(365, 765, 835, 865, r=42, fill=CREAM, col=INK, w=12)
+    sk.rrect(565, 755, 635, 875, r=14, fill=(214, 58, 52, 255), col=INK, w=9)
+
+
+def _m_stock_candlestick(sk: _Sketch, p):
+    sk.blob(600, 580, 345, p['blob'])
+    sk.shadow(600, 940, 280, 22)
+    sk.line((280, 865), (930, 865), col=INK, w=12)
+    sk.line((280, 270), (280, 865), col=INK, w=12)
+    bars = [
+        (385, 580, 760, 500, 820, (34, 197, 94, 255)),
+        (515, 495, 660, 420, 735, (239, 68, 68, 255)),
+        (645, 390, 600, 320, 670, (34, 197, 94, 255)),
+        (785, 300, 495, 235, 560, (34, 197, 94, 255)),
+    ]
+    for cx, y0, y1, w0, w1, bc in bars:
+        sk.line((cx, w0), (cx, w1), col=INK, w=9)
+        sk.rrect(cx - 42, y0, cx + 42, y1, r=12, fill=bc, col=INK, w=10, off=(3, 3))
+    sk.arrow((360, 735), (865, 275), col=p['accent'], w=11, head=34)
+
+
+def _m_warehouse_parcel(sk: _Sketch, p):
+    sk.blob(600, 580, 345, p['blob'])
+    sk.shadow(600, 945, 275, 22)
+    sk.rrect(300, 545, 610, 880, r=20, fill=p['sub'], col=INK, w=12)
+    sk.rrect(590, 545, 900, 880, r=20, fill=p['main'], col=INK, w=12)
+    sk.rrect(445, 270, 755, 575, r=20, fill=p['accent'], col=INK, w=13)
+    for bx in (425, 715, 570):
+        top = 270 if bx == 570 else 545
+        sk.rrect(bx, top, bx + 62, top + 120, r=8, fill=CREAM, col=INK, w=7, off=(0, 0))
+    sk.sparkle(825, 330, 26, (250, 204, 21, 255))
+
+
+def _m_solar_turbine(sk: _Sketch, p):
+    sk.blob(600, 580, 345, p['blob'])
+    sk.shadow(600, 945, 255, 22)
+    sk.line((520, 445), (520, 895), col=INK, w=16)
+    sk.rrect(440, 875, 600, 915, r=14, fill=p['dark'], col=INK, w=10)
+    for deg in (-90, 30, 150):
+        a = math.radians(deg)
+        tx = 520 + 230 * math.cos(a)
+        ty = 445 + 230 * math.sin(a)
+        sk.line((520, 445), (tx, ty), col=p['main'], w=24)
+        sk.line((520, 445), (tx, ty), col=INK, w=7)
+    sk.ellipse(520, 445, 34, 34, fill=p['accent'], col=INK, w=9)
+    sk.polyline([(675, 695), (925, 695), (875, 865), (625, 865)], fill=p['dark'], col=INK, w=11, close=True)
+    sk.line((755, 695), (705, 865), col=p['sub'], w=6)
+    sk.line((840, 695), (790, 865), col=p['sub'], w=6)
+    sk.line((650, 780), (900, 780), col=p['sub'], w=6)
+
+
 MOTIF_DRAWERS: dict[str, Callable[[_Sketch, dict], None]] = {
     'brain_neural': _m_brain_neural,
     'smartphone_feed': _m_smartphone_feed,
@@ -1467,6 +1699,22 @@ MOTIF_DRAWERS: dict[str, Callable[[_Sketch, dict], None]] = {
     'wallet_qr': _m_wallet_qr,
     'bookshelf_wisdom': _m_bookshelf_wisdom,
     'compass_globe_flight': _m_compass_globe_flight,
+    'tax_invoice': _m_tax_invoice,
+    'franchise_shop': _m_franchise_shop,
+    'ai_workflow_nodes': _m_ai_workflow_nodes,
+    'burnout_candle': _m_burnout_candle,
+    'rental_key_contract': _m_rental_key_contract,
+    'office_ladder': _m_office_ladder,
+    'traffic_shield': _m_traffic_shield,
+    'vn_motorbike_trip': _m_vn_motorbike_trip,
+    'podcast_wave': _m_podcast_wave,
+    'livestream_cart': _m_livestream_cart,
+    'qr_payment': _m_qr_payment,
+    'family_dinner': _m_family_dinner,
+    'diploma_cap': _m_diploma_cap,
+    'stock_candlestick': _m_stock_candlestick,
+    'warehouse_parcel': _m_warehouse_parcel,
+    'solar_turbine': _m_solar_turbine,
 }
 
 

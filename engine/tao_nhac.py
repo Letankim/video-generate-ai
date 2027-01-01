@@ -6,7 +6,7 @@ Chạy: python engine/tao_nhac.py  -> engine/assets/nhac/<mã>.m4a + _danh_sach.
 import json, os, subprocess, sys
 import numpy as np
 
-SR = 44100
+SR = 48000
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'assets', 'nhac')
 
@@ -545,6 +545,142 @@ def bai_hai_huoc():
                     {'uke': 0.18, 'lead': 0.2})
 
 
+def bai_podcast_tam_su():
+    """Podcast & Tâm sự: Rhodes ấm mượt, nhịp chậm sâu lắng hợp chia sẻ & kể chuyện."""
+    s = Song(76, 16)
+    prog = [('D F A C', 'D'), ('A# D F A', 'A#'), ('F A C E', 'F'), ('C E G A#', 'C')]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 3)
+        s.add('pad', t0, pad([midi_hz(m) for m in ms], 4 * s.spb + 0.4, 0.28))
+        for k, m in enumerate(ms):
+            s.add('piano', t0 + k * 0.06, epiano(midi_hz(m + 12), 2.4, 0.18))
+        s.add('bass', t0, bass(hz(root, 2), 3.4 * s.spb, 0.44))
+        if bar >= 2:
+            s.add('drum', t0, kick(0.32))
+            s.add('drum', t0 + 2 * s.spb, kick(0.24))
+            for h in range(4):
+                s.add('hat', t0 + (h + 0.5) * s.spb, shaker(0.18, bar * 4 + h + 800))
+    return s.render({'pad': 0.72, 'piano': 1.05, 'bass': 0.26, 'drum': 0.22, 'hat': 0.7},
+                    {'pad': 0.34, 'piano': 0.32})
+
+
+def bai_tai_chinh_kinh_te():
+    """Tài chính & Kinh tế: nhịp xung điềm tĩnh, bass vững và synth sắc nét."""
+    s = Song(102, 16)
+    prog = [('E G B', 'E'), ('C E G', 'C'), ('D F# A', 'D'), ('B D F#', 'B')]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 4)
+        s.add('pad', t0, pad([midi_hz(m - 12) for m in ms], 4 * s.spb + 0.2, 0.24))
+        for k in range(8):
+            st = k * 0.5 * s.spb
+            s.add('synth', t0 + st, epiano(midi_hz(ms[k % 3]), 0.42, 0.16 if k % 2 == 0 else 0.10))
+        for k in (0, 2):
+            s.add('bass', t0 + k * s.spb, bass(hz(root, 2), 1.4 * s.spb, 0.48))
+        if bar >= 1:
+            for k in (0, 2):
+                s.add('drum', t0 + k * s.spb, kick(0.46))
+            for k in (1, 3):
+                s.add('drum', t0 + k * s.spb, snap(0.20, bar + 820))
+            for h in range(8):
+                s.add('hat', t0 + h * 0.5 * s.spb, shaker(0.22 if h % 2 else 0.12, bar * 8 + h + 820))
+    return s.render({'pad': 0.65, 'synth': 1.08, 'bass': 0.28, 'drum': 0.30, 'hat': 0.8},
+                    {'pad': 0.26, 'synth': 0.24})
+
+
+def bai_chua_lanh_thien():
+    """Chữa lành & Thiền định: pad bay bổng không trống, chuông ngũ cung thư giãn."""
+    s = Song(62, 16)
+    prog = [('C E G B', 'C'), ('A C E G', 'A'), ('F A C E', 'F'), ('G B D', 'G')]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 3)
+        s.add('pad', t0, pad([midi_hz(m) for m in ms] + [midi_hz(ms[0] - 12)], 4 * s.spb + 0.9, 0.46))
+        s.add('bass', t0, bass(hz(root, 2), 3.8 * s.spb, 0.28))
+        if bar % 2 == 0:
+            s.add('bell', t0 + 0.5 * s.spb, epiano(midi_hz(ms[2] + 24), 3.2, 0.11))
+        if bar % 2 == 1:
+            s.add('bell', t0 + 2.0 * s.spb, epiano(midi_hz(ms[0] + 24), 3.0, 0.10))
+    return s.render({'pad': 0.95, 'bass': 0.20, 'bell': 0.90},
+                    {'pad': 0.45, 'bell': 0.50})
+
+
+def bai_ban_hang_chot_don():
+    """Bán hàng & Chốt đơn: năng lượng cao, tươi sáng bắt tai cho livestream & promo."""
+    s = Song(122, 16)
+    prog = [('G B D', 'G'), ('D F# A', 'D'), ('E G B', 'E'), ('C E G', 'C')]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 4)
+        for k in range(4):
+            s.add('bass', t0 + k * s.spb, bass(hz(root, 2), 0.72 * s.spb, 0.56))
+            s.add('drum', t0 + k * s.spb, kick(0.56 if k % 2 == 0 else 0.48))
+        for k in (0.5, 1.5, 2.5, 3.5):
+            for m in ms:
+                s.add('uke', t0 + k * s.spb, pluck(midi_hz(m), 0.34, 0.24, bright=0.85, seed=bar * 8 + int(k * 2) + 860))
+        if bar >= 1:
+            for k in (1, 3):
+                s.add('drum', t0 + k * s.spb, snap(0.32, bar + 860))
+            for h in range(8):
+                s.add('hat', t0 + h * 0.5 * s.spb, shaker(0.32 if h % 2 else 0.16, bar * 8 + h + 860))
+        if bar >= 4:
+            for k, m in enumerate((ms[2] + 12, ms[1] + 12, ms[0] + 12, ms[2] + 12)):
+                s.add('lead', t0 + k * s.spb, epiano(midi_hz(m), 0.45, 0.10))
+    return s.render({'uke': 1.45, 'bass': 0.30, 'drum': 0.38, 'hat': 0.9, 'lead': 1.0},
+                    {'uke': 0.18, 'lead': 0.22})
+
+
+def bai_hanh_dong_ruot_duoi():
+    """Hành động & Rượt đuổi: bass 16th dồn dập, trống căng thẳng hợp cao trào phim ngắn."""
+    s = Song(132, 16)
+    prog = [('C D# G', 'C'), ('G# C D#', 'G#'), ('A# D F', 'A#'), ('G A# D', 'G')]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 3)
+        s.add('pad', t0, pad([midi_hz(m) for m in ms], 4 * s.spb + 0.2, 0.32))
+        for k in range(8):
+            st = k * 0.5 * s.spb
+            s.add('bass', t0 + st, bass(hz(root, 2), 0.35 * s.spb, 0.62 if k % 2 == 0 else 0.38))
+            s.add('arp', t0 + st, pluck(midi_hz(ms[k % 3] + 12), 0.28, 0.24, bright=0.88, seed=bar * 16 + k + 900))
+        for k in (0, 1.5, 2, 3.0, 3.5):
+            s.add('drum', t0 + k * s.spb, kick(0.68 if k in (0, 2) else 0.45))
+        for k in (1, 3):
+            s.add('drum', t0 + k * s.spb, snap(0.36, bar + 900))
+        for h in range(16):
+            s.add('hat', t0 + h * 0.25 * s.spb, shaker(0.28 if h % 4 == 2 else 0.14, bar * 16 + h + 900))
+    return s.render({'pad': 0.72, 'bass': 0.36, 'arp': 1.20, 'drum': 0.46, 'hat': 0.9},
+                    {'pad': 0.22, 'arp': 0.18})
+
+
+def bai_hoc_tap_tap_trung():
+    """Học tập & Tập trung: nhịp lo-fi mềm đều, không gắt hợp video giáo dục & kiến thức."""
+    s = Song(80, 16)
+    prog = [('F A C E', 'F'), ('D F A C', 'D'), ('G B D F', 'G'), ('C E G B', 'C')]
+    for bar in range(s.bars):
+        t0 = bar * 4 * s.spb
+        ch, root = prog[bar % 4]
+        ms = chord(ch, 4)
+        for st in (0.0, 2.0):
+            for m in ms:
+                s.add('piano', t0 + st * s.spb, epiano(midi_hz(m), 1.9, 0.14))
+        s.add('bass', t0, bass(hz(root, 2), 2.8 * s.spb, 0.42))
+        if bar >= 2:
+            s.add('drum', t0, kick(0.36))
+            s.add('drum', t0 + 2.5 * s.spb, kick(0.26))
+            s.add('drum', t0 + 1 * s.spb, snap(0.18, bar + 940))
+            s.add('drum', t0 + 3 * s.spb, snap(0.18, bar + 960))
+            for h in range(8):
+                s.add('hat', t0 + h * 0.5 * s.spb, shaker(0.20 if h % 2 else 0.10, bar * 8 + h + 940))
+    return s.render({'piano': 1.0, 'bass': 0.28, 'drum': 0.24, 'hat': 0.72},
+                    {'piano': 0.30})
+
+
 BAI = {
     'nhe_nhang': ('Nhẹ nhàng (mặc định)', 'Piano ấm, trống rất nhẹ. Hợp video chia sẻ, giáo dục, giải thích.', bai_nhe_nhang),
     'tuoi_sang': ('Tươi sáng', 'Ukulele vui tươi. Hợp tin vui, mẹo hay, du lịch, đời sống.', bai_tuoi_sang),
@@ -560,6 +696,12 @@ BAI = {
     'the_thao': ('Thể thao & Bứt phá', 'Four-on-the-floor sôi động. Hợp gym, kỷ luật, khởi nghiệp, năng lượng.', bai_the_thao),
     'sang_trong': ('Sang trọng & Lifestyle', 'Jazz điện tử thanh lịch. Hợp bất động sản, penthouse, xe sang, thời trang.', bai_sang_trong),
     'hai_huoc': ('Vui nhộn & Hài hước', 'Staccato tưng tửng bắt tai. Hợp review ẩm thực, bắt trend, đời thường.', bai_hai_huoc),
+    'podcast_tam_su': ('Podcast & Tâm sự', 'Rhodes ấm chậm, êm ái hợp kể chuyện, podcast và góc suy ngẫm.', bai_podcast_tam_su),
+    'tai_chinh_kinh_te': ('Tài chính & Kinh tế', 'Nhịp xung điềm tĩnh, bass vững hợp phân tích tài chính, thị trường.', bai_tai_chinh_kinh_te),
+    'chua_lanh_thien': ('Chữa lành & Thiền định', 'Pad không gian tĩnh lặng không trống, chuông ngũ cung thư giãn.', bai_chua_lanh_thien),
+    'ban_hang_chot_don': ('Bán hàng & Chốt đơn', 'Nhịp sôi động bắt tai hợp promo sản phẩm, livestream và flash sale.', bai_ban_hang_chot_don),
+    'hanh_dong_ruot_duoi': ('Hành động & Rượt đuổi', 'Bass 16th dồn dập hợp cảnh cao trào, truy đuổi, lật kèo kịch tính.', bai_hanh_dong_ruot_duoi),
+    'hoc_tap_tap_trung': ('Học tập & Tập trung', 'Lo-fi đều nhẹ không gắt, hợp bài giảng, kiến thức và hướng dẫn.', bai_hoc_tap_tap_trung),
 }
 
 
@@ -573,17 +715,43 @@ def ffmpeg():
         return 'ffmpeg'
 
 
+def _to_gentle_stereo(y: np.ndarray) -> np.ndarray:
+    """Tạo độ rộng stereo tự nhiên mượt mà (Haas micro-delay ~8ms trên dải cao, không mất pha mono)."""
+    d = max(1, int(0.008 * SR))
+    y_del = np.roll(y, d)
+    left = y * 0.92 + y_del * 0.08
+    right = y * 0.92 - y_del * 0.08
+    # Bảo toàn năng lượng tương đương
+    st = np.stack([left, right], axis=1).astype(np.float32)
+    pk = float(np.max(np.abs(st))) if st.size else 0.0
+    if pk > 0.94:
+        st *= 0.94 / pk
+    return st
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     meta = {}
+    ff = ffmpeg()
     for key, (ten, mo_ta, fn) in BAI.items():
         y = fn()
-        pcm = (np.clip(y, -1, 1) * 32767).astype(np.int16)
-        p = subprocess.Popen([ffmpeg(), '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-',
-                              '-c:a', 'aac', '-b:a', '128k', os.path.join(OUT, key + '.m4a')], stdin=subprocess.PIPE)
+        st = _to_gentle_stereo(y)
+        pcm = (np.clip(st, -1, 1) * 32767).astype(np.int16)
+        p = subprocess.Popen(
+            [
+                ff, '-v', 'error', '-y',
+                '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-',
+                '-af', 'alimiter=limit=0.95,loudnorm=I=-18.0:TP=-1.5:LRA=7.0',
+                '-ar', str(SR), '-ac', '2',
+                '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart',
+                os.path.join(OUT, key + '.m4a'),
+            ],
+            stdin=subprocess.PIPE,
+        )
         p.communicate(pcm.tobytes())
+        assert p.returncode == 0, f'FFmpeg failed for {key}'
         meta[key] = {'ten': ten, 'mo_ta': mo_ta, 'giay': round(len(y) / SR, 1), 'tu_soan': True}
-        print(key, round(len(y) / SR, 1), 's')
+        print(key, round(len(y) / SR, 1), 's (48kHz stereo -18 LUFS)', flush=True)
     old = {}
     try:
         old = json.load(open(os.path.join(OUT, '_danh_sach.json'), encoding='utf-8'))

@@ -707,6 +707,150 @@ DOMAINS = [
         ('lịch công chiếu và sự kiện âm nhạc', 'calendar_schedule', ['lịch chiếu', 'sự kiện', 'công chiếu'], ''),
         ('câu chuyện hậu trường truyền cảm hứng', 'person_celebrating', ['cảm hứng', 'cống hiến', 'nghệ sĩ'], ''),
     ]),
+    ('thue_ke_toan', 'tk', 'Thuế, Kế toán & Hóa đơn', 'tax_slate', [
+        ('hóa đơn điện tử và chứng từ chuẩn', 'tax_invoice', ['hóa đơn', 'chứng từ', 'kế toán', 'thuế'], 'HĐĐT'),
+        ('quyết toán thuế thu nhập cá nhân', 'document_stamp', ['quyết toán', 'thuế tncn', 'hoàn thuế'], ''),
+        ('kiểm soát dòng tiền doanh nghiệp', 'money_wealth', ['dòng tiền', 'sổ sách', 'cân đối thu chi'], ''),
+        ('soát xét chi phí hợp lệ cuối quý', 'magnifying_glass', ['chi phí hợp lệ', 'kiểm toán', 'báo cáo'], ''),
+        ('biểu đồ lợi nhuận sau thuế', 'growth_chart', ['lợi nhuận', 'doanh thu ròng', 'báo cáo tài chính'], ''),
+        ('bảng kê và deadline nộp thuế', 'calendar_schedule', ['hạn nộp thuế', 'lịch kế toán', 'kê khai'], ''),
+        ('lá chắn an toàn pháp lý thuế', 'shield_security', ['tuân thủ', 'an toàn thuế', 'rủi ro pháp lý'], ''),
+        ('quản lý bảng lương nhân viên', 'checklist_plan', ['bảng lương', 'bhxh', 'chế độ'], ''),
+        ('hợp đồng dịch vụ kế toán thuế', 'handshake_deal', ['dịch vụ kế toán', 'thuê ngoài', 'tư vấn thuế'], ''),
+        ('thẻ thanh toán và đối soát sao kê', 'credit_card', ['sao kê', 'đối soát', 'ngân hàng'], ''),
+        ('lưu trữ hồ sơ điện tử đám mây', 'globe_network', ['lưu trữ số', 'đám mây', 'bảo mật'], ''),
+        ('cảnh báo truy thu và phạt chậm nộp', 'alarm_alert', ['truy thu', 'chậm nộp', 'cảnh báo thuế'], '!'),
+        ('chìa khóa tối ưu chi phí vận hành', 'key_unlock', ['tối ưu thuế', 'tiết kiệm hợp pháp'], ''),
+        ('hệ thống phần mềm kế toán tự động', 'gears_system', ['phần mềm kế toán', 'tự động hóa'], ''),
+        ('phân tích biên lợi nhuận theo quý', 'stock_candlestick', ['biên lợi nhuận', 'tài chính quý'], ''),
+        ('quét mã chuyển khoản đóng thuế', 'qr_payment', ['chuyển khoản', 'mã qr', 'kho bạc'], ''),
+    ]),
+    ('nhuong_quyen_fnb', 'nq', 'Nhượng quyền & Chuỗi cửa hàng', 'retail_amber', [
+        ('mô hình nhượng quyền chuỗi quán', 'franchise_shop', ['nhượng quyền', 'mở chuỗi', 'franchise'], 'CHUỖI'),
+        ('thiết kế mặt bằng cửa hàng chuẩn', 'storefront_shop', ['mặt bằng', 'điểm bán', 'khai trương'], ''),
+        ('menu đồ uống và biên lợi nhuận cao', 'coffee_food', ['menu', 'đồ uống', 'cost nguyên liệu'], ''),
+        ('công thức vận hành đồng bộ nhiều chi nhánh', 'gears_system', ['đồng bộ', 'sop', 'nhân bản'], ''),
+        ('đóng gói đơn giao hàng mang đi', 'warehouse_parcel', ['takeaway', 'đóng gói', 'giao hàng'], ''),
+        ('quét mã QR gọi món tại bàn', 'qr_payment', ['order qr', 'thanh toán nhanh', 'pos'], ''),
+        ('hợp đồng nhượng quyền thương hiệu', 'handshake_deal', ['ký kết nhượng quyền', 'phí bản quyền'], ''),
+        ('bảng kiểm tra chất lượng chi nhánh', 'checklist_plan', ['kiểm tra chất lượng', 'quy chuẩn'], ''),
+        ('bùng nổ đơn trên phiên livestream', 'livestream_cart', ['livestream quán', 'voucher live'], 'LIVE'),
+        ('bản đồ chọn vị trí đông khách', 'compass_roadmap', ['vị trí đẹp', 'lưu lượng khách'], ''),
+        ('học nghề pha chế và đào tạo nhân sự', 'diploma_cap', ['đào tạo pha chế', 'chứng chỉ'], ''),
+        ('đánh giá điểm hòa vốn mặt bằng', 'target_bullseye', ['điểm hòa vốn', 'hoàn vốn'], ''),
+        ('đội ngũ quản lý cửa hàng chuyên nghiệp', 'team_people', ['nhân sự quán', 'quản lý ca'], ''),
+        ('quảng bá khai trương rầm rộ khu phố', 'megaphone_media', ['khai trương', 'khuyến mãi', 'kéo khách'], ''),
+        ('tăng trưởng số lượng chi nhánh', 'growth_chart', ['mở rộng chuỗi', 'tăng trưởng'], ''),
+        ('ăn mừng cột mốc 100 chi nhánh', 'person_celebrating', ['cột mốc', 'thành công chuỗi'], ''),
+    ]),
+    ('tu_dong_hoa_ai', 'td', 'Tự động hóa AI & Quy trình', 'tech', [
+        ('sơ đồ luồng tự động hóa AI', 'ai_workflow_nodes', ['workflow ai', 'n8n', 'make', 'tự động hóa'], 'AUTO'),
+        ('chip xử lý mô hình ngôn ngữ lớn', 'ai_robot_chip', ['llm', 'mô hình ai', 'agent'], 'AI'),
+        ('bàn làm việc tối ưu cùng trợ lý số', 'laptop_workspace', ['trợ lý ai', 'tăng tốc công việc'], ''),
+        ('cỗ máy chạy quy trình 24/7', 'gears_system', ['chạy ngầm', '24/7', 'không nghỉ'], ''),
+        ('kết nối webhook và API đa nền tảng', 'globe_network', ['api', 'webhook', 'tích hợp'], ''),
+        ('phóng tên lửa năng suất gấp 10 lần', 'rocket_launch', ['gấp 10 lần', 'bứt phá năng suất'], '10X'),
+        ('tài liệu hóa quy trình chuẩn SOP', 'checklist_plan', ['sop', 'tài liệu chuẩn', 'biểu mẫu'], ''),
+        ('bảo mật dữ liệu nội bộ khi dùng AI', 'shield_security', ['bảo mật dữ liệu', 'quyền riêng tư'], ''),
+        ('tiết kiệm hàng chục giờ mỗi tuần', 'hourglass_clock', ['tiết kiệm thời gian', 'nhanh gọn'], ''),
+        ('gửi thông báo và email tự động', 'envelope_email', ['auto email', 'chăm sóc tự động'], ''),
+        ('hệ thống quét sóng dữ liệu thị trường', 'radar_signal', ['quét dữ liệu', 'phân tích xu hướng'], ''),
+        ('sản xuất nội dung podcast bằng AI', 'podcast_wave', ['âm thanh ai', 'podcast tự động'], ''),
+        ('đo lường hiệu quả ROI tự động hóa', 'stock_candlestick', ['roi', 'tiết kiệm chi phí'], ''),
+        ('làm việc nhẹ nhàng bớt áp lực lặp lại', 'person_working', ['nhàn hơn', 'bớt thủ công'], ''),
+        ('mảnh ghép đồng bộ công cụ làm việc', 'puzzle_piece', ['đồng bộ', 'liên thông'], ''),
+        ('bừng sáng ý tưởng ứng dụng thực tế', 'lightbulb_idea', ['ý tưởng ai', 'sáng tạo'], ''),
+    ]),
+    ('suc_khoe_tinh_than', 'st', 'Phòng chống Burnout & Cân bằng', 'wellness_sage', [
+        ('ngọn nến cạn năng lượng vì quá tải', 'burnout_candle', ['burnout', 'kiệt sức', 'quá tải'], ''),
+        ('nạp lại pin tinh thần cuối tuần', 'battery_energy', ['nạp năng lượng', 'nghỉ ngơi', 'hồi phục'], ''),
+        ('ngủ đủ giấc phục hồi trí nhớ', 'sleep_moon', ['ngủ sâu', 'giấc ngủ', 'nghỉ trưa'], ''),
+        ('bữa cơm ấm cùng gia đình nhỏ', 'family_dinner', ['bữa cơm nhà', 'gắn kết', 'ấm áp'], ''),
+        ('lắng nghe podcast chữa lành đêm muộn', 'podcast_wave', ['chữa lành', 'tâm sự', 'bình yên'], ''),
+        ('ngắt kết nối mạng xã hội trước khi ngủ', 'smartphone_feed', ['detox điện thoại', 'giảm lướt'], ''),
+        ('giữ ranh giới công việc và cuộc sống', 'shield_security', ['ranh giới', 'bảo vệ tinh thần'], ''),
+        ('điều hòa nhịp thở giảm căng thẳng', 'heart_wellness', ['hít thở sâu', 'thư giãn', 'an yên'], ''),
+        ('gỡ bỏ nút thắt áp lực vô hình', 'chain_break', ['buông bỏ', 'giải tỏa', 'tự do'], ''),
+        ('so sánh bản thân và mạng xã hội', 'mask_mirror', ['tự ti', 'so sánh', 'áp lực đồng trang lứa'], ''),
+        ('lên lịch nghỉ phép nạp lại động lực', 'calendar_schedule', ['lịch nghỉ', 'cân bằng'], ''),
+        ('tâm trí minh mẫn tìm lại định hướng', 'compass_roadmap', ['định hướng', 'lắng nghe mình'], ''),
+        ('cơn giận và áp lực công sở tích tụ', 'fire_pressure', ['nóng giận', 'stress', 'căng thẳng'], ''),
+        ('thời gian tĩnh lặng bên thiên nhiên', 'leaf_eco', ['thiên nhiên', 'tĩnh tâm', 'xanh mát'], ''),
+        ('người tự vấn để hiểu rõ bản thân', 'person_thinking', ['tự vấn', 'chậm lại', 'hiểu mình'], ''),
+        ('tìm lại niềm vui từ những điều nhỏ', 'person_celebrating', ['tích cực', 'niềm vui nhỏ'], ''),
+    ]),
+    ('thue_nha_cho_thue', 'tn', 'Thuê nhà, Hợp đồng & An cư', 'realestate', [
+        ('chìa khóa và hợp đồng thuê nhà', 'rental_key_contract', ['hợp đồng thuê', 'đặt cọc', 'nhận nhà'], 'CỌC'),
+        ('khảo sát giá thuê và vị trí căn hộ', 'house_realestate', ['giá thuê', 'chung cư', 'phòng trọ'], ''),
+        ('kiểm tra sổ hồng và chủ nhà chính chủ', 'document_stamp', ['sổ hồng', 'pháp lý nhà', 'chính chủ'], ''),
+        ('cảnh báo bẫy mất tiền cọc thuê trọ', 'alarm_alert', ['mất cọc', 'bẫy thuê nhà', 'lưu ý'], '!'),
+        ('soát kỹ hiện trạng điện nước bàn giao', 'magnifying_glass', ['biên bản bàn giao', 'kiểm tra phòng'], ''),
+        ('quỹ tiết kiệm mua căn nhà đầu tiên', 'piggy_vault', ['mua nhà', 'tích góp', 'trả góp'], ''),
+        ('thanh toán tiền nhà hàng tháng qua QR', 'qr_payment', ['tiền nhà', 'đóng tiền phòng'], ''),
+        ('bảng tính chi phí phát sinh sinh hoạt', 'tax_invoice', ['chi phí phát sinh', 'điện nước', 'phí quản lý'], ''),
+        ('hợp tác môi giới và chủ nhà uy tín', 'handshake_deal', ['môi giới', 'uy tín', 'thỏa thuận'], ''),
+        ('cân bằng giữa thuê nhà hay vay mua', 'scale_justice', ['thuê hay mua', 'so sánh bài toán'], ''),
+        ('bản đồ khoảng cách đi làm hàng ngày', 'vn_motorbike_trip', ['gần chỗ làm', 'di chuyển'], ''),
+        ('hành trình tích lũy đến căn nhà mơ ước', 'office_ladder', ['an cư', 'mục tiêu nhà ở'], ''),
+        ('kiểm tra an ninh khu trọ và PCCC', 'shield_security', ['an ninh', 'pccc', 'an toàn'], ''),
+        ('bữa cơm đầu tiên tại tổ ấm mới', 'family_dinner', ['tổ ấm mới', 'tân gia'], ''),
+        ('lập danh sách đồ đạc cần mua khi dọn nhà', 'checklist_plan', ['chuyển nhà', 'danh sách đồ'], ''),
+        ('mẹo đàm phán giá thuê giảm 10%', 'lightbulb_idea', ['đàm phán', 'giảm giá thuê'], ''),
+    ]),
+    ('thang_tien_cong_so', 'tt', 'Thăng tiến, Phỏng vấn & Công sở', 'tax_slate', [
+        ('nấc thang thăng tiến sự nghiệp', 'office_ladder', ['thăng tiến', 'tăng lương', 'lên chức'], 'LEVEL'),
+        ('bằng cấp và chứng chỉ nghề nghiệp', 'diploma_cap', ['bằng cấp', 'chứng chỉ', 'nâng trình'], ''),
+        ('kỹ năng đàm phán mức lương xứng đáng', 'handshake_deal', ['deal lương', 'phỏng vấn', 'đàm phán'], ''),
+        ('mục tiêu nghề nghiệp rõ ràng 5 năm', 'target_bullseye', ['lộ trình nghề', 'mục tiêu 5 năm'], ''),
+        ('xây dựng hồ sơ CV nổi bật nhà tuyển dụng', 'document_stamp', ['viết cv', 'hồ sơ xin việc'], ''),
+        ('phân tích thế mạnh và kỹ năng lõi', 'magnifying_glass', ['thế mạnh', 'kỹ năng lõi'], ''),
+        ('cân bằng công việc văn phòng và gia đình', 'scale_justice', ['work life balance', 'cân bằng'], ''),
+        ('làm việc nhóm ăn ý với đồng nghiệp', 'team_people', ['teamwork', 'đồng nghiệp', 'phối hợp'], ''),
+        ('vượt qua áp lực KPI và sếp khó tính', 'fire_pressure', ['áp lực kpi', 'công sở', 'vượt khó'], ''),
+        ('tinh thần học hỏi suốt đời để bứt phá', 'bookshelf_wisdom', ['học hỏi', 'phát triển bản thân'], ''),
+        ('dẫn dắt dự án và khẳng định uy tín', 'trophy_crown', ['trưởng nhóm', 'lãnh đạo', 'thành tích'], ''),
+        ('giao tiếp khéo léo qua email công việc', 'envelope_email', ['email công sở', 'giao tiếp'], ''),
+        ('cảnh báo dấu hiệu nên chuyển việc mới', 'alarm_alert', ['nghỉ việc', 'chuyển việc', 'dấu hiệu'], ''),
+        ('làm chủ công cụ số giúp tăng năng suất', 'laptop_workspace', ['năng suất', 'excel', 'công cụ số'], ''),
+        ('sắp xếp thời gian ưu tiên việc quan trọng', 'calendar_schedule', ['ưu tiên', 'sắp xếp việc'], ''),
+        ('chúc mừng nhận thư mời làm việc mơ ước', 'person_celebrating', ['offer', 'đậu phỏng vấn'], ''),
+    ]),
+    ('an_toan_giao_thong_vn', 'gt', 'Giao thông, Du lịch & Di chuyển VN', 'travel_ocean', [
+        ('lá chắn an toàn giao thông đô thị', 'traffic_shield', ['an toàn giao thông', 'đèn đỏ', 'luật'], 'ATGT'),
+        ('phượt xe máy cung đường đẹp Việt Nam', 'vn_motorbike_trip', ['phượt', 'xe máy', 'cung đường'], 'PHƯỢT'),
+        ('chuyến bay khám phá điểm đến mới', 'airplane_travel', ['máy bay', 'săn vé', 'du lịch'], ''),
+        ('bản đồ hành trình xuyên Việt chi tiết', 'compass_globe_flight', ['xuyên việt', 'lịch trình', 'bản đồ'], ''),
+        ('di chuyển văn minh bằng tàu metro', 'metro_train', ['metro', 'tàu điện', 'đô thị'], ''),
+        ('chăm sóc và bảo dưỡng xe ô tô định kỳ', 'car_mobility', ['bảo dưỡng xe', 'ô tô', 'lái xe'], ''),
+        ('sạc xe điện xanh trên cao tốc', 'ev_charging_car', ['xe điện', 'trạm sạc', 'cao tốc'], ''),
+        ('kiểm tra giấy tờ xe và bảo hiểm', 'document_stamp', ['giấy tờ xe', 'bảo hiểm', 'bằng lái'], ''),
+        ('dự toán chi phí xăng xe và vé cầu đường', 'tax_invoice', ['chi phí đi lại', 'xăng xe'], ''),
+        ('cảnh báo lỗi vi phạm và phạt nguội', 'alarm_alert', ['phạt nguội', 'tốc độ', 'cảnh báo'], '!'),
+        ('thanh toán phí không dừng và vé tàu', 'qr_payment', ['etc', 'vé tàu', 'thanh toán'], ''),
+        ('năng lượng xanh cho giao thông tương lai', 'solar_turbine', ['năng lượng sạch', 'giao thông xanh'], ''),
+        ('lập danh sách hành lý gọn nhẹ thông minh', 'checklist_plan', ['hành lý', 'chuẩn bị đi xa'], ''),
+        ('khám phá di sản văn hóa dọc đường đi', 'temple_heritage', ['di sản', 'du lịch văn hóa'], ''),
+        ('chụp ảnh lưu giữ khoảnh khắc đẹp', 'camera_studio', ['check in', 'góc ảnh đẹp'], ''),
+        ('về nhà an toàn sum họp gia đình', 'family_dinner', ['về quê', 'sum họp', 'an toàn'], ''),
+    ]),
+    ('thuong_mai_tmdt_live', 'tm', 'TMĐT, Livestream & Bán hàng số', 'retail_amber', [
+        ('giỏ hàng livestream bùng nổ đơn', 'livestream_cart', ['giỏ hàng', 'livestream', 'mega live'], 'LIVE'),
+        ('đóng gói đơn hàng kho vận chuyên nghiệp', 'warehouse_parcel', ['đóng gói', 'kho hàng', 'ship'], ''),
+        ('biểu đồ tăng trưởng doanh thu sàn', 'stock_candlestick', ['doanh số sàn', 'tăng trưởng'], ''),
+        ('quét mã QR hoàn tất thanh toán nhanh', 'qr_payment', ['thanh toán online', 'chuyển khoản'], ''),
+        ('xây phễu kéo khách tự nhiên về gian hàng', 'magnet_funnel', ['kéo traffic', 'phễu bán hàng'], ''),
+        ('kịch bản chốt đơn trong 60 giây đầu', 'podcast_wave', ['kịch bản live', 'giọng bán hàng'], ''),
+        ('phân tích tỷ lệ hoàn đơn và đánh giá', 'magnifying_glass', ['tỷ lệ hoàn', 'review 5 sao'], ''),
+        ('hợp tác KOL và Affiliate mở rộng đơn', 'handshake_deal', ['affiliate', 'kol', 'koc'], ''),
+        ('thiết kế gian hàng chính hãng uy tín', 'franchise_shop', ['gian hàng mall', 'uy tín'], ''),
+        ('bộ quy trình chăm sóc khách sau bán', 'ai_workflow_nodes', ['chăm sóc khách', 'tin nhắn tự động'], ''),
+        ('cảnh báo phí sàn và chi phí quảng cáo', 'tax_invoice', ['phí sàn', 'chi phí ads', 'lợi nhuận'], ''),
+        ('lịch săn sale ngày đôi hàng tháng', 'calendar_schedule', ['flash sale', 'ngày đôi', 'lịch live'], ''),
+        ('tăng tốc độ giao hàng nội thành', 'vn_motorbike_trip', ['giao hỏa tốc', 'shipper'], ''),
+        ('bảo vệ thương hiệu tránh hàng giả', 'shield_security', ['chống hàng giả', 'bản quyền'], ''),
+        ('chiến dịch quảng bá đa kênh viral', 'megaphone_media', ['quảng cáo', 'đa kênh', 'viral'], ''),
+        ('tổng kết doanh thu vượt KPI tháng', 'trophy_crown', ['vượt kpi', 'top bán chạy'], ''),
+    ]),
 ]
 
 # Bổ sung 2 khái niệm mới cho mỗi lĩnh vực trong 24 lĩnh vực đầu (40 lĩnh vực × 16 khái niệm × 12 trạng thái = 7.680!)
@@ -959,10 +1103,10 @@ def write_outputs(items: list[dict], domains_meta: list[dict]) -> None:
 
 
 def check_catalog(items: list[dict], domains_meta: list[dict]) -> None:
-    assert len(items) >= 10000, f'Expected >=10000 components, got {len(items)}'
-    assert len(domains_meta) == 40, f'Expected 40 domains, got {len(domains_meta)}'
-    assert len(SC.MOTIF_DRAWERS) >= 72, f'Expected >=72 motifs, got {len(SC.MOTIF_DRAWERS)}'
-    assert len(SC.PALETTES) >= 20, f'Expected >=20 palettes, got {len(SC.PALETTES)}'
+    assert len(items) >= 12000, f'Expected >=12000 components, got {len(items)}'
+    assert len(domains_meta) == 48, f'Expected 48 domains, got {len(domains_meta)}'
+    assert len(SC.MOTIF_DRAWERS) >= 88, f'Expected >=88 motifs, got {len(SC.MOTIF_DRAWERS)}'
+    assert len(SC.PALETTES) >= 24, f'Expected >=24 palettes, got {len(SC.PALETTES)}'
     ids = [it['id'] for it in items]
     assert len(ids) == len(set(ids)), 'Duplicate component IDs found!'
     names = [it['name'] for it in items]
@@ -977,7 +1121,7 @@ def check_catalog(items: list[dict], domains_meta: list[dict]) -> None:
     assert len(used_motifs) == len(SC.MOTIF_DRAWERS), f'Unused motifs: {set(SC.MOTIF_DRAWERS) - used_motifs}'
     assert os.path.isfile(JSON_OUT) and os.path.isfile(TS_OUT) and os.path.isfile(STATS_OUT), 'Missing generated catalog files'
     sz_json = os.path.getsize(JSON_OUT)
-    assert sz_json < 3_000_000, f'JSON catalog too large: {sz_json:,} bytes'
+    assert sz_json < 3_500_000, f'JSON catalog too large: {sz_json:,} bytes'
     disk_json = json.load(open(JSON_OUT, encoding='utf-8'))
     assert disk_json.get('v') == 2 and disk_json.get('total') == len(items), f"JSON out of sync: {disk_json.get('total')} vs {len(items)}"
     disk_ids = [x[0] for x in disk_json.get('items', [])]

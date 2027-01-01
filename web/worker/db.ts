@@ -42,6 +42,42 @@ export type VideoShareRow = {
   updated_at: string;
 };
 
+export type WatermarkPosition =
+  | 'top_left'
+  | 'top_right'
+  | 'bottom_left'
+  | 'bottom_right'
+  | 'top_center'
+  | 'bottom_center';
+
+export type ChannelRow = {
+  id: string;
+  owner_id: string;
+  name: string;
+  logo_data: string;
+  logo_mime: string;
+  logo_token: string;
+  default_position: WatermarkPosition;
+  default_opacity: number;
+  default_scale: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ChannelMetaRow = {
+  id: string;
+  owner_id: string;
+  name: string;
+  has_logo: number;
+  logo_mime: string;
+  logo_token: string;
+  default_position: WatermarkPosition;
+  default_opacity: number;
+  default_scale: number;
+  created_at: string;
+  updated_at: string;
+};
+
 export class StudioSqlite extends DurableObject<any> {
   constructor(ctx: DurableObjectState, env: unknown) {
     super(ctx, env);
@@ -100,6 +136,21 @@ export class StudioSqlite extends DurableObject<any> {
       );
       CREATE INDEX IF NOT EXISTS idx_shares_owner ON video_shares(owner_id, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_shares_video ON video_shares(engine, video_id);
+
+      CREATE TABLE IF NOT EXISTS channels (
+        id TEXT PRIMARY KEY,
+        owner_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        logo_data TEXT NOT NULL DEFAULT '',
+        logo_mime TEXT NOT NULL DEFAULT 'image/png',
+        logo_token TEXT NOT NULL DEFAULT '',
+        default_position TEXT NOT NULL DEFAULT 'top_right',
+        default_opacity REAL NOT NULL DEFAULT 0.85,
+        default_scale REAL NOT NULL DEFAULT 0.22,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS idx_channels_owner ON channels(owner_id, created_at DESC);
     `);
   }
 
@@ -461,6 +512,131 @@ export class StudioSqlite extends DurableObject<any> {
   deleteSharesByVideo(engine: string, videoId: string): void {
     this.ctx.storage.sql.exec('DELETE FROM video_shares WHERE engine = ? AND video_id = ?', engine, videoId);
   }
+
+  // ---------- CHANNELS / WATERMARK SHARD ----------
+  listChannelsByOwner(ownerId: string): ChannelMetaRow[] {
+    return this.ctx.storage.sql
+      .exec<ChannelMetaRow>(
+        `SELECT id, owner_id, name,
+                CASE WHEN LENGTH(logo_data) > 0 THEN 1 ELSE 0 END AS has_logo,
+                logo_mime, logo_token, default_position, default_opacity, default_scale,
+                created_at, updated_at
+         FROM channels
+         WHERE owner_id = ?
+         ORDER BY created_at DESC`,
+        ownerId
+      )
+      .toArray();
+  }
+
+  getChannelById(id: string): ChannelRow | null {
+    const rows = this.ctx.storage.sql
+      .exec<ChannelRow>('SELECT * FROM channels WHERE id = ? LIMIT 1', id)
+      .toArray();
+    return rows[0] || null;
+  }
+
+  createChannel(input: {
+    id: string;
+    owner_id: string;
+    name: string;
+    logo_data: string;
+    logo_mime: string;
+    logo_token: string;
+    default_position: WatermarkPosition;
+    default_opacity: number;
+    default_scale: number;
+  }): ChannelMetaRow {
+    const now = new Date().toISOString();
+    this.ctx.storage.sql.exec(
+      `INSERT INTO channels (id, owner_id, name, logo_data, logo_mime, logo_token, default_position, default_opacity, default_scale, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      input.id,
+      input.owner_id,
+      input.name.trim().slice(0, 60),
+      input.logo_data,
+      input.logo_mime || 'image/png',
+      input.logo_token,
+      input.default_position,
+      input.default_opacity,
+      input.default_scale,
+      now,
+      now
+    );
+    return {
+      id: input.id,
+      owner_id: input.owner_id,
+      name: input.name.trim().slice(0, 60),
+      has_logo: input.logo_data.length > 0 ? 1 : 0,
+      logo_mime: input.logo_mime || 'image/png',
+      logo_token: input.logo_token,
+      default_position: input.default_position,
+      default_opacity: input.default_opacity,
+      default_scale: input.default_scale,
+      created_at: now,
+      updated_at: now,
+    };
+  }
+
+  updateChannel(
+    id: string,
+    patch: {
+      name?: string;
+      logo_data?: string;
+      logo_mime?: string;
+      logo_token?: string;
+      default_position?: WatermarkPosition;
+      default_opacity?: number;
+      default_scale?: number;
+    }
+  ): ChannelMetaRow | null {
+    const cur = this.getChannelById(id);
+    if (!cur) return null;
+    const name = patch.name !== undefined ? patch.name.trim().slice(0, 60) : cur.name;
+    const logoData = patch.logo_data !== undefined ? patch.logo_data : cur.logo_data;
+    const logoMime = patch.logo_mime !== undefined ? patch.logo_mime : cur.logo_mime;
+    const logoToken = patch.logo_token !== undefined ? patch.logo_token : cur.logo_token;
+    const defaultPosition = patch.default_position ?? cur.default_position;
+    const defaultOpacity = patch.default_opacity !== undefined ? patch.default_opacity : cur.default_opacity;
+    const defaultScale = patch.default_scale !== undefined ? patch.default_scale : cur.default_scale;
+    const now = new Date().toISOString();
+
+    this.ctx.storage.sql.exec(
+      `UPDATE channels
+       SET name = ?, logo_data = ?, logo_mime = ?, logo_token = ?,
+           default_position = ?, default_opacity = ?, default_scale = ?, updated_at = ?
+       WHERE id = ?`,
+      name,
+      logoData,
+      logoMime,
+      logoToken,
+      defaultPosition,
+      defaultOpacity,
+      defaultScale,
+      now,
+      id
+    );
+    return {
+      id,
+      owner_id: cur.owner_id,
+      name,
+      has_logo: logoData.length > 0 ? 1 : 0,
+      logo_mime: logoMime,
+      logo_token: logoToken,
+      default_position: defaultPosition,
+      default_opacity: defaultOpacity,
+      default_scale: defaultScale,
+      created_at: cur.created_at,
+      updated_at: now,
+    };
+  }
+
+  deleteChannel(id: string): boolean {
+    const cur = this.getChannelById(id);
+    if (!cur) return false;
+    this.ctx.storage.sql.exec('DELETE FROM channels WHERE id = ?', id);
+    return true;
+  }
 }
 
 export interface DbEnv {
@@ -477,6 +653,10 @@ export function catalogDb(env: DbEnv): DurableObjectStub<StudioSqlite> {
 
 export function sharesDb(env: DbEnv): DurableObjectStub<StudioSqlite> {
   return env.STUDIO_DB.get(env.STUDIO_DB.idFromName('shares'));
+}
+
+export function channelsDb(env: DbEnv): DurableObjectStub<StudioSqlite> {
+  return env.STUDIO_DB.get(env.STUDIO_DB.idFromName('channels'));
 }
 
 let _adminSeedDone = false;

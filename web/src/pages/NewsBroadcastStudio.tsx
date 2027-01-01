@@ -26,7 +26,16 @@ import {
   RocketOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
-import { apiFetch, getBrandSettings, getVoiceSettings, MeResponse, MusicTrack } from '../lib/api';
+import {
+  apiFetch,
+  getBrandSettings,
+  getVoiceSettings,
+  getWatermarkPrefs,
+  MeResponse,
+  MusicTrack,
+  saveWatermarkPrefs,
+  WatermarkSelection,
+} from '../lib/api';
 import {
   BROADCAST_COLOR_THEMES,
   MUSIC_OPTIONS_FALLBACK,
@@ -37,6 +46,7 @@ import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
+import { WatermarkSelector } from '../components/WatermarkSelector';
 import { TOTAL_COMPONENTS } from '../data/componentStats';
 
 const ComponentBrowserDrawer = lazy(() =>
@@ -52,6 +62,7 @@ interface Props {
   onJobStarted: (id: string) => void;
   onJobReset: () => void;
   onVideoCreated: () => void;
+  onOpenSettings?: () => void;
 }
 
 type NewsTemplateId = 'news/broadcast-modern' | 'news/editorial-press-doc';
@@ -76,8 +87,14 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
   onJobStarted,
   onJobReset,
   onVideoCreated,
+  onOpenSettings,
 }) => {
   const brandDefaults = getBrandSettings();
+  const [watermark, setWatermark] = useState<WatermarkSelection>(() => getWatermarkPrefs());
+  const handleWatermarkChange = (next: WatermarkSelection) => {
+    setWatermark(next);
+    saveWatermarkPrefs(next);
+  };
   const [templateId, setTemplateId] = useState<NewsTemplateId>('news/broadcast-modern');
   const [colorTheme, setColorTheme] = useState(BROADCAST_COLOR_THEMES[0].id);
   const [editorialPalette, setEditorialPalette] = useState<'crimson_press' | 'noir_ink' | 'slate_news' | 'ivory_times'>('crimson_press');
@@ -153,6 +170,7 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
           auto_media: autoMedia,
           color_theme: colorTheme,
           editorial_palette: editorialPalette,
+          watermark: watermark.enabled ? watermark : { enabled: false },
         }),
       });
       onJobStarted(res.id);
@@ -482,6 +500,8 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
                   <Input value={brandName} onChange={(e) => setBrandName(e.target.value)} placeholder="VD: BẢN TIN 24H" />
                 </Form.Item>
               )}
+
+              <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
 
               <Button
                 type="primary"

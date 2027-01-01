@@ -21,6 +21,7 @@ import kichban as KB
 import sketch_components as SC
 import vp_painter as VP
 import studio_sfx as SFX
+import io_standard as IO
 
 A = os.path.join(HERE, 'assets') + '/'
 W, H, FPS = 1080, 1920, 24
@@ -1675,6 +1676,7 @@ def _expand_long_blocks(blocks):
 
 # =========================================================== chính
 def make(job, outdir):
+    job = IO.normalize_job(job, 'vetay')
     os.makedirs(outdir, exist_ok=True)
     work = os.path.join(outdir, 'tmp'); os.makedirs(work, exist_ok=True)
     TEMPLATE_ID[0] = str(job.get('template_id') or 'classic_whiteboard')
@@ -1838,6 +1840,7 @@ def make(job, outdir):
         if bed is not None:
             mix = mix + bed
             log('Nhạc nền:', nhac, 'âm lượng', job.get('nhac_vol', 50))
+    mix = IO.sanitize_pcm(mix, sr=sr, peak_ceiling=0.92, fade_ms=6.0)
     MIX[0] = mix
     pcm = (mix.clip(-1, 1) * 32767).astype(np.int16)
     voice_wav = os.path.join(work, 'voice.wav')
@@ -1879,8 +1882,13 @@ def make(job, outdir):
     out_mp4 = os.path.join(outdir, 'video.mp4')
     n = int(total * FPS)
     ff = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS),
-                           '-i', '-', '-i', voice_wav, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '21',
-                           '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11',
+                           '-i', '-', '-i', voice_wav,
+                           '-vf', IO.video_vf_standard(W, H),
+                           '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+                           '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-preset', 'ultrafast', '-crf', '21',
+                           '-ar', str(IO.BROADCAST_SR), '-ac', str(IO.BROADCAST_AUDIO_CHANNELS),
+                           '-c:a', 'aac', '-b:a', IO.BROADCAST_AUDIO_BITRATE,
+                           '-af', f'alimiter=limit=0.95,loudnorm=I={IO.BROADCAST_LUFS:.1f}:TP={IO.BROADCAST_TP:.1f}:LRA={IO.BROADCAST_LRA:.1f}',
                            '-shortest', '-movflags', '+faststart', out_mp4], stdin=subprocess.PIPE)
     only = job.get('_frames')
     cover = None
@@ -1982,10 +1990,14 @@ def make(job, outdir):
             Image.fromarray(cover).save(os.path.join(outdir, 'bia.jpg'), quality=88)
     kiem_tra = qa_check(job, blocks, chapters, timeline, out_mp4, total, sr, TAIL)
     slug = re.sub(r'[^a-z0-9]+', '-', KB.khong_dau(title)).strip('-')[:60] or 'video'
-    info = {'ok': True, 'file': f'{slug}.mp4', 'title': title, 'source': d.get('source', ''),
-            'seconds': round(total, 1), 'cells': len(blocks), 'images': [b['image'] for b in blocks],
-            'warnings': d['warnings'], 'voice': USED_VOICE[0] or job.get('voice') or 'auto:nam', 'voices': VOICES,
-            'script': job.get('script', '')[:60000], 'kiem_tra': kiem_tra, 'nhac': job.get('nhac', 'nhe_nhang')}
+    IO.apply_video_watermark(out_mp4, job.get('watermark'), ff=FF, width=W, height=H)
+    info = IO.build_standard_info(
+        {'ok': True, 'file': f'{slug}.mp4', 'title': title, 'source': d.get('source', ''),
+         'seconds': round(total, 1), 'cells': len(blocks), 'images': [b['image'] for b in blocks],
+         'warnings': d['warnings'], 'voice': USED_VOICE[0] or job.get('voice') or 'auto:nam', 'voices': VOICES,
+         'script': job.get('script', '')[:60000], 'kiem_tra': kiem_tra, 'nhac': job.get('nhac', 'nhe_nhang')},
+        engine='vetay', job=job, out_mp4_path=out_mp4, expected_w=W, expected_h=H,
+    )
     json.dump(info, open(os.path.join(outdir, 'info.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     log('Xong', info)
     return info

@@ -13,9 +13,11 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 STEPS = [
-    ('Sync 640+ procedural scenes (shared + web)', ['node', 'scripts/build_scenes.mjs']),
-    ('Sync 5,000+ hand-drawn components (JSON + TS + stats)', [sys.executable, 'scripts/build_components.py']),
-    ('Run full repository health checks', [sys.executable, 'scripts/health_check.py']),
+    ('Sync 12,600+ procedural scenes (shared + web)', ['node', 'scripts/build_scenes.mjs']),
+    ('Sync 1,500+ Vietnamese characters (shared + web)', ['node', 'scripts/build_characters.mjs']),
+    ('Sync 12,288+ hand-drawn components (JSON + TS + stats)', [sys.executable, '-X', 'utf8', 'scripts/build_components.py']),
+    ('Sync 14,400+ philosophy scenes & elements (JSON + TS)', [sys.executable, '-X', 'utf8', 'scripts/build_philosophy_catalog.py']),
+    ('Run full repository health checks', [sys.executable, '-X', 'utf8', 'scripts/health_check.py']),
 ]
 
 

@@ -5,8 +5,9 @@ python tong_tai/lam_phim.py kich_ban.txt out [xem|ca|doc|ngang]   dùng giọng 
 import base64, io, json, os, re, subprocess, sys, time, unicodedata
 from pathlib import Path
 import numpy as np
-O = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(O, '..', 'ke_chuyen'))
+O = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(O, '..', 'ke_chuyen')); sys.path.insert(0, os.path.join(O, '..', 'engine'))
 import dung_phim as D
+import io_standard as IO
 from playwright.sync_api import sync_playwright
 FF = D.FF; FPS = 24
 def mo(p, script):
@@ -23,7 +24,7 @@ def phan(tam, n, a, b):  # một tiến trình dựng một khúc hình
     with sync_playwright() as p:
         br, pg, loi, _ = mo(p, d['script']); pg.evaluate('async ([d,e,sb,st])=>{window.SHOW_BRAND=sb;window.TEMPLATE_STYLE=st.template_style||"drama_classic";window.STUDIO_LOOK=st.look;window.STUDIO_TRANS=st.transition;window.SUB_STYLE=st.sub_style;window.STUDIO_FX=st.studio_fx;dung(kb,d);ENV=e;await nap(kb)}', [d['dai'], d['env'], d.get('show_brand', True), d.get('studio', {'template_style': 'drama_classic', 'look': 'studio_paint', 'transition': 'auto', 'sub_style': 'cinema_pill', 'studio_fx': True})]); pg.evaluate('n=>{C.width=n?1920:1080;C.height=n?1080:1920;const sc=document.createElement("canvas");sc.width=n?1280:720;sc.height=n?720:1280;window._SC=sc;window._SG=sc.getContext("2d",{alpha:false})}', ng)
         tw, th = (1920, 1080) if ng else (1080, 1920)
-        f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={tw}:{th}:flags=bilinear,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '21', '-preset', 'ultrafast', '-threads', '2', ra + '.t.mp4'], stdin=subprocess.PIPE)
+        f = subprocess.Popen([FF, '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={tw}:{th}:flags=bilinear,setsar=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-crf', '21', '-preset', 'ultrafast', '-threads', '2', ra + '.t.mp4'], stdin=subprocess.PIPE)
         for i in range(a, b, 30):
             for u in pg.evaluate("([a,n,g,fps])=>{const r=[];for(let i=a;i<n;i++){ve(i/fps,g);_SG.drawImage(C,0,0,_SC.width,_SC.height);r.push(_SC.toDataURL('image/jpeg',.86))}return r}", [i, min(b, i + 30), ng, FPS]): f.stdin.write(base64.b64decode(u.split(',')[1]))
         f.stdin.close(); assert f.wait() == 0 and not loi, loi
@@ -31,6 +32,7 @@ def phan(tam, n, a, b):  # một tiến trình dựng một khúc hình
 def nhanh(x, k):  # kể liền mạch: đọc nhanh hơn một chút, giữ nguyên cao độ
     y = subprocess.run([FF, '-v', 'error', '-f', 'f32le', '-ar', str(D.SR), '-ac', '1', '-i', '-', '-af', f'atempo={k}', '-f', 'f32le', '-'], input=x.astype(np.float32).tobytes(), capture_output=True).stdout; return np.frombuffer(y, np.float32).copy()
 def lam(job, out, gd=None, che='ca'):
+    job = IO.normalize_job(job, 'kich_tinh')
     t0 = time.time(); os.makedirs(out, exist_ok=True); tam = f'{out}/_tam'; os.makedirs(tam, exist_ok=True); kt = []
     show_brand = job.get('show_brand', True) is not False
     studio_cfg = {
@@ -58,11 +60,13 @@ def lam(job, out, gd=None, che='ca'):
         for c in chay[:]:
             if c.poll() is not None: chay.remove(c); assert c.returncode == 0, 'Lỗi khi dựng hình'; D.log(f'  còn {len(viec) + len(chay)} khúc ({time.time() - t0:.0f}s)')
     ten = re.sub(r'[^a-z0-9]+', '_', unicodedata.normalize('NFD', kb['ten'].lower().replace('đ', 'd')).encode('ascii', 'ignore').decode()).strip('_')[:50] or 'phim'; tep = {}
-    aac = f'{tam}/tieng.m4a'; subprocess.run([FF, '-v', 'error', '-y', '-i', w, '-af', 'loudnorm=I=-15:TP=-1.5', '-ar', '44100', '-c:a', 'aac', '-b:a', '160k', aac], check=True)
+    aac = f'{tam}/tieng.m4a'; IO.master_audio_to_m4a(w, aac, ff=FF, target_lufs=IO.BROADCAST_LUFS, true_peak=IO.BROADCAST_TP, lra=IO.BROADCAST_LRA, bitrate=IO.BROADCAST_AUDIO_BITRATE, channels=IO.BROADCAST_AUDIO_CHANNELS, sr=IO.BROADCAST_SR)
     for n in ban:
         ds = sorted(f for f in os.listdir(tam) if f.startswith(n + '_') and f.endswith('.mp4') and not f.endswith('.t.mp4')); open(f'{tam}/{n}.txt', 'w').write(''.join(f"file '{f}'\n" for f in ds)); tep[n] = ten + ('_ngang_16x9' if n == 'ngang' else '') + '.mp4'
         subprocess.run([FF, '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', f'{tam}/{n}.txt', '-i', aac, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-shortest', '-movflags', '+faststart', f'{out}/{tep[n]}'], check=True)
-    return {'ok': True, 'loai': 'kich_tinh', 'kieu': kb['kieu'], 'title': kb['ten'], 'seconds': round(tl['T'], 1), 'file': tep.get('doc') or tep.get('ngang'), 'file_ngang': tep.get('ngang', ''), 'co_doc': 'doc' in tep, 'canh_bao': kb['bao'], 'bai': kb['bai'][:3000], 'doc_chua_ro': [k['cau'] for k in kt if k['diem'] < .8][:20], 'cau_mat_tieng': [k['cau'] for k in kt if k.get('mat_tieng')][:20], 'chua_kiem_giong': any(k.get('chua_kiem') for k in kt), 'phut_dung': round((time.time() - t0) / 60, 1), 'script': job['script']}
+        IO.apply_video_watermark(f'{out}/{tep[n]}', job.get('watermark'), ff=FF, width=1920 if n == 'ngang' else 1080, height=1080 if n == 'ngang' else 1920)
+    _main_n = 'doc' if 'doc' in tep else 'ngang'
+    return IO.build_standard_info({'ok': True, 'loai': 'kich_tinh', 'kieu': kb['kieu'], 'title': kb['ten'], 'seconds': round(tl['T'], 1), 'file': tep.get('doc') or tep.get('ngang'), 'file_ngang': tep.get('ngang', ''), 'co_doc': 'doc' in tep, 'canh_bao': kb['bao'], 'bai': kb['bai'][:3000], 'doc_chua_ro': [k['cau'] for k in kt if k['diem'] < .8][:20], 'cau_mat_tieng': [k['cau'] for k in kt if k.get('mat_tieng')][:20], 'chua_kiem_giong': any(k.get('chua_kiem') for k in kt), 'phut_dung': round((time.time() - t0) / 60, 1), 'script': job['script']}, engine='kich_tinh', job=job, out_mp4_path=f'{out}/{tep[_main_n]}', expected_w=1080 if _main_n == 'doc' else 1920, expected_h=1920 if _main_n == 'doc' else 1080)
 if __name__ == '__main__':
     if sys.argv[1] == '--phan': phan(sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])); sys.exit()
     f, out = sys.argv[1:3]; che = sys.argv[3] if len(sys.argv) > 3 else 'ca'; os.makedirs(out, exist_ok=True)

@@ -51,6 +51,12 @@ export const MUSIC_OPTIONS_FALLBACK = [
   { key: 'the_thao', ten: 'Thể thao & Bứt phá', mo_ta: 'Gym, kỷ luật, năng lượng cao' },
   { key: 'sang_trong', ten: 'Sang trọng & Lifestyle', mo_ta: 'Bất động sản, penthouse, xe sang, thời trang' },
   { key: 'hai_huoc', ten: 'Vui nhộn & Hài hước', mo_ta: 'Ẩm thực, bắt trend, đời thường dí dỏm' },
+  { key: 'podcast_tam_su', ten: 'Podcast & Tâm sự', mo_ta: 'Rhodes ấm chậm, kể chuyện, góc suy ngẫm' },
+  { key: 'tai_chinh_kinh_te', ten: 'Tài chính & Kinh tế', mo_ta: 'Nhịp xung điềm tĩnh, phân tích thị trường & đầu tư' },
+  { key: 'chua_lanh_thien', ten: 'Chữa lành & Thiền định', mo_ta: 'Pad tĩnh lặng không trống, chuông ngũ cung thư giãn' },
+  { key: 'ban_hang_chot_don', ten: 'Bán hàng & Chốt đơn', mo_ta: 'Năng lượng cao bắt tai cho promo & livestream' },
+  { key: 'hanh_dong_ruot_duoi', ten: 'Hành động & Rượt đuổi', mo_ta: 'Bass 16th dồn dập hợp cao trào & lật kèo kịch tính' },
+  { key: 'hoc_tap_tap_trung', ten: 'Học tập & Tập trung', mo_ta: 'Lo-fi đều nhẹ không gắt, hợp bài giảng & hướng dẫn' },
   { key: 'tat', ten: 'Tắt nhạc nền', mo_ta: 'Chỉ giữ giọng đọc và hiệu ứng âm thanh' },
 ];
 

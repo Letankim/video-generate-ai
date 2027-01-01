@@ -27,8 +27,20 @@ import {
   verifyShareUnlock,
 } from './auth';
 import {
+  buildAnimeJob,
+  buildDramaJob,
+  buildNewsJob,
+  buildPhilosophyJob,
+  buildStoryJob,
+  buildWhiteboardJob,
+  normalizeWatermarkJob,
+  normalizeWatermarkPosition,
+  WatermarkJobConfig,
+} from './jobSchema';
+import {
   authDb,
   catalogDb,
+  channelsDb,
   ensureAdminSeeded,
   sharesDb,
   StudioSqlite,
@@ -81,6 +93,24 @@ function jsonWithCookies(data: unknown, cookies: string[], status = 200): Respon
 }
 
 const errRes = (msg: string, status = 400) => jsonRes({ error: msg }, status);
+
+async function resolveWatermarkForDispatch(
+  env: Env,
+  currentUser: AuthUserPublic,
+  rawWm: any,
+  origin: string
+): Promise<WatermarkJobConfig | undefined> {
+  if (!rawWm || rawWm.enabled !== true) return undefined;
+  const chId = String(rawWm.channel_id || '').trim();
+  if (chId && /^ch_[a-z0-9]+$/.test(chId)) {
+    const row = await channelsDb(env).getChannelById(chId);
+    if (row && (row.owner_id === currentUser.id || currentUser.role === 'admin')) {
+      const logoUrl = row.logo_data ? `${origin}/wmlogo/${row.id}/${row.logo_token}` : '';
+      return normalizeWatermarkJob(rawWm, { id: row.id, name: row.name, logoUrl });
+    }
+  }
+  return normalizeWatermarkJob(rawWm, null);
+}
 
 function enginePrefix(engine: string): string | null {
   if (engine === 'vetay') return 'job';
@@ -666,6 +696,24 @@ export default {
       return jsonWithCookies({ ok: true }, clearSessionCookies());
     }
 
+    // Public signed channel watermark logo endpoint (fetched by browser previews & GitHub Actions renderers)
+    const wmLogoMatch = p.match(/^\/wmlogo\/(ch_[a-z0-9]+)\/([a-f0-9]{16,64})$/);
+    if (wmLogoMatch && req.method === 'GET') {
+      const ch = await channelsDb(env).getChannelById(wmLogoMatch[1]);
+      if (!ch || !ch.logo_data || ch.logo_token !== wmLogoMatch[2]) {
+        return new Response('Not found', { status: 404 });
+      }
+      const binStr = atob(ch.logo_data);
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      return new Response(bytes, {
+        headers: {
+          'content-type': ch.logo_mime || 'image/png',
+          'cache-control': 'public, max-age=86400',
+        },
+      });
+    }
+
     // Public shared scene & character engine assets for live Studio previews (zero secret data)
     if (
       p === '/shared/scene_data.js' ||
@@ -1212,35 +1260,130 @@ export default {
         return jsonRes({ ok: true, mode: 'rerun', jobId });
       }
 
+      // ---------- CHANNELS & WATERMARK LOGOS ----------
+      if (p === '/api/channels' && req.method === 'GET') {
+        const rows = await channelsDb(env).listChannelsByOwner(currentUser.id);
+        return jsonRes({
+          ok: true,
+          channels: rows.map((c) => ({
+            id: c.id,
+            name: c.name,
+            hasLogo: c.has_logo > 0,
+            logoUrl: c.has_logo > 0 ? `/wmlogo/${c.id}/${c.logo_token}` : '',
+            defaultPosition: c.default_position,
+            defaultOpacity: c.default_opacity,
+            defaultScale: c.default_scale,
+            createdAt: c.created_at,
+            updatedAt: c.updated_at,
+          })),
+        });
+      }
+      if (p === '/api/channels' && req.method === 'POST') {
+        const d = (await req.json().catch(() => ({}))) as any;
+        const name = String(d.name || '').trim().slice(0, 60);
+        if (!name) return errRes('Vui lòng nhập tên kênh.');
+        let logoData = '';
+        let logoMime = 'image/png';
+        if (d.logoBase64) {
+          const rawB64 = String(d.logoBase64).replace(/^data:image\/(png|jpeg|jpg|webp);base64,/i, '');
+          if (rawB64.length > 2_100_000) return errRes('Ảnh logo quá lớn (tối đa ~1.5 MB).');
+          logoData = rawB64;
+          const mMime = String(d.logoMime || '').toLowerCase();
+          logoMime = mMime === 'image/jpeg' || mMime === 'image/webp' ? mMime : 'image/png';
+        }
+        const chId = 'ch_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const logoToken = generateRandomToken(12);
+        const created = await channelsDb(env).createChannel({
+          id: chId,
+          owner_id: currentUser.id,
+          name,
+          logo_data: logoData,
+          logo_mime: logoMime,
+          logo_token: logoToken,
+          default_position: normalizeWatermarkPosition(d.defaultPosition, 'top_right'),
+          default_opacity: Math.max(0.15, Math.min(1.0, Number(d.defaultOpacity ?? 0.85) || 0.85)),
+          default_scale: Math.max(0.08, Math.min(0.35, Number(d.defaultScale ?? 0.22) || 0.22)),
+        });
+        return jsonRes({
+          ok: true,
+          channel: {
+            id: created.id,
+            name: created.name,
+            hasLogo: created.has_logo > 0,
+            logoUrl: created.has_logo > 0 ? `/wmlogo/${created.id}/${created.logo_token}` : '',
+            defaultPosition: created.default_position,
+            defaultOpacity: created.default_opacity,
+            defaultScale: created.default_scale,
+            createdAt: created.created_at,
+            updatedAt: created.updated_at,
+          },
+        }, 201);
+      }
+      m = p.match(/^\/api\/channels\/(ch_[a-z0-9]+)$/);
+      if (m && req.method === 'PUT') {
+        const chId = m[1];
+        const existing = await channelsDb(env).getChannelById(chId);
+        if (!existing) return errRes('Không tìm thấy kênh.', 404);
+        if (existing.owner_id !== currentUser.id && currentUser.role !== 'admin') {
+          return errRes('Không có quyền sửa kênh này.', 403);
+        }
+        const d = (await req.json().catch(() => ({}))) as any;
+        const patch: any = {};
+        if (d.name !== undefined) {
+          const cleanName = String(d.name || '').trim().slice(0, 60);
+          if (!cleanName) return errRes('Tên kênh không được để trống.');
+          patch.name = cleanName;
+        }
+        if (d.defaultPosition !== undefined) patch.default_position = normalizeWatermarkPosition(d.defaultPosition, existing.default_position);
+        if (d.defaultOpacity !== undefined) patch.default_opacity = Math.max(0.15, Math.min(1.0, Number(d.defaultOpacity) || 0.85));
+        if (d.defaultScale !== undefined) patch.default_scale = Math.max(0.08, Math.min(0.35, Number(d.defaultScale) || 0.22));
+        if (d.removeLogo === true) {
+          patch.logo_data = '';
+          patch.logo_token = generateRandomToken(12);
+        } else if (d.logoBase64) {
+          const rawB64 = String(d.logoBase64).replace(/^data:image\/(png|jpeg|jpg|webp);base64,/i, '');
+          if (rawB64.length > 2_100_000) return errRes('Ảnh logo quá lớn (tối đa ~1.5 MB).');
+          patch.logo_data = rawB64;
+          const mMime = String(d.logoMime || '').toLowerCase();
+          patch.logo_mime = mMime === 'image/jpeg' || mMime === 'image/webp' ? mMime : 'image/png';
+          patch.logo_token = generateRandomToken(12);
+        }
+        const updated = await channelsDb(env).updateChannel(chId, patch);
+        if (!updated) return errRes('Không cập nhật được kênh.', 500);
+        return jsonRes({
+          ok: true,
+          channel: {
+            id: updated.id,
+            name: updated.name,
+            hasLogo: updated.has_logo > 0,
+            logoUrl: updated.has_logo > 0 ? `/wmlogo/${updated.id}/${updated.logo_token}` : '',
+            defaultPosition: updated.default_position,
+            defaultOpacity: updated.default_opacity,
+            defaultScale: updated.default_scale,
+            createdAt: updated.created_at,
+            updatedAt: updated.updated_at,
+          },
+        });
+      }
+      if (m && req.method === 'DELETE') {
+        const chId = m[1];
+        const existing = await channelsDb(env).getChannelById(chId);
+        if (!existing) return errRes('Không tìm thấy kênh.', 404);
+        if (existing.owner_id !== currentUser.id && currentUser.role !== 'admin') {
+          return errRes('Không có quyền xóa kênh này.', 403);
+        }
+        await channelsDb(env).deleteChannel(chId);
+        return jsonRes({ ok: true });
+      }
+
       // ---------- WHITEBOARD ENGINE ----------
       if (p === '/api/tao' && req.method === 'POST') {
         const d = (await req.json()) as any;
         const script = String(d.script || '');
         if (script.trim().length < 20) return errRes('Kịch bản quá ngắn (tối thiểu 20 ký tự).');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const job = JSON.stringify({
-          id,
-          script,
-          voice: d.voice || 'vina:auto:nam',
-          phone: String(d.phone || '').slice(0, 60),
-          brand: String(d.brand || env.STUDIO_NAME || 'AI VIDEO STUDIO PRO').slice(0, 40),
-          cta: d.cta !== false,
-          nhac: String(d.nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
-          nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
-          toc_do: Math.max(0.75, Math.min(1.45, Number(d.toc_do ?? 1.0) || 1.0)),
-          voice_style: ['storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'storyteller_pro',
-          elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
-          tu_nhien: d.tu_nhien !== false,
-          mau: d.mau === 'it' ? 'it' : 'het',
-          paper_style: ['paper', 'whiteboard', 'kraft', 'notebook', 'chalkboard', 'sketch_cream'].includes(d.paper_style) ? d.paper_style : 'paper',
-          template_id: ['classic_whiteboard', 'creative/sketch-cards-explainer', 'creative/editorial-mindmap', 'creative/dark-chalk-explainer'].includes(d.template_id) ? d.template_id : 'classic_whiteboard',
-          painter_mode: d.painter_mode === 'classic' ? 'classic' : 'vp3stage',
-          look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
-          transition: ['auto', 'paper_flip', 'whip_pan', 'cinema_fade', 'shutter_wipe', 'iris_focus'].includes(d.transition) ? d.transition : 'auto',
-          sub_style: ['cinema_pill', 'highlighter', 'clean_stroke'].includes(d.sub_style) ? d.sub_style : 'cinema_pill',
-          studio_fx: d.studio_fx !== false,
-          show_brand: d.show_brand !== false,
-        });
+        const wm = await resolveWatermarkForDispatch(env, currentUser, d.watermark, url.origin);
+        const job = JSON.stringify(buildWhiteboardJob(id, d, env.STUDIO_NAME || 'AI VIDEO STUDIO PRO', wm));
         const r = await gh(env, `/actions/workflows/${WF_WHITEBOARD}/dispatches`, {
           method: 'POST',
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
@@ -1346,27 +1489,8 @@ export default {
         const script = String(d.script || '');
         if (script.trim().length < 20) return errRes('Kịch bản quá ngắn.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const job = JSON.stringify({
-          id,
-          script,
-          nhac: String(d.nhac || 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50),
-          nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
-          voice_engine: String(d.voice || '').startsWith('elevenlabs:') || d.voice_engine === 'elevenlabs' ? 'elevenlabs' : d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : d.voice_engine === 'vina' || String(d.voice || '').startsWith('vina:') ? 'vina' : 'vieneu',
-          voice: String(d.voice || '').slice(0, 80),
-          voice_style: ['storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'storyteller_pro',
-          elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
-          toc_do: Math.max(0.75, Math.min(1.45, Number(d.toc_do ?? 1.0) || 1.0)),
-          look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
-          transition: ['auto', 'paper_flip', 'whip_pan', 'cinema_fade', 'shutter_wipe', 'iris_focus'].includes(d.transition) ? d.transition : 'auto',
-          sub_style: ['cinema_pill', 'highlighter', 'clean_stroke'].includes(d.sub_style) ? d.sub_style : 'cinema_pill',
-          studio_fx: d.studio_fx !== false,
-          show_brand: d.show_brand !== false,
-          kenh: d.show_brand === false ? '' : String(d.kenh ?? env.STUDIO_NAME ?? 'AI Video Studio').slice(0, 60),
-          ghichu: d.show_brand === false ? '' : String(d.ghichu ?? '').slice(0, 80),
-          che: ['yt', 'doi', 'sankhau', 'phim', 'duhoc'].includes(d.che) ? d.che : 'yt',
-          khung: ['doc', 'ngang', 'ca_hai'].includes(d.khung) ? d.khung : 'doc',
-          bia: d.bia ? { k: Number(d.bia.k) || 0, d1: String(d.bia.d1 ?? '').slice(0, 60), d2: String(d.bia.d2 ?? '').slice(0, 60) } : undefined,
-        });
+        const wm = await resolveWatermarkForDispatch(env, currentUser, d.watermark, url.origin);
+        const job = JSON.stringify(buildStoryJob(id, d, env.STUDIO_NAME || 'AI Video Studio', wm));
         const r = await gh(env, `/actions/workflows/${WF_STORY}/dispatches`, {
           method: 'POST',
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
@@ -1438,24 +1562,8 @@ export default {
         const script = String(d.script || '');
         if (script.trim().length < 20) return errRes('Kịch bản quá ngắn.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const job = JSON.stringify({
-          id,
-          script,
-          khung: ['doc', 'ngang', 'ca'].includes(d.khung) ? d.khung : 'doc',
-          nhac: String(d.nhac || 'kich_tinh').replace(/[^a-z0-9_]/g, '').slice(0, 50),
-          nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 50) || 0)),
-          template_style: d.template_style === 'paper_cutout_25d' ? 'paper_cutout_25d' : 'drama_classic',
-          voice_engine: String(d.voice || '').startsWith('elevenlabs:') || d.voice_engine === 'elevenlabs' ? 'elevenlabs' : d.voice_engine === 'edge' || String(d.voice || '').startsWith('edge:') ? 'edge' : d.voice_engine === 'vina' || String(d.voice || '').startsWith('vina:') ? 'vina' : 'vieneu',
-          voice: String(d.voice || '').slice(0, 80),
-          voice_style: ['storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'storyteller_pro',
-          elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
-          toc_do: Math.max(0.75, Math.min(1.45, Number(d.toc_do ?? 1.0) || 1.0)),
-          look: ['studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast'].includes(d.look) ? d.look : 'studio_paint',
-          transition: ['auto', 'paper_flip', 'whip_pan', 'cinema_fade', 'shutter_wipe', 'iris_focus'].includes(d.transition) ? d.transition : 'auto',
-          sub_style: ['cinema_pill', 'highlighter', 'clean_stroke'].includes(d.sub_style) ? d.sub_style : 'cinema_pill',
-          studio_fx: d.studio_fx !== false,
-          show_brand: d.show_brand !== false,
-        });
+        const wm = await resolveWatermarkForDispatch(env, currentUser, d.watermark, url.origin);
+        const job = JSON.stringify(buildDramaJob(id, d, wm));
         const r = await gh(env, `/actions/workflows/${WF_DRAMA}/dispatches`, {
           method: 'POST',
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
@@ -1506,23 +1614,8 @@ export default {
         const script = String(d.script || '');
         if (script.trim().length < 20) return errRes('Kịch bản bản tin quá ngắn (tối thiểu 20 ký tự).');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const job = JSON.stringify({
-          id,
-          script,
-          template_id: d.template_id === 'news/editorial-press-doc' ? 'news/editorial-press-doc' : 'news/broadcast-modern',
-          color_theme: ['navy_crimson', 'obsidian_amber', 'emerald_slate', 'indigo_cyan', 'burgundy_gold', 'royal_violet', 'graphite_coral', 'sapphire_gold'].includes(d.color_theme) ? d.color_theme : 'navy_crimson',
-          editorial_palette: ['crimson_press', 'noir_ink', 'slate_news', 'ivory_times'].includes(d.editorial_palette) ? d.editorial_palette : 'crimson_press',
-          khung: d.khung === 'ngang' ? 'ngang' : 'doc',
-          nhac: String(d.nhac || 'tin_tuc').replace(/[^a-z0-9_]/g, '').slice(0, 50),
-          nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 45) || 0)),
-          voice: String(d.voice || 'vina:Hải Đăng').slice(0, 80),
-          voice_style: ['storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'news_anchor',
-          elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
-          toc_do: Math.max(0.75, Math.min(1.45, Number(d.toc_do ?? 1.0) || 1.0)),
-          auto_media: d.auto_media !== false,
-          show_brand: d.show_brand !== false,
-          brand: d.show_brand === false ? '' : String(d.brand || '').trim().slice(0, 40),
-        });
+        const wm = await resolveWatermarkForDispatch(env, currentUser, d.watermark, url.origin);
+        const job = JSON.stringify(buildNewsJob(id, d, wm));
         const r = await gh(env, `/actions/workflows/${WF_NEWS}/dispatches`, {
           method: 'POST',
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
@@ -1568,22 +1661,8 @@ export default {
         const script = String(d.script || '');
         if (script.trim().length < 20) return errRes('Kịch bản Triết Lý quá ngắn (tối thiểu 20 ký tự).');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const job = JSON.stringify({
-          id,
-          script,
-          khung: d.khung === 'doc' ? 'doc' : 'ngang',
-          nhac: String(d.nhac || 'triet_ly_dem_khuya').replace(/[^a-z0-9_]/g, '').slice(0, 50),
-          nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 34) || 0)),
-          voice: String(d.voice || 'vina:clone:triet_ly_dem_khuya.wav').slice(0, 80),
-          voice_style: ['storyteller_pro', 'midnight_essay', 'cinematic_drama', 'news_anchor', 'natural'].includes(d.voice_style) ? d.voice_style : 'natural',
-          elevenlabs_voice_id: String(d.elevenlabs_voice_id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64),
-          toc_do: Math.max(0.75, Math.min(1.45, Number(d.toc_do ?? 1.0) || 1.0)),
-          accent_theme: ['amber_cyan', 'violet_ice', 'crimson_gold', 'emerald_mint', 'monochrome_gold', 'cobalt_rose', 'sunset_copper', 'jade_ivory'].includes(d.accent_theme) ? d.accent_theme : 'amber_cyan',
-          host_style: /^[a-z0-9_]{2,40}$/.test(String(d.host_style || '')) ? String(d.host_style) : 'nam_hoodie',
-          host_accessory: /^[a-z0-9_]{2,40}$/.test(String(d.host_accessory || '')) ? String(d.host_accessory) : 'khong',
-          show_brand: d.show_brand !== false,
-          brand: d.show_brand === false ? '' : String(d.brand || 'GÓC SUY NGẪM').trim().slice(0, 42),
-        });
+        const wm = await resolveWatermarkForDispatch(env, currentUser, d.watermark, url.origin);
+        const job = JSON.stringify(buildPhilosophyJob(id, d, wm));
         const r = await gh(env, `/actions/workflows/${WF_PHILOSOPHY}/dispatches`, {
           method: 'POST',
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
@@ -1641,34 +1720,11 @@ export default {
       if (p === '/api/anime/tao' && req.method === 'POST') {
         const d = (await req.json()) as any;
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const shots = Array.isArray(d.shots)
-          ? d.shots.slice(0, 8).map((s: any) => ({
-              scene: String(s.scene || 'van_phong_ai').replace(/[^a-z0-9_]/g, ''),
-              buoi: String(s.buoi || '').replace(/[^a-zA-Z]/g, ''),
-              camera: String(s.camera || 'zoom_in').replace(/[^a-z_]/g, ''),
-              character: String(s.character || 'nam').replace(/[^a-z_]/g, ''),
-              seconds: Math.max(2, Math.min(20, Number(s.seconds) || 4)),
-              title: String(s.title || '').slice(0, 80),
-              sub: String(s.sub || '').slice(0, 120),
-            }))
-          : undefined;
-        const totalSec = shots?.length
-          ? shots.reduce((acc: number, s: any) => acc + s.seconds, 0)
-          : Math.max(4, Math.min(60, Number(d.seconds) || 10));
-        const job = JSON.stringify({
-          id,
-          title: String(d.title || shots?.[0]?.scene || d.scene || 'Anime 3D').slice(0, 80),
-          scene: String(shots?.[0]?.scene || d.scene || 'van_phong_ai').replace(/[^a-z0-9_]/g, ''),
-          buoi: String(d.buoi || '').replace(/[^a-zA-Z]/g, ''),
-          camera: String(d.camera || 'zoom_in').replace(/[^a-z_]/g, ''),
-          character: String(d.character || 'nam').replace(/[^a-z_]/g, ''),
-          seconds: totalSec,
-          shots,
-          captions: Array.isArray(d.captions) ? d.captions.slice(0, 12) : [],
-          nhac: String(d.nhac || 'cong_nghe').replace(/[^a-z0-9_]/g, '').slice(0, 50),
-          nhac_vol: Math.max(0, Math.min(100, Number(d.nhac_vol ?? 55) || 0)),
-          brand: String(d.brand || env.STUDIO_NAME || 'AI VIDEO STUDIO').slice(0, 40),
-        });
+        const wm = await resolveWatermarkForDispatch(env, currentUser, d.watermark, url.origin);
+        const animePayload = buildAnimeJob(id, d, env.STUDIO_NAME || 'AI VIDEO STUDIO', wm);
+        const totalSec = animePayload.seconds;
+        const shots = animePayload.shots;
+        const job = JSON.stringify(animePayload);
         const r = await gh(env, `/actions/workflows/${WF_ANIME}/dispatches`, {
           method: 'POST',
           body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),

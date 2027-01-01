@@ -2010,6 +2010,8 @@ def _vieneu_infer_safe(
 
 def _write_pcm16_wav(path: str, wav_np, sr: int):
     x = np.asarray(wav_np, dtype=np.float32).flatten()
+    if x.size and not np.all(np.isfinite(x)):
+        x = np.nan_to_num(x, nan=0.0, posinf=0.0, neginf=0.0)
     pk = float(np.max(np.abs(x))) if x.size else 0.0
     if pk > 0.95:
         x = x * (0.94 / pk)

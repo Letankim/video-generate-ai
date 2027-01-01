@@ -255,3 +255,196 @@ export function recordUsedHistory(title?: string, scenes?: string[]) {
   const uniqueScenes = [...new Set(mergedScenes)].slice(0, 18);
   localStorage.setItem('aivs_history', JSON.stringify({ titles, scenes: uniqueScenes }));
 }
+
+export type WatermarkPosition =
+  | 'top_left'
+  | 'top_right'
+  | 'bottom_left'
+  | 'bottom_right'
+  | 'top_center'
+  | 'bottom_center';
+
+export const WATERMARK_POSITION_OPTIONS: { value: WatermarkPosition; label: string }[] = [
+  { value: 'top_right', label: 'Góc trên phải' },
+  { value: 'top_left', label: 'Góc trên trái' },
+  { value: 'top_center', label: 'Chính giữa phía trên' },
+  { value: 'bottom_right', label: 'Góc dưới phải' },
+  { value: 'bottom_left', label: 'Góc dưới trái' },
+  { value: 'bottom_center', label: 'Chính giữa phía dưới' },
+];
+
+export interface ChannelProfile {
+  id: string;
+  name: string;
+  hasLogo: boolean;
+  logoUrl: string;
+  defaultPosition: WatermarkPosition;
+  defaultOpacity: number;
+  defaultScale: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WatermarkSelection {
+  enabled: boolean;
+  channel_id: string;
+  position: WatermarkPosition;
+  opacity: number;
+  scale: number;
+}
+
+export const DEFAULT_WATERMARK_SELECTION: WatermarkSelection = {
+  enabled: false,
+  channel_id: '',
+  position: 'top_right',
+  opacity: 0.85,
+  scale: 0.22,
+};
+
+export function getWatermarkPrefs(): WatermarkSelection {
+  try {
+    const raw = localStorage.getItem('aivs_watermark');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        ...DEFAULT_WATERMARK_SELECTION,
+        ...parsed,
+        enabled: parsed?.enabled === true,
+        opacity: Math.max(0.15, Math.min(1.0, Number(parsed?.opacity ?? 0.85) || 0.85)),
+        scale: Math.max(0.08, Math.min(0.35, Number(parsed?.scale ?? 0.22) || 0.22)),
+      };
+    }
+  } catch {}
+  return { ...DEFAULT_WATERMARK_SELECTION };
+}
+
+export function saveWatermarkPrefs(wm: WatermarkSelection) {
+  try {
+    localStorage.setItem('aivs_watermark', JSON.stringify(wm));
+  } catch {}
+}
+
+export async function fetchChannels(): Promise<ChannelProfile[]> {
+  const res = await apiFetch<{ ok: boolean; channels: ChannelProfile[] }>('/api/channels');
+  return Array.isArray(res.channels) ? res.channels : [];
+}
+
+export async function createChannel(payload: {
+  name: string;
+  logoBase64?: string;
+  logoMime?: string;
+  defaultPosition: WatermarkPosition;
+  defaultOpacity: number;
+  defaultScale: number;
+}): Promise<ChannelProfile> {
+  const res = await apiFetch<{ ok: boolean; channel: ChannelProfile }>('/api/channels', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return res.channel;
+}
+
+export async function updateChannel(
+  id: string,
+  payload: {
+    name?: string;
+    logoBase64?: string;
+    logoMime?: string;
+    removeLogo?: boolean;
+    defaultPosition?: WatermarkPosition;
+    defaultOpacity?: number;
+    defaultScale?: number;
+  }
+): Promise<ChannelProfile> {
+  const res = await apiFetch<{ ok: boolean; channel: ChannelProfile }>(`/api/channels/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return res.channel;
+}
+
+export async function deleteChannel(id: string): Promise<void> {
+  await apiFetch(`/api/channels/${id}`, { method: 'DELETE' });
+}
+
+/**
+ * Resize uploaded logo preserving PNG/WebP alpha transparency so transparent
+ * watermarks never turn black/white. Max longest side 1400px, max ~1.5 MB.
+ */
+export function compressLogoFile(
+  file: File,
+  maxSide = 1400
+): Promise<{ dataUrl: string; base64: string; mime: 'image/png' | 'image/jpeg' | 'image/webp'; width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Không đọc được tệp logo.'));
+    reader.onload = () => {
+      const src = String(reader.result || '');
+      const img = new Image();
+      img.onerror = () => reject(new Error('Tệp ảnh không hợp lệ hoặc bị lỗi.'));
+      img.onload = () => {
+        const origW = img.naturalWidth || img.width;
+        const origH = img.naturalHeight || img.height;
+        if (!origW || !origH) {
+          reject(new Error('Không đọc được kích thước logo.'));
+          return;
+        }
+        const ratio = Math.min(1, maxSide / Math.max(origW, origH));
+        const w = Math.max(1, Math.round(origW * ratio));
+        const h = Math.max(1, Math.round(origH * ratio));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Trình duyệt không hỗ trợ xử lý ảnh canvas.'));
+          return;
+        }
+        ctx.clearRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const isJpeg = file.type === 'image/jpeg' || file.type === 'image/jpg' || /\.jpe?g$/i.test(file.name);
+        const preferredMime: 'image/png' | 'image/jpeg' | 'image/webp' = isJpeg
+          ? 'image/jpeg'
+          : file.type === 'image/webp' || /\.webp$/i.test(file.name)
+          ? 'image/webp'
+          : 'image/png';
+
+        let outMime = preferredMime;
+        let dataUrl = canvas.toDataURL(outMime, outMime === 'image/png' ? undefined : 0.92);
+        let base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+
+        // If PNG still exceeds ~1.5 MB base64 budget, try WebP (keeps alpha) then smaller scale
+        if (base64.length > 2_000_000 && outMime === 'image/png') {
+          outMime = 'image/webp';
+          dataUrl = canvas.toDataURL('image/webp', 0.9);
+          base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+        }
+        if (base64.length > 2_050_000) {
+          const shrink = Math.min(0.75, Math.sqrt(1_600_000 / base64.length));
+          const sw = Math.max(120, Math.round(w * shrink));
+          const sh = Math.max(60, Math.round(h * shrink));
+          const c2 = document.createElement('canvas');
+          c2.width = sw;
+          c2.height = sh;
+          const ctx2 = c2.getContext('2d');
+          if (ctx2) {
+            ctx2.clearRect(0, 0, sw, sh);
+            ctx2.drawImage(img, 0, 0, sw, sh);
+            dataUrl = c2.toDataURL(outMime, outMime === 'image/png' ? undefined : 0.85);
+            base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+            if (base64.length > 2_100_000) {
+              reject(new Error('Ảnh logo quá lớn (vượt quá ~1.5 MB sau khi tối ưu). Vui lòng nén nhỏ hơn.'));
+              return;
+            }
+            resolve({ dataUrl, base64, mime: outMime, width: sw, height: sh });
+            return;
+          }
+        }
+        resolve({ dataUrl, base64, mime: outMime, width: w, height: h });
+      };
+      img.src = src;
+    };
+    reader.readAsDataURL(file);
+  });
+}

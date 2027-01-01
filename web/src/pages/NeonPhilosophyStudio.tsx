@@ -35,7 +35,15 @@ import {
   TeamOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
-import { apiFetch, getVoiceSettings, MeResponse, MusicTrack } from '../lib/api';
+import {
+  apiFetch,
+  getVoiceSettings,
+  getWatermarkPrefs,
+  MeResponse,
+  MusicTrack,
+  saveWatermarkPrefs,
+  WatermarkSelection,
+} from '../lib/api';
 import { MUSIC_OPTIONS_FALLBACK } from '../data/templates';
 import {
   expandPhilosophyScenes,
@@ -65,6 +73,7 @@ import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
+import { WatermarkSelector } from '../components/WatermarkSelector';
 
 interface Props {
   me: MeResponse | null;
@@ -75,6 +84,7 @@ interface Props {
   onJobStarted: (id: string) => void;
   onJobReset: () => void;
   onVideoCreated: () => void;
+  onOpenSettings?: () => void;
 }
 
 const DEFAULT_CLONE_FILE = 'triet_ly_dem_khuya.wav';
@@ -257,8 +267,14 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
   onJobStarted,
   onJobReset,
   onVideoCreated,
+  onOpenSettings,
 }) => {
   const voiceDefaults = getVoiceSettings();
+  const [watermark, setWatermark] = useState<WatermarkSelection>(() => getWatermarkPrefs());
+  const handleWatermarkChange = (next: WatermarkSelection) => {
+    setWatermark(next);
+    saveWatermarkPrefs(next);
+  };
   const [script, setScript] = useState(TEMPLATES[0].script);
   const [aspect, setAspect] = useState<'ngang' | 'doc'>('ngang');
   const [accentTheme, setAccentTheme] = useState(TEMPLATES[0].theme);
@@ -401,6 +417,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
           host_accessory: hostAccessory,
           show_brand: showBrand,
           brand: showBrand ? brandText : '',
+          watermark: watermark.enabled ? watermark : { enabled: false },
         }),
       });
       onJobStarted(res.id);
@@ -707,6 +724,8 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
                 <Input value={brandText} onChange={(e) => setBrandText(e.target.value)} maxLength={42} placeholder="GÓC SUY NGẪM" />
               </Form.Item>
             )}
+
+            <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
 
             <Button
               type="primary"

@@ -41,8 +41,8 @@ const data = JSON.parse(raw);
 const niches = data.niches || [];
 const scenes = data.scenes || [];
 
-if (niches.length < 36) fail(`Expected at least 36 niches, got ${niches.length}`);
-if (scenes.length < 720) fail(`Expected at least 720 base scenes, got ${scenes.length}`);
+if (niches.length < 42) fail(`Expected at least 42 niches, got ${niches.length}`);
+if (scenes.length < 840) fail(`Expected at least 840 base scenes, got ${scenes.length}`);
 
 const nicheIds = new Set();
 for (const n of niches) {

@@ -67,6 +67,14 @@ STUDIO_SFX_KINDS = (
     "card_settle",
     "press_stamp",
     "ui_glass_tick",
+    "notification_ping",
+    "cash_register_soft",
+    "heartbeat_tension",
+    "reveal_shimmer",
+    "typewriter_burst",
+    "glitch_data_snap",
+    "chalk_stroke_soft",
+    "vinyl_warm_drop",
 )
 
 
@@ -218,6 +226,90 @@ def synth(kind: str, sr: int = BASE_SR) -> np.ndarray:
         harm = np.sin(2 * np.pi * 1760.0 * t) * np.exp(-t * 36.0) * 0.35
         att = np.minimum(1.0, t / 0.003)
         sig = _warm_master((bell + harm) * att, peak=0.64, sr=S)
+
+    elif k == "notification_ping":
+        dur = 0.34
+        n = int(S * dur)
+        t = np.arange(n) / S
+        p1 = np.sin(2 * np.pi * 1046.5 * t) * np.exp(-t * 11.0)
+        p2 = np.sin(2 * np.pi * 1568.0 * np.maximum(0.0, t - 0.06)) * np.exp(-np.maximum(0.0, t - 0.06) * 9.5) * (t >= 0.06) * 0.68
+        att = np.minimum(1.0, t / 0.004)
+        sig = _warm_master((p1 + p2) * att, peak=0.64, sr=S)
+
+    elif k == "cash_register_soft":
+        dur = 0.48
+        n = int(S * dur)
+        t = np.arange(n) / S
+        rng = np.random.default_rng(503)
+        drawer = _bandpass(rng.normal(0, 1, n), 10, 48) * np.exp(-t * 24.0) * 1.1
+        b1 = np.sin(2 * np.pi * 1318.5 * np.maximum(0.0, t - 0.04)) * np.exp(-np.maximum(0.0, t - 0.04) * 6.5) * (t >= 0.04)
+        b2 = np.sin(2 * np.pi * 2093.0 * np.maximum(0.0, t - 0.08)) * np.exp(-np.maximum(0.0, t - 0.08) * 5.2) * (t >= 0.08) * 0.7
+        sig = _warm_master(drawer * 0.4 + b1 * 0.7 + b2 * 0.65, peak=0.68, sr=S)
+
+    elif k == "heartbeat_tension":
+        dur = 0.62
+        n = int(S * dur)
+        t = np.arange(n) / S
+        b1 = np.sin(2 * np.pi * np.cumsum(44.0 + 34.0 * np.exp(-t * 18.0)) / S) * np.exp(-t * 14.0)
+        t2 = np.maximum(0.0, t - 0.21)
+        b2 = np.sin(2 * np.pi * np.cumsum(48.0 + 30.0 * np.exp(-t2 * 20.0)) / S) * np.exp(-t2 * 16.0) * (t >= 0.21) * 0.75
+        sig = _warm_master(b1 + b2, peak=0.78, sr=S)
+
+    elif k == "reveal_shimmer":
+        dur = 0.56
+        n = int(S * dur)
+        t = np.arange(n) / S
+        rng = np.random.default_rng(509)
+        freqs = (523.25, 659.25, 783.99, 1046.5, 1318.5)
+        chord = np.zeros(n, dtype=np.float64)
+        for idx_f, ff in enumerate(freqs):
+            d0 = idx_f * 0.045
+            td = np.maximum(0.0, t - d0)
+            chord += np.sin(2 * np.pi * ff * td) * np.exp(-td * 4.2) * (t >= d0) * 0.36
+        air = _bandpass(rng.normal(0, 1, n), 14, 58) * (np.sin(np.pi * t / dur) ** 1.6) * 0.7
+        sig = _warm_master(chord + air, peak=0.66, sr=S)
+
+    elif k == "typewriter_burst":
+        dur = 0.42
+        n = int(S * dur)
+        t = np.arange(n) / S
+        rng = np.random.default_rng(521)
+        sig_raw = np.zeros(n, dtype=np.float64)
+        for k_t in (0.02, 0.09, 0.17, 0.24, 0.33):
+            env = np.exp(-((t - k_t) ** 2) / 0.000045)
+            tap = _bandpass(rng.normal(0, 1, n), 4, 18) * 1.9 + np.sin(2 * np.pi * 1620.0 * t) * 0.22
+            sig_raw += tap * env
+        sig = _warm_master(sig_raw, peak=0.68, sr=S)
+
+    elif k == "glitch_data_snap":
+        dur = 0.22
+        n = int(S * dur)
+        t = np.arange(n) / S
+        rng = np.random.default_rng(523)
+        f = 320.0 + 1800.0 * ((np.floor(t * 48.0) % 5) / 4.0)
+        sq = np.tanh(np.sin(2 * np.pi * np.cumsum(f) / S) * 3.0) * 0.35
+        nz = _bandpass(rng.normal(0, 1, n), 5, 22) * 1.4
+        env = np.sin(np.pi * t / dur) ** 1.2
+        sig = _warm_master((sq + nz) * env, peak=0.66, sr=S)
+
+    elif k == "chalk_stroke_soft":
+        dur = 0.30
+        n = int(S * dur)
+        t = np.arange(n) / S
+        rng = np.random.default_rng(541)
+        grain = _bandpass(rng.normal(0, 1, n), 5, 20) * 2.1
+        mod = 0.72 + 0.28 * np.sin(2 * np.pi * 31.0 * t)
+        env = np.sin(np.pi * (t / dur) ** 0.78) ** 1.15
+        sig = _warm_master(grain * mod * env, peak=0.58, sr=S)
+
+    elif k == "vinyl_warm_drop":
+        dur = 0.44
+        n = int(S * dur)
+        t = np.arange(n) / S
+        rng = np.random.default_rng(547)
+        thump = np.sin(2 * np.pi * np.cumsum(92.0 * np.exp(-t * 14.0) + 38.0) / S) * np.exp(-t * 10.0) * 0.85
+        crackle = _smooth_lp(rng.normal(0, 1, n), 10, passes=2) * np.exp(-t * 5.0) * 0.32
+        sig = _warm_master(thump + crackle, peak=0.72, sr=S)
 
     else:
         return synth("cinema_whoosh", sr=sr)

@@ -1,8 +1,53 @@
-import React, { useState } from 'react';
-import { Button, Card, Col, Form, Input, Row, Select, Space, Tag, Typography, message } from 'antd';
-import { BgColorsOutlined, CheckCircleFilled, LockOutlined, SaveOutlined, ThunderboltOutlined, UserOutlined } from '@ant-design/icons';
-import { SoundOutlined } from '@ant-design/icons';
-import { apiFetch, getAISettings, getBrandSettings, getVoiceSettings, MeResponse, saveAISettings, saveBrandSettings, saveVoiceSettings } from '../lib/api';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Button,
+  Card,
+  Col,
+  Empty,
+  Form,
+  Input,
+  Modal,
+  Popconfirm,
+  Row,
+  Select,
+  Slider,
+  Space,
+  Tag,
+  Typography,
+  message,
+} from 'antd';
+import {
+  BgColorsOutlined,
+  CheckCircleFilled,
+  DeleteOutlined,
+  EditOutlined,
+  LockOutlined,
+  PictureOutlined,
+  PlusOutlined,
+  SaveOutlined,
+  SoundOutlined,
+  ThunderboltOutlined,
+  UploadOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
+import {
+  apiFetch,
+  ChannelProfile,
+  compressLogoFile,
+  createChannel,
+  deleteChannel,
+  fetchChannels,
+  getAISettings,
+  getBrandSettings,
+  getVoiceSettings,
+  MeResponse,
+  saveAISettings,
+  saveBrandSettings,
+  saveVoiceSettings,
+  updateChannel,
+  WATERMARK_POSITION_OPTIONS,
+  WatermarkPosition,
+} from '../lib/api';
 import { VOICE_STYLE_OPTIONS } from '../lib/voiceCatalog';
 import { STUDIO_THEMES, StudioThemeId } from '../lib/themePresets';
 
@@ -23,6 +68,129 @@ export const SettingsPage: React.FC<Props> = ({ me, themeId, onChangeTheme }) =>
   const [elPreviewLoading, setElPreviewLoading] = useState(false);
   const [pwLoading, setPwLoading] = useState(false);
   const [pwForm] = Form.useForm();
+
+  // Multi-channel Watermark management
+  const [channels, setChannels] = useState<ChannelProfile[]>([]);
+  const [chLoading, setChLoading] = useState(false);
+  const [chModalOpen, setChModalOpen] = useState(false);
+  const [chEditing, setChEditing] = useState<ChannelProfile | null>(null);
+  const [chName, setChName] = useState('');
+  const [chPos, setChPos] = useState<WatermarkPosition>('top_right');
+  const [chOpacity, setChOpacity] = useState(0.85);
+  const [chScale, setChScale] = useState(0.22);
+  const [chLogoPreview, setChLogoPreview] = useState('');
+  const [chLogoBase64, setChLogoBase64] = useState('');
+  const [chLogoMime, setChLogoMime] = useState<'image/png' | 'image/jpeg' | 'image/webp'>('image/png');
+  const [chRemoveLogo, setChRemoveLogo] = useState(false);
+  const [chSaving, setChSaving] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const loadChannels = useCallback(async () => {
+    setChLoading(true);
+    try {
+      setChannels(await fetchChannels());
+    } catch {
+      setChannels([]);
+    } finally {
+      setChLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadChannels();
+  }, [loadChannels]);
+
+  const openCreateChannel = () => {
+    setChEditing(null);
+    setChName('');
+    setChPos('top_right');
+    setChOpacity(0.85);
+    setChScale(0.22);
+    setChLogoPreview('');
+    setChLogoBase64('');
+    setChLogoMime('image/png');
+    setChRemoveLogo(false);
+    setChModalOpen(true);
+  };
+
+  const openEditChannel = (ch: ChannelProfile) => {
+    setChEditing(ch);
+    setChName(ch.name);
+    setChPos(ch.defaultPosition);
+    setChOpacity(ch.defaultOpacity);
+    setChScale(ch.defaultScale);
+    setChLogoPreview(ch.hasLogo ? ch.logoUrl : '');
+    setChLogoBase64('');
+    setChLogoMime('image/png');
+    setChRemoveLogo(false);
+    setChModalOpen(true);
+  };
+
+  const handlePickLogoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const processed = await compressLogoFile(file, 1400);
+      setChLogoPreview(processed.dataUrl);
+      setChLogoBase64(processed.base64);
+      setChLogoMime(processed.mime);
+      setChRemoveLogo(false);
+      message.success(`Đã tối ưu logo (${processed.width}×${processed.height}px, giữ nền trong suốt).`);
+    } catch (err: any) {
+      message.error(err?.message || 'Không xử lý được tệp logo.');
+    }
+  };
+
+  const handleSaveChannel = async () => {
+    const cleanName = chName.trim();
+    if (!cleanName) {
+      message.warning('Vui lòng nhập tên kênh.');
+      return;
+    }
+    setChSaving(true);
+    try {
+      if (chEditing) {
+        await updateChannel(chEditing.id, {
+          name: cleanName,
+          defaultPosition: chPos,
+          defaultOpacity: chOpacity,
+          defaultScale: chScale,
+          ...(chLogoBase64 ? { logoBase64: chLogoBase64, logoMime: chLogoMime } : {}),
+          ...(chRemoveLogo ? { removeLogo: true } : {}),
+        });
+        message.success(`Đã cập nhật kênh "${cleanName}"!`);
+      } else {
+        await createChannel({
+          name: cleanName,
+          ...(chLogoBase64 ? { logoBase64: chLogoBase64, logoMime: chLogoMime } : {}),
+          defaultPosition: chPos,
+          defaultOpacity: chOpacity,
+          defaultScale: chScale,
+        });
+        message.success(`Đã thêm kênh "${cleanName}"!`);
+      }
+      setChModalOpen(false);
+      await loadChannels();
+    } catch (err: any) {
+      message.error(err?.message || 'Không lưu được kênh.');
+    } finally {
+      setChSaving(false);
+    }
+  };
+
+  const handleDeleteChannel = async (ch: ChannelProfile) => {
+    try {
+      await deleteChannel(ch.id);
+      message.success(`Đã xóa kênh "${ch.name}"`);
+      await loadChannels();
+    } catch (err: any) {
+      message.error(err?.message || 'Không xóa được kênh.');
+    }
+  };
+
+  const posLabel = (pos: WatermarkPosition) =>
+    WATERMARK_POSITION_OPTIONS.find((x) => x.value === pos)?.label || pos;
 
   const handleSaveVoice = () => {
     saveVoiceSettings(voiceCfg);
@@ -87,6 +255,251 @@ export const SettingsPage: React.FC<Props> = ({ me, themeId, onChangeTheme }) =>
 
   return (
     <Row gutter={[16, 16]}>
+      <Col span={24}>
+        <Card
+          title={
+            <Space>
+              <PictureOutlined style={{ color: '#c48f36' }} />
+              <span>Quản lý Kênh &amp; Logo Watermark (Đa kênh)</span>
+              <Tag color="gold" style={{ margin: 0 }}>{channels.length} kênh</Tag>
+            </Space>
+          }
+          extra={
+            <Button type="primary" icon={<PlusOutlined />} onClick={openCreateChannel}>
+              Thêm kênh mới
+            </Button>
+          }
+          loading={chLoading}
+        >
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 14 }}>
+            Tải sẵn logo PNG trong suốt (hoặc WebP/JPG) cho nhiều kênh riêng biệt. Khi tạo video ở bất kỳ Studio nào, bật công tắc Watermark để chọn đúng logo kênh cần đóng dấu.
+          </Typography.Paragraph>
+          {channels.length === 0 ? (
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description="Chưa có kênh watermark nào. Bấm 'Thêm kênh mới' để tải logo PNG trong suốt."
+            />
+          ) : (
+            <Row gutter={[12, 12]}>
+              {channels.map((ch) => (
+                <Col xs={24} sm={12} md={8} xl={6} key={ch.id}>
+                  <Card
+                    size="small"
+                    styles={{ body: { display: 'flex', flexDirection: 'column', gap: 10, height: '100%' } }}
+                  >
+                    <div
+                      style={{
+                        height: 78,
+                        borderRadius: 8,
+                        backgroundColor: '#111318',
+                        backgroundImage:
+                          'linear-gradient(45deg, rgba(148,163,184,0.16) 25%, transparent 25%), ' +
+                          'linear-gradient(-45deg, rgba(148,163,184,0.16) 25%, transparent 25%), ' +
+                          'linear-gradient(45deg, transparent 75%, rgba(148,163,184,0.16) 75%), ' +
+                          'linear-gradient(-45deg, transparent 75%, rgba(148,163,184,0.16) 75%)',
+                        backgroundSize: '14px 14px',
+                        backgroundPosition: '0 0, 0 7px, 7px -7px, -7px 0',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: 10,
+                      }}
+                    >
+                      {ch.hasLogo ? (
+                        <img
+                          src={ch.logoUrl}
+                          alt={ch.name}
+                          style={{
+                            maxHeight: 54,
+                            maxWidth: '92%',
+                            objectFit: 'contain',
+                            opacity: ch.defaultOpacity,
+                          }}
+                        />
+                      ) : (
+                        <Tag style={{ margin: 0, fontSize: 12 }}>{ch.name}</Tag>
+                      )}
+                    </div>
+                    <Typography.Text strong ellipsis style={{ fontSize: 14 }}>
+                      {ch.name}
+                    </Typography.Text>
+                    <Space wrap size={4}>
+                      <Tag bordered={false} style={{ margin: 0, fontSize: 11 }}>{posLabel(ch.defaultPosition)}</Tag>
+                      <Tag bordered={false} color="blue" style={{ margin: 0, fontSize: 11 }}>
+                        Rõ {Math.round(ch.defaultOpacity * 100)}%
+                      </Tag>
+                      <Tag bordered={false} color="gold" style={{ margin: 0, fontSize: 11 }}>
+                        Cỡ {Math.round(ch.defaultScale * 100)}%
+                      </Tag>
+                    </Space>
+                    <Space style={{ marginTop: 'auto', width: '100%', justifyContent: 'space-between' }}>
+                      <Button size="small" icon={<EditOutlined />} onClick={() => openEditChannel(ch)}>
+                        Sửa
+                      </Button>
+                      <Popconfirm
+                        title={`Xóa kênh "${ch.name}"?`}
+                        okText="Xóa"
+                        cancelText="Hủy"
+                        okButtonProps={{ danger: true }}
+                        onConfirm={() => handleDeleteChannel(ch)}
+                      >
+                        <Button size="small" danger icon={<DeleteOutlined />}>
+                          Xóa
+                        </Button>
+                      </Popconfirm>
+                    </Space>
+                  </Card>
+                </Col>
+              ))}
+            </Row>
+          )}
+        </Card>
+
+        <Modal
+          title={chEditing ? `Chỉnh sửa kênh: ${chEditing.name}` : 'Thêm kênh Watermark mới'}
+          open={chModalOpen}
+          onCancel={() => setChModalOpen(false)}
+          onOk={handleSaveChannel}
+          okText={chEditing ? 'Lưu thay đổi' : 'Tạo kênh'}
+          cancelText="Hủy"
+          confirmLoading={chSaving}
+          width={560}
+        >
+          <Form layout="vertical" style={{ marginTop: 8 }}>
+            <Form.Item label="Tên kênh" required>
+              <Input
+                value={chName}
+                onChange={(e) => setChName(e.target.value)}
+                maxLength={60}
+                placeholder="VD: Chuyên Nói Xàm, AI Studio Official..."
+              />
+            </Form.Item>
+
+            <Form.Item
+              label="Logo Watermark (khuyên dùng PNG nền trong suốt)"
+              extra="Hệ thống tự giữ kênh alpha trong suốt và tối ưu kích thước (tối đa 1400px, ~1.5 MB). Nếu không tải ảnh, video sẽ dùng nhãn chữ tên kênh."
+            >
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept="image/png,image/webp,image/jpeg"
+                style={{ display: 'none' }}
+                onChange={handlePickLogoFile}
+              />
+              <Space wrap style={{ marginBottom: 10 }}>
+                <Button icon={<UploadOutlined />} onClick={() => logoInputRef.current?.click()}>
+                  {chLogoPreview ? 'Đổi tệp logo khác' : 'Chọn tệp logo PNG / WebP / JPG'}
+                </Button>
+                {chLogoPreview && (
+                  <Button
+                    danger
+                    icon={<DeleteOutlined />}
+                    onClick={() => {
+                      setChLogoPreview('');
+                      setChLogoBase64('');
+                      setChRemoveLogo(true);
+                    }}
+                  >
+                    Gỡ logo
+                  </Button>
+                )}
+              </Space>
+
+              <Row gutter={10}>
+                <Col span={12}>
+                  <div
+                    style={{
+                      height: 82,
+                      borderRadius: 8,
+                      background: '#111318',
+                      border: '1px solid rgba(148,163,184,0.28)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: 8,
+                    }}
+                  >
+                    {chLogoPreview ? (
+                      <img
+                        src={chLogoPreview}
+                        alt="Preview dark"
+                        style={{ maxHeight: 52, maxWidth: '92%', objectFit: 'contain', opacity: chOpacity }}
+                      />
+                    ) : (
+                      <Typography.Text style={{ color: '#94a3b8', fontSize: 11 }}>
+                        {chName.trim() || 'Chưa có logo'}
+                      </Typography.Text>
+                    )}
+                    <span style={{ fontSize: 9, color: '#64748b', marginTop: 4 }}>Xem trước nền tối</span>
+                  </div>
+                </Col>
+                <Col span={12}>
+                  <div
+                    style={{
+                      height: 82,
+                      borderRadius: 8,
+                      background: '#F4EFE6',
+                      border: '1px solid rgba(148,163,184,0.35)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: 8,
+                    }}
+                  >
+                    {chLogoPreview ? (
+                      <img
+                        src={chLogoPreview}
+                        alt="Preview light"
+                        style={{ maxHeight: 52, maxWidth: '92%', objectFit: 'contain', opacity: chOpacity }}
+                      />
+                    ) : (
+                      <Typography.Text style={{ color: '#475569', fontSize: 11 }}>
+                        {chName.trim() || 'Chưa có logo'}
+                      </Typography.Text>
+                    )}
+                    <span style={{ fontSize: 9, color: '#64748b', marginTop: 4 }}>Xem trước nền sáng</span>
+                  </div>
+                </Col>
+              </Row>
+            </Form.Item>
+
+            <Form.Item label="Vị trí mặc định khi đóng dấu">
+              <Select
+                value={chPos}
+                onChange={(v) => setChPos(v as WatermarkPosition)}
+                options={WATERMARK_POSITION_OPTIONS}
+              />
+            </Form.Item>
+            <Row gutter={16}>
+              <Col span={12}>
+                <Form.Item label={`Độ rõ mặc định: ${Math.round(chOpacity * 100)}%`}>
+                  <Slider
+                    min={25}
+                    max={100}
+                    step={5}
+                    value={Math.round(chOpacity * 100)}
+                    onChange={(v) => setChOpacity(Number(v) / 100)}
+                  />
+                </Form.Item>
+              </Col>
+              <Col span={12}>
+                <Form.Item label={`Kích thước mặc định: ${Math.round(chScale * 100)}%`}>
+                  <Slider
+                    min={8}
+                    max={30}
+                    step={1}
+                    value={Math.round(chScale * 100)}
+                    onChange={(v) => setChScale(Number(v) / 100)}
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </Form>
+        </Modal>
+      </Col>
+
       <Col xs={24} lg={12}>
         <Card title="Trung tâm Thương hiệu (Commercial Branding)">
           <Form layout="vertical">

@@ -28,12 +28,22 @@ import {
   ThunderboltOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
-import { apiFetch, getBrandSettings, getVoiceSettings, MeResponse, MusicTrack } from '../lib/api';
+import {
+  apiFetch,
+  getBrandSettings,
+  getVoiceSettings,
+  getWatermarkPrefs,
+  MeResponse,
+  MusicTrack,
+  saveWatermarkPrefs,
+  WatermarkSelection,
+} from '../lib/api';
 import { MUSIC_OPTIONS_FALLBACK, WHITEBOARD_TEMPLATES } from '../data/templates';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
+import { WatermarkSelector } from '../components/WatermarkSelector';
 import { TOTAL_COMPONENTS, TOTAL_DOMAINS } from '../data/componentStats';
 
 const ComponentBrowserDrawer = lazy(() =>
@@ -53,6 +63,7 @@ interface Props {
   onJobStarted: (id: string) => void;
   onJobReset: () => void;
   onVideoCreated: () => void;
+  onOpenSettings?: () => void;
 }
 
 interface ParsedCell {
@@ -103,8 +114,14 @@ export const WhiteboardStudio: React.FC<Props> = ({
   onJobStarted,
   onJobReset,
   onVideoCreated,
+  onOpenSettings,
 }) => {
   const brandDefaults = getBrandSettings();
+  const [watermark, setWatermark] = useState<WatermarkSelection>(() => getWatermarkPrefs());
+  const handleWatermarkChange = (next: WatermarkSelection) => {
+    setWatermark(next);
+    saveWatermarkPrefs(next);
+  };
   const [script, setScript] = useState(WHITEBOARD_TEMPLATES[0].script);
   const [voice, setVoice] = useState('vina:Hải Đăng');
   const voiceDefaults = getVoiceSettings();
@@ -200,6 +217,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
           transition: studioStyle.transition,
           sub_style: studioStyle.subStyle,
           studio_fx: studioStyle.studioFx,
+          watermark: watermark.enabled ? watermark : { enabled: false },
         }),
       });
       onJobStarted(res.id);
@@ -577,6 +595,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
                     </Form.Item>
                   </Col>
                 </Row>
+                <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
                 <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
                 <Button
                   type="primary"

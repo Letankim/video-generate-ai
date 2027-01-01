@@ -32,7 +32,16 @@ import {
   ThunderboltOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
-import { apiFetch, getBrandSettings, getVoiceSettings, MeResponse, MusicTrack } from '../lib/api';
+import {
+  apiFetch,
+  getBrandSettings,
+  getVoiceSettings,
+  getWatermarkPrefs,
+  MeResponse,
+  MusicTrack,
+  saveWatermarkPrefs,
+  WatermarkSelection,
+} from '../lib/api';
 import {
   generateCreativeStoryScript,
   MUSIC_OPTIONS_FALLBACK,
@@ -46,6 +55,7 @@ import { AIDirectorModal } from '../components/AIDirectorModal';
 import { VideoPaintEffectsPanel } from '../components/VideoPaintEffectsPanel';
 import { SceneBrowserDrawer } from '../components/SceneBrowserDrawer';
 import { VoiceTagToolbar } from '../components/VoiceTagToolbar';
+import { WatermarkSelector } from '../components/WatermarkSelector';
 import { DEFAULT_STUDIO_STYLE, StudioStyleState } from '../data/studioPresets';
 import { validateStoryScript } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
@@ -60,6 +70,7 @@ interface Props {
   onJobStarted: (id: string) => void;
   onJobReset: () => void;
   onVideoCreated: () => void;
+  onOpenSettings?: () => void;
 }
 
 declare global {
@@ -91,8 +102,14 @@ export const StoryStudio: React.FC<Props> = ({
   onJobStarted,
   onJobReset,
   onVideoCreated,
+  onOpenSettings,
 }) => {
   const brand = getBrandSettings();
+  const [watermark, setWatermark] = useState<WatermarkSelection>(() => getWatermarkPrefs());
+  const handleWatermarkChange = (next: WatermarkSelection) => {
+    setWatermark(next);
+    saveWatermarkPrefs(next);
+  };
   const [script, setScript] = useState(STORY_TEMPLATES[0].script);
   const [mode, setMode] = useState<'yt' | 'phim' | 'sankhau' | 'duhoc'>('yt');
   const [aspect, setAspect] = useState<'doc' | 'ngang' | 'ca_hai'>('doc');
@@ -234,6 +251,7 @@ export const StoryStudio: React.FC<Props> = ({
           transition: studioStyle.transition,
           sub_style: studioStyle.subStyle,
           studio_fx: studioStyle.studioFx,
+          watermark: watermark.enabled ? watermark : { enabled: false },
         }),
       });
       onJobStarted(res.id);
@@ -267,7 +285,7 @@ export const StoryStudio: React.FC<Props> = ({
 
   const handleCopyPrompt = () => {
     navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'ke_chuyen', musicList }));
-    message.success('Đã chép Prompt Kể Chuyện 2D kèm đủ bối cảnh, nhân vật, khối hình & 14 nhạc nền!');
+    message.success(`Đã chép Prompt Kể Chuyện 2D kèm đủ bối cảnh, nhân vật, khối hình & ${MUSIC_OPTIONS_FALLBACK.length - 1} nhạc nền!`);
   };
 
   return (
@@ -476,6 +494,7 @@ export const StoryStudio: React.FC<Props> = ({
                 <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
                   <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
                 </Form.Item>
+                <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
                 <VideoPaintEffectsPanel value={studioStyle} onChange={setStudioStyle} />
                 <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
                   Kết xuất Video 2D MP4

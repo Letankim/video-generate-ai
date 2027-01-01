@@ -18,7 +18,15 @@ import {
   message,
 } from 'antd';
 import { CheckCircleOutlined, CopyOutlined, DeleteOutlined, ImportOutlined, PlusOutlined, RocketOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
-import { apiFetch, getBrandSettings, MeResponse, MusicTrack } from '../lib/api';
+import {
+  apiFetch,
+  getBrandSettings,
+  getWatermarkPrefs,
+  MeResponse,
+  MusicTrack,
+  saveWatermarkPrefs,
+  WatermarkSelection,
+} from '../lib/api';
 import {
   ANIME_3D_PRESETS,
   ANIME_3D_SCENES,
@@ -29,6 +37,7 @@ import { validateAnime3DShots } from '../lib/scriptValidator';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
 import { JobProgressCard } from '../components/JobProgressCard';
 import { AIDirectorModal } from '../components/AIDirectorModal';
+import { WatermarkSelector } from '../components/WatermarkSelector';
 
 interface Props {
   me: MeResponse | null;
@@ -37,10 +46,16 @@ interface Props {
   onJobStarted: (id: string) => void;
   onJobReset: () => void;
   onVideoCreated: () => void;
+  onOpenSettings?: () => void;
 }
 
-export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobStarted, onJobReset, onVideoCreated }) => {
+export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJobStarted, onJobReset, onVideoCreated, onOpenSettings }) => {
   const brand = getBrandSettings();
+  const [watermark, setWatermark] = useState<WatermarkSelection>(() => getWatermarkPrefs());
+  const handleWatermarkChange = (next: WatermarkSelection) => {
+    setWatermark(next);
+    saveWatermarkPrefs(next);
+  };
   const [title, setTitle] = useState(ANIME_3D_PRESETS[0].name);
   const [shots, setShots] = useState<Anime3DShot[]>(ANIME_3D_PRESETS[0].shots);
   const [category, setCategory] = useState<'all' | 'hien_dai' | 'duhoc' | 'cotich'>('all');
@@ -56,7 +71,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
 
   const handleCopyPrompt = () => {
     navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'anime', musicList }));
-    message.success('Đã chép Prompt Anime 3D kèm đủ 39 cảnh 3D, ánh sáng hợp lệ & 14 nhạc nền!');
+    message.success(`Đã chép Prompt Anime 3D kèm đủ 39 cảnh 3D, ánh sáng hợp lệ & ${MUSIC_OPTIONS_FALLBACK.length - 1} nhạc nền!`);
   };
 
   const handleImportJson = () => {
@@ -142,6 +157,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
           nhac: music,
           nhac_vol: musicVol,
           brand: brand.brandName,
+          watermark: watermark.enabled ? watermark : { enabled: false },
         }),
       });
       onJobStarted(res.id);
@@ -374,6 +390,7 @@ export const Anime3DStudio: React.FC<Props> = ({ me, musicList, activeJob, onJob
                     </Form.Item>
                   </Col>
                 </Row>
+                <WatermarkSelector value={watermark} onChange={handleWatermarkChange} onOpenSettings={onOpenSettings} />
                 <Button type="primary" size="large" block className="render-cta-btn" icon={<RocketOutlined />} loading={submitting} onClick={handleRender}>
                   Kết xuất Anime 3D ({shots.length} cảnh · {totalSec.toFixed(1)}s)
                 </Button>

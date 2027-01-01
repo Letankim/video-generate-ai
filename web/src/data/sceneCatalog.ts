@@ -265,6 +265,42 @@ export const LIFE_NICHES: LifeNiche[] = [
     "label": "Đông y, Thiền định & Chữa lành",
     "icon": "🪷",
     "ambDefault": "que"
+  },
+  {
+    "id": "livestream_ban_hang",
+    "label": "Livestream, Kho hàng & Bán hàng số",
+    "icon": "🛒",
+    "ambDefault": "phong"
+  },
+  {
+    "id": "van_phong_cong_so_drama",
+    "label": "Công sở, Nhân sự & Hợp đồng",
+    "icon": "💼",
+    "ambDefault": "phong"
+  },
+  {
+    "id": "nha_tro_sinh_vien",
+    "label": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "icon": "🏠",
+    "ambDefault": "phong"
+  },
+  {
+    "id": "phong_kham_nha_thuoc_vn",
+    "label": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "icon": "💊",
+    "ambDefault": "phong"
+  },
+  {
+    "id": "quan_nhau_am_thuc_dem",
+    "label": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "icon": "🍜",
+    "ambDefault": "pho"
+  },
+  {
+    "id": "khoi_nghiep_cong_nghe_vn",
+    "label": "Khởi nghiệp số, Lab AI & Freelance",
+    "icon": "🚀",
+    "ambDefault": "phong"
   }
 ];
 
@@ -20683,6 +20719,3366 @@ export const BASE_SCENE_CATALOG: SceneDefinition[] = [
       "hành lang tĩnh tâm",
       "hành lang thiền viện",
       "lối đi an nhiên"
+    ]
+  },
+  {
+    "id": "lv_phong_livestream_chot_don_01",
+    "ten": "Phòng livestream chốt đơn (sáng · 1)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "sang",
+    "angle": "wide",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "PHÒNG LIVESTREAM CHỐT ĐƠN #01",
+    "props": [
+      "stream_ringlight",
+      "camera_rig",
+      "warehouse_racks",
+      "fashion_rack"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng livestream chốt đơn sáng",
+      "phong livestream chot don"
+    ]
+  },
+  {
+    "id": "lv_ban_set_up_quay_review_02",
+    "ten": "Bàn set up quay review (chiều · 2)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "chieu",
+    "angle": "left",
+    "floor": "wood",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "BÀN SET UP QUAY REVIEW #02",
+    "props": [
+      "camera_rig",
+      "warehouse_racks",
+      "fashion_rack",
+      "phone_counter"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "bàn set up quay review chiều",
+      "ban set up quay review"
+    ]
+  },
+  {
+    "id": "lv_kho_dong_goi_don_hang_03",
+    "ten": "Kho đóng gói đơn hàng (hoàng hôn · 3)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "hoang_hon",
+    "angle": "right",
+    "floor": "wood",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "KHO ĐÓNG GÓI ĐƠN HÀNG #03",
+    "props": [
+      "warehouse_racks",
+      "fashion_rack",
+      "phone_counter",
+      "pendant_lights"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "kho đóng gói đơn hàng hoàng hôn",
+      "kho dong goi don hang"
+    ]
+  },
+  {
+    "id": "lv_goc_trung_bay_san_pham_live_04",
+    "ten": "Góc trưng bày sản phẩm live (đêm · 4)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "dem",
+    "angle": "corner",
+    "floor": "wood",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "GÓC TRƯNG BÀY SẢN PHẨM LIVE #04",
+    "props": [
+      "fashion_rack",
+      "phone_counter",
+      "pendant_lights",
+      "potted_plant"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "góc trưng bày sản phẩm live đêm",
+      "goc trung bay san pham live"
+    ]
+  },
+  {
+    "id": "lv_phong_dieu_phoi_don_online_05",
+    "ten": "Phòng điều phối đơn online (mưa · 5)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "mua",
+    "angle": "hallway",
+    "floor": "wood",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "PHÒNG ĐIỀU PHỐI ĐƠN ONLINE #05",
+    "props": [
+      "phone_counter",
+      "pendant_lights",
+      "potted_plant",
+      "stream_ringlight"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "phòng điều phối đơn online mưa",
+      "phong dieu phoi don online"
+    ]
+  },
+  {
+    "id": "lv_phong_livestream_chot_don_06",
+    "ten": "Phòng livestream chốt đơn (sáng · 6)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "sang",
+    "angle": "counter",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "PHÒNG LIVESTREAM CHỐT ĐƠN #06",
+    "props": [
+      "pendant_lights",
+      "potted_plant",
+      "stream_ringlight",
+      "camera_rig"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng livestream chốt đơn sáng",
+      "phong livestream chot don"
+    ]
+  },
+  {
+    "id": "lv_ban_set_up_quay_review_07",
+    "ten": "Bàn set up quay review (chiều · 7)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "chieu",
+    "angle": "exterior",
+    "floor": "wood",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "BÀN SET UP QUAY REVIEW #07",
+    "props": [
+      "potted_plant",
+      "stream_ringlight",
+      "camera_rig",
+      "warehouse_racks"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "bàn set up quay review chiều",
+      "ban set up quay review"
+    ]
+  },
+  {
+    "id": "lv_kho_dong_goi_don_hang_08",
+    "ten": "Kho đóng gói đơn hàng (hoàng hôn · 8)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "hoang_hon",
+    "angle": "wide",
+    "floor": "wood",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "KHO ĐÓNG GÓI ĐƠN HÀNG #08",
+    "props": [
+      "stream_ringlight",
+      "camera_rig",
+      "warehouse_racks",
+      "fashion_rack"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "kho đóng gói đơn hàng hoàng hôn",
+      "kho dong goi don hang"
+    ]
+  },
+  {
+    "id": "lv_goc_trung_bay_san_pham_live_09",
+    "ten": "Góc trưng bày sản phẩm live (đêm · 9)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "dem",
+    "angle": "left",
+    "floor": "wood",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "GÓC TRƯNG BÀY SẢN PHẨM LIVE #09",
+    "props": [
+      "camera_rig",
+      "warehouse_racks",
+      "fashion_rack",
+      "phone_counter"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "góc trưng bày sản phẩm live đêm",
+      "goc trung bay san pham live"
+    ]
+  },
+  {
+    "id": "lv_phong_dieu_phoi_don_online_10",
+    "ten": "Phòng điều phối đơn online (mưa · 10)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "mua",
+    "angle": "right",
+    "floor": "wood",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "PHÒNG ĐIỀU PHỐI ĐƠN ONLINE #10",
+    "props": [
+      "warehouse_racks",
+      "fashion_rack",
+      "phone_counter",
+      "pendant_lights"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "phòng điều phối đơn online mưa",
+      "phong dieu phoi don online"
+    ]
+  },
+  {
+    "id": "lv_phong_livestream_chot_don_11",
+    "ten": "Phòng livestream chốt đơn (sáng · 11)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "sang",
+    "angle": "hallway",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "PHÒNG LIVESTREAM CHỐT ĐƠN #11",
+    "props": [
+      "fashion_rack",
+      "phone_counter",
+      "pendant_lights",
+      "potted_plant"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng livestream chốt đơn sáng",
+      "phong livestream chot don"
+    ]
+  },
+  {
+    "id": "lv_ban_set_up_quay_review_12",
+    "ten": "Bàn set up quay review (chiều · 12)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "chieu",
+    "angle": "balcony",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "BÀN SET UP QUAY REVIEW #12",
+    "props": [
+      "phone_counter",
+      "pendant_lights",
+      "potted_plant",
+      "stream_ringlight"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "bàn set up quay review chiều",
+      "ban set up quay review"
+    ]
+  },
+  {
+    "id": "lv_kho_dong_goi_don_hang_13",
+    "ten": "Kho đóng gói đơn hàng (hoàng hôn · 13)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "hoang_hon",
+    "angle": "counter",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "KHO ĐÓNG GÓI ĐƠN HÀNG #13",
+    "props": [
+      "pendant_lights",
+      "potted_plant",
+      "stream_ringlight",
+      "camera_rig"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "kho đóng gói đơn hàng hoàng hôn",
+      "kho dong goi don hang"
+    ]
+  },
+  {
+    "id": "lv_goc_trung_bay_san_pham_live_14",
+    "ten": "Góc trưng bày sản phẩm live (đêm · 14)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "dem",
+    "angle": "exterior",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "GÓC TRƯNG BÀY SẢN PHẨM LIVE #14",
+    "props": [
+      "potted_plant",
+      "stream_ringlight",
+      "camera_rig",
+      "warehouse_racks"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "góc trưng bày sản phẩm live đêm",
+      "goc trung bay san pham live"
+    ]
+  },
+  {
+    "id": "lv_phong_dieu_phoi_don_online_15",
+    "ten": "Phòng điều phối đơn online (mưa · 15)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "mua",
+    "angle": "wide",
+    "floor": "concrete",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "PHÒNG ĐIỀU PHỐI ĐƠN ONLINE #15",
+    "props": [
+      "stream_ringlight",
+      "camera_rig",
+      "warehouse_racks",
+      "fashion_rack"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "phòng điều phối đơn online mưa",
+      "phong dieu phoi don online"
+    ]
+  },
+  {
+    "id": "lv_phong_livestream_chot_don_16",
+    "ten": "Phòng livestream chốt đơn (sáng · 16)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "sang",
+    "angle": "right",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "PHÒNG LIVESTREAM CHỐT ĐƠN #16",
+    "props": [
+      "camera_rig",
+      "warehouse_racks",
+      "fashion_rack",
+      "phone_counter"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng livestream chốt đơn sáng",
+      "phong livestream chot don"
+    ]
+  },
+  {
+    "id": "lv_ban_set_up_quay_review_17",
+    "ten": "Bàn set up quay review (chiều · 17)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "chieu",
+    "angle": "corner",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "BÀN SET UP QUAY REVIEW #17",
+    "props": [
+      "warehouse_racks",
+      "fashion_rack",
+      "phone_counter",
+      "pendant_lights"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "bàn set up quay review chiều",
+      "ban set up quay review"
+    ]
+  },
+  {
+    "id": "lv_kho_dong_goi_don_hang_18",
+    "ten": "Kho đóng gói đơn hàng (hoàng hôn · 18)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "hoang_hon",
+    "angle": "hallway",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "KHO ĐÓNG GÓI ĐƠN HÀNG #18",
+    "props": [
+      "fashion_rack",
+      "phone_counter",
+      "pendant_lights",
+      "potted_plant"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "kho đóng gói đơn hàng hoàng hôn",
+      "kho dong goi don hang"
+    ]
+  },
+  {
+    "id": "lv_goc_trung_bay_san_pham_live_19",
+    "ten": "Góc trưng bày sản phẩm live (đêm · 19)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "dem",
+    "angle": "balcony",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "GÓC TRƯNG BÀY SẢN PHẨM LIVE #19",
+    "props": [
+      "phone_counter",
+      "pendant_lights",
+      "potted_plant",
+      "stream_ringlight"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "góc trưng bày sản phẩm live đêm",
+      "goc trung bay san pham live"
+    ]
+  },
+  {
+    "id": "lv_phong_dieu_phoi_don_online_20",
+    "ten": "Phòng điều phối đơn online (mưa · 20)",
+    "niche": "livestream_ban_hang",
+    "group": "Livestream, Kho hàng & Bán hàng số",
+    "arch": "tech_media_stage",
+    "time": "mua",
+    "angle": "counter",
+    "floor": "concrete",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "PHÒNG ĐIỀU PHỐI ĐƠN ONLINE #20",
+    "props": [
+      "pendant_lights",
+      "potted_plant",
+      "stream_ringlight",
+      "camera_rig"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "phòng điều phối đơn online mưa",
+      "phong dieu phoi don online"
+    ]
+  },
+  {
+    "id": "vc_phong_phong_van_ung_vien_01",
+    "ten": "Phòng phỏng vấn ứng viên (sáng · 1)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "sang",
+    "angle": "wide",
+    "floor": "carpet",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "PHÒNG PHỎNG VẤN ỨNG VIÊN #01",
+    "props": [
+      "exec_desk",
+      "conference_table",
+      "glass_partition",
+      "open_desks"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng phỏng vấn ứng viên sáng",
+      "phong phong van ung vien"
+    ]
+  },
+  {
+    "id": "vc_goc_may_in_van_phong_02",
+    "ten": "Góc máy in văn phòng (chiều · 2)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "chieu",
+    "angle": "left",
+    "floor": "carpet",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "GÓC MÁY IN VĂN PHÒNG #02",
+    "props": [
+      "conference_table",
+      "glass_partition",
+      "open_desks",
+      "elevator_doors"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "góc máy in văn phòng chiều",
+      "goc may in van phong"
+    ]
+  },
+  {
+    "id": "vc_thang_may_gio_cao_diem_03",
+    "ten": "Thang máy giờ cao điểm (hoàng hôn · 3)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "hoang_hon",
+    "angle": "right",
+    "floor": "carpet",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "THANG MÁY GIỜ CAO ĐIỂM #03",
+    "props": [
+      "glass_partition",
+      "open_desks",
+      "elevator_doors",
+      "coffee_machine"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "thang máy giờ cao điểm hoàng hôn",
+      "thang may gio cao diem"
+    ]
+  },
+  {
+    "id": "vc_phong_hop_ky_hop_dong_04",
+    "ten": "Phòng họp ký hợp đồng (đêm · 4)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "dem",
+    "angle": "corner",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "PHÒNG HỌP KÝ HỢP ĐỒNG #04",
+    "props": [
+      "open_desks",
+      "elevator_doors",
+      "coffee_machine",
+      "city_window"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "phòng họp ký hợp đồng đêm",
+      "phong hop ky hop dong"
+    ]
+  },
+  {
+    "id": "vc_goc_pantry_tro_chuyen_05",
+    "ten": "Góc pantry trò chuyện (mưa · 5)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "mua",
+    "angle": "hallway",
+    "floor": "carpet",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "GÓC PANTRY TRÒ CHUYỆN #05",
+    "props": [
+      "elevator_doors",
+      "coffee_machine",
+      "city_window",
+      "exec_desk"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "góc pantry trò chuyện mưa",
+      "goc pantry tro chuyen"
+    ]
+  },
+  {
+    "id": "vc_phong_phong_van_ung_vien_06",
+    "ten": "Phòng phỏng vấn ứng viên (sáng · 6)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "sang",
+    "angle": "counter",
+    "floor": "carpet",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "PHÒNG PHỎNG VẤN ỨNG VIÊN #06",
+    "props": [
+      "coffee_machine",
+      "city_window",
+      "exec_desk",
+      "conference_table"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng phỏng vấn ứng viên sáng",
+      "phong phong van ung vien"
+    ]
+  },
+  {
+    "id": "vc_goc_may_in_van_phong_07",
+    "ten": "Góc máy in văn phòng (chiều · 7)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "chieu",
+    "angle": "exterior",
+    "floor": "carpet",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "GÓC MÁY IN VĂN PHÒNG #07",
+    "props": [
+      "city_window",
+      "exec_desk",
+      "conference_table",
+      "glass_partition"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "góc máy in văn phòng chiều",
+      "goc may in van phong"
+    ]
+  },
+  {
+    "id": "vc_thang_may_gio_cao_diem_08",
+    "ten": "Thang máy giờ cao điểm (hoàng hôn · 8)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "hoang_hon",
+    "angle": "wide",
+    "floor": "carpet",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "THANG MÁY GIỜ CAO ĐIỂM #08",
+    "props": [
+      "exec_desk",
+      "conference_table",
+      "glass_partition",
+      "open_desks"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "thang máy giờ cao điểm hoàng hôn",
+      "thang may gio cao diem"
+    ]
+  },
+  {
+    "id": "vc_phong_hop_ky_hop_dong_09",
+    "ten": "Phòng họp ký hợp đồng (đêm · 9)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "dem",
+    "angle": "left",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "PHÒNG HỌP KÝ HỢP ĐỒNG #09",
+    "props": [
+      "conference_table",
+      "glass_partition",
+      "open_desks",
+      "elevator_doors"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "phòng họp ký hợp đồng đêm",
+      "phong hop ky hop dong"
+    ]
+  },
+  {
+    "id": "vc_goc_pantry_tro_chuyen_10",
+    "ten": "Góc pantry trò chuyện (mưa · 10)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "mua",
+    "angle": "right",
+    "floor": "carpet",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "GÓC PANTRY TRÒ CHUYỆN #10",
+    "props": [
+      "glass_partition",
+      "open_desks",
+      "elevator_doors",
+      "coffee_machine"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "góc pantry trò chuyện mưa",
+      "goc pantry tro chuyen"
+    ]
+  },
+  {
+    "id": "vc_phong_phong_van_ung_vien_11",
+    "ten": "Phòng phỏng vấn ứng viên (sáng · 11)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "sang",
+    "angle": "hallway",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "PHÒNG PHỎNG VẤN ỨNG VIÊN #11",
+    "props": [
+      "open_desks",
+      "elevator_doors",
+      "coffee_machine",
+      "city_window"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng phỏng vấn ứng viên sáng",
+      "phong phong van ung vien"
+    ]
+  },
+  {
+    "id": "vc_goc_may_in_van_phong_12",
+    "ten": "Góc máy in văn phòng (chiều · 12)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "chieu",
+    "angle": "balcony",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "GÓC MÁY IN VĂN PHÒNG #12",
+    "props": [
+      "elevator_doors",
+      "coffee_machine",
+      "city_window",
+      "exec_desk"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "góc máy in văn phòng chiều",
+      "goc may in van phong"
+    ]
+  },
+  {
+    "id": "vc_thang_may_gio_cao_diem_13",
+    "ten": "Thang máy giờ cao điểm (hoàng hôn · 13)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "hoang_hon",
+    "angle": "counter",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "THANG MÁY GIỜ CAO ĐIỂM #13",
+    "props": [
+      "coffee_machine",
+      "city_window",
+      "exec_desk",
+      "conference_table"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "thang máy giờ cao điểm hoàng hôn",
+      "thang may gio cao diem"
+    ]
+  },
+  {
+    "id": "vc_phong_hop_ky_hop_dong_14",
+    "ten": "Phòng họp ký hợp đồng (đêm · 14)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "dem",
+    "angle": "exterior",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "PHÒNG HỌP KÝ HỢP ĐỒNG #14",
+    "props": [
+      "city_window",
+      "exec_desk",
+      "conference_table",
+      "glass_partition"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "phòng họp ký hợp đồng đêm",
+      "phong hop ky hop dong"
+    ]
+  },
+  {
+    "id": "vc_goc_pantry_tro_chuyen_15",
+    "ten": "Góc pantry trò chuyện (mưa · 15)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "mua",
+    "angle": "wide",
+    "floor": "concrete",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "GÓC PANTRY TRÒ CHUYỆN #15",
+    "props": [
+      "exec_desk",
+      "conference_table",
+      "glass_partition",
+      "open_desks"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "góc pantry trò chuyện mưa",
+      "goc pantry tro chuyen"
+    ]
+  },
+  {
+    "id": "vc_phong_phong_van_ung_vien_16",
+    "ten": "Phòng phỏng vấn ứng viên (sáng · 16)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "sang",
+    "angle": "right",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "PHÒNG PHỎNG VẤN ỨNG VIÊN #16",
+    "props": [
+      "conference_table",
+      "glass_partition",
+      "open_desks",
+      "elevator_doors"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng phỏng vấn ứng viên sáng",
+      "phong phong van ung vien"
+    ]
+  },
+  {
+    "id": "vc_goc_may_in_van_phong_17",
+    "ten": "Góc máy in văn phòng (chiều · 17)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "chieu",
+    "angle": "corner",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "GÓC MÁY IN VĂN PHÒNG #17",
+    "props": [
+      "glass_partition",
+      "open_desks",
+      "elevator_doors",
+      "coffee_machine"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "góc máy in văn phòng chiều",
+      "goc may in van phong"
+    ]
+  },
+  {
+    "id": "vc_thang_may_gio_cao_diem_18",
+    "ten": "Thang máy giờ cao điểm (hoàng hôn · 18)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "hoang_hon",
+    "angle": "hallway",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "THANG MÁY GIỜ CAO ĐIỂM #18",
+    "props": [
+      "open_desks",
+      "elevator_doors",
+      "coffee_machine",
+      "city_window"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "thang máy giờ cao điểm hoàng hôn",
+      "thang may gio cao diem"
+    ]
+  },
+  {
+    "id": "vc_phong_hop_ky_hop_dong_19",
+    "ten": "Phòng họp ký hợp đồng (đêm · 19)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "dem",
+    "angle": "balcony",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "PHÒNG HỌP KÝ HỢP ĐỒNG #19",
+    "props": [
+      "elevator_doors",
+      "coffee_machine",
+      "city_window",
+      "exec_desk"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "phòng họp ký hợp đồng đêm",
+      "phong hop ky hop dong"
+    ]
+  },
+  {
+    "id": "vc_goc_pantry_tro_chuyen_20",
+    "ten": "Góc pantry trò chuyện (mưa · 20)",
+    "niche": "van_phong_cong_so_drama",
+    "group": "Công sở, Nhân sự & Hợp đồng",
+    "arch": "office_suite",
+    "time": "mua",
+    "angle": "counter",
+    "floor": "concrete",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "GÓC PANTRY TRÒ CHUYỆN #20",
+    "props": [
+      "coffee_machine",
+      "city_window",
+      "exec_desk",
+      "conference_table"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "góc pantry trò chuyện mưa",
+      "goc pantry tro chuyen"
+    ]
+  },
+  {
+    "id": "nt_phong_tro_sinh_vien_gon_gang_01",
+    "ten": "Phòng trọ sinh viên gọn gàng (sáng · 1)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "sang",
+    "angle": "wide",
+    "floor": "tile",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "PHÒNG TRỌ SINH VIÊN GỌN GÀNG #01",
+    "props": [
+      "bunk_bed",
+      "bed_modern",
+      "bookshelf",
+      "kitchen_island"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng trọ sinh viên gọn gàng sáng",
+      "phong tro sinh vien gon gang"
+    ]
+  },
+  {
+    "id": "nt_hanh_lang_khu_tro_chieu_02",
+    "ten": "Hành lang khu trọ chiều (chiều · 2)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "chieu",
+    "angle": "left",
+    "floor": "tile",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "HÀNH LANG KHU TRỌ CHIỀU #02",
+    "props": [
+      "bed_modern",
+      "bookshelf",
+      "kitchen_island",
+      "balcony_rail"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "hành lang khu trọ chiều chiều",
+      "hanh lang khu tro chieu"
+    ]
+  },
+  {
+    "id": "nt_goc_hoc_dem_on_thi_03",
+    "ten": "Góc học đêm ôn thi (hoàng hôn · 3)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "hoang_hon",
+    "angle": "right",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "GÓC HỌC ĐÊM ÔN THI #03",
+    "props": [
+      "bookshelf",
+      "kitchen_island",
+      "balcony_rail",
+      "potted_plant"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "góc học đêm ôn thi hoàng hôn",
+      "goc hoc dem on thi"
+    ]
+  },
+  {
+    "id": "nt_ban_cong_phoi_do_khu_tro_04",
+    "ten": "Ban công phơi đồ khu trọ (đêm · 4)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "dem",
+    "angle": "corner",
+    "floor": "tile",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "BAN CÔNG PHƠI ĐỒ KHU TRỌ #04",
+    "props": [
+      "kitchen_island",
+      "balcony_rail",
+      "potted_plant",
+      "washer_row"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "ban công phơi đồ khu trọ đêm",
+      "ban cong phoi do khu tro"
+    ]
+  },
+  {
+    "id": "nt_san_de_xe_nha_tro_05",
+    "ten": "Sân để xe nhà trọ (mưa · 5)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "mua",
+    "angle": "hallway",
+    "floor": "tile",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "SÂN ĐỂ XE NHÀ TRỌ #05",
+    "props": [
+      "balcony_rail",
+      "potted_plant",
+      "washer_row",
+      "bunk_bed"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "sân để xe nhà trọ mưa",
+      "san de xe nha tro"
+    ]
+  },
+  {
+    "id": "nt_phong_tro_sinh_vien_gon_gang_06",
+    "ten": "Phòng trọ sinh viên gọn gàng (sáng · 6)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "sang",
+    "angle": "counter",
+    "floor": "tile",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "PHÒNG TRỌ SINH VIÊN GỌN GÀNG #06",
+    "props": [
+      "potted_plant",
+      "washer_row",
+      "bunk_bed",
+      "bed_modern"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng trọ sinh viên gọn gàng sáng",
+      "phong tro sinh vien gon gang"
+    ]
+  },
+  {
+    "id": "nt_hanh_lang_khu_tro_chieu_07",
+    "ten": "Hành lang khu trọ chiều (chiều · 7)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "chieu",
+    "angle": "exterior",
+    "floor": "tile",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "HÀNH LANG KHU TRỌ CHIỀU #07",
+    "props": [
+      "washer_row",
+      "bunk_bed",
+      "bed_modern",
+      "bookshelf"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "hành lang khu trọ chiều chiều",
+      "hanh lang khu tro chieu"
+    ]
+  },
+  {
+    "id": "nt_goc_hoc_dem_on_thi_08",
+    "ten": "Góc học đêm ôn thi (hoàng hôn · 8)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "hoang_hon",
+    "angle": "wide",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "GÓC HỌC ĐÊM ÔN THI #08",
+    "props": [
+      "bunk_bed",
+      "bed_modern",
+      "bookshelf",
+      "kitchen_island"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "góc học đêm ôn thi hoàng hôn",
+      "goc hoc dem on thi"
+    ]
+  },
+  {
+    "id": "nt_ban_cong_phoi_do_khu_tro_09",
+    "ten": "Ban công phơi đồ khu trọ (đêm · 9)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "dem",
+    "angle": "left",
+    "floor": "tile",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "BAN CÔNG PHƠI ĐỒ KHU TRỌ #09",
+    "props": [
+      "bed_modern",
+      "bookshelf",
+      "kitchen_island",
+      "balcony_rail"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "ban công phơi đồ khu trọ đêm",
+      "ban cong phoi do khu tro"
+    ]
+  },
+  {
+    "id": "nt_san_de_xe_nha_tro_10",
+    "ten": "Sân để xe nhà trọ (mưa · 10)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "mua",
+    "angle": "right",
+    "floor": "tile",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "SÂN ĐỂ XE NHÀ TRỌ #10",
+    "props": [
+      "bookshelf",
+      "kitchen_island",
+      "balcony_rail",
+      "potted_plant"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "sân để xe nhà trọ mưa",
+      "san de xe nha tro"
+    ]
+  },
+  {
+    "id": "nt_phong_tro_sinh_vien_gon_gang_11",
+    "ten": "Phòng trọ sinh viên gọn gàng (sáng · 11)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "sang",
+    "angle": "hallway",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "PHÒNG TRỌ SINH VIÊN GỌN GÀNG #11",
+    "props": [
+      "kitchen_island",
+      "balcony_rail",
+      "potted_plant",
+      "washer_row"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng trọ sinh viên gọn gàng sáng",
+      "phong tro sinh vien gon gang"
+    ]
+  },
+  {
+    "id": "nt_hanh_lang_khu_tro_chieu_12",
+    "ten": "Hành lang khu trọ chiều (chiều · 12)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "chieu",
+    "angle": "balcony",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "HÀNH LANG KHU TRỌ CHIỀU #12",
+    "props": [
+      "balcony_rail",
+      "potted_plant",
+      "washer_row",
+      "bunk_bed"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "hành lang khu trọ chiều chiều",
+      "hanh lang khu tro chieu"
+    ]
+  },
+  {
+    "id": "nt_goc_hoc_dem_on_thi_13",
+    "ten": "Góc học đêm ôn thi (hoàng hôn · 13)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "hoang_hon",
+    "angle": "counter",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "GÓC HỌC ĐÊM ÔN THI #13",
+    "props": [
+      "potted_plant",
+      "washer_row",
+      "bunk_bed",
+      "bed_modern"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "góc học đêm ôn thi hoàng hôn",
+      "goc hoc dem on thi"
+    ]
+  },
+  {
+    "id": "nt_ban_cong_phoi_do_khu_tro_14",
+    "ten": "Ban công phơi đồ khu trọ (đêm · 14)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "dem",
+    "angle": "exterior",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "BAN CÔNG PHƠI ĐỒ KHU TRỌ #14",
+    "props": [
+      "washer_row",
+      "bunk_bed",
+      "bed_modern",
+      "bookshelf"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "ban công phơi đồ khu trọ đêm",
+      "ban cong phoi do khu tro"
+    ]
+  },
+  {
+    "id": "nt_san_de_xe_nha_tro_15",
+    "ten": "Sân để xe nhà trọ (mưa · 15)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "mua",
+    "angle": "wide",
+    "floor": "concrete",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "SÂN ĐỂ XE NHÀ TRỌ #15",
+    "props": [
+      "bunk_bed",
+      "bed_modern",
+      "bookshelf",
+      "kitchen_island"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "sân để xe nhà trọ mưa",
+      "san de xe nha tro"
+    ]
+  },
+  {
+    "id": "nt_phong_tro_sinh_vien_gon_gang_16",
+    "ten": "Phòng trọ sinh viên gọn gàng (sáng · 16)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "sang",
+    "angle": "right",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "PHÒNG TRỌ SINH VIÊN GỌN GÀNG #16",
+    "props": [
+      "bed_modern",
+      "bookshelf",
+      "kitchen_island",
+      "balcony_rail"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng trọ sinh viên gọn gàng sáng",
+      "phong tro sinh vien gon gang"
+    ]
+  },
+  {
+    "id": "nt_hanh_lang_khu_tro_chieu_17",
+    "ten": "Hành lang khu trọ chiều (chiều · 17)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "chieu",
+    "angle": "corner",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "HÀNH LANG KHU TRỌ CHIỀU #17",
+    "props": [
+      "bookshelf",
+      "kitchen_island",
+      "balcony_rail",
+      "potted_plant"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "hành lang khu trọ chiều chiều",
+      "hanh lang khu tro chieu"
+    ]
+  },
+  {
+    "id": "nt_goc_hoc_dem_on_thi_18",
+    "ten": "Góc học đêm ôn thi (hoàng hôn · 18)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "hoang_hon",
+    "angle": "hallway",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "GÓC HỌC ĐÊM ÔN THI #18",
+    "props": [
+      "kitchen_island",
+      "balcony_rail",
+      "potted_plant",
+      "washer_row"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "góc học đêm ôn thi hoàng hôn",
+      "goc hoc dem on thi"
+    ]
+  },
+  {
+    "id": "nt_ban_cong_phoi_do_khu_tro_19",
+    "ten": "Ban công phơi đồ khu trọ (đêm · 19)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "dem",
+    "angle": "balcony",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "BAN CÔNG PHƠI ĐỒ KHU TRỌ #19",
+    "props": [
+      "balcony_rail",
+      "potted_plant",
+      "washer_row",
+      "bunk_bed"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "ban công phơi đồ khu trọ đêm",
+      "ban cong phoi do khu tro"
+    ]
+  },
+  {
+    "id": "nt_san_de_xe_nha_tro_20",
+    "ten": "Sân để xe nhà trọ (mưa · 20)",
+    "niche": "nha_tro_sinh_vien",
+    "group": "Phòng trọ, Ký túc xá & Đời sống SV",
+    "arch": "home_living",
+    "time": "mua",
+    "angle": "counter",
+    "floor": "concrete",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "SÂN ĐỂ XE NHÀ TRỌ #20",
+    "props": [
+      "potted_plant",
+      "washer_row",
+      "bunk_bed",
+      "bed_modern"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "sân để xe nhà trọ mưa",
+      "san de xe nha tro"
+    ]
+  },
+  {
+    "id": "pk_quay_tu_van_nha_thuoc_01",
+    "ten": "Quầy tư vấn nhà thuốc (sáng · 1)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "sang",
+    "angle": "wide",
+    "floor": "marble",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "QUẦY TƯ VẤN NHÀ THUỐC #01",
+    "props": [
+      "pharmacy_shelf",
+      "dental_chair",
+      "hospital_bed",
+      "iv_monitor"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "quầy tư vấn nhà thuốc sáng",
+      "quay tu van nha thuoc"
+    ]
+  },
+  {
+    "id": "pk_phong_kham_chuyen_khoa_02",
+    "ten": "Phòng khám chuyên khoa (chiều · 2)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "chieu",
+    "angle": "left",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "PHÒNG KHÁM CHUYÊN KHOA #02",
+    "props": [
+      "dental_chair",
+      "hospital_bed",
+      "iv_monitor",
+      "reception_desk"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng khám chuyên khoa chiều",
+      "phong kham chuyen khoa"
+    ]
+  },
+  {
+    "id": "pk_sanh_cho_phong_kham_03",
+    "ten": "Sảnh chờ phòng khám (hoàng hôn · 3)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "hoang_hon",
+    "angle": "right",
+    "floor": "marble",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "SẢNH CHỜ PHÒNG KHÁM #03",
+    "props": [
+      "hospital_bed",
+      "iv_monitor",
+      "reception_desk",
+      "glass_partition"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "sảnh chờ phòng khám hoàng hôn",
+      "sanh cho phong kham"
+    ]
+  },
+  {
+    "id": "pk_phong_xet_nghiem_sang_04",
+    "ten": "Phòng xét nghiệm sáng (đêm · 4)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "dem",
+    "angle": "corner",
+    "floor": "marble",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "PHÒNG XÉT NGHIỆM SÁNG #04",
+    "props": [
+      "iv_monitor",
+      "reception_desk",
+      "glass_partition",
+      "potted_plant"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "phòng xét nghiệm sáng đêm",
+      "phong xet nghiem sang"
+    ]
+  },
+  {
+    "id": "pk_phong_lay_mau_suc_khoe_05",
+    "ten": "Phòng lấy mẫu sức khỏe (mưa · 5)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "mua",
+    "angle": "hallway",
+    "floor": "marble",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "PHÒNG LẤY MẪU SỨC KHỎE #05",
+    "props": [
+      "reception_desk",
+      "glass_partition",
+      "potted_plant",
+      "pharmacy_shelf"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "phòng lấy mẫu sức khỏe mưa",
+      "phong lay mau suc khoe"
+    ]
+  },
+  {
+    "id": "pk_quay_tu_van_nha_thuoc_06",
+    "ten": "Quầy tư vấn nhà thuốc (sáng · 6)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "sang",
+    "angle": "counter",
+    "floor": "marble",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "QUẦY TƯ VẤN NHÀ THUỐC #06",
+    "props": [
+      "glass_partition",
+      "potted_plant",
+      "pharmacy_shelf",
+      "dental_chair"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "quầy tư vấn nhà thuốc sáng",
+      "quay tu van nha thuoc"
+    ]
+  },
+  {
+    "id": "pk_phong_kham_chuyen_khoa_07",
+    "ten": "Phòng khám chuyên khoa (chiều · 7)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "chieu",
+    "angle": "exterior",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "PHÒNG KHÁM CHUYÊN KHOA #07",
+    "props": [
+      "potted_plant",
+      "pharmacy_shelf",
+      "dental_chair",
+      "hospital_bed"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng khám chuyên khoa chiều",
+      "phong kham chuyen khoa"
+    ]
+  },
+  {
+    "id": "pk_sanh_cho_phong_kham_08",
+    "ten": "Sảnh chờ phòng khám (hoàng hôn · 8)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "hoang_hon",
+    "angle": "wide",
+    "floor": "marble",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "SẢNH CHỜ PHÒNG KHÁM #08",
+    "props": [
+      "pharmacy_shelf",
+      "dental_chair",
+      "hospital_bed",
+      "iv_monitor"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "sảnh chờ phòng khám hoàng hôn",
+      "sanh cho phong kham"
+    ]
+  },
+  {
+    "id": "pk_phong_xet_nghiem_sang_09",
+    "ten": "Phòng xét nghiệm sáng (đêm · 9)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "dem",
+    "angle": "left",
+    "floor": "marble",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "PHÒNG XÉT NGHIỆM SÁNG #09",
+    "props": [
+      "dental_chair",
+      "hospital_bed",
+      "iv_monitor",
+      "reception_desk"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "phòng xét nghiệm sáng đêm",
+      "phong xet nghiem sang"
+    ]
+  },
+  {
+    "id": "pk_phong_lay_mau_suc_khoe_10",
+    "ten": "Phòng lấy mẫu sức khỏe (mưa · 10)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "mua",
+    "angle": "right",
+    "floor": "marble",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "PHÒNG LẤY MẪU SỨC KHỎE #10",
+    "props": [
+      "hospital_bed",
+      "iv_monitor",
+      "reception_desk",
+      "glass_partition"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "phòng lấy mẫu sức khỏe mưa",
+      "phong lay mau suc khoe"
+    ]
+  },
+  {
+    "id": "pk_quay_tu_van_nha_thuoc_11",
+    "ten": "Quầy tư vấn nhà thuốc (sáng · 11)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "sang",
+    "angle": "hallway",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "QUẦY TƯ VẤN NHÀ THUỐC #11",
+    "props": [
+      "iv_monitor",
+      "reception_desk",
+      "glass_partition",
+      "potted_plant"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "quầy tư vấn nhà thuốc sáng",
+      "quay tu van nha thuoc"
+    ]
+  },
+  {
+    "id": "pk_phong_kham_chuyen_khoa_12",
+    "ten": "Phòng khám chuyên khoa (chiều · 12)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "chieu",
+    "angle": "balcony",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "PHÒNG KHÁM CHUYÊN KHOA #12",
+    "props": [
+      "reception_desk",
+      "glass_partition",
+      "potted_plant",
+      "pharmacy_shelf"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng khám chuyên khoa chiều",
+      "phong kham chuyen khoa"
+    ]
+  },
+  {
+    "id": "pk_sanh_cho_phong_kham_13",
+    "ten": "Sảnh chờ phòng khám (hoàng hôn · 13)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "hoang_hon",
+    "angle": "counter",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "SẢNH CHỜ PHÒNG KHÁM #13",
+    "props": [
+      "glass_partition",
+      "potted_plant",
+      "pharmacy_shelf",
+      "dental_chair"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "sảnh chờ phòng khám hoàng hôn",
+      "sanh cho phong kham"
+    ]
+  },
+  {
+    "id": "pk_phong_xet_nghiem_sang_14",
+    "ten": "Phòng xét nghiệm sáng (đêm · 14)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "dem",
+    "angle": "exterior",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "PHÒNG XÉT NGHIỆM SÁNG #14",
+    "props": [
+      "potted_plant",
+      "pharmacy_shelf",
+      "dental_chair",
+      "hospital_bed"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "phòng xét nghiệm sáng đêm",
+      "phong xet nghiem sang"
+    ]
+  },
+  {
+    "id": "pk_phong_lay_mau_suc_khoe_15",
+    "ten": "Phòng lấy mẫu sức khỏe (mưa · 15)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "mua",
+    "angle": "wide",
+    "floor": "concrete",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "PHÒNG LẤY MẪU SỨC KHỎE #15",
+    "props": [
+      "pharmacy_shelf",
+      "dental_chair",
+      "hospital_bed",
+      "iv_monitor"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "phòng lấy mẫu sức khỏe mưa",
+      "phong lay mau suc khoe"
+    ]
+  },
+  {
+    "id": "pk_quay_tu_van_nha_thuoc_16",
+    "ten": "Quầy tư vấn nhà thuốc (sáng · 16)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "sang",
+    "angle": "right",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "QUẦY TƯ VẤN NHÀ THUỐC #16",
+    "props": [
+      "dental_chair",
+      "hospital_bed",
+      "iv_monitor",
+      "reception_desk"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "quầy tư vấn nhà thuốc sáng",
+      "quay tu van nha thuoc"
+    ]
+  },
+  {
+    "id": "pk_phong_kham_chuyen_khoa_17",
+    "ten": "Phòng khám chuyên khoa (chiều · 17)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "chieu",
+    "angle": "corner",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "PHÒNG KHÁM CHUYÊN KHOA #17",
+    "props": [
+      "hospital_bed",
+      "iv_monitor",
+      "reception_desk",
+      "glass_partition"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng khám chuyên khoa chiều",
+      "phong kham chuyen khoa"
+    ]
+  },
+  {
+    "id": "pk_sanh_cho_phong_kham_18",
+    "ten": "Sảnh chờ phòng khám (hoàng hôn · 18)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "hoang_hon",
+    "angle": "hallway",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "SẢNH CHỜ PHÒNG KHÁM #18",
+    "props": [
+      "iv_monitor",
+      "reception_desk",
+      "glass_partition",
+      "potted_plant"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "sảnh chờ phòng khám hoàng hôn",
+      "sanh cho phong kham"
+    ]
+  },
+  {
+    "id": "pk_phong_xet_nghiem_sang_19",
+    "ten": "Phòng xét nghiệm sáng (đêm · 19)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "dem",
+    "angle": "balcony",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "PHÒNG XÉT NGHIỆM SÁNG #19",
+    "props": [
+      "reception_desk",
+      "glass_partition",
+      "potted_plant",
+      "pharmacy_shelf"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "phòng xét nghiệm sáng đêm",
+      "phong xet nghiem sang"
+    ]
+  },
+  {
+    "id": "pk_phong_lay_mau_suc_khoe_20",
+    "ten": "Phòng lấy mẫu sức khỏe (mưa · 20)",
+    "niche": "phong_kham_nha_thuoc_vn",
+    "group": "Nhà thuốc, Phòng khám & Chăm sóc",
+    "arch": "health_medical",
+    "time": "mua",
+    "angle": "counter",
+    "floor": "concrete",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "PHÒNG LẤY MẪU SỨC KHỎE #20",
+    "props": [
+      "glass_partition",
+      "potted_plant",
+      "pharmacy_shelf",
+      "dental_chair"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "phòng lấy mẫu sức khỏe mưa",
+      "phong lay mau suc khoe"
+    ]
+  },
+  {
+    "id": "qn_quan_an_dem_pho_viet_01",
+    "ten": "Quán ăn đêm phố Việt (sáng · 1)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "sang",
+    "angle": "wide",
+    "floor": "tile",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "QUÁN ĂN ĐÊM PHỐ VIỆT #01",
+    "props": [
+      "pho_stall",
+      "street_tables",
+      "lantern_string",
+      "bakery_case"
+    ],
+    "amb": "pho",
+    "dark": 0,
+    "k": [
+      "quán ăn đêm phố việt sáng",
+      "quan an dem pho viet"
+    ]
+  },
+  {
+    "id": "qn_quay_goi_mon_via_he_02",
+    "ten": "Quầy gọi món vỉa hè (chiều · 2)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "chieu",
+    "angle": "left",
+    "floor": "tile",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "QUẦY GỌI MÓN VỈA HÈ #02",
+    "props": [
+      "street_tables",
+      "lantern_string",
+      "bakery_case",
+      "cafe_tables"
+    ],
+    "amb": "pho",
+    "dark": 0,
+    "k": [
+      "quầy gọi món vỉa hè chiều",
+      "quay goi mon via he"
+    ]
+  },
+  {
+    "id": "qn_goc_ban_go_am_thuc_dem_03",
+    "ten": "Góc bàn gỗ ẩm thực đêm (hoàng hôn · 3)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "hoang_hon",
+    "angle": "right",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "GÓC BÀN GỖ ẨM THỰC ĐÊM #03",
+    "props": [
+      "lantern_string",
+      "bakery_case",
+      "cafe_tables",
+      "bar_stools"
+    ],
+    "amb": "pho",
+    "dark": 0,
+    "k": [
+      "góc bàn gỗ ẩm thực đêm hoàng hôn",
+      "goc ban go am thuc dem"
+    ]
+  },
+  {
+    "id": "qn_hang_tra_chanh_chem_gio_04",
+    "ten": "Hàng trà chanh chém gió (đêm · 4)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "dem",
+    "angle": "corner",
+    "floor": "tile",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "HÀNG TRÀ CHANH CHÉM GIÓ #04",
+    "props": [
+      "bakery_case",
+      "cafe_tables",
+      "bar_stools",
+      "vn_signboard"
+    ],
+    "amb": "pho",
+    "dark": 1,
+    "k": [
+      "hàng trà chanh chém gió đêm",
+      "hang tra chanh chem gio"
+    ]
+  },
+  {
+    "id": "qn_khu_am_thuc_cuoi_tuan_05",
+    "ten": "Khu ẩm thực cuối tuần (mưa · 5)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "mua",
+    "angle": "hallway",
+    "floor": "tile",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "KHU ẨM THỰC CUỐI TUẦN #05",
+    "props": [
+      "cafe_tables",
+      "bar_stools",
+      "vn_signboard",
+      "pho_stall"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "khu ẩm thực cuối tuần mưa",
+      "khu am thuc cuoi tuan"
+    ]
+  },
+  {
+    "id": "qn_quan_an_dem_pho_viet_06",
+    "ten": "Quán ăn đêm phố Việt (sáng · 6)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "sang",
+    "angle": "counter",
+    "floor": "tile",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "QUÁN ĂN ĐÊM PHỐ VIỆT #06",
+    "props": [
+      "bar_stools",
+      "vn_signboard",
+      "pho_stall",
+      "street_tables"
+    ],
+    "amb": "pho",
+    "dark": 0,
+    "k": [
+      "quán ăn đêm phố việt sáng",
+      "quan an dem pho viet"
+    ]
+  },
+  {
+    "id": "qn_quay_goi_mon_via_he_07",
+    "ten": "Quầy gọi món vỉa hè (chiều · 7)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "chieu",
+    "angle": "exterior",
+    "floor": "tile",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "QUẦY GỌI MÓN VỈA HÈ #07",
+    "props": [
+      "vn_signboard",
+      "pho_stall",
+      "street_tables",
+      "lantern_string"
+    ],
+    "amb": "pho",
+    "dark": 0,
+    "k": [
+      "quầy gọi món vỉa hè chiều",
+      "quay goi mon via he"
+    ]
+  },
+  {
+    "id": "qn_goc_ban_go_am_thuc_dem_08",
+    "ten": "Góc bàn gỗ ẩm thực đêm (hoàng hôn · 8)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "hoang_hon",
+    "angle": "wide",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "GÓC BÀN GỖ ẨM THỰC ĐÊM #08",
+    "props": [
+      "pho_stall",
+      "street_tables",
+      "lantern_string",
+      "bakery_case"
+    ],
+    "amb": "pho",
+    "dark": 0,
+    "k": [
+      "góc bàn gỗ ẩm thực đêm hoàng hôn",
+      "goc ban go am thuc dem"
+    ]
+  },
+  {
+    "id": "qn_hang_tra_chanh_chem_gio_09",
+    "ten": "Hàng trà chanh chém gió (đêm · 9)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "dem",
+    "angle": "left",
+    "floor": "tile",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "HÀNG TRÀ CHANH CHÉM GIÓ #09",
+    "props": [
+      "street_tables",
+      "lantern_string",
+      "bakery_case",
+      "cafe_tables"
+    ],
+    "amb": "pho",
+    "dark": 1,
+    "k": [
+      "hàng trà chanh chém gió đêm",
+      "hang tra chanh chem gio"
+    ]
+  },
+  {
+    "id": "qn_khu_am_thuc_cuoi_tuan_10",
+    "ten": "Khu ẩm thực cuối tuần (mưa · 10)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "mua",
+    "angle": "right",
+    "floor": "tile",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "KHU ẨM THỰC CUỐI TUẦN #10",
+    "props": [
+      "lantern_string",
+      "bakery_case",
+      "cafe_tables",
+      "bar_stools"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "khu ẩm thực cuối tuần mưa",
+      "khu am thuc cuoi tuan"
+    ]
+  },
+  {
+    "id": "qn_quan_an_dem_pho_viet_11",
+    "ten": "Quán ăn đêm phố Việt (sáng · 11)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "sang",
+    "angle": "hallway",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "QUÁN ĂN ĐÊM PHỐ VIỆT #11",
+    "props": [
+      "bakery_case",
+      "cafe_tables",
+      "bar_stools",
+      "vn_signboard"
+    ],
+    "amb": "pho",
+    "dark": 0,
+    "k": [
+      "quán ăn đêm phố việt sáng",
+      "quan an dem pho viet"
+    ]
+  },
+  {
+    "id": "qn_quay_goi_mon_via_he_12",
+    "ten": "Quầy gọi món vỉa hè (chiều · 12)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "chieu",
+    "angle": "balcony",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "QUẦY GỌI MÓN VỈA HÈ #12",
+    "props": [
+      "cafe_tables",
+      "bar_stools",
+      "vn_signboard",
+      "pho_stall"
+    ],
+    "amb": "pho",
+    "dark": 0,
+    "k": [
+      "quầy gọi món vỉa hè chiều",
+      "quay goi mon via he"
+    ]
+  },
+  {
+    "id": "qn_goc_ban_go_am_thuc_dem_13",
+    "ten": "Góc bàn gỗ ẩm thực đêm (hoàng hôn · 13)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "hoang_hon",
+    "angle": "counter",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "GÓC BÀN GỖ ẨM THỰC ĐÊM #13",
+    "props": [
+      "bar_stools",
+      "vn_signboard",
+      "pho_stall",
+      "street_tables"
+    ],
+    "amb": "pho",
+    "dark": 0,
+    "k": [
+      "góc bàn gỗ ẩm thực đêm hoàng hôn",
+      "goc ban go am thuc dem"
+    ]
+  },
+  {
+    "id": "qn_hang_tra_chanh_chem_gio_14",
+    "ten": "Hàng trà chanh chém gió (đêm · 14)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "dem",
+    "angle": "exterior",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "HÀNG TRÀ CHANH CHÉM GIÓ #14",
+    "props": [
+      "vn_signboard",
+      "pho_stall",
+      "street_tables",
+      "lantern_string"
+    ],
+    "amb": "pho",
+    "dark": 1,
+    "k": [
+      "hàng trà chanh chém gió đêm",
+      "hang tra chanh chem gio"
+    ]
+  },
+  {
+    "id": "qn_khu_am_thuc_cuoi_tuan_15",
+    "ten": "Khu ẩm thực cuối tuần (mưa · 15)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "mua",
+    "angle": "wide",
+    "floor": "concrete",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "KHU ẨM THỰC CUỐI TUẦN #15",
+    "props": [
+      "pho_stall",
+      "street_tables",
+      "lantern_string",
+      "bakery_case"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "khu ẩm thực cuối tuần mưa",
+      "khu am thuc cuoi tuan"
+    ]
+  },
+  {
+    "id": "qn_quan_an_dem_pho_viet_16",
+    "ten": "Quán ăn đêm phố Việt (sáng · 16)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "sang",
+    "angle": "right",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "QUÁN ĂN ĐÊM PHỐ VIỆT #16",
+    "props": [
+      "street_tables",
+      "lantern_string",
+      "bakery_case",
+      "cafe_tables"
+    ],
+    "amb": "pho",
+    "dark": 0,
+    "k": [
+      "quán ăn đêm phố việt sáng",
+      "quan an dem pho viet"
+    ]
+  },
+  {
+    "id": "qn_quay_goi_mon_via_he_17",
+    "ten": "Quầy gọi món vỉa hè (chiều · 17)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "chieu",
+    "angle": "corner",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "QUẦY GỌI MÓN VỈA HÈ #17",
+    "props": [
+      "lantern_string",
+      "bakery_case",
+      "cafe_tables",
+      "bar_stools"
+    ],
+    "amb": "pho",
+    "dark": 0,
+    "k": [
+      "quầy gọi món vỉa hè chiều",
+      "quay goi mon via he"
+    ]
+  },
+  {
+    "id": "qn_goc_ban_go_am_thuc_dem_18",
+    "ten": "Góc bàn gỗ ẩm thực đêm (hoàng hôn · 18)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "hoang_hon",
+    "angle": "hallway",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "GÓC BÀN GỖ ẨM THỰC ĐÊM #18",
+    "props": [
+      "bakery_case",
+      "cafe_tables",
+      "bar_stools",
+      "vn_signboard"
+    ],
+    "amb": "pho",
+    "dark": 0,
+    "k": [
+      "góc bàn gỗ ẩm thực đêm hoàng hôn",
+      "goc ban go am thuc dem"
+    ]
+  },
+  {
+    "id": "qn_hang_tra_chanh_chem_gio_19",
+    "ten": "Hàng trà chanh chém gió (đêm · 19)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "dem",
+    "angle": "balcony",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "HÀNG TRÀ CHANH CHÉM GIÓ #19",
+    "props": [
+      "cafe_tables",
+      "bar_stools",
+      "vn_signboard",
+      "pho_stall"
+    ],
+    "amb": "pho",
+    "dark": 1,
+    "k": [
+      "hàng trà chanh chém gió đêm",
+      "hang tra chanh chem gio"
+    ]
+  },
+  {
+    "id": "qn_khu_am_thuc_cuoi_tuan_20",
+    "ten": "Khu ẩm thực cuối tuần (mưa · 20)",
+    "niche": "quan_nhau_am_thuc_dem",
+    "group": "Ẩm thực đêm, Quán ăn & Vỉa hè VN",
+    "arch": "cafe_dining",
+    "time": "mua",
+    "angle": "counter",
+    "floor": "concrete",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "KHU ẨM THỰC CUỐI TUẦN #20",
+    "props": [
+      "bar_stools",
+      "vn_signboard",
+      "pho_stall",
+      "street_tables"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "khu ẩm thực cuối tuần mưa",
+      "khu am thuc cuoi tuan"
+    ]
+  },
+  {
+    "id": "kt_van_phong_nhom_khoi_nghiep_01",
+    "ten": "Văn phòng nhóm khởi nghiệp (sáng · 1)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "sang",
+    "angle": "wide",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "VĂN PHÒNG NHÓM KHỞI NGHIỆP #01",
+    "props": [
+      "server_racks",
+      "esports_desks",
+      "podcast_desk",
+      "whiteboard"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "văn phòng nhóm khởi nghiệp sáng",
+      "van phong nhom khoi nghiep"
+    ]
+  },
+  {
+    "id": "kt_phong_nghien_cuu_ai_nho_02",
+    "ten": "Phòng nghiên cứu AI nhỏ (chiều · 2)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "chieu",
+    "angle": "left",
+    "floor": "wood",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "PHÒNG NGHIÊN CỨU AI NHỎ #02",
+    "props": [
+      "esports_desks",
+      "podcast_desk",
+      "whiteboard",
+      "open_desks"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng nghiên cứu ai nhỏ chiều",
+      "phong nghien cuu ai nho"
+    ]
+  },
+  {
+    "id": "kt_goc_hop_y_tuong_nhanh_03",
+    "ten": "Góc họp ý tưởng nhanh (hoàng hôn · 3)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "hoang_hon",
+    "angle": "right",
+    "floor": "wood",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "GÓC HỌP Ý TƯỞNG NHANH #03",
+    "props": [
+      "podcast_desk",
+      "whiteboard",
+      "open_desks",
+      "stock_screens"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "góc họp ý tưởng nhanh hoàng hôn",
+      "goc hop y tuong nhanh"
+    ]
+  },
+  {
+    "id": "kt_phong_thu_am_podcast_04",
+    "ten": "Phòng thu âm podcast (đêm · 4)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "dem",
+    "angle": "corner",
+    "floor": "wood",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "PHÒNG THU ÂM PODCAST #04",
+    "props": [
+      "whiteboard",
+      "open_desks",
+      "stock_screens",
+      "sofa_lounge"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "phòng thu âm podcast đêm",
+      "phong thu am podcast"
+    ]
+  },
+  {
+    "id": "kt_khu_nghi_sang_tao_startup_05",
+    "ten": "Khu nghỉ sáng tạo startup (mưa · 5)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "mua",
+    "angle": "hallway",
+    "floor": "wood",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "KHU NGHỈ SÁNG TẠO STARTUP #05",
+    "props": [
+      "open_desks",
+      "stock_screens",
+      "sofa_lounge",
+      "server_racks"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "khu nghỉ sáng tạo startup mưa",
+      "khu nghi sang tao startup"
+    ]
+  },
+  {
+    "id": "kt_van_phong_nhom_khoi_nghiep_06",
+    "ten": "Văn phòng nhóm khởi nghiệp (sáng · 6)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "sang",
+    "angle": "counter",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "VĂN PHÒNG NHÓM KHỞI NGHIỆP #06",
+    "props": [
+      "stock_screens",
+      "sofa_lounge",
+      "server_racks",
+      "esports_desks"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "văn phòng nhóm khởi nghiệp sáng",
+      "van phong nhom khoi nghiep"
+    ]
+  },
+  {
+    "id": "kt_phong_nghien_cuu_ai_nho_07",
+    "ten": "Phòng nghiên cứu AI nhỏ (chiều · 7)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "chieu",
+    "angle": "exterior",
+    "floor": "wood",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "PHÒNG NGHIÊN CỨU AI NHỎ #07",
+    "props": [
+      "sofa_lounge",
+      "server_racks",
+      "esports_desks",
+      "podcast_desk"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng nghiên cứu ai nhỏ chiều",
+      "phong nghien cuu ai nho"
+    ]
+  },
+  {
+    "id": "kt_goc_hop_y_tuong_nhanh_08",
+    "ten": "Góc họp ý tưởng nhanh (hoàng hôn · 8)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "hoang_hon",
+    "angle": "wide",
+    "floor": "wood",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "GÓC HỌP Ý TƯỞNG NHANH #08",
+    "props": [
+      "server_racks",
+      "esports_desks",
+      "podcast_desk",
+      "whiteboard"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "góc họp ý tưởng nhanh hoàng hôn",
+      "goc hop y tuong nhanh"
+    ]
+  },
+  {
+    "id": "kt_phong_thu_am_podcast_09",
+    "ten": "Phòng thu âm podcast (đêm · 9)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "dem",
+    "angle": "left",
+    "floor": "wood",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "PHÒNG THU ÂM PODCAST #09",
+    "props": [
+      "esports_desks",
+      "podcast_desk",
+      "whiteboard",
+      "open_desks"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "phòng thu âm podcast đêm",
+      "phong thu am podcast"
+    ]
+  },
+  {
+    "id": "kt_khu_nghi_sang_tao_startup_10",
+    "ten": "Khu nghỉ sáng tạo startup (mưa · 10)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "mua",
+    "angle": "right",
+    "floor": "wood",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "KHU NGHỈ SÁNG TẠO STARTUP #10",
+    "props": [
+      "podcast_desk",
+      "whiteboard",
+      "open_desks",
+      "stock_screens"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "khu nghỉ sáng tạo startup mưa",
+      "khu nghi sang tao startup"
+    ]
+  },
+  {
+    "id": "kt_van_phong_nhom_khoi_nghiep_11",
+    "ten": "Văn phòng nhóm khởi nghiệp (sáng · 11)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "sang",
+    "angle": "hallway",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "VĂN PHÒNG NHÓM KHỞI NGHIỆP #11",
+    "props": [
+      "whiteboard",
+      "open_desks",
+      "stock_screens",
+      "sofa_lounge"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "văn phòng nhóm khởi nghiệp sáng",
+      "van phong nhom khoi nghiep"
+    ]
+  },
+  {
+    "id": "kt_phong_nghien_cuu_ai_nho_12",
+    "ten": "Phòng nghiên cứu AI nhỏ (chiều · 12)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "chieu",
+    "angle": "balcony",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "PHÒNG NGHIÊN CỨU AI NHỎ #12",
+    "props": [
+      "open_desks",
+      "stock_screens",
+      "sofa_lounge",
+      "server_racks"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng nghiên cứu ai nhỏ chiều",
+      "phong nghien cuu ai nho"
+    ]
+  },
+  {
+    "id": "kt_goc_hop_y_tuong_nhanh_13",
+    "ten": "Góc họp ý tưởng nhanh (hoàng hôn · 13)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "hoang_hon",
+    "angle": "counter",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "GÓC HỌP Ý TƯỞNG NHANH #13",
+    "props": [
+      "stock_screens",
+      "sofa_lounge",
+      "server_racks",
+      "esports_desks"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "góc họp ý tưởng nhanh hoàng hôn",
+      "goc hop y tuong nhanh"
+    ]
+  },
+  {
+    "id": "kt_phong_thu_am_podcast_14",
+    "ten": "Phòng thu âm podcast (đêm · 14)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "dem",
+    "angle": "exterior",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "PHÒNG THU ÂM PODCAST #14",
+    "props": [
+      "sofa_lounge",
+      "server_racks",
+      "esports_desks",
+      "podcast_desk"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "phòng thu âm podcast đêm",
+      "phong thu am podcast"
+    ]
+  },
+  {
+    "id": "kt_khu_nghi_sang_tao_startup_15",
+    "ten": "Khu nghỉ sáng tạo startup (mưa · 15)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "mua",
+    "angle": "wide",
+    "floor": "concrete",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "KHU NGHỈ SÁNG TẠO STARTUP #15",
+    "props": [
+      "server_racks",
+      "esports_desks",
+      "podcast_desk",
+      "whiteboard"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "khu nghỉ sáng tạo startup mưa",
+      "khu nghi sang tao startup"
+    ]
+  },
+  {
+    "id": "kt_van_phong_nhom_khoi_nghiep_16",
+    "ten": "Văn phòng nhóm khởi nghiệp (sáng · 16)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "sang",
+    "angle": "right",
+    "floor": "wood",
+    "pal": [
+      "#f8fafc",
+      "#e2e8f0",
+      "#2563eb"
+    ],
+    "sign": "VĂN PHÒNG NHÓM KHỞI NGHIỆP #16",
+    "props": [
+      "esports_desks",
+      "podcast_desk",
+      "whiteboard",
+      "open_desks"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "văn phòng nhóm khởi nghiệp sáng",
+      "van phong nhom khoi nghiep"
+    ]
+  },
+  {
+    "id": "kt_phong_nghien_cuu_ai_nho_17",
+    "ten": "Phòng nghiên cứu AI nhỏ (chiều · 17)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "chieu",
+    "angle": "corner",
+    "floor": "marble",
+    "pal": [
+      "#fef3c7",
+      "#fde68a",
+      "#d97706"
+    ],
+    "sign": "PHÒNG NGHIÊN CỨU AI NHỎ #17",
+    "props": [
+      "podcast_desk",
+      "whiteboard",
+      "open_desks",
+      "stock_screens"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "phòng nghiên cứu ai nhỏ chiều",
+      "phong nghien cuu ai nho"
+    ]
+  },
+  {
+    "id": "kt_goc_hop_y_tuong_nhanh_18",
+    "ten": "Góc họp ý tưởng nhanh (hoàng hôn · 18)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "hoang_hon",
+    "angle": "hallway",
+    "floor": "tile",
+    "pal": [
+      "#fed7aa",
+      "#fb923c",
+      "#9a3412"
+    ],
+    "sign": "GÓC HỌP Ý TƯỞNG NHANH #18",
+    "props": [
+      "whiteboard",
+      "open_desks",
+      "stock_screens",
+      "sofa_lounge"
+    ],
+    "amb": "phong",
+    "dark": 0,
+    "k": [
+      "góc họp ý tưởng nhanh hoàng hôn",
+      "goc hop y tuong nhanh"
+    ]
+  },
+  {
+    "id": "kt_phong_thu_am_podcast_19",
+    "ten": "Phòng thu âm podcast (đêm · 19)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "dem",
+    "angle": "balcony",
+    "floor": "carpet",
+    "pal": [
+      "#1e293b",
+      "#0f172a",
+      "#38bdf8"
+    ],
+    "sign": "PHÒNG THU ÂM PODCAST #19",
+    "props": [
+      "open_desks",
+      "stock_screens",
+      "sofa_lounge",
+      "server_racks"
+    ],
+    "amb": "dem",
+    "dark": 1,
+    "k": [
+      "phòng thu âm podcast đêm",
+      "phong thu am podcast"
+    ]
+  },
+  {
+    "id": "kt_khu_nghi_sang_tao_startup_20",
+    "ten": "Khu nghỉ sáng tạo startup (mưa · 20)",
+    "niche": "khoi_nghiep_cong_nghe_vn",
+    "group": "Khởi nghiệp số, Lab AI & Freelance",
+    "arch": "tech_media_stage",
+    "time": "mua",
+    "angle": "counter",
+    "floor": "concrete",
+    "pal": [
+      "#cbd5e1",
+      "#64748b",
+      "#334155"
+    ],
+    "sign": "KHU NGHỈ SÁNG TẠO STARTUP #20",
+    "props": [
+      "stock_screens",
+      "sofa_lounge",
+      "server_racks",
+      "esports_desks"
+    ],
+    "amb": "mua",
+    "dark": 1,
+    "k": [
+      "khu nghỉ sáng tạo startup mưa",
+      "khu nghi sang tao startup"
     ]
   }
 ];

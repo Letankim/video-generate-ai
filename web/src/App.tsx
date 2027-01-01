@@ -576,6 +576,7 @@ export const App: React.FC = () => {
                   }}
                   onJobReset={() => saveActiveJob('vetay', null)}
                   onVideoCreated={() => loadVideos()}
+                  onOpenSettings={() => setActiveKey('settings')}
                 />
               )}
               {activeKey === 'ke_chuyen' && (
@@ -591,6 +592,7 @@ export const App: React.FC = () => {
                   }}
                   onJobReset={() => saveActiveJob('ke_chuyen', null)}
                   onVideoCreated={() => loadVideos()}
+                  onOpenSettings={() => setActiveKey('settings')}
                 />
               )}
               {activeKey === 'kich_tinh' && (
@@ -606,6 +608,7 @@ export const App: React.FC = () => {
                   }}
                   onJobReset={() => saveActiveJob('kich_tinh', null)}
                   onVideoCreated={() => loadVideos()}
+                  onOpenSettings={() => setActiveKey('settings')}
                 />
               )}
               {activeKey === 'ban_tin' && (
@@ -621,6 +624,7 @@ export const App: React.FC = () => {
                   }}
                   onJobReset={() => saveActiveJob('ban_tin', null)}
                   onVideoCreated={() => loadVideos()}
+                  onOpenSettings={() => setActiveKey('settings')}
                 />
               )}
               {activeKey === 'triet_ly' && (
@@ -636,6 +640,7 @@ export const App: React.FC = () => {
                   }}
                   onJobReset={() => saveActiveJob('triet_ly', null)}
                   onVideoCreated={() => loadVideos()}
+                  onOpenSettings={() => setActiveKey('settings')}
                 />
               )}
               {activeKey === 'anime' && (
@@ -649,6 +654,7 @@ export const App: React.FC = () => {
                   }}
                   onJobReset={() => saveActiveJob('anime', null)}
                   onVideoCreated={() => loadVideos()}
+                  onOpenSettings={() => setActiveKey('settings')}
                 />
               )}
               {activeKey === 'library' && <MediaLibraryPage me={me} videos={videos} onRefresh={loadVideos} />}

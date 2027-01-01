@@ -17,7 +17,7 @@ import {
 } from 'antd';
 import { CopyOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { apiFetch, getAISettings, getUsedHistory, MeResponse, MusicTrack, recordUsedHistory } from '../lib/api';
-import { Anime3DShot, VIRAL_IDEA_CHIPS } from '../data/templates';
+import { Anime3DShot, MUSIC_OPTIONS_FALLBACK, VIRAL_IDEA_CHIPS } from '../data/templates';
 import { buildExternalAIPrompt } from '../lib/promptBuilder';
 
 export interface AIDirectorResult {
@@ -103,7 +103,7 @@ export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, mu
 
   const handleCopyPrompt = () => {
     navigator.clipboard.writeText(builtPrompt);
-    message.success('Đã chép Prompt đầy đủ toàn bộ thư viện (bối cảnh, nhân vật, 14 nhạc nền)! Dán thẳng vào ChatGPT / Gemini / Claude.');
+    message.success(`Đã chép Prompt đầy đủ toàn bộ thư viện (bối cảnh, nhân vật, ${MUSIC_OPTIONS_FALLBACK.length - 1} nhạc nền)! Dán thẳng vào ChatGPT / Gemini / Claude.`);
   };
 
   return (
@@ -240,7 +240,7 @@ export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, mu
           items={[
             {
               key: 'preview',
-              label: 'Xem trước Prompt đầy đủ thư viện (bối cảnh, nhân vật, 14 nhạc nền)',
+              label: `Xem trước Prompt đầy đủ thư viện (bối cảnh, nhân vật, ${MUSIC_OPTIONS_FALLBACK.length - 1} nhạc nền)`,
               children: (
                 <Input.TextArea
                   readOnly

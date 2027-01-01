@@ -95,15 +95,13 @@ def check_sfx() -> None:
     sys.path.insert(0, os.path.join(ROOT, 'engine'))
     import numpy as np
     import studio_sfx as SFX
-    keys = [
-        'cinema_whoosh', 'whip_snap', 'shutter_click_whoosh', 'curtain_swell',
-        'paper_crisp_flip', 'film_burn_warm', 'deep_doc_boom', 'kpi_chime_soft',
-        'marker_swipe', 'card_settle', 'press_stamp', 'ui_glass_tick',
-    ]
+    keys = list(SFX.STUDIO_SFX_KINDS)
+    assert len(keys) >= 20, f'Expected >=20 studio SFX, got {len(keys)}'
     for k in keys:
-        y = SFX.synth(k, 44100)
-        assert len(y) > 0 and np.isfinite(y).all() and float(np.max(np.abs(y))) <= 0.98, f'SFX bad: {k}'
-    print(f'[OK]   Studio SFX DSP ({len(keys)} sounds valid, finite, peak <= 0.98)')
+        for sr_chk in (44100, 48000):
+            y = SFX.synth(k, sr_chk)
+            assert len(y) > 0 and np.isfinite(y).all() and float(np.max(np.abs(y))) <= 0.86, f'SFX bad: {k} @ {sr_chk}Hz'
+    print(f'[OK]   Studio SFX DSP ({len(keys)} sounds valid @ 44.1kHz & 48kHz, finite, peak <= 0.86)')
 
 
 def check_illustrated_bgs() -> None:
@@ -657,9 +655,9 @@ def check_sketch_components() -> None:
     import kichban as KB
 
     cat = SC.load_catalog()
-    assert len(cat) >= 10000, f'Expected >=10000 components, got {len(cat)}'
-    assert len(SC.MOTIF_DRAWERS) >= 72, f'Expected >=72 motifs, got {len(SC.MOTIF_DRAWERS)}'
-    assert len(SC.PALETTES) >= 20, f'Expected >=20 palettes, got {len(SC.PALETTES)}'
+    assert len(cat) >= 12000, f'Expected >=12000 components, got {len(cat)}'
+    assert len(SC.MOTIF_DRAWERS) >= 88, f'Expected >=88 motifs, got {len(SC.MOTIF_DRAWERS)}'
+    assert len(SC.PALETTES) >= 24, f'Expected >=24 palettes, got {len(SC.PALETTES)}'
     assert len(SC.STATE_NAMES) >= 16, f'Expected >=16 states, got {len(SC.STATE_NAMES)}'
 
     # Verify both original, new motifs & 2.5D paper-cut state render cleanly and pass VP.extract_3stage()
@@ -703,7 +701,7 @@ def check_sketch_components() -> None:
         im_id = KB.pick_image({'big': big, 'small': '', 'say': say, 'img': None}, used=picked)
         assert im_id.startswith('comp/'), f'Expected multi-domain component for {big!r}, got {im_id!r}'
         picked.append(im_id)
-    print(f'[OK]   Sketch components ({len(cat)} items, 40 domains, {len(SC.MOTIF_DRAWERS)} motifs, {len(SC.PALETTES)} palettes, {len(SC.STATE_NAMES)} states, 20 lookups in {elapsed_ms:.1f}ms, VP3stage valid)')
+    print(f'[OK]   Sketch components ({len(cat)} items, 48 domains, {len(SC.MOTIF_DRAWERS)} motifs, {len(SC.PALETTES)} palettes, {len(SC.STATE_NAMES)} states, 20 lookups in {elapsed_ms:.1f}ms, VP3stage valid)')
 
 
 def check_long_scene_motion() -> None:
@@ -750,7 +748,7 @@ def check_templates_sync() -> None:
     sc_txt = open(os.path.join(ROOT, 'shared', 'scene_catalog.json'), encoding='utf-8').read()
     import json
     sc = json.loads(sc_txt)
-    assert len(sc['niches']) >= 36 and len(sc['scenes']) >= 720, 'Scene catalog below target'
+    assert len(sc['niches']) >= 42 and len(sc['scenes']) >= 840, 'Scene catalog below target'
     exp_check = (
         "const fs=require('fs'),vm=require('vm');"
         "const sb={console,Math,Object,Array,String,Number,Set,Map,RegExp,JSON};sb.window=sb;sb.globalThis=sb;"
@@ -1403,9 +1401,133 @@ def check_python_call_kwargs() -> None:
     print(f'[OK]   Python AST keyword-argument check ({scanned} functions, 0 mismatches)')
 
 
+def check_io_standard() -> None:
+    """Kiểm tra chuẩn hóa I/O (normalize_job, sanitize_pcm, 0 SyntaxWarning, 21 nhạc nền, mux 48kHz stereo -14 LUFS)."""
+    import json
+    import warnings
+    import wave
+    import tempfile
+    import numpy as np
+    sys.path.insert(0, os.path.join(ROOT, 'engine'))
+    import io_standard as IO
+
+    # 1) 0 SyntaxWarning trên toàn bộ file .py
+    sw_list = []
+    for folder in ('engine', 'ke_chuyen', 'tong_tai', 'anime', 'scripts'):
+        fdir = os.path.join(ROOT, folder)
+        if not os.path.isdir(fdir):
+            continue
+        for fn in sorted(os.listdir(fdir)):
+            if not fn.endswith('.py'):
+                continue
+            fp = os.path.join(fdir, fn)
+            with warnings.catch_warnings(record=True) as w:
+                warnings.simplefilter('always', SyntaxWarning)
+                compile(open(fp, encoding='utf-8').read(), fp, 'exec')
+                for item in w:
+                    sw_list.append(f'{folder}/{fn}:{item.lineno}: {item.message}')
+    assert not sw_list, 'SyntaxWarning found:\n  ' + '\n  '.join(sw_list)
+
+    # 2) normalize_job() trên cả 6 engine
+    for eng in ('vetay', 'ke_chuyen', 'kich_tinh', 'ban_tin', 'triet_ly', 'anime'):
+        j = IO.normalize_job({
+            'script': 'Xin\u200b cha\u0300o\r\nThê\u0301 giơ\u0301i\ufeff',
+            'toc_do': 9.9,
+            'nhac_vol': -5,
+            'nhac': 'khong_ton_tai_xyz',
+            'voice_style': 'sai_style',
+        }, eng)
+        assert '\u200b' not in j['script'] and '\ufeff' not in j['script'] and '\r' not in j['script']
+        assert j['script'] == 'Xin chào\nThế giới', f'NFC fail {eng}: {j["script"]!r}'
+        assert j['toc_do'] == 1.45 and j['nhac_vol'] == 0.0
+        assert j['voice_style'] in IO.VALID_VOICE_STYLES
+        assert j['nhac'] != 'khong_ton_tai_xyz'
+
+    # 3) sanitize_pcm() khử NaN/Inf, DC offset, giới hạn đỉnh <= 0.92
+    dirty = np.array([np.nan, np.inf, -np.inf] + [1.8] * 400 + [-1.4] * 400, dtype=np.float32)
+    clean = IO.sanitize_pcm(dirty, sr=48000, peak_ceiling=0.92)
+    assert np.isfinite(clean).all() and float(np.max(np.abs(clean))) <= 0.9201
+    assert abs(float(np.mean(clean))) < 0.05
+
+    # 4) Kiểm tra đủ 21 bài nhạc nền .m4a trong engine/assets/nhac/_danh_sach.json
+    nhac_dir = os.path.join(ROOT, 'engine', 'assets', 'nhac')
+    nhac_meta = json.load(open(os.path.join(nhac_dir, '_danh_sach.json'), encoding='utf-8'))
+    assert len(nhac_meta) >= 21, f'Expected >=21 music tracks, got {len(nhac_meta)}'
+    for k in nhac_meta:
+        assert any(os.path.isfile(os.path.join(nhac_dir, k + ext)) for ext in ('.m4a', '.mp3', '.wav')), f'Missing music file: {k}'
+
+    # 5) Test thực tế FFmpeg: master 48kHz stereo -14 LUFS + mux 1080x1920 + verify_media_output()
+    ff = IO.find_ffmpeg()
+    with tempfile.TemporaryDirectory() as td:
+        t = np.linspace(0, 1.5, int(1.5 * 44100), endpoint=False, dtype=np.float32)
+        tone = (np.sin(2 * np.pi * 440.0 * t) * 0.25).astype(np.float32)
+        wav_p = os.path.join(td, 'tone.wav')
+        with wave.open(wav_p, 'wb') as wf:
+            wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(44100)
+            wf.writeframes((tone * 32767.0).astype(np.int16).tobytes())
+        m4a_p = IO.master_audio_to_m4a(wav_p, os.path.join(td, 'master.m4a'), ff=ff)
+        vid_p = os.path.join(td, 'vid.mp4')
+        subprocess.run([
+            ff, '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x1e293b:s=1080x1920:r=24:d=1.5',
+            '-vf', IO.video_vf_standard(1080, 1920),
+            '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+            '-c:v', 'libx264', '-profile:v', 'high', '-level', '4.1', '-preset', 'ultrafast',
+            vid_p,
+        ], check=True)
+        out_mp4 = IO.mux_broadcast_mp4(vid_p, m4a_p, os.path.join(td, 'final.mp4'), ff=ff, audio_already_m4a=True)
+        qa = IO.verify_media_output(out_mp4, ff=ff, expected_w=1080, expected_h=1920, min_duration=1.0, require_audio=True)
+        assert qa['ok'], f'verify_media_output failed: {qa}'
+        assert qa['codec_v'] == 'h264' and qa['pix_fmt'] == 'yuv420p', f'Bad video codec/pix: {qa}'
+        assert qa['width'] == 1080 and qa['height'] == 1920, f'Bad video dims: {qa}'
+        assert qa['codec_a'] == 'aac' and qa['sample_rate'] == 48000 and qa['channels'] == 2, f'Bad audio spec: {qa}'
+        assert qa['mean_volume_db'] is not None and -35.0 < qa['mean_volume_db'] < -6.0, f'Bad loudness: {qa}'
+        assert qa['max_volume_db'] is not None and qa['max_volume_db'] <= 0.0, f'Clipped audio: {qa}'
+
+        # 6) Kiểm thử E2E apply_video_watermark() với logo RGBA trong suốt
+        from PIL import Image, ImageDraw
+        logo_p = os.path.join(td, 'wm_logo.png')
+        im_logo = Image.new('RGBA', (400, 120), (0, 0, 0, 0))
+        d_logo = ImageDraw.Draw(im_logo)
+        d_logo.rounded_rectangle([10, 10, 390, 110], radius=16, fill=(244, 239, 230, 255))
+        d_logo.ellipse([30, 30, 90, 90], fill=(196, 143, 54, 255))
+        im_logo.save(logo_p, format='PNG')
+
+        pre_png = os.path.join(td, 'pre_frame.png')
+        post_png = os.path.join(td, 'post_frame.png')
+        subprocess.run([ff, '-v', 'error', '-y', '-i', out_mp4, '-frames:v', '1', pre_png], check=True)
+        wm_ok = IO.apply_video_watermark(
+            out_mp4,
+            {
+                'enabled': True,
+                'name': 'Chuyên Nói Xàm',
+                'logo_path': logo_p,
+                'position': 'top_right',
+                'opacity': 0.9,
+                'scale': 0.25,
+            },
+            ff=ff,
+            width=1080,
+            height=1920,
+        )
+        assert wm_ok, 'apply_video_watermark() returned False'
+        subprocess.run([ff, '-v', 'error', '-y', '-i', out_mp4, '-frames:v', '1', post_png], check=True)
+        arr_pre = np.asarray(Image.open(pre_png).convert('RGB'), dtype=np.int16)
+        arr_post = np.asarray(Image.open(post_png).convert('RGB'), dtype=np.int16)
+        # Top-right region must have changed significantly due to watermark overlay
+        diff_tr = float(np.mean(np.abs(arr_post[:300, 650:] - arr_pre[:300, 650:])))
+        assert diff_tr > 2.0, f'Watermark top-right pixels did not change enough (diff={diff_tr:.2f})'
+        # Bottom-left untouched region should stay nearly identical
+        diff_bl = float(np.mean(np.abs(arr_post[1400:, :400] - arr_pre[1400:, :400])))
+        assert diff_bl < 2.0, f'Watermark leaked outside target area (diff_bl={diff_bl:.2f})'
+        qa_wm = IO.verify_media_output(out_mp4, ff=ff, expected_w=1080, expected_h=1920, min_duration=1.0, require_audio=True)
+        assert qa_wm['ok'] and qa_wm['codec_v'] == 'h264' and qa_wm['pix_fmt'] == 'yuv420p', f'Bad post-WM video: {qa_wm}'
+        assert qa_wm['codec_a'] == 'aac' and qa_wm['sample_rate'] == 48000 and qa_wm['channels'] == 2, f'Bad post-WM audio: {qa_wm}'
+    print(f'[OK]   I/O broadcast standard & watermark overlay (0 SyntaxWarning, 6-engine normalize_job, {len(nhac_meta)} music tracks, H.264 yuv420p 1080x1920 + AAC 48kHz stereo -14 LUFS, WM diff_tr={diff_tr:.1f})')
+
+
 def main() -> None:
     run(['node', 'scripts/build_scenes.mjs', '--check'], 'Scene catalog sync & integrity')
-    run(['node', 'scripts/build_characters.mjs', '--check'], 'Character catalog sync & integrity (1,200+ chars)')
+    run(['node', 'scripts/build_characters.mjs', '--check'], 'Character catalog sync & integrity (1,500+ chars)')
     run([sys.executable, 'scripts/build_components.py', '--check'], 'Sketch component catalog sync & integrity')
     run([sys.executable, 'scripts/build_philosophy_catalog.py', '--check'], 'Philosophy catalog sync & integrity')
     run([sys.executable, '-m', 'py_compile', *PY_FILES], f'Python compile ({len(PY_FILES)} files)')
@@ -1414,6 +1536,7 @@ def main() -> None:
         run(['node', '--check', jf], f'JS syntax {jf}')
     check_cjk()
     check_sfx()
+    check_io_standard()
     check_illustrated_bgs()
     check_script_resolution()
     check_no_character_overlap()

@@ -88,5 +88,41 @@
   "mo_ta": "Nhạc nền điện ảnh sâu lắng chuẩn phong cách Triết Lý Đêm Khuya.",
   "giay": 59.1,
   "tu_soan": false
+ },
+ "podcast_tam_su": {
+  "ten": "Podcast & Tâm sự",
+  "mo_ta": "Rhodes ấm chậm, êm ái hợp kể chuyện, podcast và góc suy ngẫm.",
+  "giay": 50.5,
+  "tu_soan": true
+ },
+ "tai_chinh_kinh_te": {
+  "ten": "Tài chính & Kinh tế",
+  "mo_ta": "Nhịp xung điềm tĩnh, bass vững hợp phân tích tài chính, thị trường.",
+  "giay": 37.6,
+  "tu_soan": true
+ },
+ "chua_lanh_thien": {
+  "ten": "Chữa lành & Thiền định",
+  "mo_ta": "Pad không gian tĩnh lặng không trống, chuông ngũ cung thư giãn.",
+  "giay": 61.9,
+  "tu_soan": true
+ },
+ "ban_hang_chot_don": {
+  "ten": "Bán hàng & Chốt đơn",
+  "mo_ta": "Nhịp sôi động bắt tai hợp promo sản phẩm, livestream và flash sale.",
+  "giay": 31.5,
+  "tu_soan": true
+ },
+ "hanh_dong_ruot_duoi": {
+  "ten": "Hành động & Rượt đuổi",
+  "mo_ta": "Bass 16th dồn dập hợp cảnh cao trào, truy đuổi, lật kèo kịch tính.",
+  "giay": 29.1,
+  "tu_soan": true
+ },
+ "hoc_tap_tap_trung": {
+  "ten": "Học tập & Tập trung",
+  "mo_ta": "Lo-fi đều nhẹ không gắt, hợp bài giảng, kiến thức và hướng dẫn.",
+  "giay": 48.0,
+  "tu_soan": true
  }
 }
