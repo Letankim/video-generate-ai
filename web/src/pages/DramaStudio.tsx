@@ -706,6 +706,9 @@ export const DramaStudio: React.FC<Props> = ({
         title="Sinh kịch bản Phim Kịch Tính nhanh (không lặp)"
         open={genOpen}
         onCancel={() => setGenOpen(false)}
+        width={760}
+        centered
+        style={{ maxWidth: '94vw' }}
         onOk={() => {
           const out = generateCreativeDramaScript(genGenre, genTopic, genTwist);
           setScript(out);

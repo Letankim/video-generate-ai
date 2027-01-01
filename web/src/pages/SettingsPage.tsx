@@ -323,7 +323,10 @@ export const SettingsPage: React.FC<Props> = ({ me, themeId, onChangeTheme }) =>
           okText={chEditing ? 'Lưu thay đổi' : 'Tạo kênh'}
           cancelText="Hủy"
           confirmLoading={chSaving}
-          width={560}
+          width={720}
+          centered
+          style={{ maxWidth: '94vw' }}
+          styles={{ body: { maxHeight: '74vh', overflowY: 'auto' } }}
         >
           <Form layout="vertical" style={{ marginTop: 8 }}>
             <Form.Item label="Tên kênh" required>

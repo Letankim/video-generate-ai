@@ -546,7 +546,10 @@ export const AdminUsersPage: React.FC<Props> = ({ currentUserId }) => {
         onCancel={() => setCreateOpen(false)}
         footer={null}
         destroyOnClose
-        width={540}
+        width={740}
+        centered
+        style={{ maxWidth: '94vw' }}
+        styles={{ body: { maxHeight: '74vh', overflowY: 'auto' } }}
       >
         <Form form={createForm} layout="vertical" onFinish={handleCreate} initialValues={{ role: 'user', plan: 'trial', videoLimit: 3, expiresInDays: 3 }}>
           <Row gutter={12}>
@@ -664,7 +667,10 @@ export const AdminUsersPage: React.FC<Props> = ({ currentUserId }) => {
         onCancel={() => setEditTarget(null)}
         footer={null}
         destroyOnClose
-        width={540}
+        width={740}
+        centered
+        style={{ maxWidth: '94vw' }}
+        styles={{ body: { maxHeight: '74vh', overflowY: 'auto' } }}
       >
         {editTarget && (
           <Form form={editForm} layout="vertical" onFinish={handleEditSave}>
@@ -737,6 +743,9 @@ export const AdminUsersPage: React.FC<Props> = ({ currentUserId }) => {
         open={!!handover}
         title="Đã tạo tài khoản — Copy gửi cho khách"
         onCancel={() => setHandover(null)}
+        width={640}
+        centered
+        style={{ maxWidth: '94vw' }}
         footer={[
           <Button key="close" onClick={() => setHandover(null)}>
             Đóng

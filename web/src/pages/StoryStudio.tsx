@@ -429,6 +429,9 @@ export const StoryStudio: React.FC<Props> = ({
         title="Sinh kịch bản đa cảnh sáng tạo (không trùng bối cảnh)"
         open={genOpen}
         onCancel={() => setGenOpen(false)}
+        width={760}
+        centered
+        style={{ maxWidth: '94vw' }}
         onOk={handleGenerate}
         okText="Tạo kịch bản ngay"
       >

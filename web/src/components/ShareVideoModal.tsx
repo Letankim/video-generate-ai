@@ -187,7 +187,9 @@ export const ShareVideoModal: React.FC<Props> = ({ open, video, onClose, onChang
           <span>Chia sẻ Video</span>
         </Space>
       }
-      width={520}
+      width={700}
+      centered
+      style={{ maxWidth: '94vw' }}
       destroyOnClose
       footer={[
         share && (

@@ -120,7 +120,10 @@ export const ExternalPromptModal: React.FC<Props> = ({
       open={open}
       onCancel={onClose}
       title="Chép Prompt tạo kịch bản bằng AI bên ngoài"
-      width={680}
+      width={860}
+      centered
+      style={{ maxWidth: '94vw' }}
+      styles={{ body: { maxHeight: '76vh', overflowY: 'auto', paddingTop: 8 } }}
       footer={[
         <Button key="close" onClick={onClose}>
           Đóng

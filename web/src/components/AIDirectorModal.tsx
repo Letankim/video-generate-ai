@@ -125,12 +125,17 @@ export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, mu
     <Modal
       open={open}
       onCancel={onClose}
-      width={600}
+      width={880}
+      centered
+      style={{ maxWidth: '94vw' }}
+      styles={{ body: { maxHeight: '74vh', overflowY: 'auto', paddingTop: 8 } }}
       title={
-        <Space>
+        <Space size={8} wrap>
           <ThunderboltOutlined style={{ color: '#f59e0b' }} />
-          <span>Đạo diễn AI — Tự quyết kịch bản, bối cảnh & âm thanh</span>
-          <Tag color={hasKey ? 'success' : 'warning'}>{hasKey ? 'AI Sẵn sàng' : 'Chưa có API Key'}</Tag>
+          <span>Đạo diễn AI</span>
+          <Tag color={hasKey ? 'success' : 'warning'} style={{ margin: 0 }}>
+            {hasKey ? 'AI Sẵn sàng' : 'Chưa gắn khóa'}
+          </Tag>
         </Space>
       }
       footer={[
@@ -254,28 +259,34 @@ export const AIDirectorModal: React.FC<Props> = ({ open, onClose, engine, me, mu
               </Form.Item>
             </Col>
           </Row>
-          <Form.Item label="Phong cách kể chuyện">
-            <Select
-              value={tone}
-              onChange={setTone}
-              options={[
-                'Kể chuyện tự nhiên, cuốn hút như người thật',
-                'Lật ngược tư duy gây tò mò 3 giây đầu',
-                'Phân tích số liệu thực tế, dễ hiểu',
-                'Hài hước dí dỏm, bắt trend',
-                'Cảnh báo thẳng thắn, nhiều cao trào',
-                'Review chân thực & kêu gọi hành động',
-              ].map((x) => ({ value: x, label: x }))}
-            />
-          </Form.Item>
-          <Form.Item label="Yêu cầu thêm (tùy chọn)">
-            <Input.TextArea
-              rows={2}
-              value={extraNotes}
-              onChange={(e) => setExtraNotes(e.target.value)}
-              placeholder="VD: Dùng giọng nữ ấm áp, nhấn mạnh con số, kết bài gợi mở bình luận..."
-            />
-          </Form.Item>
+          <Row gutter={16}>
+            <Col xs={24} md={12}>
+              <Form.Item label="Phong cách kể chuyện">
+                <Select
+                  value={tone}
+                  onChange={setTone}
+                  options={[
+                    'Kể chuyện tự nhiên, cuốn hút như người thật',
+                    'Lật ngược tư duy gây tò mò 3 giây đầu',
+                    'Phân tích số liệu thực tế, dễ hiểu',
+                    'Hài hước dí dỏm, bắt trend',
+                    'Cảnh báo thẳng thắn, nhiều cao trào',
+                    'Review chân thực & kêu gọi hành động',
+                  ].map((x) => ({ value: x, label: x }))}
+                />
+              </Form.Item>
+            </Col>
+            <Col xs={24} md={12}>
+              <Form.Item label="Yêu cầu thêm (tùy chọn)">
+                <Input.TextArea
+                  rows={2}
+                  value={extraNotes}
+                  onChange={(e) => setExtraNotes(e.target.value)}
+                  placeholder="VD: Dùng giọng nữ ấm áp, nhấn mạnh con số, kết bài gợi mở bình luận..."
+                />
+              </Form.Item>
+            </Col>
+          </Row>
         </Form>
 
         {history.titles.length > 0 && (
