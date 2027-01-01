@@ -758,9 +758,12 @@ def generate_pro_thumbnail(
 
     raw_bg = _load_bg(bg_source, W, H, theme)
     clean_title = strip_tags(title) or 'CÂU CHUYỆN ĐÁNG XEM'
-    badge_text = detect_topic_badge(eng, clean_title, script, brand_label)
     hook_text = strip_tags(hook) if hook else extract_hook_line(script, clean_title, max_chars=74 if is_portrait else 88)
-    brand_clean = strip_tags(brand_label) if show_brand else ''
+    raw_brand = strip_tags(brand_label) if show_brand else ''
+    brand_norm = _strip_accents(raw_brand)
+    # Không tự in tên mặc định chung chung lên ảnh bìa; chỉ hiện khi người dùng đặt tên kênh riêng
+    brand_clean = '' if (not raw_brand or 'ai video studio' in brand_norm or brand_norm in ('studio pro', 'studio')) else raw_brand
+    has_wm = bool(watermark and watermark.get('enabled'))
 
     # 1) Chuẩn bị nền theo từng định hướng nghệ thuật
     if mode == 'light_editorial':
@@ -792,36 +795,33 @@ def generate_pro_thumbnail(
         area_w = W - pad_x * 2
 
         if mode == 'light_editorial':
-            # Header bar trên nền giấy kem
-            top_y = 228
-            badge_font = load_font(30, weight='ExtraBold')
-            bb_rect = _draw_pill_badge(
-                canvas, badge_text.upper(), pad_x, top_y, badge_font,
-                theme['badge_bg'], theme['badge_fg'], pad_x=26, pad_y=12,
-            )
-            if watermark and watermark.get('enabled'):
-                _composite_watermark_logo(canvas, watermark, max_w=240, max_h=64, right_x=W - pad_x, top_y=top_y - 2, align='right')
+            title_top = 232
+            if has_wm:
+                _composite_watermark_logo(canvas, watermark, max_w=260, max_h=68, right_x=W - pad_x, top_y=218, align='right')
+                title_top = 304
             elif brand_clean:
                 bf = load_font(24, weight='Bold')
                 btw = _measure(d, brand_clean.upper(), bf)
-                d.text((W - pad_x - btw, top_y + 14), brand_clean.upper(), font=bf, fill=(90, 82, 72))
+                d.text((W - pad_x - btw, 228), brand_clean.upper(), font=bf, fill=(90, 82, 72))
+                title_top = 286
 
-            # Tiêu đề lớn tạp chí
+            # Tiêu đề lớn tạp chí (không gắn nhãn thể loại phía trên)
             t_font, t_lines = wrap_balanced_lines(
                 d, clean_title.upper(), area_w,
-                start_size=94, min_size=50, max_lines=3, weight='Black',
+                start_size=96, min_size=50, max_lines=3, weight='Black',
             )
             next_y = _draw_highlighted_lines(
                 canvas, t_lines, t_font,
-                top_y=bb_rect[3] + 34, area_w=area_w, left_x=pad_x, align='left',
+                top_y=title_top, area_w=area_w, left_x=pad_x, align='left',
                 fg_rgb=theme['title_fg'], accent_rgb=theme['accent'], shadow=False, line_gap=1.12,
             )
             # Nét gạch tay nhấn dưới tiêu đề
-            d.rounded_rectangle([pad_x, next_y + 10, pad_x + 190, next_y + 19], radius=4, fill=theme['accent'])
-            d.rounded_rectangle([pad_x + 206, next_y + 10, pad_x + 242, next_y + 19], radius=4, fill=theme['accent_alt'])
+            d = ImageDraw.Draw(canvas)
+            d.rounded_rectangle([pad_x, next_y + 12, pad_x + 190, next_y + 21], radius=4, fill=theme['accent'])
+            d.rounded_rectangle([pad_x + 206, next_y + 12, pad_x + 242, next_y + 21], radius=4, fill=theme['accent_alt'])
 
             # Khung minh họa trung tâm
-            hero_top = max(next_y + 42, 690)
+            hero_top = max(next_y + 48, 670)
             hero_bot = 1438 if hook_text else 1560
             hero_proc = ImageEnhance.Contrast(raw_bg).enhance(1.06)
             _paste_framed_hero(
@@ -838,23 +838,16 @@ def generate_pro_thumbnail(
                 )
 
         elif mode == 'dark_editorial':
-            # Header + watermark + badge ở đỉnh vùng an toàn TikTok 3:4
-            top_y = 208
-            if watermark and watermark.get('enabled'):
-                _composite_watermark_logo(canvas, watermark, max_w=330, max_h=82, right_x=W // 2, top_y=top_y, align='center')
-                top_y += 78
-            badge_font = load_font(28, weight='ExtraBold')
-            bb_rect = _draw_pill_badge(
-                canvas, badge_text.upper(), pad_x, top_y, badge_font,
-                theme['badge_bg'], theme['badge_fg'], center_x=W // 2, pad_x=28, pad_y=12,
-            )
+            # Logo kênh tùy chọn ở đỉnh vùng an toàn, không gắn badge thể loại
+            title_top = 252
+            if has_wm:
+                _composite_watermark_logo(canvas, watermark, max_w=340, max_h=84, right_x=W // 2, top_y=222, align='center')
+                title_top = 324
 
-            # Giới hạn tiêu đề gọn trong vùng y=bb_rect[3]+24 .. 710 để không bao giờ đè khung hình
-            title_top = bb_rect[3] + 24
-            max_hero_y0 = 736
+            max_hero_y0 = 720
             t_font, t_lines = wrap_balanced_lines(
                 d, clean_title, area_w,
-                start_size=82, min_size=46, max_lines=3, weight='Black',
+                start_size=88, min_size=46, max_lines=3, weight='Black',
             )
             # Thu nhỏ thêm nếu 3 dòng quá cao so với khoảng trống phía trên khung
             for _ in range(8):
@@ -873,12 +866,12 @@ def generate_pro_thumbnail(
                 fg_rgb=theme['title_fg'], accent_rgb=theme['accent'], shadow=True, line_gap=1.13,
             )
             # Hairline đồng đặt tách biệt hoàn toàn dưới chân chữ & trên viền khung hình
-            line_y = t_end + 12
+            line_y = t_end + 14
             d = ImageDraw.Draw(canvas)
             d.rounded_rectangle([W // 2 - 74, line_y, W // 2 + 74, line_y + 4], radius=2, fill=theme['accent'])
 
-            # Khung hình Triết Lý tự co giãn phía dưới tiêu đề, giữ lề thở >= 28px
-            hero_y0 = max(724, line_y + 30)
+            # Khung hình Triết Lý tự co giãn phía dưới tiêu đề, giữ lề thở >= 30px
+            hero_y0 = max(690, line_y + 32)
             hero_y1 = 1430 if hook_text else 1560
             hero_proc = ImageEnhance.Brightness(raw_bg).enhance(1.42)
             hero_proc = ImageEnhance.Contrast(hero_proc).enhance(1.22)
@@ -905,39 +898,36 @@ def generate_pro_thumbnail(
             )
             canvas.alpha_composite(scrim)
             if mode == 'broadcast':
-                # Dải đỏ phát sóng đỉnh vùng an toàn
+                d = ImageDraw.Draw(canvas)
                 d.rectangle([0, 0, W, 16], fill=theme['accent_alt'])
                 d.rectangle([pad_x, 200, W - pad_x, 205], fill=theme['accent_alt'])
 
-            top_y = 228
-            badge_font = load_font(30, weight='ExtraBold')
-            bb_rect = _draw_pill_badge(
-                canvas, badge_text.upper(), pad_x, top_y, badge_font,
-                theme['badge_bg'], theme['badge_fg'],
-                dot_rgb=(255, 255, 255) if mode == 'broadcast' else None,
-                pad_x=26, pad_y=12,
-            )
-            if watermark and watermark.get('enabled'):
-                _composite_watermark_logo(canvas, watermark, max_w=240, max_h=64, right_x=W - pad_x, top_y=top_y - 2, align='right')
+            title_top = 240
+            if has_wm:
+                _composite_watermark_logo(canvas, watermark, max_w=260, max_h=68, right_x=W - pad_x, top_y=218, align='right')
+                title_top = 308
             elif brand_clean:
+                d = ImageDraw.Draw(canvas)
                 bf = load_font(24, weight='Bold')
                 btw = _measure(d, brand_clean.upper(), bf)
-                d.text((W - pad_x - btw, top_y + 14), brand_clean.upper(), font=bf, fill=(226, 232, 240, 220))
+                d.text((W - pad_x - btw, 224), brand_clean.upper(), font=bf, fill=(226, 232, 240, 220))
+                title_top = 282
 
             # Headline đặt ở nửa trên vùng an toàn (không che mặt nhân vật giữa khung)
             title_upper = clean_title.upper() if mode in ('broadcast', 'cinema_poster') else clean_title
             t_font, t_lines = wrap_balanced_lines(
                 d, title_upper, area_w,
-                start_size=92, min_size=48, max_lines=3, weight='Black',
+                start_size=94, min_size=48, max_lines=3, weight='Black',
             )
             next_y = _draw_highlighted_lines(
                 canvas, t_lines, t_font,
-                top_y=bb_rect[3] + 28, area_w=area_w, left_x=pad_x, align='left',
+                top_y=title_top, area_w=area_w, left_x=pad_x, align='left',
                 fg_rgb=theme['title_fg'], accent_rgb=theme['accent'],
                 shadow=True, line_gap=1.12,
                 stroke_w=3 if mode == 'anime_key' else 0,
             )
-            d.rounded_rectangle([pad_x, next_y + 10, pad_x + 150, next_y + 18], radius=4, fill=theme['accent'])
+            d = ImageDraw.Draw(canvas)
+            d.rounded_rectangle([pad_x, next_y + 12, pad_x + 150, next_y + 20], radius=4, fill=theme['accent'])
 
             # Hook teaser đặt sát đáy vùng an toàn TikTok 3:4
             if hook_text:
@@ -953,20 +943,16 @@ def generate_pro_thumbnail(
         pad_x = 84
         if mode == 'light_editorial':
             left_w = int(W * 0.50)
-            badge_font = load_font(28, weight='ExtraBold')
-            bb_rect = _draw_pill_badge(
-                canvas, badge_text.upper(), pad_x, 128, badge_font,
-                theme['badge_bg'], theme['badge_fg'], pad_x=24, pad_y=10,
-            )
             t_font, t_lines = wrap_balanced_lines(
                 d, clean_title.upper(), left_w,
-                start_size=92, min_size=48, max_lines=3, weight='Black',
+                start_size=96, min_size=48, max_lines=3, weight='Black',
             )
             next_y = _draw_highlighted_lines(
                 canvas, t_lines, t_font,
-                top_y=bb_rect[3] + 34, area_w=left_w, left_x=pad_x, align='left',
+                top_y=170, area_w=left_w, left_x=pad_x, align='left',
                 fg_rgb=theme['title_fg'], accent_rgb=theme['accent'], shadow=False, line_gap=1.14,
             )
+            d = ImageDraw.Draw(canvas)
             d.rounded_rectangle([pad_x, next_y + 14, pad_x + 170, next_y + 22], radius=4, fill=theme['accent'])
             if hook_text:
                 _draw_hook_card(
@@ -980,7 +966,7 @@ def generate_pro_thumbnail(
                 canvas, hero_proc, (pad_x + left_w + 56, 128, W - pad_x, H - 128),
                 border_rgb=theme['border_rgb'], radius=24, contain_bg=(255, 252, 246), shadow_alpha=75,
             )
-            if watermark and watermark.get('enabled'):
+            if has_wm:
                 _composite_watermark_logo(canvas, watermark, max_w=240, max_h=60, right_x=W - pad_x, top_y=52, align='right')
         else:
             if mode == 'dark_editorial':
@@ -1001,14 +987,7 @@ def generate_pro_thumbnail(
                 d.rectangle([0, 0, W, 12], fill=theme['accent_alt'])
 
             left_w = int(W * 0.54)
-            badge_font = load_font(28, weight='ExtraBold')
-            bb_rect = _draw_pill_badge(
-                canvas, badge_text.upper(), pad_x, 152, badge_font,
-                theme['badge_bg'], theme['badge_fg'],
-                dot_rgb=(255, 255, 255) if mode == 'broadcast' else None,
-                pad_x=26, pad_y=11,
-            )
-            if watermark and watermark.get('enabled'):
+            if has_wm:
                 _composite_watermark_logo(canvas, watermark, max_w=260, max_h=64, right_x=W - pad_x, top_y=56, align='right')
             elif brand_clean:
                 d = ImageDraw.Draw(canvas)
@@ -1019,11 +998,11 @@ def generate_pro_thumbnail(
             title_upper = clean_title.upper() if mode in ('broadcast', 'cinema_poster') else clean_title
             t_font, t_lines = wrap_balanced_lines(
                 d, title_upper, left_w,
-                start_size=98, min_size=50, max_lines=3, weight='Black',
+                start_size=102, min_size=50, max_lines=3, weight='Black',
             )
             next_y = _draw_highlighted_lines(
                 canvas, t_lines, t_font,
-                top_y=bb_rect[3] + 34, area_w=left_w, left_x=pad_x, align='left',
+                top_y=170, area_w=left_w, left_x=pad_x, align='left',
                 fg_rgb=theme['title_fg'], accent_rgb=theme['accent'],
                 shadow=True, line_gap=1.12,
                 stroke_w=3 if mode == 'anime_key' else 0,
