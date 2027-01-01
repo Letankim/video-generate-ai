@@ -5,6 +5,7 @@ import {
   Card,
   Col,
   Divider,
+  Dropdown,
   Form,
   Input,
   Row,
@@ -21,6 +22,7 @@ import {
   CopyOutlined,
   FileImageOutlined,
   GlobalOutlined,
+  MoreOutlined,
   RocketOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
@@ -272,7 +274,7 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
       </Row>
 
       <Row gutter={[16, 16]}>
-        <Col xs={24} lg={14}>
+        <Col xs={24} lg={15} xl={16}>
           <Card
             title={
               <Space>
@@ -285,7 +287,7 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
             <div className="studio-toolbar">
               <Select
                 placeholder={`Chọn mẫu (${NEWS_TEMPLATES.length} kịch bản)`}
-                style={{ minWidth: 250, flex: '1 1 250px' }}
+                style={{ minWidth: 200, maxWidth: '100%', flex: '1 1 240px' }}
                 showSearch
                 optionFilterProp="label"
                 onChange={(id) => {
@@ -308,21 +310,36 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
                   },
                 ]}
               />
-              <Button
-                icon={<CopyOutlined />}
-                onClick={() => {
-                  navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'ban_tin', musicList }));
-                  message.success('Đã chép Prompt Bản Tin & Tài Liệu Báo Chí!');
-                }}
-              >
-                Chép Prompt AI
-              </Button>
-              <Button icon={<AppstoreOutlined />} onClick={() => setCompDrawer(true)}>
-                {TOTAL_COMPONENTS.toLocaleString('vi-VN')} Đồ họa
-              </Button>
-              <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                Đạo diễn AI
-              </Button>
+              <div className="studio-toolbar-actions">
+                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
+                  Đạo diễn AI
+                </Button>
+                <Dropdown
+                  trigger={['click']}
+                  placement="bottomRight"
+                  menu={{
+                    items: [
+                      {
+                        key: 'graphics',
+                        icon: <AppstoreOutlined />,
+                        label: `Kho ${TOTAL_COMPONENTS.toLocaleString('vi-VN')} Đồ họa`,
+                        onClick: () => setCompDrawer(true),
+                      },
+                      {
+                        key: 'copy_prompt',
+                        icon: <CopyOutlined />,
+                        label: 'Chép Prompt AI ngoài',
+                        onClick: () => {
+                          navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'ban_tin', musicList }));
+                          message.success('Đã chép Prompt Bản Tin & Tài Liệu Báo Chí!');
+                        },
+                      },
+                    ],
+                  }}
+                >
+                  <Button icon={<MoreOutlined />} aria-label="Thêm công cụ" />
+                </Dropdown>
+              </div>
             </div>
 
             <VoiceTagToolbar onInsert={handleInsertTag} />
@@ -346,8 +363,8 @@ export const NewsBroadcastStudio: React.FC<Props> = ({
           </Card>
         </Col>
 
-        <Col xs={24} lg={10}>
-          <Card title="Thiết lập bản tin & tư liệu">
+        <Col xs={24} lg={9} xl={8}>
+          <Card title="Thiết lập bản tin & tư liệu" className="studio-settings-card studio-settings-sticky">
             <Form layout="vertical">
               {templateId === 'news/broadcast-modern' ? (
                 <Form.Item label="Bảng màu trường quay (6 giao diện)">

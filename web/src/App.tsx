@@ -4,6 +4,7 @@ import {
   Button,
   ConfigProvider,
   Drawer,
+  Dropdown,
   Grid,
   Layout,
   Menu,
@@ -418,7 +419,7 @@ export const App: React.FC = () => {
                 height: 'auto',
                 minHeight: 64,
                 lineHeight: 1.4,
-                padding: '10px 24px',
+                padding: '10px 20px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -470,30 +471,77 @@ export const App: React.FC = () => {
                 />
                 <Badge count={runningCount} size="small" color={runningCount > 0 ? activeTheme.colorPrimary : undefined}>
                   <Button
-                    size={isDesktop ? 'middle' : 'small'}
-                    icon={runningCount > 0 ? <LoadingOutlined /> : <CloudSyncOutlined />}
-                    type={runningCount > 0 ? 'primary' : 'default'}
-                    ghost={runningCount > 0}
-                    onClick={() => {
-                      loadRuns();
-                      setQueueOpen(true);
+                  size={isDesktop ? 'middle' : 'small'}
+                  icon={runningCount > 0 ? <LoadingOutlined /> : <CloudSyncOutlined />}
+                  type={runningCount > 0 ? 'primary' : 'default'}
+                  ghost={runningCount > 0}
+                  onClick={() => {
+                    loadRuns();
+                    setQueueOpen(true);
+                  }}
+                >
+                  {runningCount > 0 ? `Đang dựng (${runningCount})` : 'Tiến trình'}
+                </Button>
+                </Badge>
+                {me?.user && (
+                  <Dropdown
+                    trigger={['click']}
+                    placement="bottomRight"
+                    menu={{
+                      items: [
+                        {
+                          key: 'account-info',
+                          disabled: true,
+                          label: (
+                            <div style={{ lineHeight: 1.35, paddingBlock: 2, cursor: 'default' }}>
+                              <div style={{ fontWeight: 600, color: activeTheme.colorText }}>{me.user.fullName || me.user.email}</div>
+                              <div style={{ fontSize: 12, color: activeTheme.colorTextSecondary }}>
+                                {me.user.email} · {isAdmin ? 'Admin' : 'Thành viên'}
+                              </div>
+                            </div>
+                          ),
+                        },
+                        { type: 'divider' },
+                        {
+                          key: 'settings',
+                          icon: <SettingOutlined />,
+                          label: 'Thương hiệu & Giao diện',
+                          onClick: () => setActiveKey('settings'),
+                        },
+                        ...(isAdmin
+                          ? [
+                              {
+                                key: 'admin',
+                                icon: <TeamOutlined />,
+                                label: 'Quản trị Tài khoản',
+                                onClick: () => setActiveKey('admin'),
+                              },
+                            ]
+                          : []),
+                        { type: 'divider' },
+                        {
+                          key: 'logout',
+                          icon: <LogoutOutlined />,
+                          label: 'Đăng xuất',
+                          danger: true,
+                          onClick: handleLogout,
+                        },
+                      ],
                     }}
                   >
-                    {runningCount > 0 ? `Đang dựng (${runningCount})` : 'Tiến trình'}
-                  </Button>
-                </Badge>
-                <Button size={isDesktop ? 'middle' : 'small'} icon={<LogoutOutlined />} onClick={handleLogout}>
-                  {screens.sm !== false ? 'Đăng xuất' : ''}
-                </Button>
-                {screens.md !== false && me?.user && (
-                  <Tag
-                    icon={<UserOutlined />}
-                    color={isAdmin ? 'gold' : 'blue'}
-                    style={{ margin: 0, maxWidth: 210, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                    title={`${me.user.fullName} (${me.user.email})`}
-                  >
-                    {me.user.email}
-                  </Tag>
+                    <Button
+                      size={isDesktop ? 'middle' : 'small'}
+                      icon={<UserOutlined />}
+                      style={{ maxWidth: screens.md !== false ? 210 : undefined }}
+                      title={`${me.user.fullName} (${me.user.email})`}
+                    >
+                      {screens.md !== false ? (
+                        <span style={{ display: 'inline-block', maxWidth: 145, overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'bottom' }}>
+                          {me.user.email}
+                        </span>
+                      ) : null}
+                    </Button>
+                  </Dropdown>
                 )}
               </Space>
             </Header>

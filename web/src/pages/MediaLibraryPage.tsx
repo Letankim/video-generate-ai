@@ -2,12 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Card,
-  Col,
+  Dropdown,
   Empty,
   Input,
   Modal,
-  Popconfirm,
-  Row,
   Segmented,
   Select,
   Space,
@@ -18,8 +16,11 @@ import {
 import {
   DeleteOutlined,
   DownloadOutlined,
+  HistoryOutlined,
   LinkOutlined,
   LockOutlined,
+  MoreOutlined,
+  PictureOutlined,
   PlayCircleOutlined,
   ReloadOutlined,
   ShareAltOutlined,
@@ -105,10 +106,21 @@ export const MediaLibraryPage: React.FC<Props> = ({ me, videos, onRefresh }) => 
     }
   };
 
+  const confirmDelete = (v: VideoItem) => {
+    Modal.confirm({
+      title: 'Xóa video khỏi thư viện?',
+      content: v.title,
+      okText: 'Xóa',
+      okType: 'danger',
+      cancelText: 'Hủy',
+      onOk: () => handleDelete(v),
+    });
+  };
+
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <Card>
-        <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
+        <div className="studio-toolbar" style={{ marginBottom: 0, paddingBottom: 0, borderBottom: 'none' }}>
           <Segmented
             value={filter}
             onChange={(v) => setFilter(String(v))}
@@ -122,7 +134,7 @@ export const MediaLibraryPage: React.FC<Props> = ({ me, videos, onRefresh }) => 
               { value: 'anime', label: 'Anime 3D' },
             ]}
           />
-          <Space wrap>
+          <Space wrap size={8}>
             {isAdmin && ownerOptions.length > 1 && (
               <Select
                 value={ownerFilter}
@@ -134,15 +146,41 @@ export const MediaLibraryPage: React.FC<Props> = ({ me, videos, onRefresh }) => 
             <Input.Search
               placeholder="Tìm tiêu đề video..."
               allowClear
+              value={q}
               onChange={(e) => setQ(e.target.value)}
               style={{ width: '100%', maxWidth: 220 }}
             />
             <Button icon={<ReloadOutlined />} onClick={() => onRefresh(false)}>
               Làm mới
             </Button>
-            <Button onClick={() => onRefresh(true)}>Hiện toàn bộ lịch sử</Button>
+            <Dropdown
+              trigger={['click']}
+              placement="bottomRight"
+              menu={{
+                items: [
+                  {
+                    key: 'history',
+                    icon: <HistoryOutlined />,
+                    label: 'Hiện toàn bộ lịch sử',
+                    onClick: () => onRefresh(true),
+                  },
+                  {
+                    key: 'reset',
+                    icon: <ReloadOutlined />,
+                    label: 'Đặt lại bộ lọc',
+                    onClick: () => {
+                      setFilter('all');
+                      setOwnerFilter('all');
+                      setQ('');
+                    },
+                  },
+                ],
+              }}
+            >
+              <Button icon={<MoreOutlined />} aria-label="Thêm tùy chọn lọc" />
+            </Dropdown>
           </Space>
-        </Space>
+        </div>
       </Card>
 
       {list.length === 0 ? (
@@ -150,79 +188,112 @@ export const MediaLibraryPage: React.FC<Props> = ({ me, videos, onRefresh }) => 
           <Empty description="Chưa có video nào khớp bộ lọc." />
         </Card>
       ) : (
-        <Row gutter={[16, 16]}>
+        <div className="media-library-grid">
           {list.map((v) => (
-            <Col xs={24} sm={12} md={8} xl={6} key={`${v.engine}-${v.id}`}>
-              <Card
-                hoverable
-                cover={
-                  <div
-                    style={{
-                      height: 170,
-                      background: '#0f172a',
-                      display: 'grid',
-                      placeItems: 'center',
-                      overflow: 'hidden',
-                      position: 'relative',
-                    }}
-                    onClick={() => setPlaying(v)}
-                  >
-                    <img
-                      src={videoUrl(v.engine, v.id, 'bia')}
-                      alt={v.title}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.85 }}
-                      onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')}
-                    />
-                    <PlayCircleOutlined
-                      style={{ position: 'absolute', fontSize: 42, color: 'rgba(255,255,255,0.9)', cursor: 'pointer' }}
-                    />
-                  </div>
-                }
-                actions={[
-                  <Button type="text" size="small" icon={<PlayCircleOutlined />} onClick={() => setPlaying(v)}>
-                    Xem
-                  </Button>,
-                  <Button type="text" size="small" icon={<ShareAltOutlined />} onClick={() => setSharing(v)}>
-                    Chia sẻ
-                  </Button>,
-                  <Button type="text" size="small" icon={<DownloadOutlined />} href={videoUrl(v.engine, v.id, 'tai')}>
-                    Tải
-                  </Button>,
-                  <Popconfirm title="Bạn có chắc muốn xóa video này khỏi thư viện?" onConfirm={() => handleDelete(v)}>
-                    <Button type="text" size="small" danger icon={<DeleteOutlined />} />
-                  </Popconfirm>,
-                ]}
-              >
-                <Space wrap size={[4, 4]} style={{ marginBottom: 6 }}>
-                  <Tag color={LABELS[v.engine].color} style={{ margin: 0 }}>{LABELS[v.engine].name}</Tag>
-                  <Tag style={{ margin: 0 }}>{v.seconds}s</Tag>
-                  {v.shareToken && v.shareActive && (
-                    <Tag
-                      color={v.shareProtected ? 'gold' : 'cyan'}
-                      icon={v.shareProtected ? <LockOutlined /> : <LinkOutlined />}
-                      style={{ margin: 0, fontSize: 11 }}
-                    >
-                      {v.shareProtected ? 'Share (MK)' : 'Đã share'}
-                    </Tag>
-                  )}
-                </Space>
-                <Typography.Title level={5} ellipsis={{ rows: 2 }} style={{ margin: 0, fontSize: 14 }}>
-                  {v.title}
-                </Typography.Title>
-                <div style={{ marginTop: 4 }}>
-                  <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
-                    {new Date(v.at).toLocaleString('vi-VN')}
-                  </Typography.Text>
-                  {isAdmin && v.ownerEmail && (
-                    <Typography.Text type="secondary" ellipsis style={{ fontSize: 11, display: 'block' }}>
-                      Chủ sở hữu: {v.ownerEmail}
-                    </Typography.Text>
-                  )}
+            <Card
+              key={`${v.engine}-${v.id}`}
+              className="media-card"
+              hoverable
+              cover={
+                <div
+                  style={{
+                    height: 176,
+                    background: '#0f172a',
+                    display: 'grid',
+                    placeItems: 'center',
+                    overflow: 'hidden',
+                    position: 'relative',
+                    cursor: 'pointer',
+                  }}
+                  onClick={() => setPlaying(v)}
+                >
+                  <img
+                    src={videoUrl(v.engine, v.id, 'bia')}
+                    alt={v.title}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.88 }}
+                    onError={(e) => ((e.target as HTMLImageElement).style.display = 'none')}
+                  />
+                  <PlayCircleOutlined
+                    style={{ position: 'absolute', fontSize: 44, color: 'rgba(255,255,255,0.92)' }}
+                  />
                 </div>
-              </Card>
-            </Col>
+              }
+            >
+              <Space wrap size={[4, 4]} style={{ marginBottom: 6 }}>
+                <Tag color={LABELS[v.engine].color} style={{ margin: 0 }}>{LABELS[v.engine].name}</Tag>
+                <Tag style={{ margin: 0 }}>{v.seconds}s</Tag>
+                {v.shareToken && v.shareActive && (
+                  <Tag
+                    color={v.shareProtected ? 'gold' : 'cyan'}
+                    icon={v.shareProtected ? <LockOutlined /> : <LinkOutlined />}
+                    style={{ margin: 0, fontSize: 11 }}
+                  >
+                    {v.shareProtected ? 'Share (MK)' : 'Đã share'}
+                  </Tag>
+                )}
+              </Space>
+              <Typography.Title level={5} ellipsis={{ rows: 2 }} style={{ margin: 0, fontSize: 14 }}>
+                {v.title}
+              </Typography.Title>
+              <div style={{ marginTop: 6, marginBottom: 10 }}>
+                <Typography.Text type="secondary" style={{ fontSize: 11.5, display: 'block' }}>
+                  {new Date(v.at).toLocaleString('vi-VN')}
+                </Typography.Text>
+                {isAdmin && v.ownerEmail && (
+                  <Typography.Text type="secondary" ellipsis style={{ fontSize: 11.5, display: 'block' }}>
+                    Chủ sở hữu: {v.ownerEmail}
+                  </Typography.Text>
+                )}
+              </div>
+              <div className="media-card-footer">
+                <Button type="primary" ghost size="small" icon={<PlayCircleOutlined />} onClick={() => setPlaying(v)}>
+                  Xem
+                </Button>
+                <Space size={6}>
+                  <Button size="small" icon={<ShareAltOutlined />} onClick={() => setSharing(v)}>
+                    Chia sẻ
+                  </Button>
+                  <Dropdown
+                    trigger={['click']}
+                    placement="bottomRight"
+                    menu={{
+                      items: [
+                        {
+                          key: 'download',
+                          icon: <DownloadOutlined />,
+                          label: 'Tải video (.mp4)',
+                          onClick: () => window.open(videoUrl(v.engine, v.id, 'tai'), '_self'),
+                        },
+                        {
+                          key: 'cover',
+                          icon: <PictureOutlined />,
+                          label: 'Xem / Tải ảnh bìa',
+                          onClick: () => window.open(videoUrl(v.engine, v.id, 'bia'), '_blank', 'noopener'),
+                        },
+                        {
+                          key: 'share',
+                          icon: <ShareAltOutlined />,
+                          label: 'Cài đặt chia sẻ link',
+                          onClick: () => setSharing(v),
+                        },
+                        { type: 'divider' },
+                        {
+                          key: 'delete',
+                          icon: <DeleteOutlined />,
+                          label: 'Xóa video',
+                          danger: true,
+                          onClick: () => confirmDelete(v),
+                        },
+                      ],
+                    }}
+                  >
+                    <Button size="small" icon={<MoreOutlined />} aria-label="Thêm thao tác" />
+                  </Dropdown>
+                </Space>
+              </div>
+            </Card>
           ))}
-        </Row>
+        </div>
       )}
 
       <Modal

@@ -5,6 +5,7 @@ import {
   Card,
   Col,
   Divider,
+  Dropdown,
   Form,
   Input,
   Row,
@@ -22,6 +23,7 @@ import {
   CopyOutlined,
   EditOutlined,
   LinkOutlined,
+  MoreOutlined,
   RocketOutlined,
   ThunderboltOutlined,
   WarningOutlined,
@@ -355,7 +357,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
       </Row>
 
       <Row gutter={[16, 16]}>
-        <Col xs={24} lg={14}>
+        <Col xs={24} lg={15} xl={16}>
           <Card
             title={
               <Space>
@@ -368,7 +370,7 @@ export const WhiteboardStudio: React.FC<Props> = ({
             <div className="studio-toolbar">
               <Select
                 placeholder={`Chọn 1 trong ${WHITEBOARD_TEMPLATES.length} mẫu`}
-                style={{ minWidth: 240, flex: '1 1 240px' }}
+                style={{ minWidth: 200, maxWidth: '100%', flex: '1 1 240px' }}
                 showSearch
                 optionFilterProp="label"
                 onChange={(id) => {
@@ -387,21 +389,36 @@ export const WhiteboardStudio: React.FC<Props> = ({
                 }}
                 options={WHITEBOARD_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
               />
-              <Button
-                icon={<CopyOutlined />}
-                onClick={() => {
-                  navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'vetay', musicList }));
-                  message.success('Đã chép Prompt HD Vẽ Tay kèm 14 mã nhạc nền!');
-                }}
-              >
-                Chép Prompt AI
-              </Button>
-              <Button icon={<AppstoreOutlined />} onClick={() => setCompDrawer(true)}>
-                {TOTAL_COMPONENTS.toLocaleString('vi-VN')} Thành phần ({TOTAL_DOMAINS} lĩnh vực)
-              </Button>
-              <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                Đạo diễn AI
-              </Button>
+              <div className="studio-toolbar-actions">
+                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
+                  Đạo diễn AI
+                </Button>
+                <Dropdown
+                  trigger={['click']}
+                  placement="bottomRight"
+                  menu={{
+                    items: [
+                      {
+                        key: 'components',
+                        icon: <AppstoreOutlined />,
+                        label: `Kho ${TOTAL_COMPONENTS.toLocaleString('vi-VN')} Thành phần (${TOTAL_DOMAINS} lĩnh vực)`,
+                        onClick: () => setCompDrawer(true),
+                      },
+                      {
+                        key: 'copy_prompt',
+                        icon: <CopyOutlined />,
+                        label: 'Chép Prompt AI ngoài',
+                        onClick: () => {
+                          navigator.clipboard.writeText(buildExternalAIPrompt({ engine: 'vetay', musicList }));
+                          message.success('Đã chép Prompt HD Vẽ Tay kèm 14 mã nhạc nền!');
+                        },
+                      },
+                    ],
+                  }}
+                >
+                  <Button icon={<MoreOutlined />} aria-label="Thêm công cụ" />
+                </Dropdown>
+              </div>
             </div>
             <VoiceTagToolbar onInsert={handleInsertTag} />
             <Input.TextArea
@@ -445,9 +462,9 @@ export const WhiteboardStudio: React.FC<Props> = ({
           </Card>
         </Col>
 
-        <Col xs={24} lg={10}>
-          <Space direction="vertical" size={16} style={{ width: '100%' }}>
-            <Card title="Cấu hình kết xuất (Render)">
+        <Col xs={24} lg={9} xl={8}>
+          <Space direction="vertical" size={16} className="studio-settings-sticky" style={{ width: '100%' }}>
+            <Card title="Cấu hình kết xuất (Render)" className="studio-settings-card">
               <Form layout="vertical" size="middle">
                 <Row gutter={12}>
                   <Col span={12}>

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, Card, Col, Drawer, Form, Input, Modal, Pagination, Row, Segmented, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
-import { CheckCircleOutlined, CopyOutlined, EyeOutlined, PictureOutlined, RocketOutlined, SearchOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Col, Drawer, Dropdown, Form, Input, Modal, Pagination, Row, Segmented, Select, Slider, Space, Switch, Tag, Typography, message } from 'antd';
+import { CheckCircleOutlined, CopyOutlined, EyeOutlined, MoreOutlined, PictureOutlined, RocketOutlined, SearchOutlined, TeamOutlined, ThunderboltOutlined, WarningOutlined } from '@ant-design/icons';
 import { apiFetch, getVoiceSettings, MeResponse, MusicTrack } from '../lib/api';
 import {
   DRAMA_SCENES,
@@ -355,7 +355,7 @@ export const DramaStudio: React.FC<Props> = ({
       </Row>
 
       <Row gutter={[16, 16]}>
-        <Col xs={24} lg={15}>
+        <Col xs={24} lg={15} xl={16}>
           <Card
             title={templateStyle === 'paper_cutout_25d' ? 'Biên kịch Hoạt Hình Giấy Cắt 2.5D' : 'Biên kịch Phim Kịch Tính'}
             extra={<Tag color={templateStyle === 'paper_cutout_25d' ? 'gold' : 'magenta'}>{activePresets.length} mẫu · {totalRoles} vai · {DRAMA_SCENES.length.toLocaleString('vi-VN')} cảnh</Tag>}
@@ -363,7 +363,7 @@ export const DramaStudio: React.FC<Props> = ({
             <div className="studio-toolbar">
               <Select
                 placeholder={`Chọn 1 trong ${activePresets.length} kịch bản mẫu`}
-                style={{ minWidth: 180, maxWidth: '100%', flex: '1 1 200px' }}
+                style={{ minWidth: 180, maxWidth: '100%', flex: '1 1 220px' }}
                 showSearch
                 optionFilterProp="label"
                 onChange={(id) => {
@@ -376,27 +376,50 @@ export const DramaStudio: React.FC<Props> = ({
                 }}
                 options={activePresets.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
               />
-              <Button icon={<EyeOutlined />} onClick={() => setPreviewOpen(true)}>
-                Xem trước
-              </Button>
-              <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                Đạo diễn AI
-              </Button>
-              <Button icon={<ThunderboltOutlined />} onClick={() => setGenOpen(true)}>
-                Sinh nhanh
-              </Button>
+              <div className="studio-toolbar-actions">
+                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
+                  Đạo diễn AI
+                </Button>
+                <Button icon={<EyeOutlined />} onClick={() => setPreviewOpen(true)}>
+                  Xem trước
+                </Button>
+                <Dropdown
+                  trigger={['click']}
+                  placement="bottomRight"
+                  menu={{
+                    items: [
+                      {
+                        key: 'gen',
+                        icon: <ThunderboltOutlined />,
+                        label: 'Sinh kịch bản nhanh',
+                        onClick: () => setGenOpen(true),
+                      },
+                      {
+                        key: 'copy_prompt',
+                        icon: <CopyOutlined />,
+                        label: 'Chép Prompt AI ngoài',
+                        onClick: handleCopyPrompt,
+                      },
+                      { type: 'divider' },
+                      {
+                        key: 'chars',
+                        icon: <TeamOutlined />,
+                        label: `Kho ${totalRoles} Nhân vật`,
+                        onClick: () => setCharDrawer(true),
+                      },
+                      {
+                        key: 'scenes',
+                        icon: <PictureOutlined />,
+                        label: `Kho ${DRAMA_SCENES.length.toLocaleString('vi-VN')} Bối cảnh (${hdSceneCount} HD)`,
+                        onClick: () => setSceneDrawer(true),
+                      },
+                    ],
+                  }}
+                >
+                  <Button icon={<MoreOutlined />} aria-label="Thêm công cụ" />
+                </Dropdown>
+              </div>
             </div>
-            <Space wrap size={[8, 8]} style={{ marginBottom: 10 }}>
-              <Button size="small" icon={<CopyOutlined />} onClick={handleCopyPrompt}>
-                Chép Prompt AI ngoài
-              </Button>
-              <Button size="small" icon={<TeamOutlined />} onClick={() => setCharDrawer(true)}>
-                {totalRoles} Nhân vật
-              </Button>
-              <Button size="small" icon={<PictureOutlined />} onClick={() => setSceneDrawer(true)}>
-                {DRAMA_SCENES.length} Bối cảnh ({hdSceneCount} HD)
-              </Button>
-            </Space>
             <VoiceTagToolbar onInsert={handleInsertTag} />
             <Input.TextArea
               ref={taRef}
@@ -413,8 +436,8 @@ export const DramaStudio: React.FC<Props> = ({
             </div>
           </Card>
         </Col>
-        <Col xs={24} lg={9}>
-          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        <Col xs={24} lg={9} xl={8}>
+          <Space direction="vertical" size={16} className="studio-settings-sticky" style={{ width: '100%' }}>
             <Card
               size="small"
               title={

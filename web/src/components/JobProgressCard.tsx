@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Space, Steps, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Dropdown, Space, Steps, Tag, Typography, message } from 'antd';
 import {
   CheckCircleOutlined,
   CloudUploadOutlined,
   DownloadOutlined,
   LoadingOutlined,
+  MoreOutlined,
+  PictureOutlined,
   RedoOutlined,
   ShareAltOutlined,
   StopOutlined,
@@ -179,23 +181,41 @@ export const JobProgressCard: React.FC<Props> = ({ engine, jobId, onDone, onRese
             ref={videoRef}
             src={videoUrl(engine, jobId)}
             controls
-            style={{ width: '100%', maxHeight: 360, borderRadius: 10, background: '#000' }}
+            style={{ width: '100%', maxHeight: 340, borderRadius: 10, background: '#000' }}
           />
-          <Space wrap>
+          <Space wrap size={8}>
             <Button type="primary" icon={<DownloadOutlined />} href={videoUrl(engine, jobId, 'tai')}>
-              Tải video chính (.mp4)
-            </Button>
-            {status.info?.file_ngang && (
-              <Button icon={<DownloadOutlined />} href={videoUrl(engine, jobId, 'ngang_tai')}>
-                Tải bản ngang 16:9
-              </Button>
-            )}
-            <Button icon={<DownloadOutlined />} href={videoUrl(engine, jobId, 'bia')} target="_blank">
-              Ảnh bìa
+              Tải video (.mp4)
             </Button>
             <Button icon={<ShareAltOutlined />} onClick={() => setShareOpen(true)}>
               Chia sẻ link
             </Button>
+            <Dropdown
+              trigger={['click']}
+              placement="bottomRight"
+              menu={{
+                items: [
+                  ...(status.info?.file_ngang
+                    ? [
+                        {
+                          key: 'dl_169',
+                          icon: <DownloadOutlined />,
+                          label: 'Tải bản ngang 16:9',
+                          onClick: () => window.open(videoUrl(engine, jobId, 'ngang_tai'), '_self'),
+                        },
+                      ]
+                    : []),
+                  {
+                    key: 'cover',
+                    icon: <PictureOutlined />,
+                    label: 'Xem / Tải ảnh bìa',
+                    onClick: () => window.open(videoUrl(engine, jobId, 'bia'), '_blank', 'noopener'),
+                  },
+                ],
+              }}
+            >
+              <Button icon={<MoreOutlined />} aria-label="Thêm tùy chọn tải" />
+            </Dropdown>
           </Space>
           <ShareVideoModal
             open={shareOpen}

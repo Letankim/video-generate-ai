@@ -5,6 +5,7 @@ import {
   Card,
   Col,
   Drawer,
+  Dropdown,
   Form,
   Input,
   InputNumber,
@@ -23,6 +24,7 @@ import {
   AppstoreAddOutlined,
   CheckCircleOutlined,
   CopyOutlined,
+  MoreOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined,
   RedoOutlined,
@@ -282,7 +284,7 @@ export const StoryStudio: React.FC<Props> = ({
       )}
 
       <Row gutter={[16, 16]}>
-        <Col xs={24} lg={13}>
+        <Col xs={24} lg={14} xl={15}>
           <Card
             title="Soạn kịch bản Kể Chuyện 2D"
             extra={<Tag color="green">14 mẫu · 4–5 cảnh/video</Tag>}
@@ -290,7 +292,7 @@ export const StoryStudio: React.FC<Props> = ({
             <div className="studio-toolbar">
               <Select
                 placeholder="Chọn 1 trong 14 mẫu"
-                style={{ width: 230 }}
+                style={{ minWidth: 180, maxWidth: '100%', flex: '1 1 220px' }}
                 showSearch
                 optionFilterProp="label"
                 onChange={(id) => {
@@ -303,26 +305,43 @@ export const StoryStudio: React.FC<Props> = ({
                 }}
                 options={STORY_TEMPLATES.map((t) => ({ value: t.id, label: `[${t.category}] ${t.name}` }))}
               />
-              <Button icon={<CopyOutlined />} onClick={handleCopyPrompt}>
-                Chép Prompt AI
-              </Button>
-              <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
-                Đạo diễn AI
-              </Button>
-              <Button icon={<ThunderboltOutlined />} onClick={() => setGenOpen(true)}>
-                Sinh đa cảnh
-              </Button>
-              <Button icon={<AppstoreAddOutlined />} onClick={() => setDrawerOpen(true)}>
-                Kho bối cảnh
-              </Button>
-            </div>
-            <Space wrap style={{ marginBottom: 10 }}>
-              {STORY_BLOCKS.map((b) => (
-                <Button size="small" key={b.label} onClick={() => insertText(b.snippet)}>
-                  + {b.label}
+              <div className="studio-toolbar-actions">
+                <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setAiModal(true)}>
+                  Đạo diễn AI
                 </Button>
-              ))}
-            </Space>
+                <Button icon={<AppstoreAddOutlined />} onClick={() => setDrawerOpen(true)}>
+                  Kho bối cảnh
+                </Button>
+                <Dropdown
+                  trigger={['click']}
+                  placement="bottomRight"
+                  menu={{
+                    items: [
+                      {
+                        key: 'gen',
+                        icon: <ThunderboltOutlined />,
+                        label: 'Sinh đa cảnh tự động',
+                        onClick: () => setGenOpen(true),
+                      },
+                      {
+                        key: 'copy_prompt',
+                        icon: <CopyOutlined />,
+                        label: 'Chép Prompt AI ngoài',
+                        onClick: handleCopyPrompt,
+                      },
+                      { type: 'divider' },
+                      ...STORY_BLOCKS.map((b, idx) => ({
+                        key: `blk_${idx}`,
+                        label: `+ ${b.label}`,
+                        onClick: () => insertText(b.snippet),
+                      })),
+                    ],
+                  }}
+                >
+                  <Button icon={<MoreOutlined />} aria-label="Thêm công cụ" />
+                </Dropdown>
+              </div>
+            </div>
             <VoiceTagToolbar onInsert={handleInsertTag} />
             <Input.TextArea
               ref={taRef}
@@ -345,8 +364,8 @@ export const StoryStudio: React.FC<Props> = ({
           </Card>
         </Col>
 
-        <Col xs={24} lg={11}>
-          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        <Col xs={24} lg={10} xl={9}>
+          <Space direction="vertical" size={16} className="studio-settings-sticky" style={{ width: '100%' }}>
             <Card
               title="Xem trước trực tiếp (HTML5 Canvas)"
               extra={
