@@ -663,10 +663,10 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
                 len(seen['payloads']) == 4
                 and lt_moods == {None}
                 and lt_speeds == {1.0}
-                and lt_temps == {0.68}
-                and lt_topk == {20}
-                and lt_topp == {0.90}
-                and lt_rep == {1.18}
+                and lt_temps == {0.60}
+                and lt_topk == {16}
+                and lt_topp == {0.87}
+                and lt_rep == {1.20}
                 and len(lt_seeds) == 1
                 and lt_leaks == 0,
                 f'n={len(seen["payloads"])} moods={lt_moods} speeds={lt_speeds} temps={lt_temps} topk={lt_topk} topp={lt_topp} rep={lt_rep} seeds={lt_seeds} leaks={lt_leaks}',
@@ -757,7 +757,7 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             cl_temps = {p.get('temperature') for p in adv_state['speech_calls']}
             cl_topk = {p.get('top_k') for p in adv_state['speech_calls']}
             cl_topp = {p.get('top_p') for p in adv_state['speech_calls']}
-            tr.check(cat, 'clone:lock_tone_sampling_params', cl_temps == {0.56} and cl_topk == {14} and cl_topp == {0.85}, f't={cl_temps} k={cl_topk} p={cl_topp}')
+            tr.check(cat, 'clone:lock_tone_sampling_params', cl_temps == {0.50} and cl_topk == {12} and cl_topp == {0.83}, f't={cl_temps} k={cl_topk} p={cl_topp}')
             tr.check(cat, 'best_of_k:only_outlier_rerolled', adv_state['outlier_attempts'] == 2 and len(adv_state['speech_calls']) == 5, f'outlier_attempts={adv_state["outlier_attempts"]} total_calls={len(adv_state["speech_calls"])}')
             rr_f0s = [GTN.measure_voice_acoustic_signature(it['out_wav'])['f0_hz'] for it in rr_items]
             rr_spread = 12.0 * math.log2(max(rr_f0s) / min(rr_f0s))
@@ -1553,6 +1553,116 @@ def test_13_voice_consistency_harmonizer(tr: TestRunner) -> None:
         tr.check(cat, 'eq3:tilt_band_steers', eq_ti_hi['hi_mi_db'] > eq_ti_lo['hi_mi_db'] + 1.5, f'{eq_ti_hi["hi_mi_db"]} vs {eq_ti_lo["hi_mi_db"]}')
 
 
+def test_14_golden_ref_and_training_pipeline(tr: TestRunner) -> None:
+    cat = '14. Golden Ref, Pronunciation & Training'
+
+    # 1. Real reference audit (triet_ly_dem_khuya.wav)
+    ref_path = str(ROOT / 'engine' / 'assets' / 'giong' / 'triet_ly_dem_khuya.wav')
+    rep = GTN.audit_clone_reference(ref_path)
+    tr.check(cat, 'ref_audit:verdict', rep['verdict'] == 'DAT_CHUAN', str(rep))
+    tr.check(cat, 'ref_audit:duration_ok', rep['duration_s'] <= 7.8, str(rep))
+    tr.check(cat, 'ref_audit:snr_ok', rep['snr_db'] >= 30.0, str(rep))
+
+    # 2. select_golden_clone_window on clean 7.0s vs mixed-register 16.0s synthetic WAV
+    with tempfile.TemporaryDirectory() as td:
+        clean_7 = os.path.join(td, 'clean7.wav')
+        _write_wav_file(clean_7, _synth_voiced_harmonic(160.0, dur_s=7.0, sr=24000, bright_gain=0.08), sr=24000)
+        clean_out = os.path.join(td, 'clean7_out.wav')
+        r7 = GTN.select_golden_clone_window(clean_7, clean_out)
+        tr.check(cat, 'golden_7s:preserved', 6.5 <= r7['duration_s'] <= 7.8 and r7['selected_start_s'] == 0.0, str(r7))
+
+        # 0-6s: bimodal pitch jump (130Hz <-> 240Hz) + noise; 6-14s: clean steady 160Hz; 14-16s: silence/noise
+        seg_a = np.concatenate([
+            _synth_voiced_harmonic(130.0, dur_s=1.5, sr=24000),
+            _synth_voiced_harmonic(240.0, dur_s=1.5, sr=24000),
+            _synth_voiced_harmonic(132.0, dur_s=1.5, sr=24000),
+            _synth_voiced_harmonic(238.0, dur_s=1.5, sr=24000),
+        ]) + (np.random.RandomState(7).randn(int(6.0 * 24000)).astype(np.float32) * 0.03)
+        seg_b = _synth_voiced_harmonic(160.0, dur_s=8.0, sr=24000, bright_gain=0.08)
+        seg_c = np.zeros(int(2.0 * 24000), dtype=np.float32)
+        mix_16 = np.concatenate([seg_a, seg_b, seg_c]).astype(np.float32)
+        mix_path = os.path.join(td, 'mix16.wav')
+        _write_wav_file(mix_path, mix_16, sr=24000)
+        mix_out = os.path.join(td, 'mix16_gold.wav')
+        r16 = GTN.select_golden_clone_window(mix_path, mix_out)
+        tr.check(
+            cat, 'golden_16s:picked_steady_zone',
+            6.0 <= r16['selected_start_s'] <= 8.5 and abs(r16['f0_hz'] - 160.0) <= 3.0 and r16['duration_s'] <= 7.8 and r16['f0_spread_st'] < 1.5,
+            str(r16),
+        )
+
+    # 3. Clock-time normalization (preserving 9:16 and 16:9)
+    t_0 = GTN.normalize_vietnamese_speech('Nửa đêm 0:00 rồi', preserve_english=True)
+    t_14 = GTN.normalize_vietnamese_speech('Hẹn lúc 14:30 chiều', preserve_english=True)
+    t_ar = GTN.normalize_vietnamese_speech('Khung hình 9:16 và 16:9', preserve_english=True)
+    tr.check(cat, 'norm_time:0:00', '0 giờ' in t_0, t_0)
+    tr.check(cat, 'norm_time:14:30', 'lúc 14 giờ 30' in t_14, t_14)
+    tr.check(cat, 'norm_time:preserve_aspect', ('9:16' in t_ar) and ('16:9' in t_ar), t_ar)
+
+    # 4. phat_am.json collision fix & modern loanwords
+    pa = json.loads((ROOT / 'engine' / 'phat_am.json').read_text(encoding='utf-8'))
+    tr.check(cat, 'phat_am:no_removed', 'No' not in pa and 'no' not in pa)
+    tr.check(cat, 'phat_am:grab_fixed', pa.get('Grab') == 'Gờ ráp', str(pa.get('Grab')))
+    for w_k in ('Podcast', 'Deadline', 'Overthinking'):
+        tr.check(cat, f'phat_am:has_{w_k}', bool(pa.get(w_k)), str(pa.get(w_k)))
+    sys.path.insert(0, str(ROOT / 'ke_chuyen'))
+    import dung_phim as DP
+    pa_rx, pa_mp = DP.phat_am()
+    tr.check(cat, 'phat_am:an_no_unchanged', 'ăn no' in DP.sach('Hôm nay ăn no quá rồi.', pa_rx, pa_mp), DP.sach('Hôm nay ăn no quá rồi.', pa_rx, pa_mp))
+
+    # 5. train_voice_style.py: --audit-ref, midnight_essay preservation, --extract-ref, multi-file dir
+    cp_aud = subprocess.run(
+        [sys.executable, str(ROOT / 'scripts' / 'train_voice_style.py'), '--audit-ref', ref_path],
+        capture_output=True, text=True, encoding='utf-8',
+    )
+    tr.check(cat, 'train_style:audit_exit0', cp_aud.returncode == 0 and 'DAT_CHUAN' in cp_aud.stdout, cp_aud.stdout[-200:] + cp_aud.stderr[-200:])
+
+    with tempfile.TemporaryDirectory() as td:
+        in_dir = os.path.join(td, 'multi')
+        os.makedirs(in_dir, exist_ok=True)
+        for j in range(2):
+            wp = os.path.join(in_dir, f's_{j}.wav')
+            _write_wav_file(wp, _synth_voiced_harmonic(158.0 + j * 4.0, dur_s=3.5, sr=24000, bright_gain=0.08), sr=24000)
+        out_j = os.path.join(td, 'profiles.json')
+        out_r = os.path.join(td, 'gold_ref.wav')
+        cp_m = subprocess.run(
+            [
+                sys.executable, str(ROOT / 'scripts' / 'train_voice_style.py'),
+                '--input', in_dir, '--profile', 'midnight_essay', '--out', out_j, '--extract-ref', out_r,
+            ],
+            capture_output=True, text=True, encoding='utf-8',
+        )
+        tr.check(cat, 'train_style:multi_exit0', cp_m.returncode == 0, cp_m.stderr[-240:])
+        if cp_m.returncode == 0:
+            md = json.loads(Path(out_j).read_text(encoding='utf-8'))['midnight_essay']
+            tr.check(cat, 'train_style:midnight_clause_false', md['clause_split'] is False, str(md))
+            tr.check(cat, 'train_style:midnight_cue_zero', md['cue_mix_ratio'] == 0.0, str(md))
+            tr.check(cat, 'train_style:midnight_comp_soft', 1.85 <= md['comp_ratio'] <= 2.25, str(md))
+            tr.check(cat, 'train_style:multi_file_count', md['measured'].get('file_count', 0) >= 2, str(md['measured']))
+            tr.check(cat, 'train_style:extract_ref_len', os.path.isfile(out_r) and GTN._wav_duration_safe(out_r) <= 7.8, str(out_r))
+
+    # 6. train_vieneu_lora.py: build_sft_labels & evaluate_training_clip
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import train_vieneu_lora as TVL
+    lbl = TVL.build_sft_labels([1, 2, 3, 10, 11, 0, 0], prompt_len=3, pad_token_id=0)
+    tr.check(cat, 'lora:build_sft_labels', lbl == [-100, -100, -100, 10, 11, -100, -100], str(lbl))
+    sil_p = np.zeros(int(0.25 * 24000), dtype=np.float32)
+    good_pcm = np.concatenate([
+        sil_p,
+        _synth_voiced_harmonic(165.0, dur_s=1.0, sr=24000, bright_gain=0.08),
+        sil_p,
+        _synth_voiced_harmonic(166.0, dur_s=1.0, sr=24000, bright_gain=0.08),
+        sil_p,
+    ]).astype(np.float32)
+    ok_g, _, rsn_g = TVL.evaluate_training_clip(good_pcm, sr=24000)
+    tr.check(cat, 'lora:clip_accepts_clean', ok_g is True, rsn_g)
+    ok_s, _, rsn_s = TVL.evaluate_training_clip(np.zeros(24000 * 2, dtype=np.float32), sr=24000)
+    tr.check(cat, 'lora:clip_rejects_silence', ok_s is False, rsn_s)
+    noisy_pcm = (np.random.RandomState(42).randn(24000 * 2).astype(np.float32) * 0.25)
+    ok_n, _, rsn_n = TVL.evaluate_training_clip(noisy_pcm, sr=24000)
+    tr.check(cat, 'lora:clip_rejects_noise', ok_n is False, rsn_n)
+
+
 def main() -> int:
     t0 = time.time()
     tr = TestRunner()
@@ -1570,6 +1680,7 @@ def main() -> int:
         test_11_elevenlabs_mock_batch,
         test_12_mixer_and_calibration,
         test_13_voice_consistency_harmonizer,
+        test_14_golden_ref_and_training_pipeline,
     ):
         fn(tr)
     rc = tr.summary()

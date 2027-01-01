@@ -10,8 +10,9 @@
 Xuất hồ sơ dùng chung vào `engine/voice_style_profiles.json` để Vina-TTS / VieNeu-TTS /
 Edge Neural / ElevenLabs tự căn nhịp nghỉ, EQ ấm, độ nảy và tỷ lệ trộn hơi thở đúng chuẩn mẫu.
 
-Tùy chọn `--extract-ref <out.wav>` trích xuất 12s giọng sạch nhất (mono 24kHz) để nhân bản giọng
-Zero-Shot trên bản thu của chính bạn.
+Tùy chọn `--extract-ref <out.wav>` chọn cửa sổ vàng đơn thanh khu (6.0–7.8s, mono 24kHz) để nhân bản giọng
+Zero-Shot ổn định nhất trên bản thu của chính bạn.
+Tùy chọn `--audit-ref <wav>` chấm điểm chất lượng mẫu giọng clone.
 """
 from __future__ import annotations
 
@@ -31,6 +32,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / 'engine' / 'voice_style_profiles.json'
+sys.path.insert(0, str(ROOT / 'engine'))
+AUDIO_EXTS = {'.mp4', '.mov', '.mkv', '.wav', '.mp3', '.m4a', '.flac', '.ogg'}
 
 DEFAULT_PROFILES: Dict[str, Dict[str, Any]] = {
     'storyteller_pro': {
@@ -102,20 +105,20 @@ DEFAULT_PROFILES: Dict[str, Dict[str, Any]] = {
         'measured': {},
     },
     'midnight_essay': {
-        'label': 'Radio Đêm Khuya · Triết Lý Sâu Lắng',
-        'target_max_pause_s': 0.44,
+        'label': 'Radio Đêm Khuya · Trầm Ấm Tự Nhiên',
+        'target_max_pause_s': 0.42,
         'target_pause_s': 0.14,
-        'inter_line_gap_s': 0.36,
-        'speed_bias': 0.97,
-        'pause_scale': 0.96,
-        'clause_split': True,
-        'cue_mix_ratio': 0.44,
-        'eq_low_db': 3.0,
-        'eq_pres_db': 1.4,
-        'deess_db': -2.2,
-        'comp_threshold_db': -16.0,
-        'comp_ratio': 3.1,
-        'comp_makeup': 1.65,
+        'inter_line_gap_s': 0.28,
+        'speed_bias': 1.0,
+        'pause_scale': 0.94,
+        'clause_split': False,
+        'cue_mix_ratio': 0.0,
+        'eq_low_db': 2.8,
+        'eq_pres_db': 2.3,
+        'deess_db': -1.3,
+        'comp_threshold_db': -18.5,
+        'comp_ratio': 1.95,
+        'comp_makeup': 1.32,
         'measured': {},
     },
 }
@@ -258,6 +261,50 @@ def analyze_audio_dna(samples: np.ndarray, sr: int = 44100) -> Dict[str, Any]:
     }
 
 
+def analyze_audio_dna_multi(paths: List[Path]) -> Dict[str, Any]:
+    """Đo đạc DNA âm học trên nhiều file audio/video và lấy trung vị từng chỉ số để ổn định profile."""
+    if not paths:
+        raise ValueError('Không có file audio/video nào để phân tích.')
+    import giong_tu_nhien as GTN
+    dnas: List[Dict[str, Any]] = []
+    f0s: List[float] = []
+    snrs: List[float] = []
+    with tempfile.TemporaryDirectory() as td:
+        for i, p in enumerate(paths):
+            tmp_wav = os.path.join(td, f'dec_{i}.wav')
+            samples = _decode_mono_wav(str(p), tmp_wav, sr=44100)
+            if samples.size < 44100 // 5:
+                continue
+            dnas.append(analyze_audio_dna(samples, sr=44100))
+            try:
+                sig = GTN.measure_voice_acoustic_signature(samples, sr=44100)
+                f0_v = float(sig.get('f0_hz') or 0.0)
+                if 75.0 <= f0_v <= 310.0:
+                    f0s.append(f0_v)
+                snr_v = float(sig.get('snr_db') or 0.0)
+                if np.isfinite(snr_v):
+                    snrs.append(snr_v)
+            except Exception:
+                pass
+    if not dnas:
+        raise ValueError('Không có file nào đủ dài (>= 0.2s) để phân tích DNA âm học.')
+    if len(dnas) == 1:
+        out = dict(dnas[0])
+    else:
+        out = {}
+        for k in dnas[0].keys():
+            vals = [float(d[k]) for d in dnas if isinstance(d.get(k), (int, float))]
+            if vals:
+                med = float(np.median(vals))
+                out[k] = int(round(med)) if k == 'pause_count' else round(med, 3 if k in ('speech_ratio', 'median_pause_s', 'p90_pause_s', 'max_pause_s') else 2)
+    out['file_count'] = len(dnas)
+    if f0s:
+        out['f0_hz'] = round(float(np.median(f0s)), 1)
+    if snrs:
+        out['snr_db'] = round(float(np.median(snrs)), 1)
+    return out
+
+
 def derive_profile(profile_name: str, dna: Dict[str, Any], source_label: str = '') -> Dict[str, Any]:
     base = dict(DEFAULT_PROFILES.get(profile_name, DEFAULT_PROFILES['storyteller_pro']))
 
@@ -284,80 +331,136 @@ def derive_profile(profile_name: str, dna: Dict[str, Any], source_label: str = '
     if source_label:
         measured['calibrated_from'] = source_label
 
-    base.update({
-        'target_max_pause_s': round(target_max_pause, 3),
-        'target_pause_s': round(target_pause, 3),
-        'inter_line_gap_s': round(inter_line_gap, 3),
-        'speed_bias': round(speed_bias, 3),
-        'pause_scale': round(pause_scale, 3),
-        'clause_split': True,
-        'cue_mix_ratio': 0.48,
-        'eq_low_db': round(eq_low_db, 2),
-        'eq_pres_db': round(eq_pres_db, 2),
-        'deess_db': -2.0,
-        'comp_threshold_db': -18.0,
-        'comp_ratio': round(comp_ratio, 2),
-        'comp_makeup': 1.55,
-        'measured': measured,
-    })
+    if profile_name == 'midnight_essay':
+        base.update({
+            'target_max_pause_s': round(_clamp(max(dna['p90_pause_s'] * 1.05, 0.36), 0.36, 0.46), 3),
+            'target_pause_s': round(_clamp(dna['median_pause_s'], 0.12, 0.18), 3),
+            'inter_line_gap_s': round(_clamp(dna['median_pause_s'] * 1.9, 0.24, 0.34), 3),
+            'speed_bias': 1.0,
+            'pause_scale': round(_clamp(0.98 - max(0.0, sr_val - 0.62) * 0.35, 0.88, 0.98), 3),
+            'clause_split': False,
+            'cue_mix_ratio': 0.0,
+            'eq_low_db': round(_clamp(2.2 + max(0.0, low_rel + 2.0) * 0.08, 2.2, 3.0), 2),
+            'eq_pres_db': round(_clamp(1.9 + max(0.0, pres_rel + 19.0) * 0.10, 1.8, 2.5), 2),
+            'deess_db': -1.3,
+            'comp_threshold_db': -18.5,
+            'comp_ratio': round(_clamp(1.85 + max(0.0, dyn - 6.0) * 0.05, 1.85, 2.25), 2),
+            'comp_makeup': 1.32,
+            'measured': measured,
+        })
+    elif profile_name == 'news_anchor':
+        base.update({
+            'target_max_pause_s': round(target_max_pause, 3),
+            'target_pause_s': round(target_pause, 3),
+            'inter_line_gap_s': round(inter_line_gap, 3),
+            'speed_bias': round(speed_bias, 3),
+            'pause_scale': round(pause_scale, 3),
+            'clause_split': False,
+            'cue_mix_ratio': 0.25,
+            'eq_low_db': round(_clamp(eq_low_db, 1.2, 2.0), 2),
+            'eq_pres_db': round(_clamp(eq_pres_db, 1.8, 2.5), 2),
+            'deess_db': -2.4,
+            'comp_threshold_db': -17.0,
+            'comp_ratio': round(_clamp(2.6 + max(0.0, dyn - 8.0) * 0.05, 2.6, 3.1), 2),
+            'comp_makeup': 1.50,
+            'measured': measured,
+        })
+    elif profile_name == 'natural':
+        base.update({
+            'target_max_pause_s': round(_clamp(target_max_pause, 0.30, 0.44), 3),
+            'target_pause_s': round(_clamp(target_pause, 0.14, 0.20), 3),
+            'inter_line_gap_s': round(_clamp(inter_line_gap, 0.16, 0.24), 3),
+            'speed_bias': round(_clamp(speed_bias, 0.98, 1.02), 3),
+            'pause_scale': round(_clamp(pause_scale, 0.88, 1.02), 3),
+            'clause_split': False,
+            'cue_mix_ratio': 0.42,
+            'eq_low_db': round(_clamp(eq_low_db, 1.0, 1.8), 2),
+            'eq_pres_db': round(_clamp(eq_pres_db, 1.0, 1.6), 2),
+            'deess_db': -1.8,
+            'comp_threshold_db': -18.0,
+            'comp_ratio': round(_clamp(1.9 + max(0.0, dyn - 8.0) * 0.05, 1.9, 2.3), 2),
+            'comp_makeup': 1.20,
+            'measured': measured,
+        })
+    else:
+        base.update({
+            'target_max_pause_s': round(target_max_pause, 3),
+            'target_pause_s': round(target_pause, 3),
+            'inter_line_gap_s': round(inter_line_gap, 3),
+            'speed_bias': round(speed_bias, 3),
+            'pause_scale': round(pause_scale, 3),
+            'clause_split': True,
+            'cue_mix_ratio': 0.48,
+            'eq_low_db': round(eq_low_db, 2),
+            'eq_pres_db': round(eq_pres_db, 2),
+            'deess_db': -2.0,
+            'comp_threshold_db': -18.0,
+            'comp_ratio': round(comp_ratio, 2),
+            'comp_makeup': 1.55,
+            'measured': measured,
+        })
     return base
 
 
-def extract_clean_reference(input_path: str, out_wav: str, clip_seconds: float = 12.0) -> None:
-    """Trích xuất đoạn giọng nói sạch và đều năng lượng nhất (mono 24kHz) làm mẫu clone Zero-Shot."""
+def extract_clean_reference(input_path: str, out_wav: str, clip_seconds: float = 7.5) -> Dict[str, Any]:
+    """Chọn tự động cửa sổ vàng đơn thanh khu (mono 24kHz <= 7.8s) làm mẫu clone Zero-Shot ổn định nhất."""
+    import giong_tu_nhien as GTN
     ff = find_ffmpeg()
-    with tempfile.TemporaryDirectory() as td:
-        full_wav = os.path.join(td, 'full.wav')
-        samples = _decode_mono_wav(input_path, full_wav, sr=24000)
-        win = int(clip_seconds * 24000)
-        if samples.size <= win:
-            start_s = 0.0
-        else:
-            step = 24000  # 1s stride
-            best_score = -1e9
-            best_pos = 0
-            for pos in range(0, samples.size - win + 1, step):
-                seg = samples[pos : pos + win]
-                rms = float(np.sqrt(np.mean(seg * seg) + 1e-12))
-                pk = float(np.max(np.abs(seg)) + 1e-6)
-                # Ưu tiên đoạn giọng đều, ít khoảng lặng và không vỡ đỉnh
-                frame_rms = np.sqrt(np.mean(seg.reshape(-1, 600) ** 2, axis=1) + 1e-12)
-                active_frac = float(np.mean(frame_rms > (rms * 0.25)))
-                score = active_frac * 2.0 + min(0.25, rms) * 4.0 - max(0.0, pk - 0.94) * 5.0
-                if score > best_score:
-                    best_score = score
-                    best_pos = pos
-            start_s = best_pos / 24000.0
-
-        os.makedirs(os.path.dirname(os.path.abspath(out_wav)), exist_ok=True)
-        cmd = [
-            ff, '-v', 'error', '-y',
-            '-ss', f'{start_s:.2f}', '-t', f'{clip_seconds:.2f}',
-            '-i', input_path,
-            '-vn', '-ac', '1', '-ar', '24000',
-            '-af', 'highpass=f=75,afftdn=nf=-25,loudnorm=I=-16:TP=-1.5:LRA=11',
-            out_wav,
-        ]
-        subprocess.run(cmd, check=True)
+    max_s = min(7.8, max(float(clip_seconds) + 0.3, 7.8))
+    return GTN.select_golden_clone_window(
+        input_path,
+        out_wav,
+        target_s=float(clip_seconds),
+        max_s=max_s,
+        ff=ff,
+    )
 
 
 def main(argv: List[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description='Hiệu chuẩn phong cách giọng đọc từ video/audio mẫu')
-    ap.add_argument('--input', required=True, help='Đường dẫn file video/audio mẫu (mp4, wav, mp3, m4a...)')
+    ap.add_argument('--input', default='', help='Đường dẫn file hoặc thư mục chứa video/audio mẫu (mp4, wav, mp3, m4a...)')
     ap.add_argument('--profile', default='storyteller_pro', help='Tên profile cần cập nhật trong JSON')
     ap.add_argument('--out', default=str(DEFAULT_OUT), help='Đường dẫn file voice_style_profiles.json')
-    ap.add_argument('--extract-ref', default='', help='(Tùy chọn) Xuất đoạn giọng mẫu sạch 12s (mono 24kHz)')
+    ap.add_argument('--extract-ref', default='', help='(Tùy chọn) Xuất cửa sổ vàng giọng mẫu sạch <= 7.8s (mono 24kHz)')
+    ap.add_argument('--audit-ref', default='', help='(Tùy chọn) Chấm điểm chất lượng file giọng mẫu clone')
     args = ap.parse_args(argv)
 
-    inp = Path(args.input)
-    if not inp.is_file():
-        print(f'[LỖI] Không tìm thấy file đầu vào: {inp}', file=sys.stderr)
+    if args.audit_ref:
+        import giong_tu_nhien as GTN
+        ref_p = Path(args.audit_ref)
+        if not ref_p.is_file():
+            print(f'[LỖI] Không tìm thấy file giọng mẫu: {ref_p}', file=sys.stderr)
+            return 1
+        report = GTN.audit_clone_reference(str(ref_p), ff=find_ffmpeg())
+        print(
+            f'[AUDIT] {ref_p.name}: {report["verdict"]} ({report["score"]}/100) | '
+            f'dur={report["duration_s"]}s | active={report["active_ratio"]*100:.0f}% | '
+            f'F0={report["f0_hz"]}Hz (spread={report["f0_spread_st"]}st) | SNR={report["snr_db"]}dB | peak={report["peak"]}'
+        )
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        if not args.input:
+            return 0
+
+    if not args.input:
+        print('[LỖI] Cần truyền --input <file|thư_mục> hoặc --audit-ref <wav>.', file=sys.stderr)
         return 1
 
-    with tempfile.TemporaryDirectory() as td:
-        tmp_wav = os.path.join(td, 'decoded.wav')
-        samples = _decode_mono_wav(str(inp), tmp_wav, sr=44100)
-        dna = analyze_audio_dna(samples, sr=44100)
+    inp = Path(args.input)
+    if inp.is_dir():
+        inputs = sorted(p for p in inp.iterdir() if p.is_file() and p.suffix.lower() in AUDIO_EXTS)
+        if not inputs:
+            print(f'[LỖI] Không có file audio/video hợp lệ trong thư mục: {inp}', file=sys.stderr)
+            return 1
+        dna = analyze_audio_dna_multi(inputs)
+        source_label = f'{inp.name}/ ({dna.get("file_count", len(inputs))} files)'
+        extract_src = inputs[0]
+    elif inp.is_file():
+        dna = analyze_audio_dna_multi([inp])
+        source_label = inp.name
+        extract_src = inp
+    else:
+        print(f'[LỖI] Không tìm thấy file hoặc thư mục đầu vào: {inp}', file=sys.stderr)
+        return 1
 
     out_path = Path(args.out)
     existing: Dict[str, Any] = {}
@@ -376,15 +479,20 @@ def main(argv: List[str] | None = None) -> int:
                 merged[k] = v
 
     profile_name = str(args.profile).strip() or 'storyteller_pro'
-    derived = derive_profile(profile_name, dna, source_label=inp.name)
+    derived = derive_profile(profile_name, dna, source_label=source_label)
     merged[profile_name] = derived
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
     if args.extract_ref:
-        extract_clean_reference(str(inp), args.extract_ref, clip_seconds=12.0)
-        print(f'[OK] Đã trích xuất giọng mẫu sạch: {args.extract_ref}')
+        ref_rep = extract_clean_reference(str(extract_src), args.extract_ref, clip_seconds=7.5)
+        print(
+            f'[OK] Đã trích xuất cửa sổ vàng: {args.extract_ref} '
+            f'({ref_rep["duration_s"]}s, start={ref_rep.get("selected_start_s", 0)}s, '
+            f'F0={ref_rep["f0_hz"]}Hz, spread={ref_rep["f0_spread_st"]}st, '
+            f'SNR={ref_rep["snr_db"]}dB, {ref_rep["verdict"]} {ref_rep["score"]}/100)'
+        )
 
     print(f'[OK] Đã hiệu chuẩn profile "{profile_name}" -> {out_path}')
     print(json.dumps(derived, ensure_ascii=False, indent=2))

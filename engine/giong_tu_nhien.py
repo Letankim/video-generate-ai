@@ -776,9 +776,16 @@ def normalize_vietnamese_speech(text: str, preserve_english: bool = False) -> st
     t = _EMOJI_RX.sub(' ', t)
     t = re.sub(r'\*\*|__|~~|`', '', t)
     t = re.sub(r'["“”]', ' ', t)
-    # Giờ giấc tiếng Việt: 8h30 -> 8 giờ 30, 20h -> 20 giờ
+    # Giờ giấc tiếng Việt: 8h30 -> 8 giờ 30, 20h -> 20 giờ, 0:00 -> 0 giờ, lúc 14:30 -> lúc 14 giờ 30
     t = re.sub(r'\b(\d{1,2})\s*[hH]\s*(\d{2})\b', r'\1 giờ \2', t)
     t = re.sub(r'\b(\d{1,2})[hH](?=\s|$|[,.!?;:])', r'\1 giờ', t)
+    t = re.sub(r'\b([01]?\d|2[0-3]):00\b', r'\1 giờ', t)
+    t = re.sub(
+        r'\b(lúc|từ|đến|tới|khoảng|vào|sau|trước|nửa đêm)\s+([01]?\d|2[0-3]):([0-5]\d)\b',
+        r'\1 \2 giờ \3',
+        t,
+        flags=re.I,
+    )
     # Tiền tệ & viết tắt Việt Nam
     t = re.sub(r'\b(\d+)\s*tr\s*(\d+)\b', r'\1 triệu \2', t, flags=re.I)
     t = re.sub(r'\b(\d+)\s*tr\b', r'\1 triệu', t, flags=re.I)
@@ -2509,6 +2516,290 @@ def _http_json(url: str, method: str = 'GET', payload=None, timeout: float = 120
         return resp.read(), resp.status
 
 
+def _load_audio_mono_any(in_path: str, sr: int = 24000, ff: str = None):
+    """Đọc audio/video bất kỳ sang mảng float32 mono (ưu tiên giải mã trực tiếp nếu là WAV đúng sample rate)."""
+    p = str(in_path or '').strip()
+    if not p or not os.path.isfile(p):
+        raise FileNotFoundError(f'Không tìm thấy file âm thanh: {p}')
+    if p.lower().endswith('.wav'):
+        try:
+            with open(p, 'rb') as fh:
+                raw_bytes = fh.read()
+            arr, wav_sr = _decode_wav_bytes(raw_bytes)
+            if wav_sr == sr and arr.size > 0:
+                return np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32), int(wav_sr)
+        except Exception:
+            pass
+    ff_bin = _ff(ff)
+    fd, tmp_wav = tempfile.mkstemp(prefix='aud_dec_', suffix='.wav')
+    os.close(fd)
+    try:
+        subprocess.run(
+            [ff_bin, '-v', 'error', '-y', '-i', p, '-vn', '-ac', '1', '-ar', str(sr), '-sample_fmt', 's16', tmp_wav],
+            check=True,
+        )
+        with open(tmp_wav, 'rb') as fh:
+            arr, wav_sr = _decode_wav_bytes(fh.read())
+        return np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32), int(wav_sr)
+    finally:
+        if os.path.exists(tmp_wav):
+            try:
+                os.remove(tmp_wav)
+            except OSError:
+                pass
+
+
+def _window_f0_timbre_stats(arr: np.ndarray, sr: int, win_s: float = 1.5, step_s: float = 0.75) -> tuple:
+    """Đo độ ổn định F0 (semitones) và hi_mi (dB) trên các cửa sổ trượt 1.5s có tiếng nói."""
+    x = np.asarray(arr, dtype=np.float32).flatten()
+    win = max(int(sr * 0.6), int(round(win_s * sr)))
+    step = max(int(sr * 0.25), int(round(step_s * sr)))
+    if x.size < win:
+        sig = measure_voice_acoustic_signature(x, sr=sr)
+        return 0.0, 0.0, (1 if 75.0 <= _finite_float(sig.get('f0_hz')) <= 310.0 else 0)
+    f0s = []
+    his = []
+    for pos in range(0, x.size - win + 1, step):
+        seg = x[pos : pos + win]
+        _, act = _speech_activity_mask_float(seg, sr)
+        act_r = float(np.mean(act)) if act.size else 0.0
+        if act_r < 0.35:
+            continue
+        sg = measure_voice_acoustic_signature(seg, sr=sr)
+        f0_v = _finite_float(sg.get('f0_hz'))
+        if math.isfinite(f0_v) and 75.0 <= f0_v <= 310.0:
+            f0s.append(f0_v)
+        hm_v = _finite_float(sg.get('hi_mi_db'))
+        if math.isfinite(hm_v):
+            his.append(hm_v)
+    f0_spread_st = (12.0 * math.log2(max(f0s) / min(f0s))) if len(f0s) >= 2 else 0.0
+    hi_mi_spread_db = (max(his) - min(his)) if len(his) >= 2 else 0.0
+    return float(f0_spread_st), float(hi_mi_spread_db), len(f0s)
+
+
+def audit_clone_reference(wav_path: str, ff: str = None) -> dict:
+    """Chấm điểm chất lượng mẫu giọng clone (thời lượng <= 8s, SNR, độ ổn định F0 đơn thanh khu, clipping, tỷ lệ thoại)."""
+    arr, sr = _load_audio_mono_any(wav_path, sr=24000, ff=ff)
+    dur_s = float(arr.size) / float(sr) if sr > 0 else 0.0
+    peak = float(np.max(np.abs(arr))) if arr.size else 0.0
+    _, act = _speech_activity_mask_float(arr, sr)
+    active_ratio = float(np.mean(act)) if act.size else 0.0
+    sig = measure_voice_acoustic_signature(arr, sr=sr)
+    f0_hz = _finite_float(sig.get('f0_hz'))
+    f0_hz = f0_hz if math.isfinite(f0_hz) else 0.0
+    hi_mi_db = _finite_float(sig.get('hi_mi_db'))
+    hi_mi_db = hi_mi_db if math.isfinite(hi_mi_db) else 0.0
+    snr_db = _finite_float(sig.get('snr_db'))
+    snr_db = snr_db if math.isfinite(snr_db) else 0.0
+    f0_spread_st, hi_mi_spread_db, _ = _window_f0_timbre_stats(arr, sr, win_s=1.5, step_s=0.75)
+
+    score = 100
+    notes = []
+    if dur_s < 4.0:
+        score -= 20
+        notes.append(f'Thời lượng quá ngắn ({dur_s:.1f}s < 4.0s), nên thu ít nhất 6–7.5s.')
+    elif dur_s < 5.5:
+        score -= 10
+        notes.append(f'Thời lượng hơi ngắn ({dur_s:.1f}s), lý tưởng là 6.5–7.8s.')
+    elif dur_s > 8.0:
+        score -= 12
+        notes.append(f'Thời lượng dài quá 8.0s ({dur_s:.1f}s); engine tự cắt ở 8s, nên chọn trước cửa sổ vàng 7.5s.')
+
+    if snr_db < 20.0:
+        score -= 25
+        notes.append(f'SNR thấp ({snr_db:.1f} dB < 20 dB), có thể dính nhạc nền hoặc ồn phòng.')
+    elif snr_db < 30.0:
+        score -= 12
+        notes.append(f'SNR trung bình ({snr_db:.1f} dB), nên lọc nhẹ tiếng ồn trước khi nhân bản.')
+
+    if f0_spread_st > 3.5:
+        score -= 22
+        notes.append(f'F0 dao động mạnh ({f0_spread_st:.2f} st > 3.5 st), dễ làm giọng clone nhảy tông giữa các cảnh.')
+    elif f0_spread_st > 2.4:
+        score -= 10
+        notes.append(f'F0 hơi biến thiên ({f0_spread_st:.2f} st); nếu muốn khóa tông chặt hơn nên chọn đoạn đều giọng.')
+
+    if peak >= 0.98:
+        score -= 15
+        notes.append(f'Mẫu bị vỡ đỉnh/clipping (peak={peak:.3f} >= 0.98).')
+
+    if active_ratio < 0.45:
+        score -= 18
+        notes.append(f'Quá nhiều khoảng lặng (active={active_ratio*100:.0f}% < 45%).')
+    elif active_ratio < 0.55:
+        score -= 8
+        notes.append(f'Tỷ lệ tiếng nói hơi thưa (active={active_ratio*100:.0f}%).')
+
+    score = int(max(0, min(100, score)))
+    verdict = 'DAT_CHUAN' if score >= 80 else ('CHAP_NHAN' if score >= 60 else 'CAN_LOC_THEM')
+    return {
+        'duration_s': round(dur_s, 2),
+        'active_ratio': round(active_ratio, 3),
+        'f0_hz': round(f0_hz, 1),
+        'f0_spread_st': round(f0_spread_st, 2),
+        'hi_mi_db': round(hi_mi_db, 2),
+        'hi_mi_spread_db': round(hi_mi_spread_db, 2),
+        'snr_db': round(snr_db, 1),
+        'peak': round(peak, 3),
+        'score': score,
+        'verdict': verdict,
+        'notes': notes,
+    }
+
+
+def select_golden_clone_window(
+    in_path: str,
+    out_wav: str,
+    min_s: float = 6.0,
+    target_s: float = 7.5,
+    max_s: float = 7.8,
+    ff: str = None,
+) -> dict:
+    """Chọn tự động cửa sổ vàng đơn thanh khu (6.0–7.8s) sạch nhất, đều F0 nhất & SNR cao nhất từ mọi file mẫu giọng."""
+    ff_bin = _ff(ff)
+    os.makedirs(os.path.dirname(os.path.abspath(out_wav)), exist_ok=True)
+    sr = 24000
+    arr, _ = _load_audio_mono_any(in_path, sr=sr, ff=ff_bin)
+    dur_s = float(arr.size) / float(sr) if sr > 0 else 0.0
+    if arr.size == 0:
+        raise ValueError('File âm thanh mẫu rỗng.')
+
+    if dur_s <= max_s:
+        seg = arr.copy()
+        win_m, act_m = _speech_activity_mask_float(seg, sr)
+        act_idx = np.flatnonzero(act_m)
+        if act_idx.size > 0:
+            lead_s = (int(act_idx[0]) * win_m) / float(sr)
+            tail_s = (seg.size - (int(act_idx[-1]) + 1) * win_m) / float(sr)
+            if lead_s > 0.35 or tail_s > 0.35:
+                i0 = max(0, int(act_idx[0]) * win_m - int(0.08 * sr))
+                i1 = min(seg.size, (int(act_idx[-1]) + 1) * win_m + int(0.12 * sr))
+                if (i1 - i0) / float(sr) >= min(min_s, dur_s * 0.8):
+                    seg = seg[i0:i1].copy()
+        pk = float(np.max(np.abs(seg))) if seg.size else 0.0
+        sig_s = measure_voice_acoustic_signature(seg, sr=sr)
+        snr_s = _finite_float(sig_s.get('snr_db'))
+        snr_s = snr_s if math.isfinite(snr_s) else 0.0
+        if snr_s >= 28.0 and pk <= 0.97:
+            _write_pcm16_wav(out_wav, seg, sr)
+        else:
+            fd_t, tmp_in = tempfile.mkstemp(prefix='gold_in_', suffix='.wav')
+            os.close(fd_t)
+            try:
+                _write_pcm16_wav(tmp_in, seg, sr)
+                subprocess.run(
+                    [
+                        ff_bin, '-v', 'error', '-y', '-i', tmp_in,
+                        '-af', 'highpass=f=70,afftdn=nf=-25,alimiter=limit=0.95',
+                        '-ac', '1', '-ar', str(sr), '-sample_fmt', 's16',
+                        out_wav,
+                    ],
+                    check=True,
+                )
+            finally:
+                if os.path.exists(tmp_in):
+                    try:
+                        os.remove(tmp_in)
+                    except OSError:
+                        pass
+        rep = audit_clone_reference(out_wav, ff=ff_bin)
+        rep['selected_start_s'] = 0.0
+        rep['selected_dur_s'] = round(seg.size / float(sr), 2)
+        rep['source_dur_s'] = round(dur_s, 2)
+        return rep
+
+    win_s = min(float(target_s), float(max_s))
+    win_n = int(round(win_s * sr))
+    max_start = max(0, arr.size - win_n)
+    raw_stride_s = 0.5
+    if (max_start / float(sr)) / raw_stride_s > 60.0:
+        raw_stride_s = max(0.5, (max_start / float(sr)) / 60.0)
+    stride_n = max(1, int(round(raw_stride_s * sr)))
+
+    starts = list(range(0, max_start + 1, stride_n))
+    if starts and starts[-1] < max_start:
+        starts.append(max_start)
+
+    best_score = -1e18
+    best_start = 0
+    best_snr = 0.0
+    best_pk = 0.0
+    for pos in starts:
+        seg = arr[pos : pos + win_n]
+        pk = float(np.max(np.abs(seg))) if seg.size else 0.0
+        _, act = _speech_activity_mask_float(seg, sr)
+        act_r = float(np.mean(act)) if act.size else 0.0
+        sig_c = measure_voice_acoustic_signature(seg, sr=sr)
+        snr_c = _finite_float(sig_c.get('snr_db'))
+        snr_c = snr_c if math.isfinite(snr_c) else 0.0
+        f0_sp, hm_sp, n_f0 = _window_f0_timbre_stats(seg, sr, win_s=1.5, step_s=0.75)
+
+        score = -abs(act_r - 0.78) * 30.0
+        if act_r < 0.55:
+            score -= (0.55 - act_r) * 80.0
+        if n_f0 < 2:
+            score -= 18.0
+        else:
+            score -= f0_sp * 6.0
+        score -= hm_sp * 1.5
+        score += min(snr_c, 50.0) * 0.45
+        if pk > 0.96:
+            score -= 20.0
+        if score > best_score:
+            best_score = score
+            best_start = pos
+            best_snr = snr_c
+            best_pk = pk
+
+    best_seg = arr[best_start : best_start + win_n].copy()
+    fade_n = min(int(0.015 * sr), max(1, best_seg.size // 8))
+    if fade_n > 2:
+        best_seg[:fade_n] *= np.linspace(0.0, 1.0, fade_n, dtype=np.float32)
+        best_seg[-fade_n:] *= np.linspace(1.0, 0.0, fade_n, dtype=np.float32)
+
+    if best_snr >= 32.0 and best_pk <= 0.96:
+        _write_pcm16_wav(out_wav, best_seg, sr)
+    else:
+        fd_t, tmp_in = tempfile.mkstemp(prefix='gold_in_', suffix='.wav')
+        os.close(fd_t)
+        try:
+            _write_pcm16_wav(tmp_in, best_seg, sr)
+            subprocess.run(
+                [
+                    ff_bin, '-v', 'error', '-y', '-i', tmp_in,
+                    '-af', 'highpass=f=70,afftdn=nf=-25,alimiter=limit=0.95',
+                    '-ac', '1', '-ar', str(sr), '-sample_fmt', 's16',
+                    out_wav,
+                ],
+                check=True,
+            )
+        finally:
+            if os.path.exists(tmp_in):
+                try:
+                    os.remove(tmp_in)
+                except OSError:
+                    pass
+
+    rep = audit_clone_reference(out_wav, ff=ff_bin)
+    rep['selected_start_s'] = round(best_start / float(sr), 2)
+    rep['selected_dur_s'] = round(best_seg.size / float(sr), 2)
+    rep['source_dur_s'] = round(dur_s, 2)
+    return rep
+
+
+def _wav_duration_safe(path: str) -> float:
+    try:
+        with wave.open(path, 'rb') as wf:
+            fr = wf.getframerate() or 0
+            return (wf.getnframes() / float(fr)) if fr > 0 else 0.0
+    except Exception:
+        try:
+            arr, sr = _load_audio_mono_any(path, sr=24000)
+            return (arr.size / float(sr)) if sr > 0 else 0.0
+        except Exception:
+            return 0.0
+
+
 def doc_vina_batch(
     items,
     ff: str = None,
@@ -2589,18 +2880,28 @@ def doc_vina_batch(
                 except Exception:
                     pass
 
-        # Đăng ký giọng nhân bản (nếu có ref_audio); tắt denoise của vina-tts nếu bản mẫu đã lọc sạch (SNR >= 34 dB)
+        # Đăng ký giọng nhân bản (nếu có ref_audio); tự chọn cửa sổ vàng <= 7.8s nếu mẫu dài hơn ngưỡng
         for it in items:
             ra = str(it.get('ref_audio') or '').strip()
             if ra and ra not in clone_map and os.path.isfile(ra):
+                upload_ra = ra
+                if _wav_duration_safe(ra) > 7.85:
+                    fd_g, tmp_gold = tempfile.mkstemp(prefix='vina_gold_', suffix='.wav')
+                    os.close(fd_g)
+                    tmp_files.append(tmp_gold)
+                    try:
+                        select_golden_clone_window(ra, tmp_gold, ff=ff_bin)
+                        upload_ra = tmp_gold
+                    except Exception:
+                        upload_ra = ra
                 cid = 'studio_clone_' + hashlib.md5(ra.encode('utf-8')).hexdigest()[:10]
                 try:
-                    ref_sig = measure_voice_acoustic_signature(ra)
+                    ref_sig = measure_voice_acoustic_signature(upload_ra)
                 except Exception:
                     ref_sig = {}
                 clone_ref_sigs[ra] = ref_sig
                 use_denoise_off = float(ref_sig.get('snr_db') or 0.0) >= 34.0
-                with open(ra, 'rb') as fh:
+                with open(upload_ra, 'rb') as fh:
                     raw_ref = fh.read()
                 q_name = urllib.parse.quote(cid, safe='')
                 denoise_q = '&denoise=false' if use_denoise_off else ''
@@ -2653,16 +2954,19 @@ def doc_vina_batch(
             eff_speed = round(max(0.70, min(1.50, user_speed * (1.0 if lock_tone else vina_speed))), 3)
             # Khóa cố định seed theo TÊN GIỌNG để 100% các câu giữ nguyên âm sắc 1 người đọc
             voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
-            # Cân bằng sampling tự nhiên cho giọng kể chuyện (không bó quá chặt làm mất nhạc điệu!)
+            # Cân bằng sampling tự nhiên cho giọng kể chuyện (khóa chặt khi lock_tone=True)
+            eff_rep = 1.18
             if lock_tone:
                 if is_clone:
-                    base_temp = 0.56
-                    req_top_k = 14
-                    req_top_p = 0.85
+                    base_temp = 0.50
+                    req_top_k = 12
+                    req_top_p = 0.83
+                    eff_rep = 1.22
                 else:
-                    base_temp = 0.68
-                    req_top_k = 20
-                    req_top_p = 0.90
+                    base_temp = 0.60
+                    req_top_k = 16
+                    req_top_p = 0.87
+                    eff_rep = 1.20
             elif is_clone:
                 base_temp = round(max(0.56, min(0.64, vina_temp * 0.78)), 3)
                 req_top_k = 12
@@ -2686,7 +2990,7 @@ def doc_vina_batch(
                     'voice': voice_name,
                     'speed': eff_speed,
                     'temperature': base_temp,
-                    'repetition_penalty': 1.18,
+                    'repetition_penalty': eff_rep,
                     'seed': voice_seed if seed_override is None else int(seed_override),
                     'loudness': None,
                     'response_format': 'wav',
@@ -2868,6 +3172,7 @@ def doc_vina_batch(
                     'voice_name': voice_name,
                     'voice_seed': voice_seed,
                     'base_temp': base_temp,
+                    'eff_rep': eff_rep,
                     'req_top_k': req_top_k,
                     'req_top_p': req_top_p,
                     'raw_text': raw_text,
@@ -2912,7 +3217,7 @@ def doc_vina_batch(
                 if r and not r.get('skip_master'):
                     groups.setdefault(r['speaker_key'], []).append(r['pos'])
 
-            # Pass 1.5: Best-of-K Acoustic Outlier Re-Ranking (ưu tiên mạnh cho giọng clone vốn dễ trôi tông hơn giọng gốc)
+            # Pass 1.5: Best-of-5 Acoustic Outlier Re-Ranking (ưu tiên mạnh cho giọng clone vốn dễ trôi tông hơn giọng gốc)
             reroll_tasks = []
             for sk, pos_list in groups.items():
                 grp_sigs = [sigs[p] for p in pos_list]
@@ -2920,10 +3225,11 @@ def doc_vina_batch(
                 is_grp_clone = grp_ref is not None
                 init_hms = compute_batch_voice_harmonization(
                     grp_sigs,
-                    target_f0_deadband_st=(0.55 if is_grp_clone else 0.85),
-                    max_pitch_st=(2.0 if is_grp_clone else 1.8),
-                    f0_pull=(0.78 if is_grp_clone else 0.68),
+                    target_f0_deadband_st=(0.25 if is_grp_clone else 0.45),
+                    max_pitch_st=(2.6 if is_grp_clone else 2.2),
+                    f0_pull=(0.90 if is_grp_clone else 0.80),
                     ref_signature=grp_ref,
+                    ref_weight=(0.55 if is_grp_clone else 0.40),
                 )
                 anchor = {
                     'anchor_f0': init_hms[0]['anchor_f0'],
@@ -2936,8 +3242,8 @@ def doc_vina_batch(
                     if r['syl'] < 4.0:
                         continue
                     f0_e, sp_e, sc_e = voice_acoustic_drift(sigs[p], anchor)
-                    f0_thr = 0.85 if is_grp_clone else 1.25
-                    sp_thr = 1.65 if is_grp_clone else 2.20
+                    f0_thr = 0.55 if is_grp_clone else 0.85
+                    sp_thr = 1.10 if is_grp_clone else 1.50
                     if f0_e > f0_thr or sp_e > sp_thr:
                         reroll_tasks.append((p, anchor, sc_e))
 
@@ -2953,14 +3259,14 @@ def doc_vina_batch(
                 best_sr = 48000
                 best_sps = r['raw_sps']
                 best_sig = sigs[p]
-                for k in (1, 2, 3):
+                for k in (1, 2, 3, 4, 5):
                     cand_seed = int(r['voice_seed']) + 101 * k
                     pl = {
                         'input': spoken,
                         'voice': r['voice_name'],
                         'speed': r['eff_speed'],
                         'temperature': r['base_temp'],
-                        'repetition_penalty': 1.18,
+                        'repetition_penalty': r.get('eff_rep', 1.22 if r['is_clone'] else 1.20),
                         'seed': cand_seed,
                         'loudness': None,
                         'response_format': 'wav',
@@ -2994,7 +3300,7 @@ def doc_vina_batch(
                             act_sec = _measure_active_speech_sec(a_comp, a_sr)
                             best_sps = r['syl'] / max(act_sec, 0.05)
                             best_sig = c_sig
-                        if c_f0_e <= 0.60 and c_sp_e <= 1.20:
+                        if c_f0_e <= 0.35 and c_sp_e <= 0.80:
                             break
                     except Exception:
                         continue
@@ -3030,10 +3336,11 @@ def doc_vina_batch(
                 is_grp_clone = grp_ref is not None
                 grp_hms = compute_batch_voice_harmonization(
                     [sigs[p] for p in pos_list],
-                    target_f0_deadband_st=(0.55 if is_grp_clone else 0.85),
-                    max_pitch_st=(2.0 if is_grp_clone else 1.8),
-                    f0_pull=(0.78 if is_grp_clone else 0.68),
+                    target_f0_deadband_st=(0.25 if is_grp_clone else 0.45),
+                    max_pitch_st=(2.6 if is_grp_clone else 2.2),
+                    f0_pull=(0.90 if is_grp_clone else 0.80),
                     ref_signature=grp_ref,
+                    ref_weight=(0.55 if is_grp_clone else 0.40),
                 )
                 for p, hm in zip(pos_list, grp_hms):
                     harms[p] = hm
@@ -3078,6 +3385,36 @@ def doc_vina_batch(
                     done_n += 1
                     if progress_cb:
                         progress_cb(done_n, len(items), items[pos])
+
+            # Khóa đều âm lượng chủ động (Active-RMS) giữa mọi câu cùng người nói khi độ lệch > 0.5 dB
+            if len(results) >= 2:
+                for sk, pos_list in groups.items():
+                    if len(pos_list) < 2:
+                        continue
+                    rms_vals = {}
+                    for p in pos_list:
+                        ow = results[p]['out_wav']
+                        if os.path.isfile(ow):
+                            try:
+                                with open(ow, 'rb') as fh:
+                                    arr_m, sr_m = _decode_wav_bytes(fh.read())
+                                rv = _active_speech_rms(arr_m, sr_m)
+                                if rv > 0.01:
+                                    rms_vals[p] = (rv, arr_m, sr_m)
+                            except Exception:
+                                pass
+                    if len(rms_vals) >= 2:
+                        rvs = [v[0] for v in rms_vals.values()]
+                        spread_db = 20.0 * math.log10(max(rvs) / min(rvs))
+                        if spread_db > 0.5:
+                            tgt_rms = float(np.median(rvs))
+                            for p, (rv, arr_m, sr_m) in rms_vals.items():
+                                gain = max(0.75, min(1.33, tgt_rms / rv))
+                                scaled = arr_m * gain
+                                pk = float(np.max(np.abs(scaled))) if scaled.size else 0.0
+                                if pk > 0.94:
+                                    scaled = scaled * (0.94 / pk)
+                                _write_pcm16_wav(results[p]['out_wav'], scaled.astype(np.float32), sr_m)
             return results
 
         # Nhánh lock_tone=False: đồng bộ nhẹ THEO TỪNG NHÂN VẬT/NGƯỜI DẪN để giữ cá tính riêng mà không đổi người giữa các cảnh
@@ -3549,13 +3886,23 @@ def doc_vina_continuous_essay(
         voice_name = str(voice or '').strip() or 'Đức Trí'
         ra = str(ref_audio or '').strip()
         if ra and os.path.isfile(ra):
+            upload_ra = ra
+            if _wav_duration_safe(ra) > 7.85:
+                fd_g, tmp_gold = tempfile.mkstemp(prefix='vina_essay_gold_', suffix='.wav')
+                os.close(fd_g)
+                tmp_files.append(tmp_gold)
+                try:
+                    select_golden_clone_window(ra, tmp_gold, ff=ff_bin)
+                    upload_ra = tmp_gold
+                except Exception:
+                    upload_ra = ra
             cid = 'studio_clone_' + hashlib.md5(ra.encode('utf-8')).hexdigest()[:10]
             try:
-                ref_sig = measure_voice_acoustic_signature(ra)
+                ref_sig = measure_voice_acoustic_signature(upload_ra)
             except Exception:
                 ref_sig = {}
             denoise_q = '&denoise=false' if float(ref_sig.get('snr_db') or 0.0) >= 34.0 else ''
-            with open(ra, 'rb') as fh:
+            with open(upload_ra, 'rb') as fh:
                 raw_ref = fh.read()
             q_name = urllib.parse.quote(cid, safe='')
             req = urllib.request.Request(

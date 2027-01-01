@@ -2509,7 +2509,12 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
                 if not os.path.isfile(cand):
                     raise RuntimeError(f'Không tìm thấy file giọng mẫu: {v_inner[6:]}')
                 ref_wav = os.path.join(work, 'clone_ref.wav')
-                subprocess.run([FF, '-v', 'error', '-y', '-i', cand, '-ac', '1', '-ar', '24000', '-t', '15', ref_wav], check=True)
+                ref_audit = GTN.select_golden_clone_window(cand, ref_wav, ff=FF)
+                log(
+                    f"[Triết Lý] mẫu giọng clone: {os.path.basename(cand)} -> {ref_audit['duration_s']:.1f}s | "
+                    f"F0={ref_audit['f0_hz']:.1f}Hz | spread={ref_audit['f0_spread_st']:.2f}st | "
+                    f"SNR={ref_audit['snr_db']:.1f}dB ({ref_audit['verdict']} {ref_audit['score']}/100)"
+                )
                 ref_audio_path = ref_wav
                 chosen_v = ''
             elif v_inner == 'auto:nam_bo':

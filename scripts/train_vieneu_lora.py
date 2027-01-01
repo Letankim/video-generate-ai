@@ -15,7 +15,9 @@ Ví dụ:
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -23,7 +25,7 @@ import sys
 import tempfile
 import wave
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 import numpy as np
 
@@ -118,6 +120,50 @@ def _auto_emotion_tag(text: str) -> Tuple[str, str]:
     return emo, _MOOD_TAG_MAP.get(emo, '')
 
 
+def build_sft_labels(input_ids: List[int], prompt_len: int, pad_token_id: int) -> List[int]:
+    """Đặt -100 cho toàn bộ token prompt và padding để LoRA chỉ học loss trên token giọng nói."""
+    plen = max(0, int(prompt_len))
+    return [
+        -100 if (i < plen or int(tok) == int(pad_token_id)) else int(tok)
+        for i, tok in enumerate(input_ids)
+    ]
+
+
+def evaluate_training_clip(
+    samples: np.ndarray,
+    sr: int = 24000,
+    min_snr_db: float = 20.0,
+    max_peak: float = 0.99,
+    min_active_ratio: float = 0.40,
+) -> Tuple[bool, Dict[str, Any], str]:
+    """Cổng lọc chất lượng âm học cho dataset LoRA: loại clip ồn, dính nhạc nền, câm hoặc vỡ đỉnh."""
+    import giong_tu_nhien as GTN
+    x = np.asarray(samples, dtype=np.float32).flatten()
+    if x.size < max(1, int(sr * 0.5)):
+        return False, {}, 'qua_ngan'
+    peak = float(np.max(np.abs(x)))
+    if peak < 0.015:
+        return False, {'peak': round(peak, 4)}, 'im_lang'
+    if peak >= float(max_peak):
+        return False, {'peak': round(peak, 4)}, 'vo_dinh'
+    _, act = GTN._speech_activity_mask_float(x, sr)
+    active_ratio = float(np.mean(act)) if act.size else 0.0
+    if active_ratio < float(min_active_ratio):
+        return False, {'active_ratio': round(active_ratio, 3), 'peak': round(peak, 4)}, 'qua_nhieu_lang'
+    sig = GTN.measure_voice_acoustic_signature(x, sr=sr)
+    snr_db = float(sig.get('snr_db') or 0.0)
+    f0_hz = float(sig.get('f0_hz') or 0.0)
+    metrics = {
+        'snr_db': round(snr_db, 1) if math.isfinite(snr_db) else 0.0,
+        'f0_hz': round(f0_hz, 1) if math.isfinite(f0_hz) else 0.0,
+        'active_ratio': round(active_ratio, 3),
+        'peak': round(peak, 4),
+    }
+    if not math.isfinite(snr_db) or snr_db < float(min_snr_db):
+        return False, metrics, 'snr_thap'
+    return True, metrics, 'ok'
+
+
 def cmd_prepare_dataset(args: argparse.Namespace) -> int:
     in_dir = Path(args.input_dir)
     out_dir = Path(args.out_dir)
@@ -144,7 +190,10 @@ def cmd_prepare_dataset(args: argparse.Namespace) -> int:
 
     ff = find_ffmpeg()
     rows: List[Dict[str, object]] = []
+    rejected_count = 0
     clip_idx = 0
+    min_snr = float(getattr(args, 'min_snr', 20.0))
+    max_f0_dev_st = float(getattr(args, 'max_f0_dev_st', 4.5))
     with tempfile.TemporaryDirectory() as td:
         for src in files:
             tmp_wav = Path(td) / (src.stem + '.wav')
@@ -165,6 +214,10 @@ def cmd_prepare_dataset(args: argparse.Namespace) -> int:
 
             for s0, s1 in segs:
                 clip = samples[s0:s1]
+                ok_q, q_metrics, _ = evaluate_training_clip(clip, sr=24000, min_snr_db=min_snr)
+                if not ok_q:
+                    rejected_count += 1
+                    continue
                 clip_name = f'clip_{clip_idx:05d}.wav'
                 clip_path = clips_dir / clip_name
                 _write_wav(clip_path, clip, sr=24000)
@@ -178,6 +231,7 @@ def cmd_prepare_dataset(args: argparse.Namespace) -> int:
 
                 if not text:
                     clip_path.unlink(missing_ok=True)
+                    rejected_count += 1
                     continue
 
                 emo, tag = _auto_emotion_tag(text)
@@ -188,19 +242,39 @@ def cmd_prepare_dataset(args: argparse.Namespace) -> int:
                     'raw_text': text,
                     'emotion': emo,
                     'duration_s': round(clip.size / 24000.0, 3),
+                    'snr_db': q_metrics.get('snr_db', 0.0),
+                    'f0_hz': q_metrics.get('f0_hz', 0.0),
+                    'active_ratio': q_metrics.get('active_ratio', 0.0),
                     'source': src.name,
                 })
                 clip_idx += 1
+
+    valid_f0s = [float(r['f0_hz']) for r in rows if 75.0 <= float(r.get('f0_hz') or 0.0) <= 310.0]
+    median_f0 = float(np.median(valid_f0s)) if valid_f0s else 0.0
+    if len(valid_f0s) >= 5 and median_f0 > 0:
+        kept_rows: List[Dict[str, object]] = []
+        for r in rows:
+            fv = float(r.get('f0_hz') or 0.0)
+            if 75.0 <= fv <= 310.0 and abs(12.0 * math.log2(fv / median_f0)) > max_f0_dev_st:
+                (out_dir / str(r['audio'])).unlink(missing_ok=True)
+                rejected_count += 1
+            else:
+                kept_rows.append(r)
+        rows = kept_rows
 
     meta_path = out_dir / 'metadata.jsonl'
     with meta_path.open('w', encoding='utf-8') as f:
         for r in rows:
             f.write(json.dumps(r, ensure_ascii=False) + '\n')
 
+    valid_snrs = [float(r['snr_db']) for r in rows if float(r.get('snr_db') or 0.0) > 0]
     manifest = {
         'dataset_format': 'vieneu_tts_sft_v1',
         'sample_rate': 24000,
         'clip_count': len(rows),
+        'rejected_count': rejected_count,
+        'median_f0_hz': round(median_f0, 1),
+        'median_snr_db': round(float(np.median(valid_snrs)), 1) if valid_snrs else 0.0,
         'total_duration_s': round(sum(float(r['duration_s']) for r in rows), 2),
         'metadata': 'metadata.jsonl',
     }
@@ -208,7 +282,7 @@ def cmd_prepare_dataset(args: argparse.Namespace) -> int:
         json.dumps(manifest, ensure_ascii=False, indent=2) + '\n',
         encoding='utf-8',
     )
-    print(f'[OK] Đã tạo {len(rows)} clip ({manifest["total_duration_s"]}s) -> {meta_path}')
+    print(f'[OK] Đã tạo {len(rows)} clip (loại {rejected_count} clip kém chuẩn, {manifest["total_duration_s"]}s) -> {meta_path}')
     return 0
 
 
@@ -266,7 +340,7 @@ def cmd_train_lora(args: argparse.Namespace) -> int:
     model = get_peft_model(model, lora_cfg)
     model.print_trainable_parameters()
 
-    # Chuẩn bị codec tokens nếu VieNeu codec có mặt
+    # Chuẩn bị codec tokens (bắt buộc trừ khi truyền --allow-text-only)
     codec = None
     try:
         from vieneu import VieNeuTTS
@@ -275,36 +349,62 @@ def cmd_train_lora(args: argparse.Namespace) -> int:
     except Exception:
         codec = None
 
+    if codec is None and not bool(getattr(args, 'allow_text_only', False)):
+        print('[LỖI] Chưa cài codec VieNeu-TTS (vieneu) nên không thể mã hóa audio sang speech tokens.', file=sys.stderr)
+        print('  Hãy cài: pip install vieneu   (hoặc thêm --allow-text-only nếu chỉ muốn dry-run text).', file=sys.stderr)
+        return 2
+
     def _encode_example(row: Dict[str, object]) -> Dict[str, object]:
         txt = str(row['text'])
+        prefix = f'<|TEXT_PROMPT_START|>{txt}<|TEXT_PROMPT_END|><|SPEECH_GENERATION_START|>'
         if codec is not None and hasattr(codec, 'encode_code'):
             toks = codec.encode_code(str(ds_dir / str(row['audio'])))
             speech_str = ''.join(f'<|speech_{int(t)}|>' for t in toks)
-            prompt = f'<|TEXT_PROMPT_START|>{txt}<|TEXT_PROMPT_END|><|SPEECH_GENERATION_START|>{speech_str}<|SPEECH_GENERATION_END|>'
+            prompt = f'{prefix}{speech_str}<|SPEECH_GENERATION_END|>'
+            prompt_len = len(tokenizer(prefix, add_special_tokens=False)['input_ids'])
         else:
-            prompt = f'<|TEXT_PROMPT_START|>{txt}<|TEXT_PROMPT_END|>'
+            prompt = prefix
+            prompt_len = 0
         enc = tokenizer(prompt, truncation=True, max_length=1024, padding='max_length')
-        enc['labels'] = list(enc['input_ids'])
+        enc['labels'] = build_sft_labels(enc['input_ids'], prompt_len, int(tokenizer.pad_token_id))
         return enc
 
-    hf_ds = Dataset.from_list([_encode_example(r) for r in rows])
+    all_encoded = [_encode_example(r) for r in rows]
+    eval_ds = None
+    if len(all_encoded) >= 20:
+        n_eval = max(2, int(round(len(all_encoded) * 0.1)))
+        train_ds = Dataset.from_list(all_encoded[:-n_eval])
+        eval_ds = Dataset.from_list(all_encoded[-n_eval:])
+    else:
+        train_ds = Dataset.from_list(all_encoded)
+
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    train_args = TrainingArguments(
-        output_dir=str(out_dir / 'checkpoints'),
-        num_train_epochs=float(args.epochs),
-        per_device_train_batch_size=int(args.batch_size),
-        gradient_accumulation_steps=4,
-        learning_rate=float(args.lr),
-        warmup_ratio=0.05,
-        logging_steps=10,
-        save_strategy='epoch',
-        bf16=torch.cuda.is_bf16_supported(),
-        fp16=not torch.cuda.is_bf16_supported(),
-        report_to=[],
-    )
-    trainer = Trainer(model=model, args=train_args, train_dataset=hf_ds)
+    ta_kwargs: Dict[str, Any] = {
+        'output_dir': str(out_dir / 'checkpoints'),
+        'num_train_epochs': float(args.epochs),
+        'per_device_train_batch_size': int(args.batch_size),
+        'gradient_accumulation_steps': 4,
+        'learning_rate': float(args.lr),
+        'lr_scheduler_type': 'cosine',
+        'max_grad_norm': 1.0,
+        'warmup_ratio': 0.05,
+        'logging_steps': 10,
+        'save_strategy': 'epoch',
+        'bf16': torch.cuda.is_bf16_supported(),
+        'fp16': not torch.cuda.is_bf16_supported(),
+        'report_to': [],
+    }
+    if eval_ds is not None:
+        sig_params = inspect.signature(TrainingArguments.__init__).parameters
+        if 'eval_strategy' in sig_params:
+            ta_kwargs['eval_strategy'] = 'epoch'
+        elif 'evaluation_strategy' in sig_params:
+            ta_kwargs['evaluation_strategy'] = 'epoch'
+
+    train_args = TrainingArguments(**ta_kwargs)
+    trainer = Trainer(model=model, args=train_args, train_dataset=train_ds, eval_dataset=eval_ds)
     trainer.train()
 
     merged_dir = out_dir / 'merged'
@@ -334,6 +434,8 @@ def main(argv: List[str] | None = None) -> int:
     p_prep.add_argument('--whisper-model', default='medium')
     p_prep.add_argument('--min-sec', type=float, default=3.0)
     p_prep.add_argument('--max-sec', type=float, default=12.0)
+    p_prep.add_argument('--min-snr', type=float, default=20.0)
+    p_prep.add_argument('--max-f0-dev-st', type=float, default=4.5)
     p_prep.add_argument('--no-whisper', action='store_true')
     p_prep.set_defaults(func=cmd_prepare_dataset)
 
@@ -345,6 +447,7 @@ def main(argv: List[str] | None = None) -> int:
     p_tr.add_argument('--lora-r', type=int, default=16)
     p_tr.add_argument('--batch-size', type=int, default=2)
     p_tr.add_argument('--lr', type=float, default=2e-4)
+    p_tr.add_argument('--allow-text-only', action='store_true')
     p_tr.add_argument('--push-to-hub', default='')
     p_tr.set_defaults(func=cmd_train_lora)
 

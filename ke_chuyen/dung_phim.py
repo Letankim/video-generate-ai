@@ -236,9 +236,13 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='sto
                 cand = os.path.join(GOC, 'engine', 'assets', 'giong', v_inner[6:].strip())
                 if os.path.exists(cand):
                     ref_wav = os.path.join(work, 'clone_ref.wav')
-                    subprocess.run([FF, '-v', 'error', '-y', '-i', cand, '-ac', '1', '-ar', '24000', '-t', '15', ref_wav], check=True)
+                    ref_audit = GTN.select_golden_clone_window(cand, ref_wav, ff=FF)
                     ref_audio_v = ref_wav
-                    log('  [Vina-TTS] dùng giọng nhân bản:', os.path.basename(cand))
+                    log(
+                        f"  [Vina-TTS] dùng giọng nhân bản: {os.path.basename(cand)} -> {ref_audit['duration_s']:.1f}s | "
+                        f"F0={ref_audit['f0_hz']:.1f}Hz | spread={ref_audit['f0_spread_st']:.2f}st | "
+                        f"SNR={ref_audit['snr_db']:.1f}dB ({ref_audit['verdict']} {ref_audit['score']}/100)"
+                    )
                 else:
                     log('  [Vina-TTS] không tìm thấy file giọng nhân bản:', v_inner[6:])
             elif v_inner == 'auto:nam_bo':
@@ -324,9 +328,13 @@ def doc_giong(loi, work, engine='vieneu', speed=1.0, voice='', acting_style='sto
         cand = os.path.join(GOC, 'engine', 'assets', 'giong', v_str[6:].strip())
         if os.path.exists(cand):
             ref_wav = os.path.join(work, 'clone_ref.wav')
-            subprocess.run([FF, '-v', 'error', '-y', '-i', cand, '-ac', '1', '-ar', '24000', '-t', '15', ref_wav], check=True)
+            ref_audit = GTN.select_golden_clone_window(cand, ref_wav, ff=FF)
             ref_audio = ref_wav
-            log('  dùng giọng nhân bản:', os.path.basename(cand))
+            log(
+                f"  dùng giọng nhân bản: {os.path.basename(cand)} -> {ref_audit['duration_s']:.1f}s | "
+                f"F0={ref_audit['f0_hz']:.1f}Hz | spread={ref_audit['f0_spread_st']:.2f}st | "
+                f"SNR={ref_audit['snr_db']:.1f}dB ({ref_audit['verdict']} {ref_audit['score']}/100)"
+            )
         else:
             log('  không tìm thấy file giọng nhân bản, rơi về giọng mặc định:', v_str[6:])
     elif v_str.startswith('vieneu:'):
