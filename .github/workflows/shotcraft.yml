@@ -1,0 +1,42 @@
+name: Dung video ShotCraft Motion
+run-name: "sc ${{ inputs.job_id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Ma video ShotCraft"
+        required: true
+      job:
+        description: "JSON cau hinh"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sc-${{ inputs.job_id }}
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-render-env
+      - env:
+          JOB: ${{ inputs.job }}
+        run: |
+          printf '%s' "$JOB" > job.json
+          ~/venv/bin/python -u engine/shotcraft_studio.py job.json out
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          mkdir -p out
+          [ -f out/info.json ] || echo '{"ok": false, "loai": "shotcraft", "error": "May dung bi dung giua chung."}' > out/info.json
+          TAG="sc-$JOB_ID"; ASSETS="out/info.json"
+          if grep -q '"ok": true' out/info.json; then ASSETS="$ASSETS $(ls out/*.mp4 out/bia.jpg 2>/dev/null)"; fi
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" $ASSETS --title "$TAG" --notes-file out/info.json --prerelease

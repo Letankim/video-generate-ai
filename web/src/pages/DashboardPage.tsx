@@ -78,6 +78,15 @@ const ENGINES = [
     features: [`${PHILOSOPHY_TOTAL_SCENES.toLocaleString('vi-VN')}+ bối cảnh`, `${PHILOSOPHY_METAPHOR_COUNT} hình ảnh ẩn dụ`, `${PHILOSOPHY_OUTFIT_COUNT} nhân vật`],
   },
   {
+    key: 'shotcraft',
+    title: 'ShotCraft Motion',
+    tag: '125 Shot',
+    color: '#06b6d4',
+    icon: <PlayCircleOutlined style={{ fontSize: 22 }} />,
+    desc: '125 công thức chuyển động 3D, biểu đồ, so sánh, chữ động & hội thoại đa vai biểu cảm (100% 0đ giọng thật).',
+    features: ['125 công thức shot', '6 theme Sáng/Tối', 'Giọng cảm xúc 0đ'],
+  },
+  {
     key: 'anime',
     title: 'Anime 3D',
     tag: '39 cảnh 3D',
@@ -94,6 +103,7 @@ const ENGINE_TAGS: Record<VideoItem['engine'], { label: string; color: string }>
   kich_tinh: { label: 'Kịch Tính', color: 'magenta' },
   ban_tin: { label: 'Bản Tin', color: 'red' },
   triet_ly: { label: 'Triết Lý', color: 'geekblue' },
+  shotcraft: { label: 'ShotCraft', color: 'cyan' },
   anime: { label: 'Anime 3D', color: 'purple' },
 };
 

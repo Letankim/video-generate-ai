@@ -1,6 +1,6 @@
 // Standardized Job Input Normalization & Validation for Cloudflare Worker API (all 6 engines).
 
-export type VoiceStyle = 'storyteller_pro' | 'midnight_essay' | 'cinematic_drama' | 'news_anchor' | 'natural';
+export type VoiceStyle = 'expressive_viral' | 'storyteller_pro' | 'midnight_essay' | 'cinematic_drama' | 'news_anchor' | 'natural';
 export type StudioLook = 'studio_paint' | 'warm_cinema' | 'noir_thriller' | 'clean_broadcast';
 export type StudioTransition = 'auto' | 'paper_flip' | 'whip_pan' | 'cinema_fade' | 'shutter_wipe' | 'iris_focus';
 export type SubStyle = 'cinema_pill' | 'highlighter' | 'clean_stroke';
@@ -67,6 +67,7 @@ export function normalizeWatermarkJob(
 }
 
 const VALID_VOICE_STYLES = new Set<VoiceStyle>([
+  'expressive_viral',
   'storyteller_pro',
   'midnight_essay',
   'cinematic_drama',
@@ -262,6 +263,27 @@ export function buildPhilosophyJob(id: string, d: Record<string, any>, watermark
     host_accessory: /^[a-z0-9_]{2,40}$/.test(String(d.host_accessory || '')) ? String(d.host_accessory) : 'khong',
     show_brand,
     brand: !show_brand ? '' : cleanLabelText(d.brand, 42, 'GÓC SUY NGẪM'),
+    ...(watermark ? { watermark } : {}),
+  };
+}
+
+export function buildShotCraftJob(id: string, d: Record<string, any>, defaultStudioName: string, watermark?: WatermarkJobConfig) {
+  const script = cleanScriptText(d.script);
+  const show_brand = d.show_brand !== false;
+  return {
+    id,
+    script,
+    title: cleanLabelText(d.title, 90, 'Video ShotCraft Studio Pro'),
+    khung: d.khung === 'ngang' ? 'ngang' : 'doc',
+    theme_id: sanitizeSlug(d.theme_id, 'midnight_saas', 40),
+    transition: sanitizeSlug(d.transition, 'auto', 30),
+    nhac: sanitizeSlug(d.nhac, 'cong_nghe', 50),
+    nhac_vol: clampNumber(d.nhac_vol ?? 45, 0, 100, 45),
+    voice: sanitizeVoiceId(d.voice, 'edge:vi-VN-NamMinhNeural', 96),
+    voice_style: normalizeVoiceStyle(d.voice_style, 'expressive_viral'),
+    toc_do: clampNumber(d.toc_do ?? 1.0, 0.75, 1.45, 1.0),
+    show_brand,
+    brand: !show_brand ? '' : cleanLabelText(d.brand, 42, defaultStudioName || 'STUDIO PRO'),
     ...(watermark ? { watermark } : {}),
   };
 }

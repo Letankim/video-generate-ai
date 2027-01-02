@@ -55,6 +55,7 @@ const DramaStudio = lazy(() => import('./pages/DramaStudio').then((m) => ({ defa
 const Anime3DStudio = lazy(() => import('./pages/Anime3DStudio').then((m) => ({ default: m.Anime3DStudio })));
 const NewsBroadcastStudio = lazy(() => import('./pages/NewsBroadcastStudio').then((m) => ({ default: m.NewsBroadcastStudio })));
 const NeonPhilosophyStudio = lazy(() => import('./pages/NeonPhilosophyStudio').then((m) => ({ default: m.NeonPhilosophyStudio })));
+const ShotCraftStudio = lazy(() => import('./pages/ShotCraftStudio').then((m) => ({ default: m.ShotCraftStudio })));
 const MediaLibraryPage = lazy(() => import('./pages/MediaLibraryPage').then((m) => ({ default: m.MediaLibraryPage })));
 const AssetsManagerPage = lazy(() => import('./pages/AssetsManagerPage').then((m) => ({ default: m.AssetsManagerPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
@@ -106,6 +107,7 @@ const TITLES: Record<string, string> = {
   kich_tinh: 'Phim Kịch Tính Studio',
   ban_tin: 'Bản Tin & Tài Liệu Studio',
   triet_ly: 'Triết Lý Studio',
+  shotcraft: 'ShotCraft Motion Studio',
   anime: 'Anime 3D Studio',
   library: 'Thư viện Video',
   assets: 'Kho Tài nguyên & Giọng đọc',
@@ -362,7 +364,7 @@ export const App: React.FC = () => {
   const quotaReached = !isAdmin && limitCount !== null && limitCount > 0 && usedCount >= limitCount;
   const accountExpired = !isAdmin && !!curUser?.isExpired;
   const hasQuotaBadge = !isAdmin && !!curUser && (curUser.plan === 'trial' || (limitCount !== null && limitCount > 0) || accountExpired);
-  const studioKeys: VideoEngineKey[] = ['vetay', 'ke_chuyen', 'kich_tinh', 'ban_tin', 'triet_ly', 'anime'];
+  const studioKeys: VideoEngineKey[] = ['vetay', 'ke_chuyen', 'kich_tinh', 'ban_tin', 'triet_ly', 'shotcraft', 'anime'];
   const isCurrentLocked = studioKeys.includes(activeKey as VideoEngineKey) && !isEngineAllowed(activeKey as VideoEngineKey);
 
   useEffect(() => {
@@ -375,6 +377,7 @@ export const App: React.FC = () => {
     { key: 'kich_tinh' as VideoEngineKey, icon: <VideoCameraOutlined />, label: 'Phim Kịch Tính' },
     { key: 'ban_tin' as VideoEngineKey, icon: <GlobalOutlined />, label: 'Bản Tin & Tài Liệu' },
     { key: 'triet_ly' as VideoEngineKey, icon: <BulbOutlined />, label: 'Triết Lý' },
+    { key: 'shotcraft' as VideoEngineKey, icon: <VideoCameraOutlined />, label: 'ShotCraft Motion' },
     { key: 'anime' as VideoEngineKey, icon: <RocketOutlined />, label: 'Anime 3D' },
   ].filter((item) => isEngineAllowed(item.key));
 
@@ -784,6 +787,23 @@ export const App: React.FC = () => {
                     loadMe();
                   }}
                   onJobReset={() => saveActiveJob('triet_ly', null)}
+                  onVideoCreated={() => loadVideos()}
+                  onOpenSettings={() => setActiveKey('settings')}
+                />
+              )}
+              {activeKey === 'shotcraft' && (
+                <ShotCraftStudio
+                  me={me}
+                  musicList={musicList}
+                  voices={voices}
+                  clones={clones}
+                  activeJob={activeJobs.shotcraft || null}
+                  onJobStarted={(id) => {
+                    saveActiveJob('shotcraft', id);
+                    loadRuns();
+                    loadMe();
+                  }}
+                  onJobReset={() => saveActiveJob('shotcraft', null)}
                   onVideoCreated={() => loadVideos()}
                   onOpenSettings={() => setActiveKey('settings')}
                 />

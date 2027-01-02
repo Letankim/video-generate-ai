@@ -27,7 +27,7 @@ _CUE_MAP = {
     'thở dài': 'sigh', 'tho dai': 'sigh', 'sigh': 'sigh', 'haizz': 'sigh', 'exhale': 'sigh',
     'cười nhẹ': 'chuckle', 'cuoi nhe': 'chuckle', 'cười mỉm': 'chuckle', 'cuoi mim': 'chuckle',
     'chuckle': 'chuckle', 'hihi': 'chuckle', 'cười đểu': 'chuckle', 'cuoi deu': 'chuckle',
-    'khẩy': 'chuckle', 'khay': 'chuckle',
+    'cười khẩy': 'chuckle', 'cuoi khay': 'chuckle', 'khẩy': 'chuckle', 'khay': 'chuckle',
     'cười': 'laugh', 'cuoi': 'laugh', 'cười lớn': 'laugh', 'cuoi lon': 'laugh',
     'haha': 'laugh', 'laugh': 'laugh', 'laughter': 'laugh',
     'há hốc': 'gasp', 'ha hoc': 'gasp', 'giật mình': 'gasp', 'giat minh': 'gasp', 'gasp': 'gasp',
@@ -36,6 +36,12 @@ _CUE_MAP = {
     'clear throat': 'throat_clear', 'clear_throat': 'throat_clear',
     'hít thở': 'breath', 'hit tho': 'breath', 'lấy hơi': 'breath', 'lay hoi': 'breath',
     'breath': 'breath', 'inhale': 'breath',
+    'hét': 'scream', 'het': 'scream', 'á': 'scream', 'áaa': 'scream', 'aaa': 'scream',
+    'la lớn': 'scream', 'la lon': 'scream', 'scream': 'scream',
+    'hắt xì': 'sneeze', 'hat xi': 'sneeze', 'ắt xì': 'sneeze', 'at xi': 'sneeze', 'sneeze': 'sneeze',
+    'nức nở': 'sob', 'nuc no': 'sob', 'hức': 'sob', 'huc': 'sob',
+    'khóc nhẹ': 'sob', 'khoc nhe': 'sob', 'sob': 'sob',
+    'lắp bắp': 'stutter', 'lap bap': 'stutter', 'cà lăm': 'stutter', 'ca lam': 'stutter', 'stutter': 'stutter',
 }
 
 _CUE_MOOD_AFTER = {
@@ -45,6 +51,10 @@ _CUE_MOOD_AFTER = {
     'gasp': 'surprised',
     'throat_clear': 'serious',
     'breath': '',
+    'scream': 'dramatic',
+    'sneeze': 'funny',
+    'sob': 'sad',
+    'stutter': 'surprised',
 }
 
 _BRACKET_RX = re.compile(r'\[([^\[\]\n]{1,48})\]')
@@ -244,8 +254,23 @@ def synth_vocal_cue(
     return _fade_edges(_norm_rms(sig, target_rms * 0.42), sr, 0.02, 0.03)
 
 
+def apply_vietnamese_stutter(text: str) -> str:
+    """Tạo hiệu ứng nói lắp tự nhiên ở đầu mệnh đề: 'tui bận' -> 'tui, tui... tui bận'."""
+    s = str(text or '').strip()
+    if not s:
+        return s
+    m = re.match(r'^([^\s,.;:!?]+)(.*)$', s, flags=re.S)
+    if not m:
+        return s
+    first, rest = m.group(1), m.group(2)
+    clean_first = first.strip('"\'“”()')
+    if len(clean_first) < 1 or len(clean_first) > 12:
+        return s
+    return f'{first}, {clean_first.lower()}... {clean_first.lower()}{rest}'
+
+
 def parse_paralinguistic_segments(text: str) -> List[Tuple[str, object]]:
-    """Tách chuỗi chứa thẻ [...] thành danh sách [('cue', kind) | ('pause', sec) | ('text', clean_str)].
+    """Tách chuỗi chứa thẻ [...] thành danh sách [('cue', kind) | ('stutter', True) | ('pause', sec) | ('text', clean_str)].
     Tuyệt đối KHÔNG để lọt bất kỳ thẻ ngoặc vuông nào vào đoạn ('text', ...).
     """
     raw = str(text or '')
@@ -272,7 +297,11 @@ def parse_paralinguistic_segments(text: str) -> List[Tuple[str, object]]:
             sec = max(0.08, min(2.5, sec))
             segs.append(('pause', sec))
         elif inner in _CUE_MAP:
-            segs.append(('cue', _CUE_MAP[inner]))
+            mapped = _CUE_MAP[inner]
+            if mapped == 'stutter':
+                segs.append(('stutter', True))
+            else:
+                segs.append(('cue', mapped))
         # Mọi thẻ đạo diễn khác ([nghiêm túc], [trầm tư], [vui], [buồn]...) bị ẩn khỏi text đọc
         pos = m.end()
     if pos < len(raw):

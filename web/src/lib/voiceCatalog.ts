@@ -8,9 +8,10 @@ export interface VoiceOptionGroup {
   options: VoiceOptionItem[];
 }
 
-export type VoiceStyleId = 'storyteller_pro' | 'midnight_essay' | 'cinematic_drama' | 'news_anchor' | 'natural';
+export type VoiceStyleId = 'expressive_viral' | 'storyteller_pro' | 'midnight_essay' | 'cinematic_drama' | 'news_anchor' | 'natural';
 
 export const VOICE_STYLE_OPTIONS: VoiceOptionItem[] = [
+  { value: 'expressive_viral', label: 'Biểu cảm sôi nổi · Kiểu Creator (Cười / Thở dài / Hắt xì / Hội thoại)' },
   { value: 'natural', label: 'Tự nhiên · Truyền cảm chuẩn phòng thu (Khuyên dùng)' },
   { value: 'storyteller_pro', label: 'Kể chuyện giàu nhịp điệu (nhanh gọn, cuốn hút)' },
   { value: 'midnight_essay', label: 'Radio Đêm Khuya (trầm ấm, tự nhiên)' },
@@ -225,7 +226,7 @@ export function buildVoiceSelectOptions(
           },
         ]
       : []),
-    { label: '🔥 Giọng cảm xúc tự nhiên (Khuyên dùng)', options: vinaOpts },
+    { label: '🔥 Giọng cảm xúc tự nhiên (Khuyên dùng)', options: [{ value: 'clone:cam_xuc_tu_nhien.wav', label: '★ Giọng Biểu Cảm Mẫu · 0đ (Từ sound_train_cam_xuc)' }, ...vinaOpts] },
     { label: '🎙 Giọng miền Bắc tự nhiên', options: northOpts },
     { label: '🎙 Giọng miền Nam & Trung', options: southOpts },
     { label: '⚡ Giọng đọc nhanh', options: neuralOpts },

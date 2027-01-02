@@ -38,6 +38,7 @@ const TOPIC_PLACEHOLDERS: Record<PromptBuilderOptions['engine'], string> = {
   vetay: 'VD: Tại sao càng cố làm hoàn hảo bạn lại càng hay trì hoãn?',
   ban_tin: 'VD: Làn sóng AI tự động hóa đang thay đổi ngành sáng tạo nội dung ra sao?',
   triet_ly: 'VD: Đừng cố giữ cửa cho một căn phòng đã không còn ai chờ mình...',
+  shotcraft: 'VD: Giới thiệu công cụ quản lý tài chính cá nhân với 5 shot 3D + biểu đồ tăng trưởng...',
   anime: 'VD: Chiều mưa cuối hẻm cũ và lời hẹn bị bỏ quên của tuổi thanh xuân...',
 };
 

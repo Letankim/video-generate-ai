@@ -29,6 +29,7 @@ const ENGINE_META: Record<RenderRun['engine'], { label: string; color: string }>
   kich_tinh: { label: 'Kịch Tính', color: 'magenta' },
   ban_tin: { label: 'Bản Tin', color: 'red' },
   triet_ly: { label: 'Triết Lý', color: 'geekblue' },
+  shotcraft: { label: 'ShotCraft', color: 'cyan' },
   anime: { label: 'Anime 3D', color: 'purple' },
   nghe_thu: { label: 'Nghe thử giọng', color: 'cyan' },
 };

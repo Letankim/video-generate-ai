@@ -117,5 +117,24 @@
       "pres_vs_mid_db": -17.61,
       "calibrated_from": "snaptik.vn_7725110613055229192.mp4"
     }
+  },
+  "expressive_viral": {
+    "label": "Biểu cảm tự nhiên · Sôi nổi kiểu Creator",
+    "target_max_pause_s": 0.24,
+    "target_pause_s": 0.1,
+    "inter_line_gap_s": 0.12,
+    "speed_bias": 1.05,
+    "pause_scale": 0.72,
+    "clause_split": true,
+    "cue_mix_ratio": 0.85,
+    "eq_low_db": 2.0,
+    "eq_pres_db": 2.2,
+    "deess_db": -1.8,
+    "comp_threshold_db": -17.5,
+    "comp_ratio": 2.6,
+    "comp_makeup": 1.5,
+    "measured": {
+      "calibrated_from": "sound_train_cam_xuc.mp3"
+    }
   }
 }

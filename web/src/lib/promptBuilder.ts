@@ -28,7 +28,7 @@ import {
 import { MusicTrack } from './api';
 
 export interface PromptBuilderOptions {
-  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin' | 'triet_ly';
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin' | 'triet_ly' | 'shotcraft';
   topic?: string;
   niche?: string;
   tone?: string;
@@ -67,7 +67,7 @@ export function buildExternalAIPrompt(opts: PromptBuilderOptions): string {
 
   const header = `Bạn là Đạo diễn biên kịch chuyên sản xuất video tiếng Việt cuốn hút cho hệ thống AI Video Studio.
 YÊU CẦU ĐẦU VÀO:
-- Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (Timeline đa cảnh)' : engine === 'ban_tin' ? 'Bản Tin Truyền Hình & Tài Liệu Báo Chí (Ảnh/Video Thực Tế)' : engine === 'triet_ly' ? 'Triết Lý Studio' : 'HD Vẽ Tay (Whiteboard)'}
+- Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (Timeline đa cảnh)' : engine === 'ban_tin' ? 'Bản Tin Truyền Hình & Tài Liệu Báo Chí (Ảnh/Video Thực Tế)' : engine === 'triet_ly' ? 'Triết Lý Studio' : engine === 'shotcraft' ? 'ShotCraft Motion (125 Shot Recipes)' : 'HD Vẽ Tay (Whiteboard)'}
 - Chủ đề: ${topic?.trim() || '(Hãy tự nghĩ 1 ý tưởng mới lạ, cuốn hút, giữ chân người xem)'}
 - Lĩnh vực: ${niche}
 - Phong cách: ${tone}
@@ -254,6 +254,37 @@ CẢNH: hai_dang_vach_da__suong_khuya__amber_cyan | ngon_hai_dang | nhãn: hư�
 Bạn không chậm trễ. Bạn vẫn đang trở thành phiên bản bình an hơn của chính mình.
 
 (Dùng ${minSc}–${maxSc} cảnh đa dạng không trùng bối cảnh liền kề, luân phiên vị trí & tư thế, kết thúc bằng cảnh cua_anh_sang hoặc ngon_hai_dang thật đọng lại.)`;
+  }
+
+  if (engine === 'shotcraft') {
+    const minSc = Math.max(4, Math.round(durationSec / 12));
+    const maxSc = Math.max(minSc + 1, Math.round(durationSec / 8));
+    return `${header}
+${voiceExpressionSection}
+
+=== ĐỊNH DẠNG ĐẦU RA BẮT BUỘC — SHOTCRAFT MOTION (125 SHOT RECIPES) ===
+- Dùng ${minSc}–${maxSc} cảnh, mỗi cảnh chọn 1 shot_id phù hợp từ 10 nhóm:
+  opening (spotlight-hero-card, crane-rise-reveal, dataviz-landscape-open, orbit-ring-title-open, magician-card-flourish)
+  camera (basic-3d-scene, crash-zoom-punch, cursor-flyover, depth-layer-moves, terminal-3d)
+  ui_entrance (deck-deal-flyin, card-stack, carousel-3d, list-reveal, product-card-progressive-assemble)
+  interaction (voice-waveform-live, glass-pill-dictation-typing, theme-switch-moves, chip-grid-single-select-blackout)
+  data (before-after-slider-scrub, chart-live-moves, gauge-readout-moves, timeline-travel, scroll-brake-moves)
+  typography (marker-underline-title, glitch-cycle, outline-word-fill, paper-title-card, word-relay-filmstrip)
+  rhythm (quad-split-parallel-scenes, beat-cut-moves, speed-ramp-freeze, trailer-grammar-moves)
+  effects (fui-hud-moves, aurora-bloom-bg-flip, impact-feedback, scanline-annotate-focus)
+  transition (card-flip-reveal, circle-match-iris, white-flash-logo-simplify-cut)
+  outro (logo-shrink-wordmark-lockup, neon-triple-marquee, ui-strip-away-outro, outro-group-photo-launch)
+- Có thể dùng hội thoại 2 vai (\`Tên A: ...\` / \`Tên B: ...\`) và thẻ biểu cảm \`[cười nhẹ]\`, \`[cười lớn]\`, \`[cười khẩy]\`, \`[thở dài]\`, \`[hắt xì]\`, \`[hét]\`, \`[lắp bắp]\`, \`[nức nở]\`, \`[há hốc]\`, \`[nghỉ 0.5s]\`.
+
+TIÊU ĐỀ: <Tiêu đề ngắn gọn>
+THƯƠNG HIỆU: STUDIO PRO
+PHONG CÁCH: <midnight_saas | ink_press_cream | cyber_hud | porcelain_apple | emerald_finance | editorial_paper>
+NHẠC: cong_nghe
+KHUNG: doc
+CHUYỂN CẢNH: auto
+
+CẢNH: <shot_id> | nhãn: <NHÃN NGẮN> | tiêu đề: <Tiêu đề lớn> | số liệu: <con số nổi bật> | thẻ: <ý 1; ý 2; ý 3>
+<Lời dẫn hoặc hội thoại tự nhiên 1–2 câu>.`;
   }
 
   if (engine === 'ban_tin') {

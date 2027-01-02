@@ -42,6 +42,22 @@ FFMPEG_FILTER_STUDIO = (
 # ==============================================================================
 
 _DEFAULT_STYLE_PROFILES = {
+    'expressive_viral': {
+        'label': 'Biểu cảm tự nhiên · Sôi nổi kiểu Creator',
+        'target_max_pause_s': 0.24,
+        'target_pause_s': 0.10,
+        'inter_line_gap_s': 0.12,
+        'speed_bias': 1.05,
+        'pause_scale': 0.72,
+        'clause_split': True,
+        'cue_mix_ratio': 0.85,
+        'eq_low_db': 2.0,
+        'eq_pres_db': 2.2,
+        'deess_db': -1.8,
+        'comp_threshold_db': -17.5,
+        'comp_ratio': 2.6,
+        'comp_makeup': 1.50,
+    },
     'storyteller_pro': {
         'label': 'Kể chuyện biểu cảm Pro',
         'target_max_pause_s': 0.28,
@@ -211,8 +227,73 @@ def _concat_crossfade(chunks, sr: int = 44100, fade_ms: float = 18.0) -> np.ndar
     return out
 
 
+_PHAT_AM_CACHE = None
+
+
+def _load_phat_am_rules():
+    """Tải từ điển phát âm Anh-Việt (phat_am.json) sắp xếp khóa dài trước, biên Unicode an toàn."""
+    global _PHAT_AM_CACHE
+    if _PHAT_AM_CACHE is not None:
+        return _PHAT_AM_CACHE
+    rules = []
+    cfg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'phat_am.json')
+    if os.path.isfile(cfg_path):
+        try:
+            with open(cfg_path, 'r', encoding='utf-8') as fh:
+                raw_map = json.load(fh)
+            if isinstance(raw_map, dict):
+                items = sorted(raw_map.items(), key=lambda kv: -len(str(kv[0])))
+                for k, v in items:
+                    ks = str(k or '').strip()
+                    vs = str(v or '').strip()
+                    if not ks or not vs:
+                        continue
+                    # Từ viết tắt ngắn <= 2 ký tự (AI, UI, UX, OT, CV) bắt buộc khớp HOA đúng tránh đè từ Việt ('ai')
+                    flags = 0 if (len(ks) <= 2 and ks.isupper()) else re.I
+                    rx = re.compile(rf'(?<![0-9A-Za-zÀ-ỹ]){re.escape(ks)}(?![0-9A-Za-zÀ-ỹ])', flags)
+                    rules.append((rx, vs))
+        except Exception:
+            pass
+    _PHAT_AM_CACHE = rules
+    return rules
+
+
+def chuan_hoa_phat_am(text: str) -> str:
+    """Chuẩn hóa phát âm từ mượn/viết tắt Anh-Việt CHỈ khi đưa vào TTS (không sửa phụ đề hiển thị)."""
+    s = str(text or '')
+    if not s:
+        return s
+    for rx, repl in _load_phat_am_rules():
+        if rx.search(s):
+            s = rx.sub(repl, s)
+    return s
+
+
+def parse_dialogue_turns(text: str):
+    """Tách đoạn văn có nhiều nhân vật đối thoại ('Tên A: ...' / 'Tên B: ...') nếu có >= 2 người nói.
+    Trả về [(speaker, line_text)] hoặc [] nếu là lời dẫn đơn.
+    """
+    lines = [ln.strip() for ln in str(text or '').splitlines() if ln.strip()]
+    if len(lines) < 2:
+        return []
+    rx = re.compile(r'^([A-ZÀ-Ỹa-zà-ỹ][A-ZÀ-Ỹa-zà-ỹ0-9 _.-]{0,20})\s*:\s*(.+)$')
+    parsed = []
+    speakers = []
+    for ln in lines:
+        m = rx.match(ln)
+        if not m:
+            return []
+        sp = m.group(1).strip()
+        if sp.upper() in ('TIÊU ĐỀ', 'TIEU DE', 'NHẠC', 'NHAC', 'KHUNG', 'PHONG CÁCH', 'CẢNH', 'THƯƠNG HIỆU', 'CHUYỂN CẢNH'):
+            return []
+        if sp not in speakers:
+            speakers.append(sp)
+        parsed.append((sp, m.group(2).strip()))
+    return parsed if len(speakers) >= 2 else []
+
+
 def _render_vocal_cue_pcm(kind: str, sr: int = 44100, female: bool = False, target_rms: float = 0.08, seed: int = 0) -> np.ndarray:
-    """Ưu tiên WAV thu thật tại `engine/assets/cues/{kind}_{f|m}.wav` nếu có, không thì tổng hợp formant thanh quản mượt."""
+    """Ưu tiên WAV thu thật tại `engine/assets/cues/{kind}_{f|m}.wav` nếu có, không thì nghỉ tự nhiên."""
     k = str(kind or 'breath').strip().lower()
     suffix = 'f' if female else 'm'
     cues_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', 'cues')
@@ -233,17 +314,24 @@ def _render_vocal_cue_pcm(kind: str, sr: int = 44100, female: bool = False, targ
                     pk = float(np.max(np.abs(arr)))
                     if pk > 0.88:
                         arr = arr * (0.88 / pk)
+                    xf = min(arr.size // 4, max(4, int(sr * 0.012)))
+                    if xf > 1:
+                        ramp = np.sin(np.linspace(0.0, math.pi * 0.5, xf, dtype=np.float32))
+                        arr = arr.copy()
+                        arr[:xf] *= ramp
+                        arr[-xf:] *= ramp[::-1]
                     return arr.astype(np.float32)
             except Exception:
                 pass
-    # Không chèn nhiễu tổng hợp (pink noise/biquad) khi thiếu WAV thu thật để tránh tiếng rè/rít giả tạo.
-    # Trả về khoảng nghỉ tự nhiên tương ứng; cảm xúc vẫn được mô hình giọng đọc thể hiện qua mood.
     natural_pause_s = {
         'sigh': 0.26,
         'breath': 0.18,
         'gasp': 0.16,
         'chuckle': 0.14,
         'laugh': 0.14,
+        'scream': 0.16,
+        'sneeze': 0.18,
+        'sob': 0.22,
         'throat_clear': 0.20,
     }.get(k, 0.16)
     return np.zeros(max(1, int(sr * natural_pause_s)), dtype=np.float32)
@@ -1343,6 +1431,7 @@ async def _edge_save_mp3_retry(text: str, mp3_path: str, voice: str, rate: str, 
                 p_val = max(-5, min(5, base_p + (1 if attempt == 1 else 0)))
                 p_try = f'{p_val:+d}Hz'
                 tx_try = text
+            tx_try = chuan_hoa_phat_am(tx_try)
             comm = edge_tts.Communicate(tx_try, voice=voice, rate=r_try, pitch=p_try)
             await comm.save(mp3_path)
             if os.path.exists(mp3_path) and os.path.getsize(mp3_path) > 256:
@@ -1558,9 +1647,14 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
 
         gains_acc = []
         active_emo = eff_emo
+        pending_stutter = False
         for s_idx, (stype, sval) in enumerate(segs):
             if stype == 'pause':
                 item_timelines[pos].append(('pause', float(sval) * pause_scale))
+                continue
+            if stype == 'stutter':
+                pending_stutter = True
+                active_emo = 'surprised'
                 continue
             if stype == 'cue':
                 ck = str(sval)
@@ -1572,6 +1666,9 @@ def doc_edge_tts_batch(items, ff: str = None, sr: int = 44100, concurrency: int 
             seg_text = str(sval or '').strip()
             if not seg_text:
                 continue
+            if pending_stutter:
+                seg_text = VC.apply_vietnamese_stutter(seg_text)
+                pending_stutter = False
             clauses = split_expressive_clauses(seg_text, active_emo) if use_clause_split else [(seg_text, active_emo, 0.0)]
             for c_idx, (c_text, c_emo, c_pause) in enumerate(clauses):
                 if lock_tone:
@@ -2473,6 +2570,7 @@ def _clean_text_for_vina(text: str, allow_mood_tags: bool = True) -> str:
     if not s:
         return ''
     s = normalize_vietnamese_speech(s, preserve_english=True)
+    s = chuan_hoa_phat_am(s)
     s = _inject_natural_vina_rhythm(s)
     s = re.sub(r'\s*[—–]\s*', ', ', s)
     saved_tags = []
@@ -3032,7 +3130,7 @@ def doc_vina_batch(
                 req_top_p = None
 
             segs = VC.parse_paralinguistic_segments(raw_text)
-            has_cues = (not lock_tone) and any(sk == 'cue' for sk, _ in segs)
+            has_cues = (not lock_tone) and any(sk in ('cue', 'stutter') for sk, _ in segs)
 
             def _call_vina_seg(seg_txt: str, seg_mood: str | None, seg_max_p: float, seg_tgt_p: float, seed_override=None):
                 spoken = _clean_text_for_vina(seg_txt, allow_mood_tags=eff_allow_mood)
@@ -3110,9 +3208,13 @@ def doc_vina_batch(
                 active_mood = vina_mood
                 out_sr = 48000
                 cue_idx = 0
+                pending_stutter = False
                 for sk, sv in segs:
                     if sk == 'pause':
                         pieces.append(np.zeros(int(float(sv) * out_sr * p_scale), dtype=np.float32))
+                    elif sk == 'stutter':
+                        pending_stutter = True
+                        active_mood = VINA_EMOTION_ACTING.get('surprised', VINA_EMOTION_ACTING['neutral'])[0]
                     elif sk == 'cue':
                         ck = str(sv)
                         cue_rms = emotion_target_rms(emo_key) * cue_mix_ratio
@@ -3124,6 +3226,9 @@ def doc_vina_batch(
                         cue_idx += 1
                     else:
                         t_seg = str(sv)
+                        if pending_stutter:
+                            t_seg = VC.apply_vietnamese_stutter(t_seg)
+                            pending_stutter = False
                         sub_clauses = split_expressive_clauses(t_seg, emo_key) if use_clause_split else [(t_seg, emo_key, 0.0)]
                         for sc_txt, sc_emo, sc_pause in sub_clauses:
                             sc_mood = VINA_EMOTION_ACTING.get(sc_emo, VINA_EMOTION_ACTING['neutral'])[0] if len(sub_clauses) >= 2 else active_mood

@@ -35,6 +35,7 @@ import {
   buildDramaJob,
   buildNewsJob,
   buildPhilosophyJob,
+  buildShotCraftJob,
   buildStoryJob,
   buildWhiteboardJob,
   normalizeWatermarkJob,
@@ -78,6 +79,7 @@ const WF_DRAMA = 'kich-tinh.yml';
 const WF_ANIME = 'anime.yml';
 const WF_NEWS = 'ban-tin.yml';
 const WF_PHILOSOPHY = 'triet-ly.yml';
+const WF_SHOTCRAFT = 'shotcraft.yml';
 const WF_VOICE = 'nghe-thu.yml';
 const KEEP_DAYS = 7;
 
@@ -122,6 +124,7 @@ function enginePrefix(engine: string): string | null {
   if (engine === 'kich_tinh') return 'kt';
   if (engine === 'ban_tin') return 'bt';
   if (engine === 'triet_ly') return 'tl';
+  if (engine === 'shotcraft') return 'sc';
   if (engine === 'anime') return 'an';
   return null;
 }
@@ -156,6 +159,7 @@ const ENGINE_LABELS: Record<VideoEngineKey, string> = {
   kich_tinh: 'Phim Kịch Tính',
   ban_tin: 'Bản Tin & Tài Liệu',
   triet_ly: 'Triết Lý',
+  shotcraft: 'ShotCraft Motion',
   anime: 'Anime 3D',
 };
 
@@ -529,7 +533,7 @@ async function listReleases(env: Env, url: URL, prefix: string, extra: (i: any) 
 
 const UNIFIED_PREFIXES: {
   prefix: string;
-  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'ban_tin' | 'triet_ly' | 'anime';
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'ban_tin' | 'triet_ly' | 'shotcraft' | 'anime';
   extra: (i: any) => Record<string, unknown>;
 }[] = [
   { prefix: 'job-', engine: 'vetay', extra: () => ({ engine: 'vetay' }) },
@@ -555,6 +559,7 @@ const UNIFIED_PREFIXES: {
   },
   { prefix: 'bt-', engine: 'ban_tin', extra: (i) => ({ engine: 'ban_tin', template_id: i.template_id }) },
   { prefix: 'tl-', engine: 'triet_ly', extra: (i) => ({ engine: 'triet_ly', khung: i.khung }) },
+  { prefix: 'sc-', engine: 'shotcraft', extra: (i) => ({ engine: 'shotcraft', khung: i.khung }) },
   { prefix: 'an-', engine: 'anime', extra: (i) => ({ engine: 'anime', scene: i.scene }) },
 ];
 
@@ -1424,6 +1429,9 @@ export default {
             } else if (path.endsWith('triet-ly.yml')) {
               engine = 'triet_ly';
               jobId = title.replace(/^tl\s+/i, '').trim();
+            } else if (path.endsWith('shotcraft.yml')) {
+              engine = 'shotcraft';
+              jobId = title.replace(/^sc\s+/i, '').trim();
             } else if (path.endsWith('nghe-thu.yml')) {
               engine = 'nghe_thu';
               jobId = 'giong-mau';
@@ -1473,6 +1481,8 @@ export default {
           rEngine = 'ban_tin'; rPrefix = 'bt'; rWf = WF_NEWS; rJobId = rTitle.replace(/^bt\s+/i, '').trim();
         } else if (rPath.endsWith('triet-ly.yml')) {
           rEngine = 'triet_ly'; rPrefix = 'tl'; rWf = WF_PHILOSOPHY; rJobId = rTitle.replace(/^tl\s+/i, '').trim();
+        } else if (rPath.endsWith('shotcraft.yml')) {
+          rEngine = 'shotcraft'; rPrefix = 'sc'; rWf = WF_SHOTCRAFT; rJobId = rTitle.replace(/^sc\s+/i, '').trim();
         } else if (rPath.endsWith('nghe-thu.yml')) {
           rEngine = 'nghe_thu';
         }
@@ -2018,6 +2028,57 @@ export default {
         return jsonRes({ ok: true });
       }
 
+      // ---------- SHOTCRAFT MOTION (125 RECIPES) ENGINE ----------
+      if (p === '/api/sc/tao' && req.method === 'POST') {
+        const quotaErr = await assertCanCreateVideo(env, currentUser, 'shotcraft');
+        if (quotaErr) return quotaErr;
+        const d = (await req.json()) as any;
+        const script = String(d.script || '');
+        if (script.trim().length < 20) return errRes('Kịch bản ShotCraft quá ngắn (tối thiểu 20 ký tự).');
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const wm = await resolveWatermarkForDispatch(env, currentUser, d.watermark, url.origin);
+        const job = JSON.stringify(buildShotCraftJob(id, d, env.STUDIO_NAME || 'STUDIO PRO', wm));
+        const r = await gh(env, `/actions/workflows/${WF_SHOTCRAFT}/dispatches`, {
+          method: 'POST',
+          body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
+        });
+        if (!r.ok) return ghDispatchError(r, WF_SHOTCRAFT);
+        invalidateReleasesCache();
+        if (currentUser.role !== 'admin') await authDb(env).incrementVideosUsed(currentUser.id);
+        await catalogDb(env).registerVideo({
+          engine: 'shotcraft',
+          video_id: id,
+          owner_id: currentUser.id,
+          owner_email: currentUser.email,
+          title: extractScriptTitle(script, `ShotCraft #${id}`),
+        });
+        return jsonRes({ ok: true, id });
+      }
+      m = p.match(/^\/api\/sc\/trangthai\/([a-z0-9]+)$/);
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'shotcraft', m[1]))) return errRes('Không có quyền xem tác vụ này.', 403);
+        return jsonRes(await jobStatus(env, m[1], 'sc', WF_SHOTCRAFT));
+      }
+      m = p.match(/^\/sc\/v\/([a-z0-9]+)(?:\/(tai|bia))?$/);
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'shotcraft', m[1]))) return errRes('Không có quyền xem video này.', 403);
+        return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'sc');
+      }
+      if (p === '/api/sc/ds') {
+        const res = await listReleases(env, url, 'sc-', (i) => ({ engine: 'shotcraft', khung: i.khung }));
+        return jsonRes(await decorateAndFilterVideos(env, currentUser, res, 'shotcraft'));
+      }
+      if (p === '/api/sc/xoa' && req.method === 'POST') {
+        const vid = String(((await req.json()) as any).id || '').replace(/[^a-z0-9]/g, '');
+        if (!(await assertCanAccessVideo(currentUser, env, 'shotcraft', vid))) return errRes('Không có quyền xóa video này.', 403);
+        await deleteRelease(env, 'sc', vid);
+        await Promise.all([
+          catalogDb(env).deleteVideoRecord('shotcraft', vid),
+          sharesDb(env).deleteSharesByVideo('shotcraft', vid),
+        ]);
+        return jsonRes({ ok: true });
+      }
+
       // ---------- ANIME 3D WEBGL2 ENGINE ----------
       m = p.match(/^\/anime\/src\/([a-z0-9_]+\.(?:js|html))$/);
       if (m) {
@@ -2462,6 +2523,19 @@ Kho 14.400+ bối cảnh = 100 kiến trúc × 18 biến thể khí quyển/ánh
 - 12 phụ kiện: khong, kinh_tron, kinh_vuong, khan_choang, tai_nghe, mu_len, mu_noi, o_trong_suot, ly_ca_phe, cuon_sach, den_long, tui_cheo.
 - 16 pose: dung, suy_ngam, chi_tay, mo_cua, quay_lung, hai_nguoi, ngoi_tram_tu, buoc_di, nhin_len, khoanh_tay, om_nguc, cam_dien_thoai, cam_ly_ca_phe, gio_tay_don_gio, cui_dau, quay_nghieng.
 - 12 vị trí dàn dựng: tu_dong, trai, phai, giua_duoi, goc_trai_sau, goc_phai_sau, can_trai, can_phai, doi_dien, cung_huong, xa_trung_tam, an_nhan_vat.`
+            : engine === 'shotcraft'
+            ? `Định dạng kịch bản SHOTCRAFT MOTION (5 đến 6 cảnh, kết hợp nhịp cắt & thẻ chuyển động):
+TIÊU ĐỀ: <Tiêu đề ngắn gọn, bắt mắt>
+THƯƠNG HIỆU: STUDIO PRO
+PHONG CÁCH: <midnight_saas | ink_press_cream | cyber_hud | porcelain_apple | emerald_finance | editorial_paper>
+NHẠC: cong_nghe
+KHUNG: doc
+CHUYỂN CẢNH: auto
+
+CẢNH: <shot_id> | nhãn: <NHÃN NGẮN> | tiêu đề: <Tiêu đề lớn> | số liệu: <con số nổi bật> | thẻ: <ý 1; ý 2; ý 3>
+<Lời dẫn tiếng Việt tự nhiên hoặc hội thoại 2 vai Tên A: / Tên B:, có thể chèn [cười nhẹ], [cười lớn], [cười khẩy], [thở dài], [hắt xì], [hét], [lắp bắp], [há hốc], [nghỉ 0.5s]>.
+
+Shot ID gợi ý: spotlight-hero-card, basic-3d-scene, deck-deal-flyin, voice-waveform-live, chart-live-moves, before-after-slider-scrub, gauge-readout-moves, timeline-travel, marker-underline-title, quad-split-parallel-scenes, card-flip-reveal, crash-zoom-punch, impact-feedback, paper-title-card, logo-shrink-wordmark-lockup, outro-group-photo-launch.`
             : engine === 'ban_tin'
             ? `Định dạng kịch bản BẢN TIN TRUYỀN HÌNH / TÀI LIỆU BÁO CHÍ:
 TIÊU ĐỀ: <Tiêu đề ngắn gọn, giật tít báo chí sắc nét>
