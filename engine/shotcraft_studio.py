@@ -119,9 +119,9 @@ def _synth_ui_sfx(kind: str, sr: int = SR) -> np.ndarray:
         t = np.linspace(0, 1, n, dtype=np.float32)
         env = np.maximum(0.0, np.sin(math.pi * t)) ** 1.8
         noise = rng.standard_normal(n).astype(np.float32)
-        # Soft moving low-pass feel
-        kernel = np.ones(19, dtype=np.float32) / 19.0
-        sig = np.convolve(noise, kernel, mode="same") * env * 0.14
+        # Soft silk low-pass whoosh
+        kernel = np.ones(29, dtype=np.float32) / 29.0
+        sig = np.convolve(noise, kernel, mode="same") * env * 0.08
         return sig
     if kind == "pop":
         n = int(0.09 * sr)
@@ -453,15 +453,15 @@ def _mix_audio(
         p1 = min(n_total, p0 + arr.size)
         if p1 > p0:
             vo_buf[p0:p1] += arr[: p1 - p0]
-        # Subtle transition whoosh on scene cut
+        # Subtle silk transition whoosh on scene cut
         if i > 0:
             s0 = max(0, p0 - int(0.10 * SR))
             s1 = min(n_total, s0 + whoosh.size)
-            sfx_buf[s0:s1] += whoosh[: s1 - s0] * 0.65
+            sfx_buf[s0:s1] += whoosh[: s1 - s0] * 0.42
         else:
             sh = _synth_ui_sfx("shutter", SR)
             s1 = min(n_total, p0 + sh.size)
-            sfx_buf[p0:s1] += sh[: s1 - p0] * 0.55
+            sfx_buf[p0:s1] += sh[: s1 - p0] * 0.38
 
     # Per-frame voice envelope (30 fps) for live waveform & pulse animations
     n_frames = max(1, int(math.ceil(total_sec * FPS)))
@@ -535,14 +535,14 @@ def _render_chunk(work: str, a_i: int, b_i: int) -> None:
                 FF, "-v", "error", "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(cm["FPS"]),
                 "-i", "-", *extra_in, *filter_args,
                 "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.1", "-preset", "ultrafast", "-crf", "21",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.1", "-preset", "veryfast", "-crf", "18",
                 tmp_c,
             ],
             stdin=subprocess.PIPE,
         )
         for fi in range(a_i, b_i):
             pg.evaluate(f"window.renderAt({fi / float(cm['FPS']):.3f})")
-            ff.stdin.write(pg.screenshot(type="jpeg", quality=86))
+            ff.stdin.write(pg.screenshot(type="jpeg", quality=92))
         ff.stdin.close()
         rc = ff.wait()
         br.close()
@@ -644,14 +644,14 @@ def render_shotcraft(job: dict[str, Any], outdir: str) -> dict[str, Any]:
                     FF, "-v", "error", "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(FPS),
                     "-i", "-", *extra_in, *filter_args,
                     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.1", "-preset", "ultrafast", "-crf", "21",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.1", "-preset", "veryfast", "-crf", "18",
                     vid_tmp,
                 ],
                 stdin=subprocess.PIPE,
             )
             for fi in range(n_frames):
                 pg.evaluate(f"window.renderAt({fi / float(FPS):.3f})")
-                ff.stdin.write(pg.screenshot(type="jpeg", quality=86))
+                ff.stdin.write(pg.screenshot(type="jpeg", quality=92))
             ff.stdin.close()
             assert ff.wait() == 0, "Lỗi FFmpeg khi đóng gói MP4 ShotCraft"
             br.close()

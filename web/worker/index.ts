@@ -2534,7 +2534,7 @@ KHUNG: doc
 CHUYỂN CẢNH: auto
 
 CẢNH: <shot_id> | nhãn: <NHÃN NGẮN> | tiêu đề: <Tiêu đề lớn> | số liệu: <con số/so sánh nổi bật> | thẻ: <ý 1; ý 2; ý 3>
-<Lời dẫn tiếng Việt tự nhiên hoặc hội thoại 2 vai Tên A: / Tên B:, có thể chèn [cười nhẹ], [cười lớn], [cười khẩy], [thở dài], [há hốc], [nghỉ 0.5s]>.
+<Lời dẫn tiếng Việt tự nhiên hoặc hội thoại 2 vai Tên A: / Tên B:, dùng dấu câu (..., ?, !) tạo nhịp thở, có thể chèn nhẹ [nghỉ 0.4s], [vui], [ngạc nhiên], [nghiêm], [ấm áp] — KHÔNG chèn thẻ cười>.
 
 Hướng dẫn chọn shot_id khớp nội dung:
 - Mở màn / Hook: spotlight-hero-card, marker-underline-title, paper-title-card

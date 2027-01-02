@@ -44,13 +44,13 @@ FFMPEG_FILTER_STUDIO = (
 _DEFAULT_STYLE_PROFILES = {
     'expressive_viral': {
         'label': 'Biểu cảm tự nhiên · Sôi nổi kiểu Creator',
-        'target_max_pause_s': 0.24,
-        'target_pause_s': 0.10,
+        'target_max_pause_s': 0.28,
+        'target_pause_s': 0.12,
         'inter_line_gap_s': 0.12,
-        'speed_bias': 1.05,
-        'pause_scale': 0.72,
+        'speed_bias': 1.03,
+        'pause_scale': 0.80,
         'clause_split': True,
-        'cue_mix_ratio': 0.85,
+        'cue_mix_ratio': 0.0,
         'eq_low_db': 2.0,
         'eq_pres_db': 2.2,
         'deess_db': -1.8,
@@ -66,7 +66,7 @@ _DEFAULT_STYLE_PROFILES = {
         'speed_bias': 1.03,
         'pause_scale': 0.78,
         'clause_split': True,
-        'cue_mix_ratio': 0.48,
+        'cue_mix_ratio': 0.0,
         'eq_low_db': 2.2,
         'eq_pres_db': 1.8,
         'deess_db': -2.0,
@@ -82,7 +82,7 @@ _DEFAULT_STYLE_PROFILES = {
         'speed_bias': 1.00,
         'pause_scale': 0.90,
         'clause_split': True,
-        'cue_mix_ratio': 0.52,
+        'cue_mix_ratio': 0.0,
         'eq_low_db': 2.5,
         'eq_pres_db': 2.0,
         'deess_db': -2.2,
@@ -98,7 +98,7 @@ _DEFAULT_STYLE_PROFILES = {
         'speed_bias': 1.02,
         'pause_scale': 0.85,
         'clause_split': False,
-        'cue_mix_ratio': 0.25,
+        'cue_mix_ratio': 0.0,
         'eq_low_db': 1.4,
         'eq_pres_db': 2.2,
         'deess_db': -2.4,
@@ -114,7 +114,7 @@ _DEFAULT_STYLE_PROFILES = {
         'speed_bias': 1.00,
         'pause_scale': 1.00,
         'clause_split': False,
-        'cue_mix_ratio': 0.42,
+        'cue_mix_ratio': 0.0,
         'eq_low_db': 1.2,
         'eq_pres_db': 1.2,
         'deess_db': -1.8,
@@ -293,36 +293,8 @@ def parse_dialogue_turns(text: str):
 
 
 def _render_vocal_cue_pcm(kind: str, sr: int = 44100, female: bool = False, target_rms: float = 0.08, seed: int = 0) -> np.ndarray:
-    """Ưu tiên WAV thu thật tại `engine/assets/cues/{kind}_{f|m}.wav` nếu có, không thì nghỉ tự nhiên."""
+    """Chuyển thẻ phi ngôn ngữ thành khoảng nghỉ tự nhiên sạch (không ghép WAV người lạ gây tiếng cười 'hí hí' lạc giọng)."""
     k = str(kind or 'breath').strip().lower()
-    suffix = 'f' if female else 'm'
-    cues_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', 'cues')
-    for fname in (f'{k}_{suffix}.wav', f'{k}.wav'):
-        cand = os.path.join(cues_dir, fname)
-        if os.path.isfile(cand):
-            try:
-                with open(cand, 'rb') as fh:
-                    arr, c_sr = _decode_wav_bytes(fh.read())
-                if c_sr != sr and arr.size > 0:
-                    from scipy.signal import resample_poly
-                    g = math.gcd(int(c_sr), int(sr))
-                    arr = resample_poly(arr, int(sr) // g, int(c_sr) // g).astype(np.float32)
-                if arr.size > int(sr * 0.06):
-                    rms = float(np.sqrt(np.mean(arr * arr) + 1e-12))
-                    if rms > 1e-5:
-                        arr = arr * (float(target_rms) / rms)
-                    pk = float(np.max(np.abs(arr)))
-                    if pk > 0.88:
-                        arr = arr * (0.88 / pk)
-                    xf = min(arr.size // 4, max(4, int(sr * 0.012)))
-                    if xf > 1:
-                        ramp = np.sin(np.linspace(0.0, math.pi * 0.5, xf, dtype=np.float32))
-                        arr = arr.copy()
-                        arr[:xf] *= ramp
-                        arr[-xf:] *= ramp[::-1]
-                    return arr.astype(np.float32)
-            except Exception:
-                pass
     natural_pause_s = {
         'sigh': 0.26,
         'breath': 0.18,

@@ -11,7 +11,7 @@ export interface VoiceOptionGroup {
 export type VoiceStyleId = 'expressive_viral' | 'storyteller_pro' | 'midnight_essay' | 'cinematic_drama' | 'news_anchor' | 'natural';
 
 export const VOICE_STYLE_OPTIONS: VoiceOptionItem[] = [
-  { value: 'expressive_viral', label: 'Biểu cảm sôi nổi · Kiểu Creator (Cười / Thở dài / Hắt xì / Hội thoại)' },
+  { value: 'expressive_viral', label: 'Biểu cảm tự nhiên · Sôi nổi kiểu Creator (Nhịp nhanh, hội thoại 2 vai)' },
   { value: 'natural', label: 'Tự nhiên · Truyền cảm chuẩn phòng thu (Khuyên dùng)' },
   { value: 'storyteller_pro', label: 'Kể chuyện giàu nhịp điệu (nhanh gọn, cuốn hút)' },
   { value: 'midnight_essay', label: 'Radio Đêm Khuya (trầm ấm, tự nhiên)' },

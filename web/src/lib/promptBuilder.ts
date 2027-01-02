@@ -276,7 +276,7 @@ ${voiceExpressionSection}
   • Nhấn mạnh câu nói / cảm xúc giọng đọc → \`voice-waveform-live\` hoặc \`fui-hud-moves\`
   • Hội thoại 2 vai (\`Tên A:\` / \`Tên B:\`) → \`card-flip-reveal\`
   • Kết màn / CTA kêu gọi tương tác → \`logo-shrink-wordmark-lockup\` (ghi đúng lời kêu gọi vào \`số liệu:\`, VD \`số liệu: BÌNH LUẬN Ý KIẾN\`)
-- Có thể chèn biểu cảm tiết chế: \`[cười nhẹ]\`, \`[cười lớn]\`, \`[cười khẩy]\`, \`[thở dài]\`, \`[há hốc]\`, \`[nghỉ 0.5s]\`.
+- Viết lời thoại tiếng Việt tự nhiên, dùng dấu câu (\`...\`, \`?\`, \`!\`) để tạo nhịp điệu; có thể chèn nhẹ \`[nghỉ 0.4s]\` hoặc sắc thái \`[vui]\`, \`[ngạc nhiên]\`, \`[nghiêm]\`, \`[ấm áp]\` — KHÔNG lạm dụng thẻ cười/hắt xì.
 
 TIÊU ĐỀ: <Tiêu đề ngắn gọn>
 THƯƠNG HIỆU: <Tên kênh của bạn hoặc để trống>
