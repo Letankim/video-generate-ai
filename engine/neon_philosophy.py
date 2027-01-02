@@ -2390,7 +2390,15 @@ function ve(t) {
   const p = clamp((t - sc.t0) / Math.max(0.2, sc.t1 - sc.t0), 0, 1);
 
   let beat = null;
-  for (let i = 0; i < BEATS.length; i++) if (t >= BEATS[i].t0 && t < BEATS[i].t1 + 0.2) { beat = BEATS[i]; break; }
+  for (let i = 0; i < BEATS.length; i++) {
+    if (t >= BEATS[i].t0 && t < BEATS[i].t1) { beat = BEATS[i]; break; }
+  }
+  if (!beat) {
+    for (let i = 0; i < BEATS.length; i++) {
+      const nxtT0 = (i + 1 < BEATS.length) ? BEATS[i + 1].t0 : (BEATS[i].t1 + 0.22);
+      if (t >= BEATS[i].t1 && t < Math.min(BEATS[i].t1 + 0.18, nxtT0)) { beat = BEATS[i]; break; }
+    }
+  }
   const env = getEnv(t);
   const layout = computeStageLayout(sc, scIdx, p);
 
@@ -2557,6 +2565,13 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
                 else:
                     scenes[si]['t0'] = round((si / max(1, len(scenes))) * total_s, 3)
                     scenes[si]['t1'] = round(((si + 1) / max(1, len(scenes))) * total_s, 3)
+            for si in range(1, len(scenes)):
+                scenes[si]['t0'] = scenes[si - 1]['t1']
+                if scenes[si]['t1'] <= scenes[si]['t0']:
+                    scenes[si]['t1'] = round(scenes[si]['t0'] + 0.2, 3)
+            if scenes:
+                scenes[0]['t0'] = 0.0
+                scenes[-1]['t1'] = round(total_s, 3)
             log(
                 f"[Triết Lý] tổng hợp liền mạch (Vina-TTS · {voice} · {voice_style}) -> {dur_voice:.1f}s "
                 f"| vá {essay_res.get('patched_scenes', 0)} cảnh "
@@ -2584,8 +2599,13 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
         for (si, li, raw_txt), arr in zip(beat_meta, giong):
             if si != cur_si:
                 if cur_si >= 0:
+                    prev_end = scenes[cur_si]['t1']
                     t_cur += scene_change_gap
-                scenes[si]['t0'] = round(t_cur - (pad_start if si == 0 else 0.12), 3)
+                    mid_t = round(0.5 * (prev_end + t_cur), 3)
+                    scenes[cur_si]['t1'] = mid_t
+                    scenes[si]['t0'] = mid_t
+                else:
+                    scenes[si]['t0'] = 0.0
                 cur_si = si
             dur = max(0.75, len(arr) / float(SR))
             beats.append({

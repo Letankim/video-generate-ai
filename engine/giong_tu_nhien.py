@@ -1308,7 +1308,7 @@ def master_voice_wav(
             ratio = 2.0 ** (use_semi / 12.0)
             parts.append(f'rubberband=pitch={ratio:.6f}:formant=preserved:pitchq=quality')
         else:
-            safe_semi = max(-0.45, min(0.45, use_semi))
+            safe_semi = max(-1.10, min(1.10, use_semi))
             if abs(safe_semi) >= 0.05:
                 in_sr = int(sr)
                 try:
@@ -3083,15 +3083,15 @@ def doc_vina_batch(
             eff_rep = 1.18
             if lock_tone:
                 if is_clone:
-                    base_temp = 0.50
-                    req_top_k = 12
-                    req_top_p = 0.83
-                    eff_rep = 1.22
+                    base_temp = 0.25
+                    req_top_k = 5
+                    req_top_p = 0.65
+                    eff_rep = 1.20
                 else:
-                    base_temp = 0.56
-                    req_top_k = 14
-                    req_top_p = 0.85
-                    eff_rep = 1.22
+                    base_temp = 0.34
+                    req_top_k = 8
+                    req_top_p = 0.72
+                    eff_rep = 1.20
             elif is_clone:
                 base_temp = round(max(0.56, min(0.64, vina_temp * 0.78)), 3)
                 req_top_k = 12
@@ -3361,7 +3361,7 @@ def doc_vina_batch(
                     max_pitch_st=(2.6 if is_grp_clone else 2.2),
                     f0_pull=(0.90 if is_grp_clone else 0.80),
                     ref_signature=grp_ref,
-                    ref_weight=(0.55 if is_grp_clone else 0.40),
+                    ref_weight=(0.22 if len(pos_list) >= 3 else (0.45 if is_grp_clone else 0.30)),
                 )
                 anchor = {
                     'anchor_f0': init_hms[0]['anchor_f0'],
@@ -3475,7 +3475,7 @@ def doc_vina_batch(
                     mid_pull=(0.76 if is_grp_clone else 0.70),
                     tilt_pull=(0.82 if is_grp_clone else 0.75),
                     ref_signature=grp_ref,
-                    ref_weight=(0.55 if is_grp_clone else 0.40),
+                    ref_weight=(0.22 if len(pos_list) >= 3 else (0.45 if is_grp_clone else 0.30)),
                 )
                 for p, hm in zip(pos_list, grp_hms):
                     harms[p] = hm
@@ -3541,10 +3541,10 @@ def doc_vina_batch(
                     if len(rms_vals) >= 2:
                         rvs = [v[0] for v in rms_vals.values()]
                         spread_db = 20.0 * math.log10(max(rvs) / min(rvs))
-                        if spread_db > 0.5:
+                        if spread_db > 0.25:
                             tgt_rms = float(np.median(rvs))
                             for p, (rv, arr_m, sr_m) in rms_vals.items():
-                                gain = max(0.75, min(1.33, tgt_rms / rv))
+                                gain = max(0.50, min(1.80, tgt_rms / rv))
                                 scaled = arr_m * gain
                                 pk = float(np.max(np.abs(scaled))) if scaled.size else 0.0
                                 if pk > 0.94:
@@ -3712,7 +3712,20 @@ def align_subtitled_segments_to_beats(
     n_beats = len(scene_beats_meta)
     beats_timed = []
 
-    if len(clean_segs) == n_beats:
+    def _same_seg_beat_texts() -> bool:
+        if len(clean_segs) != n_beats:
+            return False
+        for (_, _, raw_txt), sg in zip(scene_beats_meta, clean_segs):
+            bw = set(_norm_align_words(raw_txt))
+            sw = set(sg.get('words') or [])
+            if not bw or not sw:
+                return False
+            ov = len(bw & sw) / float(max(len(bw), len(sw)))
+            if ov < 0.70:
+                return False
+        return True
+
+    if _same_seg_beat_texts():
         for (si, _, raw_txt), sg in zip(scene_beats_meta, clean_segs):
             t0 = max(0.0, min(total_dur - 0.05, sg['start']))
             t1 = max(t0 + 0.08, min(total_dur, sg['end']))
@@ -3723,59 +3736,166 @@ def align_subtitled_segments_to_beats(
                 'clean_text': strip_vina_tags(raw_txt),
             })
     elif clean_segs:
-        # Nội suy mượt trên dòng thời gian speech tích lũy của clean_segs (bảo toàn khoảng nghỉ giữa các segment)
-        seg_cum = []
-        acc_s = 0.0
+        import difflib
+
+        # Căn chỉnh cấp TỪ bằng SequenceMatcher trước khi fallback theo âm tiết
+        seg_words = []
         for sg in clean_segs:
-            seg_cum.append((acc_s, acc_s + sg['syl'], sg['start'], sg['end']))
-            acc_s += sg['syl']
-        total_seg_syl = max(1.0, acc_s)
-        total_beat_syl = max(1.0, sum(beat_weights))
+            wlist = sg.get('words') or []
+            if not wlist:
+                continue
+            w_weights = [max(1.0, float(len(w))) for w in wlist]
+            w_tot = max(1.0, sum(w_weights))
+            span = max(0.0, sg['end'] - sg['start'])
+            acc_w = 0.0
+            for w_tok, ww in zip(wlist, w_weights):
+                wt0 = sg['start'] + (acc_w / w_tot) * span
+                acc_w += ww
+                wt1 = sg['start'] + (acc_w / w_tot) * span
+                seg_words.append((w_tok, wt0, wt1))
 
-        def _map_frac(frac: float, is_start: bool) -> float:
-            target_syl = max(0.0, min(total_seg_syl, frac * total_seg_syl))
-            for a_s, b_s, t_a, t_b in seg_cum:
-                if target_syl <= b_s + 1e-6 or (a_s, b_s, t_a, t_b) == seg_cum[-1]:
-                    span_s = max(1e-6, b_s - a_s)
-                    local_f = max(0.0, min(1.0, (target_syl - a_s) / span_s))
-                    if is_start and local_f < 0.04:
-                        return t_a
-                    if not is_start and local_f > 0.96:
-                        return t_b
-                    return t_a + local_f * (t_b - t_a)
-            return clean_segs[-1]['end']
+        beat_words = []
+        beat_spans = []
+        for _, _, raw_txt in scene_beats_meta:
+            bw = _norm_align_words(raw_txt)
+            s_idx = len(beat_words)
+            beat_words.extend(bw)
+            beat_spans.append((s_idx, len(beat_words)))
 
-        cum_b = 0.0
-        prev_end = 0.0
-        for i, ((si, _, raw_txt), w_b) in enumerate(zip(scene_beats_meta, beat_weights)):
-            f0 = cum_b / total_beat_syl
-            f1 = (cum_b + w_b) / total_beat_syl
-            cum_b += w_b
-            raw_t0 = clean_segs[0]['start'] if i == 0 else _map_frac(f0, True)
-            raw_t1 = clean_segs[-1]['end'] if i == n_beats - 1 else _map_frac(f1, False)
-            # Bắt chính xác đáy im lặng khi mốc cắt giữa 2 beat rơi vào trong 1 segment dài (kéo cả t1 beat trước & t0 beat sau)
-            if i > 0 and i < n_beats:
-                snapped = _snap_to_silence_valley(arr, sr, raw_t0, radius_s=0.45)
-                if snapped >= beats_timed[-1]['t0'] + 0.12 and snapped <= total_dur - 0.12:
-                    beats_timed[-1]['t1'] = round(snapped, 3)
-                    raw_t0 = snapped
-                    prev_end = snapped
-            if i == n_beats - 1:
-                raw_t1 = min(total_dur, max(raw_t0 + 0.15, raw_t1))
-            else:
-                raw_t1 = max(raw_t0 + 0.12, min(total_dur - 0.04 * (n_beats - 1 - i), raw_t1))
-            # Nếu beat trước liền kề trong cùng khoảng nói, khép gọn tránh nhảy hụt
-            if i > 0 and raw_t0 < prev_end:
-                raw_t0 = prev_end
-            if raw_t1 <= raw_t0:
-                raw_t1 = min(total_dur, raw_t0 + 0.12)
-            beats_timed.append({
-                'si': int(si),
-                't0': round(raw_t0, 3),
-                't1': round(raw_t1, 3),
-                'clean_text': strip_vina_tags(raw_txt),
-            })
-            prev_end = raw_t1
+        t_min_seg = clean_segs[0]['start']
+        t_max_seg = clean_segs[-1]['end']
+        matched_count = 0
+        word_t0 = [None] * len(beat_words)
+        word_t1 = [None] * len(beat_words)
+        if beat_words and seg_words:
+            sm = difflib.SequenceMatcher(None, beat_words, [w[0] for w in seg_words], autojunk=False)
+            for blk in sm.get_matching_blocks():
+                if blk.size <= 0:
+                    continue
+                matched_count += blk.size
+                for k in range(blk.size):
+                    word_t0[blk.a + k] = seg_words[blk.b + k][1]
+                    word_t1[blk.a + k] = seg_words[blk.b + k][2]
+
+        coverage = (matched_count / float(len(beat_words))) if beat_words else 0.0
+        if coverage >= 0.35 and beat_words:
+            # Nội suy tuyến tính đơn điệu cho các từ không khớp giữa hai mốc neo trái/phải
+            known_idx = [idx for idx, tv in enumerate(word_t0) if tv is not None]
+
+            def _interp_word_time(idx: int, is_end: bool) -> float:
+                arr_t = word_t1 if is_end else word_t0
+                if 0 <= idx < len(arr_t) and arr_t[idx] is not None:
+                    return float(arr_t[idx])
+                left_i = None
+                right_i = None
+                for ki in known_idx:
+                    if ki < idx:
+                        left_i = ki
+                    elif ki > idx and right_i is None:
+                        right_i = ki
+                        break
+                if left_i is not None and right_i is not None:
+                    tl = float(word_t1[left_i] if is_end else word_t0[left_i])
+                    tr = float(word_t1[right_i] if is_end else word_t0[right_i])
+                    frac = (idx - left_i) / float(max(1, right_i - left_i))
+                    return tl + frac * (tr - tl)
+                if right_i is not None:
+                    tr = float(word_t0[right_i])
+                    frac = idx / float(max(1, right_i))
+                    return t_min_seg + frac * max(0.0, tr - t_min_seg)
+                if left_i is not None:
+                    tl = float(word_t1[left_i])
+                    rem = max(1, len(beat_words) - 1 - left_i)
+                    frac = min(1.0, max(0.0, (idx - left_i) / float(rem)))
+                    return tl + frac * max(0.0, t_max_seg - tl)
+                return t_min_seg if not is_end else t_max_seg
+
+            prev_end = 0.0
+            for i, ((si, _, raw_txt), (ws, we)) in enumerate(zip(scene_beats_meta, beat_spans)):
+                if we > ws:
+                    raw_t0 = t_min_seg if i == 0 else _interp_word_time(ws, False)
+                    raw_t1 = t_max_seg if i == n_beats - 1 else _interp_word_time(we - 1, True)
+                else:
+                    raw_t0 = prev_end
+                    raw_t1 = min(total_dur, prev_end + 0.12)
+                raw_t0 = max(t_min_seg if i == 0 else 0.0, min(total_dur - 0.08, raw_t0))
+                if i > 0 and i < n_beats:
+                    # Chỉ dò đáy im lặng khi mốc cắt rơi ngay sát trong cùng 1 segment (tránh kéo lệch biên cảnh thật đã có khoảng nghỉ)
+                    is_exact_onset = (we > ws and word_t0[ws] is not None)
+                    prev_t1_est = beats_timed[-1]['t1']
+                    if (not is_exact_onset) and abs(raw_t0 - prev_t1_est) < 0.04:
+                        snapped = _snap_to_silence_valley(arr, sr, raw_t0, radius_s=0.18)
+                        if snapped >= beats_timed[-1]['t0'] + 0.12 and snapped <= total_dur - 0.12:
+                            beats_timed[-1]['t1'] = round(snapped, 3)
+                            raw_t0 = snapped
+                            prev_end = snapped
+                if i == n_beats - 1:
+                    raw_t1 = min(total_dur, max(raw_t0 + 0.12, raw_t1))
+                else:
+                    raw_t1 = max(raw_t0 + 0.12, min(total_dur - 0.04 * (n_beats - 1 - i), raw_t1))
+                if i > 0 and raw_t0 < prev_end:
+                    raw_t0 = prev_end
+                if raw_t1 <= raw_t0:
+                    raw_t1 = min(total_dur, raw_t0 + 0.12)
+                beats_timed.append({
+                    'si': int(si),
+                    't0': round(raw_t0, 3),
+                    't1': round(raw_t1, 3),
+                    'clean_text': strip_vina_tags(raw_txt),
+                })
+                prev_end = raw_t1
+        else:
+            # Fallback nội suy mượt trên dòng thời gian speech tích lũy của clean_segs
+            seg_cum = []
+            acc_s = 0.0
+            for sg in clean_segs:
+                seg_cum.append((acc_s, acc_s + sg['syl'], sg['start'], sg['end']))
+                acc_s += sg['syl']
+            total_seg_syl = max(1.0, acc_s)
+            total_beat_syl = max(1.0, sum(beat_weights))
+
+            def _map_frac(frac: float, is_start: bool) -> float:
+                target_syl = max(0.0, min(total_seg_syl, frac * total_seg_syl))
+                for a_s, b_s, t_a, t_b in seg_cum:
+                    if target_syl <= b_s + 1e-6 or (a_s, b_s, t_a, t_b) == seg_cum[-1]:
+                        span_s = max(1e-6, b_s - a_s)
+                        local_f = max(0.0, min(1.0, (target_syl - a_s) / span_s))
+                        if is_start and local_f < 0.04:
+                            return t_a
+                        if not is_start and local_f > 0.96:
+                            return t_b
+                        return t_a + local_f * (t_b - t_a)
+                return clean_segs[-1]['end']
+
+            cum_b = 0.0
+            prev_end = 0.0
+            for i, ((si, _, raw_txt), w_b) in enumerate(zip(scene_beats_meta, beat_weights)):
+                f0 = cum_b / total_beat_syl
+                f1 = (cum_b + w_b) / total_beat_syl
+                cum_b += w_b
+                raw_t0 = clean_segs[0]['start'] if i == 0 else _map_frac(f0, True)
+                raw_t1 = clean_segs[-1]['end'] if i == n_beats - 1 else _map_frac(f1, False)
+                if i > 0 and i < n_beats:
+                    snapped = _snap_to_silence_valley(arr, sr, raw_t0, radius_s=0.18)
+                    if snapped >= beats_timed[-1]['t0'] + 0.12 and snapped <= total_dur - 0.12:
+                        beats_timed[-1]['t1'] = round(snapped, 3)
+                        raw_t0 = snapped
+                        prev_end = snapped
+                if i == n_beats - 1:
+                    raw_t1 = min(total_dur, max(raw_t0 + 0.15, raw_t1))
+                else:
+                    raw_t1 = max(raw_t0 + 0.12, min(total_dur - 0.04 * (n_beats - 1 - i), raw_t1))
+                if i > 0 and raw_t0 < prev_end:
+                    raw_t0 = prev_end
+                if raw_t1 <= raw_t0:
+                    raw_t1 = min(total_dur, raw_t0 + 0.12)
+                beats_timed.append({
+                    'si': int(si),
+                    't0': round(raw_t0, 3),
+                    't1': round(raw_t1, 3),
+                    'clean_text': strip_vina_tags(raw_txt),
+                })
+                prev_end = raw_t1
     else:
         # Fallback khi không có segments: chia tỷ lệ âm tiết trên toàn bộ audio
         total_w = max(1.0, sum(beat_weights))
@@ -3817,6 +3937,12 @@ def align_subtitled_segments_to_beats(
             next_first = by_scene[scene_indices[k + 1]][0]['t0']
             sc_t1 = round(0.5 * (sb[-1]['t1'] + next_first), 3)
         scene_bounds.append({'si': si, 't0': sc_t0, 't1': max(round(sc_t0 + 0.2, 3), sc_t1)})
+    for k in range(1, len(scene_bounds)):
+        scene_bounds[k]['t0'] = scene_bounds[k - 1]['t1']
+        if scene_bounds[k]['t1'] <= scene_bounds[k]['t0']:
+            scene_bounds[k]['t1'] = round(scene_bounds[k]['t0'] + 0.2, 3)
+    if scene_bounds:
+        scene_bounds[-1]['t1'] = round(max(scene_bounds[-1]['t0'] + 0.2, total_dur), 3)
     return beats_timed, scene_bounds
 
 
@@ -3859,7 +3985,7 @@ def _apply_scene_harmonize_dsp(
             ratio = 2.0 ** (use_semi / 12.0)
             parts.append(f'rubberband=pitch={ratio:.6f}:formant=preserved:pitchq=quality')
         else:
-            safe_semi = max(-0.45, min(0.45, use_semi))
+            safe_semi = max(-1.10, min(1.10, use_semi))
             if abs(safe_semi) >= 0.05:
                 in_sr = int(sr)
                 try:
@@ -4056,10 +4182,10 @@ def doc_vina_continuous_essay(
         voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
         eff_speed = round(max(0.75, min(1.45, float(speed or 1.0))), 3)
         # Lớp 1: Khóa chặt sampling chống nhảy thanh khu giữa các đoạn \n\n
-        eff_temp = 0.48 if is_clone else 0.56
-        eff_top_k = 12 if is_clone else 15
-        eff_top_p = 0.82 if is_clone else 0.86
-        eff_rep = 1.24 if is_clone else 1.22
+        eff_temp = 0.25 if is_clone else 0.34
+        eff_top_k = 5 if is_clone else 8
+        eff_top_p = 0.65 if is_clone else 0.72
+        eff_rep = 1.20
         pl = {
             'input': full_script,
             'voice': voice_name,
@@ -4141,7 +4267,8 @@ def doc_vina_continuous_essay(
                 if len(init_f0s) >= 2:
                     f0_spread_before_st = round(12.0 * math.log2(max(init_f0s) / min(init_f0s)), 2)
 
-                # Lớp 3: Neo giọng chống nhiễu (tăng trọng số ref_sig cho clone để 1 cảnh nhảy cao không kéo lệch neo)
+                # Lớp 3: Neo giọng chống nhiễu (ưu tiên trung vị các cảnh khi >= 3 cảnh để khóa đồng nhất cả bài)
+                eff_ref_w = 0.22 if len(cleaned_paras) >= 3 else (0.45 if is_clone else 0.30)
                 sc_hms = compute_batch_voice_harmonization(
                     sc_sigs,
                     target_f0_deadband_st=0.25,
@@ -4151,7 +4278,7 @@ def doc_vina_continuous_essay(
                     mid_pull=0.76,
                     tilt_pull=0.82,
                     ref_signature=ref_sig,
-                    ref_weight=(0.55 if is_clone else 0.40),
+                    ref_weight=eff_ref_w,
                 )
                 anchor = {
                     'anchor_f0': sc_hms[0]['anchor_f0'],
@@ -4161,11 +4288,11 @@ def doc_vina_continuous_essay(
                 }
 
                 # Lớp 4: Vá cục bộ Best-of-6 siêu nhạy (dùng sampling khóa chặt hơn)
-                patch_f0_thr = 0.35 if is_clone else 0.45
-                patch_sp_thr = 0.85 if is_clone else 1.00
-                patch_temp = 0.42 if is_clone else 0.48
-                patch_top_k = 10
-                patch_top_p = 0.78
+                patch_f0_thr = 0.30 if is_clone else 0.38
+                patch_sp_thr = 0.75 if is_clone else 0.90
+                patch_temp = 0.22 if is_clone else 0.30
+                patch_top_k = 5
+                patch_top_p = 0.62
                 for idx_s, p_txt in enumerate(cleaned_paras):
                     f0_e, sp_e, best_sc = voice_acoustic_drift(sc_sigs[idx_s], anchor)
                     if f0_e <= patch_f0_thr and sp_e <= patch_sp_thr:
@@ -4235,7 +4362,7 @@ def doc_vina_continuous_essay(
                     max_tilt_db=3.5,
                     tilt_pull=0.90,
                     ref_signature=ref_sig,
-                    ref_weight=(0.55 if is_clone else 0.40),
+                    ref_weight=eff_ref_w,
                 )
                 lock_anchor = {
                     'anchor_f0': final_hms[0]['anchor_f0'],
@@ -4243,7 +4370,7 @@ def doc_vina_continuous_essay(
                     'anchor_mid': final_hms[0]['anchor_mid'],
                     'anchor_tilt': final_hms[0]['anchor_tilt'],
                 }
-                # Lớp 6: Kiểm tra độ lệch âm lượng chủ động (RMS chặt > 0.4 dB) & tốc độ (SPS) giữa các cảnh
+                # Lớp 6: Kiểm tra độ lệch âm lượng chủ động (RMS chặt > 0.25 dB) & tốc độ (SPS) giữa các cảnh
                 sc_rms_raw = [_active_speech_rms(spcm, raw_sr) for spcm in sc_pcms]
                 valid_rms = [rv for rv in sc_rms_raw if rv > 0.01]
                 rms_spread_db = (20.0 * math.log10(max(valid_rms) / min(valid_rms))) if len(valid_rms) >= 2 else 0.0
@@ -4256,14 +4383,12 @@ def doc_vina_continuous_essay(
                     if anchor_sps > 0 else 1.0
                     for sp_v, sy in zip(sc_sps, sc_syls)
                 ]
-                if len(cleaned_paras) >= 3 and sc_cts:
-                    sc_cts[-1] = round(max(0.90, min(0.96, sc_cts[-1] * 0.95)), 3)
                 needs_dsp = any(
                     abs(h['pitch_st']) >= 0.05 or abs(h['low_eq_db']) >= 0.25 or abs(h['mid_eq_db']) >= 0.25 or abs(h['tilt_db']) >= 0.25
                     for h in final_hms
                 )
                 needs_cadence = any(abs(ct - 1.0) >= 0.02 for ct in sc_cts)
-                needs_rms = rms_spread_db > 0.4
+                needs_rms = rms_spread_db > 0.25
 
                 if patched_scenes_count > 0 or needs_dsp or needs_cadence or needs_rms:
                     adj_pcms = []
@@ -4356,7 +4481,7 @@ def doc_vina_continuous_essay(
                         normed_pcms = []
                         for sl_p, rv in zip(adj_pcms, adj_rms):
                             if rv > 0.01:
-                                gain = max(0.72, min(1.38, target_rms / rv))
+                                gain = max(0.50, min(1.80, target_rms / rv))
                                 scaled = sl_p * gain
                                 pk = float(np.max(np.abs(scaled))) if scaled.size else 0.0
                                 if pk > 0.92:
@@ -4366,11 +4491,11 @@ def doc_vina_continuous_essay(
                                 normed_pcms.append(sl_p)
                         adj_pcms = normed_pcms
 
-                    # Ghép liền mạch lại thành 1 track với khoảng nghỉ tự nhiên giữa cảnh + crossfade 22ms
+                    # Ghép chính xác từng mẫu (0ms trôi đồng bộ — mỗi cảnh đã có fade-in 18ms & fade-out 45ms mềm)
                     stitched_chunks = []
                     rebuilt_beats = []
                     rebuilt_bounds = []
-                    cursor_s = 0.0
+                    cursor_samples = 0
                     by_si_meta = {}
                     for bt in (scene_beats_meta or []):
                         by_si_meta.setdefault(int(bt[0]), []).append(bt)
@@ -4383,11 +4508,14 @@ def doc_vina_continuous_essay(
                         ) if idx_g < len(adj_pcms) - 1 else 0.0
                         for idx_g in range(len(adj_pcms))
                     ]
+                    gap_samples_list = [int(round(g_s * raw_sr)) if g_s > 0 else 0 for g_s in scene_gaps]
                     for idx_s, (sb_orig, sl_pcm) in enumerate(zip(init_bounds, adj_pcms)):
                         sc_si = int(sb_orig['si'])
+                        cursor_s = cursor_samples / float(raw_sr)
                         sc_dur = sl_pcm.size / float(raw_sr)
-                        prev_g = scene_gaps[idx_s - 1] if idx_s > 0 else 0.0
-                        next_g = scene_gaps[idx_s]
+                        prev_g = (gap_samples_list[idx_s - 1] / float(raw_sr)) if idx_s > 0 else 0.0
+                        next_gs = gap_samples_list[idx_s]
+                        next_g = next_gs / float(raw_sr)
                         sc_t0 = 0.0 if idx_s == 0 else max(0.0, cursor_s - 0.5 * prev_g)
                         sc_t1 = cursor_s + sc_dur + (0.0 if idx_s == len(adj_pcms) - 1 else 0.5 * next_g)
                         rebuilt_bounds.append({'si': sc_si, 't0': round(sc_t0, 3), 't1': round(max(sc_t0 + 0.2, sc_t1), 3)})
@@ -4403,7 +4531,7 @@ def doc_vina_continuous_essay(
                                 c_acc += wb
                                 bt1 = (cursor_s + sc_dur) if bi == len(s_metas) - 1 else (cursor_s + (c_acc / tw) * sc_dur)
                                 if bi > 0 and bi < len(s_metas):
-                                    sn = _snap_to_silence_valley(sl_pcm, raw_sr, bt0 - cursor_s, radius_s=0.40) + cursor_s
+                                    sn = _snap_to_silence_valley(sl_pcm, raw_sr, bt0 - cursor_s, radius_s=0.18) + cursor_s
                                     if sn >= rebuilt_beats[-1]['t0'] + 0.12 and sn <= cursor_s + sc_dur - 0.12:
                                         rebuilt_beats[-1]['t1'] = round(sn, 3)
                                         bt0 = sn
@@ -4418,16 +4546,18 @@ def doc_vina_continuous_essay(
                                 })
                                 local_prev = bt1
 
-                        stitched_chunks.append(sl_pcm)
-                        cursor_s += sc_dur
-                        if idx_s < len(adj_pcms) - 1 and next_g > 0:
-                            stitched_chunks.append(np.zeros(int(round(next_g * raw_sr)), dtype=np.float32))
-                            cursor_s += next_g
+                        stitched_chunks.append(np.asarray(sl_pcm, dtype=np.float32).flatten())
+                        cursor_samples += int(sl_pcm.size)
+                        if idx_s < len(adj_pcms) - 1 and next_gs > 0:
+                            stitched_chunks.append(np.zeros(next_gs, dtype=np.float32))
+                            cursor_samples += next_gs
 
                     for k_b in range(1, len(rebuilt_bounds)):
                         rebuilt_bounds[k_b]['t0'] = rebuilt_bounds[k_b - 1]['t1']
 
-                    merged_pcm = _concat_crossfade(stitched_chunks, sr=raw_sr, fade_ms=22.0)
+                    merged_pcm = np.concatenate(stitched_chunks).astype(np.float32) if stitched_chunks else np.zeros(0, dtype=np.float32)
+                    if rebuilt_bounds:
+                        rebuilt_bounds[-1]['t1'] = round(max(rebuilt_bounds[-1]['t0'] + 0.2, merged_pcm.size / float(raw_sr)), 3)
                     _write_pcm16_wav(raw_wav, merged_pcm, raw_sr)
                     custom_beats_timed = rebuilt_beats
                     custom_scene_bounds = rebuilt_bounds

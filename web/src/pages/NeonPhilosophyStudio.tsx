@@ -1115,7 +1115,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
         onApply={(res) => {
           if (res.script) setScript(res.script);
           if (res.recommendedMusic) setMusic(res.recommendedMusic);
-          if (res.recommendedVoice) setVoice(res.recommendedVoice);
+          if (res.recommendedVoice && !voice) setVoice(res.recommendedVoice);
         }}
       />
     </Row>
