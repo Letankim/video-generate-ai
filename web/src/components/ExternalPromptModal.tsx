@@ -39,6 +39,7 @@ const TOPIC_PLACEHOLDERS: Record<PromptBuilderOptions['engine'], string> = {
   ban_tin: 'VD: Làn sóng AI tự động hóa đang thay đổi ngành sáng tạo nội dung ra sao?',
   triet_ly: 'VD: Đừng cố giữ cửa cho một căn phòng đã không còn ai chờ mình...',
   shotcraft: 'VD: Giới thiệu công cụ quản lý tài chính cá nhân với 5 shot 3D + biểu đồ tăng trưởng...',
+  cat_giay: 'VD: Khách tự làm web bằng AI một tối xong tưởng hết việc cho dev, và cái kết bất ngờ...',
   anime: 'VD: Chiều mưa cuối hẻm cũ và lời hẹn bị bỏ quên của tuổi thanh xuân...',
 };
 

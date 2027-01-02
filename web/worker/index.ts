@@ -34,6 +34,7 @@ import {
   buildAnimeJob,
   buildDramaJob,
   buildNewsJob,
+  buildPaperCutJob,
   buildPhilosophyJob,
   buildShotCraftJob,
   buildStoryJob,
@@ -80,6 +81,7 @@ const WF_ANIME = 'anime.yml';
 const WF_NEWS = 'ban-tin.yml';
 const WF_PHILOSOPHY = 'triet-ly.yml';
 const WF_SHOTCRAFT = 'shotcraft.yml';
+const WF_PAPERCUT = 'cat-giay.yml';
 const WF_VOICE = 'nghe-thu.yml';
 const KEEP_DAYS = 7;
 
@@ -125,6 +127,7 @@ function enginePrefix(engine: string): string | null {
   if (engine === 'ban_tin') return 'bt';
   if (engine === 'triet_ly') return 'tl';
   if (engine === 'shotcraft') return 'sc';
+  if (engine === 'cat_giay') return 'cg';
   if (engine === 'anime') return 'an';
   return null;
 }
@@ -160,6 +163,7 @@ const ENGINE_LABELS: Record<VideoEngineKey, string> = {
   ban_tin: 'Bản Tin & Tài Liệu',
   triet_ly: 'Triết Lý',
   shotcraft: 'ShotCraft Motion',
+  cat_giay: 'Cắt Giấy Studio',
   anime: 'Anime 3D',
 };
 
@@ -533,7 +537,7 @@ async function listReleases(env: Env, url: URL, prefix: string, extra: (i: any) 
 
 const UNIFIED_PREFIXES: {
   prefix: string;
-  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'ban_tin' | 'triet_ly' | 'shotcraft' | 'anime';
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'ban_tin' | 'triet_ly' | 'shotcraft' | 'cat_giay' | 'anime';
   extra: (i: any) => Record<string, unknown>;
 }[] = [
   { prefix: 'job-', engine: 'vetay', extra: () => ({ engine: 'vetay' }) },
@@ -560,6 +564,7 @@ const UNIFIED_PREFIXES: {
   { prefix: 'bt-', engine: 'ban_tin', extra: (i) => ({ engine: 'ban_tin', template_id: i.template_id }) },
   { prefix: 'tl-', engine: 'triet_ly', extra: (i) => ({ engine: 'triet_ly', khung: i.khung }) },
   { prefix: 'sc-', engine: 'shotcraft', extra: (i) => ({ engine: 'shotcraft', khung: i.khung }) },
+  { prefix: 'cg-', engine: 'cat_giay', extra: (i) => ({ engine: 'cat_giay', khung: i.khung }) },
   { prefix: 'an-', engine: 'anime', extra: (i) => ({ engine: 'anime', scene: i.scene }) },
 ];
 
@@ -961,6 +966,7 @@ export default {
       p.startsWith('/bt/') ||
       p.startsWith('/tl/') ||
       p.startsWith('/sc/') ||
+      p.startsWith('/cg/') ||
       p.startsWith('/anime/') ||
       p.startsWith('/img/') ||
       p.startsWith('/a/');
@@ -1433,6 +1439,9 @@ export default {
             } else if (path.endsWith('shotcraft.yml')) {
               engine = 'shotcraft';
               jobId = title.replace(/^sc\s+/i, '').trim();
+            } else if (path.endsWith('cat-giay.yml')) {
+              engine = 'cat_giay';
+              jobId = title.replace(/^cg\s+/i, '').trim();
             } else if (path.endsWith('nghe-thu.yml')) {
               engine = 'nghe_thu';
               jobId = 'giong-mau';
@@ -1484,6 +1493,8 @@ export default {
           rEngine = 'triet_ly'; rPrefix = 'tl'; rWf = WF_PHILOSOPHY; rJobId = rTitle.replace(/^tl\s+/i, '').trim();
         } else if (rPath.endsWith('shotcraft.yml')) {
           rEngine = 'shotcraft'; rPrefix = 'sc'; rWf = WF_SHOTCRAFT; rJobId = rTitle.replace(/^sc\s+/i, '').trim();
+        } else if (rPath.endsWith('cat-giay.yml')) {
+          rEngine = 'cat_giay'; rPrefix = 'cg'; rWf = WF_PAPERCUT; rJobId = rTitle.replace(/^cg\s+/i, '').trim();
         } else if (rPath.endsWith('nghe-thu.yml')) {
           rEngine = 'nghe_thu';
         }
@@ -2080,6 +2091,57 @@ export default {
         return jsonRes({ ok: true });
       }
 
+      // ---------- CẮT GIẤY STUDIO (1.29M+ COMBINATIONS) ----------
+      if (p === '/api/cg/tao' && req.method === 'POST') {
+        const quotaErr = await assertCanCreateVideo(env, currentUser, 'cat_giay');
+        if (quotaErr) return quotaErr;
+        const d = (await req.json()) as any;
+        const script = String(d.script || '');
+        if (script.trim().length < 20) return errRes('Kịch bản Cắt Giấy quá ngắn (tối thiểu 20 ký tự).');
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const wm = await resolveWatermarkForDispatch(env, currentUser, d.watermark, url.origin);
+        const job = JSON.stringify(buildPaperCutJob(id, d, env.STUDIO_NAME || 'STUDIO PRO', wm));
+        const r = await gh(env, `/actions/workflows/${WF_PAPERCUT}/dispatches`, {
+          method: 'POST',
+          body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
+        });
+        if (!r.ok) return ghDispatchError(r, WF_PAPERCUT);
+        invalidateReleasesCache();
+        if (currentUser.role !== 'admin') await authDb(env).incrementVideosUsed(currentUser.id);
+        await catalogDb(env).registerVideo({
+          engine: 'cat_giay',
+          video_id: id,
+          owner_id: currentUser.id,
+          owner_email: currentUser.email,
+          title: extractScriptTitle(script, `Cắt Giấy #${id}`),
+        });
+        return jsonRes({ ok: true, id });
+      }
+      m = p.match(/^\/api\/cg\/trangthai\/([a-z0-9]+)$/);
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'cat_giay', m[1]))) return errRes('Không có quyền xem tác vụ này.', 403);
+        return jsonRes(await jobStatus(env, m[1], 'cg', WF_PAPERCUT));
+      }
+      m = p.match(/^\/cg\/v\/([a-z0-9]+)(?:\/(tai|bia))?$/);
+      if (m) {
+        if (!(await assertCanAccessVideo(currentUser, env, 'cat_giay', m[1]))) return errRes('Không có quyền xem video này.', 403);
+        return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : m[2] || '', 'cg');
+      }
+      if (p === '/api/cg/ds') {
+        const res = await listReleases(env, url, 'cg-', (i) => ({ engine: 'cat_giay', khung: i.khung }));
+        return jsonRes(await decorateAndFilterVideos(env, currentUser, res, 'cat_giay'));
+      }
+      if (p === '/api/cg/xoa' && req.method === 'POST') {
+        const vid = String(((await req.json()) as any).id || '').replace(/[^a-z0-9]/g, '');
+        if (!(await assertCanAccessVideo(currentUser, env, 'cat_giay', vid))) return errRes('Không có quyền xóa video này.', 403);
+        await deleteRelease(env, 'cg', vid);
+        await Promise.all([
+          catalogDb(env).deleteVideoRecord('cat_giay', vid),
+          sharesDb(env).deleteSharesByVideo('cat_giay', vid),
+        ]);
+        return jsonRes({ ok: true });
+      }
+
       // ---------- ANIME 3D WEBGL2 ENGINE ----------
       m = p.match(/^\/anime\/src\/([a-z0-9_]+\.(?:js|html))$/);
       if (m) {
@@ -2547,6 +2609,17 @@ Hướng dẫn chọn shot_id khớp nội dung:
 - Nhấn mạnh lời thoại / sóng âm cảm xúc: voice-waveform-live, fui-hud-moves
 - Hội thoại 2 vai: card-flip-reveal
 - Kết màn / CTA tương tác: logo-shrink-wordmark-lockup (ghi lời kêu gọi vào \`số liệu:\`, VD \`số liệu: BÌNH LUẬN Ý KIẾN\`).`
+            : engine === 'cat_giay'
+            ? `Định dạng kịch bản CẮT GIẤY STUDIO (8 đến 14 cảnh ngắn dồn dập, hài hước đời thường, 100% tiếng Việt):
+TIÊU ĐỀ: <Tiêu đề hấp dẫn>
+BÀN QUẦY: <quay_xuong_in | quay_tiem_tho | quay_quan_nuoc | ban_dev_tech | ban_van_phong | ban_giao_vien | quay_nha_sach | ban_bac_si | quay_tai_chinh | ban_podcast | quay_thu_ngan | ban_bep_go>
+BẢNG MÀU: <giay_kraft | bao_cu_sai_gon | muc_tau_am | xanh_gach_vintage | phim_nhua_70s | to_roi_in_luoi | giay_so_tay | dem_bang_den | thu_cong_nhat | tap_chi_hien_dai>
+NHẠC: hai_huoc
+VAI: <Tên ngắn 1> = <dev_tre | chu_tho_in | tho_may_lanh | co_ban_nuoc | nu_marketer | ceo_nam | nu_ceo | bac_si | luat_su | barista | sinh_vien_nam | sinh_vien_nu | co_giao | chu_shop | tai_xe | nong_dan | streamer | chuyen_gia_tai_chinh | dau_bep | ky_su_xay_dung | nha_thiet_ke | co_hang_xom | ong_chu_kho_tinh | be_thong_minh>
+
+CẢNH: <bối cảnh: xuong_in, tiem_may_lanh, quan_nuoc, van_phong_dev, quan_ca_phe, lop_hoc, nha_sach, phong_kham, quay_ngan_hang, studio_podcast, cua_hang_ban_le, nha_bep, phong_toa, phong_gym, cho_viet, san_thuong_dem, nang_am, do_khung_hoang, xanh_giai_phap, xanh_mang_xa_hoi, dem_tri_tue, cam_ap_luc, xanh_ngoc_diu, vang_phat_hien> | nhan: <TIÊU ĐỀ XÉ GIẤY> | nhan2: <TÙY CHỌN> | mau_nhan: <do|den|vang|kem|xanh_la|xanh_duong|cam|tim> | chuyen: <paper_rip|paper_slide|snap_cut> | dao_cu: <none|phone_app|social_post|business_card|calendar|book_cover|diagram_callout|buttons_stack|split_debate|metaphor_icon|stat_counter|ribbon_stack|cta_outro> | noi_dung: <ý cách nhau dấu ;>
+<Tên nhân vật> (<cảm xúc: binh_thuong|vui|hoang_loan|soc|nghi_ngo|gian|do_mo_hoi|suy_ngam|tu_tin|buon|giai_thich|ngac_nhien>, <tư thế: mac_dinh|om_dau|nhun_vai|chi_tay|cam_dien_thoai|cam_danh_thiep|cam_vi_tien|cam_but_do|cam_sach|cam_ly_ca_phe|xua_tay|chong_cam>): <Lời thoại ngắn tự nhiên>
+Kết video nên dùng dao_cu: split_debate hoặc cta_outro.`
             : engine === 'ban_tin'
             ? `Định dạng kịch bản BẢN TIN TRUYỀN HÌNH / TÀI LIỆU BÁO CHÍ:
 TIÊU ĐỀ: <Tiêu đề ngắn gọn, giật tít báo chí sắc nét>

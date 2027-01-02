@@ -1,5 +1,5 @@
 export type UserPlan = 'trial' | 'standard' | 'pro' | 'unlimited';
-export type VideoEngineKey = 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'ban_tin' | 'triet_ly' | 'shotcraft' | 'anime';
+export type VideoEngineKey = 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'ban_tin' | 'triet_ly' | 'shotcraft' | 'cat_giay' | 'anime';
 
 export const USER_PLAN_OPTIONS: { value: UserPlan; label: string; color: string }[] = [
   { value: 'trial', label: 'Dùng thử', color: 'gold' },
@@ -15,6 +15,7 @@ export const VIDEO_ENGINE_OPTIONS: { value: VideoEngineKey; label: string; short
   { value: 'ban_tin', label: 'Bản Tin & Tài Liệu', short: 'Bản Tin', color: 'red' },
   { value: 'triet_ly', label: 'Triết Lý', short: 'Triết Lý', color: 'geekblue' },
   { value: 'shotcraft', label: 'ShotCraft Motion (150.000+ cảnh)', short: 'ShotCraft', color: 'cyan' },
+  { value: 'cat_giay', label: 'Cắt Giấy Studio (1,29 triệu+ tổ hợp)', short: 'Cắt Giấy', color: 'volcano' },
   { value: 'anime', label: 'Anime 3D', short: 'Anime 3D', color: 'purple' },
 ];
 
@@ -46,7 +47,7 @@ export interface MeResponse {
 
 export interface VideoItem {
   id: string;
-  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin' | 'triet_ly' | 'shotcraft';
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin' | 'triet_ly' | 'shotcraft' | 'cat_giay';
   title: string;
   seconds: number;
   at: string;
@@ -137,7 +138,7 @@ export interface MusicTrack {
 export interface RenderRun {
   runId: number;
   id: string;
-  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin' | 'triet_ly' | 'shotcraft' | 'nghe_thu';
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin' | 'triet_ly' | 'shotcraft' | 'cat_giay' | 'nghe_thu';
   title: string;
   status: 'queued' | 'in_progress' | 'completed' | string;
   conclusion: 'success' | 'failure' | 'cancelled' | string | null;
@@ -176,6 +177,8 @@ export function videoUrl(engine: VideoItem['engine'], id: string, variant?: 'tai
       ? `/tl/v/${id}`
       : engine === 'shotcraft'
       ? `/sc/v/${id}`
+      : engine === 'cat_giay'
+      ? `/cg/v/${id}`
       : `/anime/v/${id}`;
   return variant ? `${base}/${variant}` : base;
 }
@@ -187,6 +190,7 @@ export function statusPath(engine: VideoItem['engine'], id: string): string {
   if (engine === 'ban_tin') return `/api/bt/trangthai/${id}`;
   if (engine === 'triet_ly') return `/api/tl/trangthai/${id}`;
   if (engine === 'shotcraft') return `/api/sc/trangthai/${id}`;
+  if (engine === 'cat_giay') return `/api/cg/trangthai/${id}`;
   return `/api/anime/trangthai/${id}`;
 }
 
@@ -197,6 +201,7 @@ export function deletePath(engine: VideoItem['engine']): string {
   if (engine === 'ban_tin') return '/api/bt/xoa';
   if (engine === 'triet_ly') return '/api/tl/xoa';
   if (engine === 'shotcraft') return '/api/sc/xoa';
+  if (engine === 'cat_giay') return '/api/cg/xoa';
   return '/api/anime/xoa';
 }
 

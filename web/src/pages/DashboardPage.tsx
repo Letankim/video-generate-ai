@@ -8,6 +8,7 @@ import {
   GlobalOutlined,
   PlayCircleOutlined,
   RocketOutlined,
+  ScissorOutlined,
   SettingOutlined,
   VideoCameraOutlined,
 } from '@ant-design/icons';
@@ -87,6 +88,15 @@ const ENGINES = [
     features: ['150.000+ tổ hợp cảnh', '12 theme Sáng/Tối', 'Giọng cảm xúc 0đ'],
   },
   {
+    key: 'cat_giay',
+    title: 'Cắt Giấy Studio',
+    tag: '1,29M+ tổ hợp',
+    color: '#c6392c',
+    icon: <ScissorOutlined style={{ fontSize: 22 }} />,
+    desc: 'Phong cách báo in cắt giấy vintage: nhân vật vẽ mực đan nét sau quầy gỗ, băng rôn xé giấy, đạo cụ bật nhảy & chuyển cảnh xé giấy dọc.',
+    features: ['32 bối cảnh & tia nắng', '24 nhân vật × 144 dáng', 'Xé giấy dọc 2 lớp'],
+  },
+  {
     key: 'anime',
     title: 'Anime 3D',
     tag: '39 cảnh 3D',
@@ -104,6 +114,7 @@ const ENGINE_TAGS: Record<VideoItem['engine'], { label: string; color: string }>
   ban_tin: { label: 'Bản Tin', color: 'red' },
   triet_ly: { label: 'Triết Lý', color: 'geekblue' },
   shotcraft: { label: 'ShotCraft', color: 'cyan' },
+  cat_giay: { label: 'Cắt Giấy', color: 'volcano' },
   anime: { label: 'Anime 3D', color: 'purple' },
 };
 

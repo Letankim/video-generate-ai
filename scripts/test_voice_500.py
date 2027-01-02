@@ -757,7 +757,7 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             cl_temps = {p.get('temperature') for p in adv_state['speech_calls']}
             cl_topk = {p.get('top_k') for p in adv_state['speech_calls']}
             cl_topp = {p.get('top_p') for p in adv_state['speech_calls']}
-            tr.check(cat, 'clone:lock_tone_sampling_params', cl_temps == {0.50} and cl_topk == {12} and cl_topp == {0.83}, f't={cl_temps} k={cl_topk} p={cl_topp}')
+            tr.check(cat, 'clone:lock_tone_sampling_params', cl_temps == {0.18} and cl_topk == {4} and cl_topp == {0.62}, f't={cl_temps} k={cl_topk} p={cl_topp}')
             tr.check(cat, 'best_of_k:only_outlier_rerolled', adv_state['outlier_attempts'] == 2 and len(adv_state['speech_calls']) == 5, f'outlier_attempts={adv_state["outlier_attempts"]} total_calls={len(adv_state["speech_calls"])}')
             rr_f0s = [GTN.measure_voice_acoustic_signature(it['out_wav'])['f0_hz'] for it in rr_items]
             rr_spread = 12.0 * math.log2(max(rr_f0s) / min(rr_f0s))

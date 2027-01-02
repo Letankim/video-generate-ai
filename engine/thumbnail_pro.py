@@ -91,6 +91,21 @@ ENGINE_THEMES: dict[str, dict[str, Any]] = {
         'border_rgb': (251, 191, 36),
         'glow_rgb': (59, 130, 246),
     },
+    'cat_giay': {
+        'mode': 'storybook',
+        'bg_base': (36, 24, 16),
+        'scrim_rgb': (28, 18, 10),
+        'accent': (242, 192, 68),
+        'accent_alt': (198, 57, 44),
+        'badge_bg': (198, 57, 44, 244),
+        'badge_fg': (255, 248, 232),
+        'title_fg': (255, 248, 232),
+        'hook_fg': (244, 235, 214),
+        'hook_bg': (28, 20, 14, 218),
+        'default_badge': 'CẮT GIẤY SÁNG TẠO',
+        'border_rgb': (242, 192, 68),
+        'glow_rgb': (198, 57, 44),
+    },
     'vetay': {
         'mode': 'light_editorial',
         'bg_base': (245, 240, 228),     # Giấy kem mỹ thuật ấm

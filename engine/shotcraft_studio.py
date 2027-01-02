@@ -359,7 +359,7 @@ def _synth_scene_wavs(scenes: list[dict[str, Any]], job: dict[str, Any], work: s
     for i, sc in enumerate(scenes):
         indices: list[int] = []
         for ti, turn in enumerate(sc["turns"]):
-            sp = turn["speaker"] or f"_narr_{i}"
+            sp = turn["speaker"] or "_narrator"
             if sp not in speaker_order:
                 speaker_order.append(sp)
             sp_idx = speaker_order.index(sp)
@@ -384,17 +384,18 @@ def _synth_scene_wavs(scenes: list[dict[str, Any]], job: dict[str, Any], work: s
             indices.append(len(items) - 1)
         turn_map.append(indices)
 
+    is_single_narrator = not any(sc["is_dialogue"] for sc in scenes)
     used_vina = False
     if voice_raw.startswith(("vina:", "clone:")) and hasattr(GTN, "doc_vina_batch"):
         try:
-            GTN.doc_vina_batch(items, ff=FF, sr=SR, acting_style=voice_style, lock_tone=False)
+            GTN.doc_vina_batch(items, ff=FF, sr=SR, acting_style=voice_style, lock_tone=is_single_narrator)
             used_vina = any(os.path.isfile(it["out_wav"]) and os.path.getsize(it["out_wav"]) > 256 for it in items)
         except Exception as v_exc:
             log("Vina-TTS không khả dụng, tự động chuyển sang Edge Neural 0đ:", v_exc)
 
     if not used_vina:
         try:
-            GTN.doc_edge_tts_batch(items, ff=FF, sr=SR, concurrency=6, acting_style=voice_style, lock_tone=False)
+            GTN.doc_edge_tts_batch(items, ff=FF, sr=SR, concurrency=6, acting_style=voice_style, lock_tone=is_single_narrator)
         except Exception as exc:
             log("ERROR: Edge-TTS batch thất bại:", exc)
             raise

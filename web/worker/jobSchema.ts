@@ -290,6 +290,28 @@ export function buildShotCraftJob(id: string, d: Record<string, any>, defaultStu
   };
 }
 
+export function buildPaperCutJob(id: string, d: Record<string, any>, defaultStudioName: string, watermark?: WatermarkJobConfig) {
+  const script = cleanScriptText(d.script);
+  const show_brand = d.show_brand !== false;
+  return {
+    id,
+    script,
+    title: cleanLabelText(d.title, 90, 'Video Cắt Giấy Studio'),
+    khung: d.khung === 'ngang' ? 'ngang' : 'doc',
+    counter_id: sanitizeSlug(d.counter_id, 'quay_xuong_in', 40),
+    grade_id: sanitizeSlug(d.grade_id, 'giay_kraft', 40),
+    transition: ['paper_rip', 'paper_slide', 'snap_cut'].includes(d.transition) ? d.transition : 'paper_rip',
+    nhac: sanitizeSlug(d.nhac, 'hai_huoc', 50),
+    nhac_vol: clampNumber(d.nhac_vol ?? 42, 0, 100, 42),
+    voice: sanitizeVoiceId(d.voice, 'vina:auto', 96),
+    voice_style: normalizeVoiceStyle(d.voice_style, 'storyteller_pro'),
+    toc_do: clampNumber(d.toc_do ?? 1.08, 0.75, 1.45, 1.08),
+    show_brand,
+    brand: !show_brand ? '' : cleanLabelText(d.brand, 42, defaultStudioName || 'STUDIO PRO'),
+    ...(watermark ? { watermark } : {}),
+  };
+}
+
 export function buildAnimeJob(id: string, d: Record<string, any>, defaultStudioName: string, watermark?: WatermarkJobConfig) {
   const shots = Array.isArray(d.shots)
     ? d.shots.slice(0, 12).map((s: any) => ({

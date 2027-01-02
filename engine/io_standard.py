@@ -60,6 +60,7 @@ _ENGINE_DEFAULT_VOICE_STYLE = {
     'ke_chuyen': 'storyteller_pro',
     'kich_tinh': 'storyteller_pro',
     'anime': 'storyteller_pro',
+    'cat_giay': 'storyteller_pro',
 }
 _ENGINE_DEFAULT_MUSIC = {
     'ban_tin': 'tin_tuc',
@@ -68,6 +69,7 @@ _ENGINE_DEFAULT_MUSIC = {
     'ke_chuyen': 'nhe_nhang',
     'kich_tinh': 'kich_tinh',
     'anime': 'cong_nghe',
+    'cat_giay': 'hai_huoc',
 }
 
 
@@ -181,7 +183,7 @@ def normalize_job(job: dict | None, engine: str) -> dict[str, Any]:
         d['phone'] = clean_text_input(d.get('phone'), max_len=60).strip()
 
     # Tốc độ & âm lượng nhạc nền
-    default_spd = 1.08 if eng in ('triet_ly', 'ke_chuyen') else 1.0
+    default_spd = 1.08 if eng in ('triet_ly', 'ke_chuyen', 'cat_giay') else 1.0
     d['toc_do'] = round(_clamp_float(d.get('toc_do', default_spd), 0.75, 1.45, default_spd), 3)
     default_vol = 45.0 if eng == 'ban_tin' else (30.0 if eng == 'triet_ly' else (55.0 if eng == 'anime' else 50.0))
     d['nhac_vol'] = round(_clamp_float(d.get('nhac_vol', default_vol), 0.0, 100.0, default_vol), 1)

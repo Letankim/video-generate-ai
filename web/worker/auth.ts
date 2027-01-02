@@ -18,7 +18,7 @@ const dec = new TextDecoder();
 
 export type UserRole = 'admin' | 'user';
 export type UserPlan = 'trial' | 'standard' | 'pro' | 'unlimited';
-export type VideoEngineKey = 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'ban_tin' | 'triet_ly' | 'shotcraft' | 'anime';
+export type VideoEngineKey = 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'ban_tin' | 'triet_ly' | 'shotcraft' | 'cat_giay' | 'anime';
 export const VALID_VIDEO_ENGINES: readonly VideoEngineKey[] = [
   'vetay',
   'ke_chuyen',
@@ -26,6 +26,7 @@ export const VALID_VIDEO_ENGINES: readonly VideoEngineKey[] = [
   'ban_tin',
   'triet_ly',
   'shotcraft',
+  'cat_giay',
   'anime',
 ];
 

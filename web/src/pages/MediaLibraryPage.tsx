@@ -41,6 +41,7 @@ const LABELS: Record<VideoItem['engine'], { name: string; color: string }> = {
   ban_tin: { name: 'Bản Tin', color: 'red' },
   triet_ly: { name: 'Triết Lý', color: 'geekblue' },
   shotcraft: { name: 'ShotCraft', color: 'cyan' },
+  cat_giay: { name: 'Cắt Giấy', color: 'volcano' },
   anime: { name: 'Anime 3D', color: 'purple' },
 };
 

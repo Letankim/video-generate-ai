@@ -28,7 +28,7 @@ import {
 import { MusicTrack } from './api';
 
 export interface PromptBuilderOptions {
-  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin' | 'triet_ly' | 'shotcraft';
+  engine: 'vetay' | 'ke_chuyen' | 'kich_tinh' | 'anime' | 'ban_tin' | 'triet_ly' | 'shotcraft' | 'cat_giay';
   topic?: string;
   niche?: string;
   tone?: string;
@@ -67,7 +67,7 @@ export function buildExternalAIPrompt(opts: PromptBuilderOptions): string {
 
   const header = `Bạn là Đạo diễn biên kịch chuyên sản xuất video tiếng Việt cuốn hút cho hệ thống AI Video Studio.
 YÊU CẦU ĐẦU VÀO:
-- Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (Timeline đa cảnh)' : engine === 'ban_tin' ? 'Bản Tin Truyền Hình & Tài Liệu Báo Chí (Ảnh/Video Thực Tế)' : engine === 'triet_ly' ? 'Triết Lý Studio' : engine === 'shotcraft' ? 'ShotCraft Motion (150.000+ tổ hợp cảnh)' : 'HD Vẽ Tay (Whiteboard)'}
+- Engine: ${engine === 'kich_tinh' ? 'Phim Kịch Tính & Hội Thoại' : engine === 'ke_chuyen' ? 'Kể Chuyện 2D (Hoạt hình người que đa cảnh)' : engine === 'anime' ? 'Anime 3D (Timeline đa cảnh)' : engine === 'ban_tin' ? 'Bản Tin Truyền Hình & Tài Liệu Báo Chí (Ảnh/Video Thực Tế)' : engine === 'triet_ly' ? 'Triết Lý Studio' : engine === 'shotcraft' ? 'ShotCraft Motion (150.000+ tổ hợp cảnh)' : engine === 'cat_giay' ? 'Cắt Giấy Studio (1,29 triệu+ tổ hợp cắt giấy vintage)' : 'HD Vẽ Tay (Whiteboard)'}
 - Chủ đề: ${topic?.trim() || '(Hãy tự nghĩ 1 ý tưởng mới lạ, cuốn hút, giữ chân người xem)'}
 - Lĩnh vực: ${niche}
 - Phong cách: ${tone}
@@ -287,6 +287,39 @@ CHUYỂN CẢNH: auto
 
 CẢNH: <shot_id> | nhãn: <NHÃN NGẮN> | tiêu đề: <Tiêu đề lớn> | số liệu: <con số/so sánh nổi bật> | thẻ: <ý 1; ý 2; ý 3>
 <Lời dẫn hoặc hội thoại tự nhiên 1–2 câu>.`;
+  }
+
+  if (engine === 'cat_giay') {
+    const minSc = Math.max(7, Math.round(durationSec / 8));
+    const maxSc = Math.max(minSc + 2, Math.round(durationSec / 5));
+    return `${header}
+${voiceExpressionSection}
+
+=== ĐỊNH DẠNG ĐẦU RA BẮT BUỘC — CẮT GIẤY STUDIO (1,29 TRIỆU+ TỔ HỢP) ===
+- Phong cách cắt giấy báo in vintage: nhân vật vẽ mực đan nét sau quầy gỗ, băng rôn tiêu đề xé giấy, đạo cụ bật nhảy & chuyển cảnh xé giấy dọc (\`paper_rip\`).
+- Dùng ${minSc}–${maxSc} cảnh ngắn gọn, đổi bối cảnh & cảm xúc liên tục để giữ chân người xem.
+- 16 bối cảnh nội thất: xuong_in, tiem_may_lanh, quan_nuoc, van_phong_dev, quan_ca_phe, lop_hoc, nha_sach, phong_kham, quay_ngan_hang, studio_podcast, cua_hang_ban_le, nha_bep, phong_toa, phong_gym, cho_viet, san_thuong_dem.
+- 16 nền tia nắng / bảng đen: nang_am, do_khung_hoang, xanh_giai_phap, xanh_mang_xa_hoi, dem_tri_tue, cam_ap_luc, xanh_ngoc_diu, vang_phat_hien, tim_bi_an, xam_giay_bao, hong_tam_su, nau_co_dien, xanh_la_tuoi, do_gach_bao, xanh_bien_sau, kem_sang_tao.
+- 24 nhân vật: dev_tre, chu_tho_in, tho_may_lanh, co_ban_nuoc, nu_marketer, ceo_nam, nu_ceo, bac_si, luat_su, barista, sinh_vien_nam, sinh_vien_nu, co_giao, chu_shop, tai_xe, nong_dan, streamer, chuyen_gia_tai_chinh, dau_bep, ky_su_xay_dung, nha_thiet_ke, co_hang_xom, ong_chu_kho_tinh, be_thong_minh.
+- 12 cảm xúc: binh_thuong, vui, hoang_loan, soc, nghi_ngo, gian, do_mo_hoi, suy_ngam, tu_tin, buon, giai_thich, ngac_nhien.
+- 12 tư thế: mac_dinh, om_dau, nhun_vai, chi_tay, cam_dien_thoai, cam_danh_thiep, cam_vi_tien, cam_but_do, cam_sach, cam_ly_ca_phe, xua_tay, chong_cam.
+- 14 đạo cụ cắt giấy (\`dao_cu:\`): none, speech_bubble, phone_app, social_post, business_card, calendar, book_cover, diagram_callout, buttons_stack, split_debate, metaphor_icon, stat_counter, ribbon_stack, cta_outro.
+- 8 màu băng rôn (\`mau_nhan:\`): do, den, vang, kem, xanh_la, xanh_duong, cam, tim.
+
+TIÊU ĐỀ: <Tiêu đề hấp dẫn>
+BÀN QUẦY: quay_xuong_in
+BẢNG MÀU: giay_kraft
+NHẠC: hai_huoc
+VAI: Bình = dev_tre; Chú = chu_tho_in
+
+CẢNH: nang_am | nhan: TIÊU ĐỀ NGẮN! | mau_nhan: do | chuyen: paper_rip | dao_cu: none
+Bình (hoang_loan, om_dau): <Lời thoại tự nhiên, ngắn gọn!>
+
+CẢNH: xanh_mang_xa_hoi | nhan: CON SỐ BẤT NGỜ | mau_nhan: vang | dao_cu: social_post | noi_dung: TÊN; MÔ TẢ NGẮN; 512; 0->200 NGƯỜI
+KỂ: <Lời dẫn nối cảnh>
+
+CẢNH: do_khung_hoang | nhan: BẠN CHỌN BÊN NÀO? | mau_nhan: den | doi: Bình | dao_cu: split_debate | noi_dung: BÊN A?; BÊN B?
+KỂ: <Câu hỏi kêu gọi bình luận>`;
   }
 
   if (engine === 'ban_tin') {
