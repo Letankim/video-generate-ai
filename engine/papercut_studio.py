@@ -271,8 +271,8 @@ def _synth_sfx(kind: str, sr: int = SR) -> np.ndarray:
         n = int(0.38 * sr)
         t = np.linspace(0, 1, n, dtype=np.float32)
         noise = rng.standard_normal(n).astype(np.float32)
-        # Rough tearing bursts
-        mod = (0.45 + 0.55 * np.abs(np.sin(2 * math.pi * (14.0 * t + 3.0 * t * t)))) * np.sin(math.pi * t) ** 0.7
+        # Rough tearing bursts (clamp sin >= 0 so float -1e-16 at t=1.0 never produces NaN)
+        mod = (0.45 + 0.55 * np.abs(np.sin(2 * math.pi * (14.0 * t + 3.0 * t * t)))) * np.maximum(0.0, np.sin(math.pi * t)) ** 0.7
         sig = np.diff(np.concatenate([[0.0], noise])) * mod * 0.48
         return sig.astype(np.float32)
     if kind == "paper_slap":
@@ -497,25 +497,25 @@ def render_papercut(job_path: str, out_dir: str, preview_frames_dir: str | None 
     right = mono_voice + bgm[:, 1] + sfx_mix
     raw_wav = os.path.join(work, "mix_raw.wav")
     _write_wav_stereo(raw_wav, left, right, SR)
-    master_wav = os.path.join(work, "mix_master.wav")
-    IO.master_audio_file(raw_wav, master_wav)
+    ff = IO.find_ffmpeg()
+    master_m4a = os.path.join(work, "mix_master.m4a")
+    IO.master_audio_to_m4a(raw_wav, master_m4a, ff=ff)
 
     # Render frames via Playwright JPEG pipe -> FFmpeg H.264 yuv420p
     from playwright.sync_api import sync_playwright
 
-    ff = IO.find_ffmpeg()
     n_frames = max(1, int(math.ceil(total_dur * FPS)))
     video_out = os.path.join(out_dir, "video.mp4")
     wm_info = IO.prepare_watermark_overlay(job.get("watermark"), W, H, work)
 
-    ff_cmd = [ff, "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(FPS), "-i", "pipe:0", "-i", master_wav]
+    ff_cmd = [ff, "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(FPS), "-i", "pipe:0", "-i", master_m4a]
     if wm_info:
         ff_cmd += ["-i", wm_info["path"], "-filter_complex", f"[0:v][2:v]overlay={wm_info['x']}:{wm_info['y']}[v]", "-map", "[v]", "-map", "1:a"]
     else:
         ff_cmd += ["-map", "0:v", "-map", "1:a"]
     ff_cmd += [
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", "-shortest", video_out,
+        "-c:a", "copy", "-movflags", "+faststart", "-shortest", video_out,
     ]
     proc = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     bia_raw = os.path.join(work, "bia_raw.png")

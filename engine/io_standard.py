@@ -337,6 +337,45 @@ def master_audio_to_m4a(
     return out_m4a
 
 
+def master_audio_file(
+    src_wav: str,
+    out_path: str,
+    *,
+    ff: str | None = None,
+    target_lufs: float = BROADCAST_LUFS,
+    true_peak: float = BROADCAST_TP,
+    lra: float = BROADCAST_LRA,
+    channels: int = BROADCAST_AUDIO_CHANNELS,
+    sr: int = BROADCAST_SR,
+) -> str:
+    """Master âm thanh WAV/M4A chuẩn phát sóng (hỗ trợ cả .m4a lẫn .wav)."""
+    if str(out_path or '').lower().endswith('.m4a'):
+        return master_audio_to_m4a(
+            src_wav,
+            out_path,
+            ff=ff,
+            target_lufs=target_lufs,
+            true_peak=true_peak,
+            lra=lra,
+            channels=channels,
+            sr=sr,
+        )
+    ffmpeg_bin = ff or find_ffmpeg()
+    af = f'alimiter=limit=0.95,loudnorm=I={target_lufs:.1f}:TP={true_peak:.1f}:LRA={lra:.1f}'
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    cmd = [
+        ffmpeg_bin, '-v', 'error', '-y',
+        '-i', src_wav,
+        '-af', af,
+        '-ar', str(int(sr)),
+        '-ac', str(int(channels)),
+        '-c:a', 'pcm_s16le',
+        out_path,
+    ]
+    subprocess.run(cmd, check=True)
+    return out_path
+
+
 def mux_broadcast_mp4(
     video_src: str,
     audio_src: str,

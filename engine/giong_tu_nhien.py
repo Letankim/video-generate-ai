@@ -185,19 +185,16 @@ def build_style_ffmpeg_filter(style_name: str = 'natural') -> str:
     ratio = float(p.get('comp_ratio', 2.8))
     makeup = float(p.get('comp_makeup', 1.55))
     if key == 'midnight_essay':
-        # Radio đêm khuya / Triết lý: bass ấm gần 175Hz, cắt nhẹ đục 480Hz/920Hz, sáng thoáng condenser 3kHz/8.2kHz, phản xạ sớm rất nhỏ & nén mềm
-        soft_ratio = min(ratio, 1.95)
+        # Radio đêm khuya / Triết lý: ấm áp, thoáng sáng, KHÔNG aecho gây vang rỗng/comb-filter
         return (
-            f'highpass=f=65,'
-            f'equalizer=f=175:width_type=o:width=1.35:g={eq_low:.2f},'
-            f'equalizer=f=480:width_type=o:width=1.3:g=-1.10,'
-            f'equalizer=f=920:width_type=o:width=1.2:g=-0.90,'
-            f'equalizer=f=3050:width_type=o:width=1.45:g={eq_pres:.2f},'
-            f'equalizer=f=6200:width_type=o:width=0.9:g={deess:.2f},'
-            f'treble=f=8200:width_type=o:width=1.2:g=2.40,'
-            f'aecho=0.88:0.86:36|62:0.05|0.025,'
-            f'acompressor=threshold={thr:.1f}dB:ratio={soft_ratio:.2f}:attack=16:release=195:makeup={makeup:.2f},'
-            f'alimiter=limit=0.95'
+            'highpass=f=65,'
+            'equalizer=f=175:width_type=o:width=1.35:g=1.60,'
+            'equalizer=f=480:width_type=o:width=1.3:g=-0.60,'
+            'equalizer=f=3050:width_type=o:width=1.45:g=1.30,'
+            'equalizer=f=6200:width_type=o:width=0.9:g=-1.20,'
+            'treble=f=8200:width_type=o:width=1.2:g=1.20,'
+            'acompressor=threshold=-19.0dB:ratio=1.75:attack=18:release=200:makeup=1.18,'
+            'alimiter=limit=0.95'
         )
     return (
         f'highpass=f=75,'
@@ -2834,7 +2831,7 @@ def select_golden_clone_window(
         sig_s = measure_voice_acoustic_signature(seg, sr=sr)
         snr_s = _finite_float(sig_s.get('snr_db'))
         snr_s = snr_s if math.isfinite(snr_s) else 0.0
-        if snr_s >= 28.0 and pk <= 0.97:
+        if snr_s >= 18.0 and pk <= 0.97:
             _write_pcm16_wav(out_wav, seg, sr)
         else:
             fd_t, tmp_in = tempfile.mkstemp(prefix='gold_in_', suffix='.wav')
@@ -2911,7 +2908,7 @@ def select_golden_clone_window(
         best_seg[:fade_n] *= np.linspace(0.0, 1.0, fade_n, dtype=np.float32)
         best_seg[-fade_n:] *= np.linspace(1.0, 0.0, fade_n, dtype=np.float32)
 
-    if best_snr >= 32.0 and best_pk <= 0.96:
+    if best_snr >= 18.0 and best_pk <= 0.96:
         _write_pcm16_wav(out_wav, best_seg, sr)
     else:
         fd_t, tmp_in = tempfile.mkstemp(prefix='gold_in_', suffix='.wav')
@@ -3112,19 +3109,19 @@ def doc_vina_batch(
             eff_speed = round(max(0.70, min(1.50, user_speed * (1.0 if lock_tone else vina_speed))), 3)
             # Khóa cố định seed theo TÊN GIỌNG để 100% các câu giữ nguyên âm sắc 1 người đọc
             voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
-            # Cân bằng sampling tự nhiên cho giọng kể chuyện (khóa chặt chống nhảy giọng giữa các cảnh)
-            eff_rep = 1.18
+            # Cân bằng sampling tự nhiên cho giọng kể chuyện (không khóa quá thấp gây méo/sụp codec)
+            eff_rep = 1.16
             if lock_tone:
                 if is_clone:
-                    base_temp = 0.18
-                    req_top_k = 4
-                    req_top_p = 0.62
-                    eff_rep = 1.20
+                    base_temp = 0.36
+                    req_top_k = 10
+                    req_top_p = 0.78
+                    eff_rep = 1.16
                 else:
-                    base_temp = 0.26
-                    req_top_k = 6
-                    req_top_p = 0.70
-                    eff_rep = 1.20
+                    base_temp = 0.44
+                    req_top_k = 12
+                    req_top_p = 0.82
+                    eff_rep = 1.16
             elif is_clone:
                 base_temp = 0.40
                 req_top_k = 10
@@ -3390,9 +3387,18 @@ def doc_vina_batch(
                 is_grp_clone = grp_ref is not None
                 init_hms = compute_batch_voice_harmonization(
                     grp_sigs,
-                    target_f0_deadband_st=(0.25 if is_grp_clone else 0.45),
-                    max_pitch_st=(2.6 if is_grp_clone else 2.2),
-                    f0_pull=(0.90 if is_grp_clone else 0.80),
+                    target_f0_deadband_st=1.2,
+                    max_pitch_st=0.0,
+                    f0_pull=0.0,
+                    low_deadband_db=1.2,
+                    max_low_db=1.2,
+                    low_pull=0.45,
+                    mid_deadband_db=1.2,
+                    max_mid_db=1.2,
+                    mid_pull=0.45,
+                    tilt_deadband_db=1.2,
+                    max_tilt_db=1.2,
+                    tilt_pull=0.45,
                     ref_signature=grp_ref,
                     ref_weight=(0.22 if len(pos_list) >= 3 else (0.45 if is_grp_clone else 0.30)),
                 )
@@ -3407,8 +3413,8 @@ def doc_vina_batch(
                     if r['syl'] < 2.5:
                         continue
                     f0_e, sp_e, sc_e = voice_acoustic_drift(sigs[p], anchor)
-                    f0_thr = 0.55
-                    sp_thr = 1.10 if is_grp_clone else 1.15
+                    f0_thr = 1.15
+                    sp_thr = 1.75
                     if f0_e > f0_thr or sp_e > sp_thr:
                         reroll_tasks.append((p, anchor, sc_e))
 
@@ -3501,33 +3507,41 @@ def doc_vina_batch(
                 is_grp_clone = grp_ref is not None
                 grp_hms = compute_batch_voice_harmonization(
                     [sigs[p] for p in pos_list],
-                    target_f0_deadband_st=(0.25 if is_grp_clone else 0.30),
-                    max_pitch_st=(2.6 if is_grp_clone else 2.2),
-                    f0_pull=(0.90 if is_grp_clone else 0.88),
-                    low_pull=(0.78 if is_grp_clone else 0.72),
-                    mid_pull=(0.76 if is_grp_clone else 0.70),
-                    tilt_pull=(0.82 if is_grp_clone else 0.75),
+                    target_f0_deadband_st=1.2,
+                    max_pitch_st=0.0,
+                    f0_pull=0.0,
+                    low_deadband_db=1.2,
+                    max_low_db=1.2,
+                    low_pull=0.45,
+                    mid_deadband_db=1.2,
+                    max_mid_db=1.2,
+                    mid_pull=0.45,
+                    tilt_deadband_db=1.2,
+                    max_tilt_db=1.2,
+                    tilt_pull=0.45,
                     ref_signature=grp_ref,
                     ref_weight=(0.22 if len(pos_list) >= 3 else (0.45 if is_grp_clone else 0.30)),
                 )
                 for p, hm in zip(pos_list, grp_hms):
                     harms[p] = hm
 
-            # Pass 3: Master song song — giữ độ mượt tự nhiên (hạn chế kéo DSP không cần thiết trên giọng gốc đã chuẩn)
+            # Pass 3: Master song song — KHÔNG dịch cao độ (tránh méo tiếng Việt), chỉ kéo atempo nhẹ khi tốc độ quá lệch
             def _master_locked(pair):
                 r, hm = pair
                 if r.get('skip_master') or hm is None:
                     master_voice_wav(r['raw_wav'], r['out_wav'], speed=1.0, gain_db=0.0, ff=ff_bin, sr=sr, emotion='neutral', engine_mode='vina')
                     return {'out_wav': r['out_wav'], 'ok': True, 'syl': 0.0, 'raw_sps': 0.0, 'tempo': 1.0, 'mood': 'normal'}
-                ct = compute_human_cadence_tempo(
-                    r['raw_sps'], anchor_sps=anchor_sps, syllables=r['syl'],
-                    user_speed=1.0, deadband=(0.06 if r['is_clone'] else 0.08), max_shift=0.16,
-                )
+                use_ct = 1.0
+                if r['syl'] >= 4.5 and math.isfinite(r['raw_sps']) and (r['raw_sps'] < 3.2 or r['raw_sps'] > 6.8):
+                    use_ct = compute_human_cadence_tempo(
+                        r['raw_sps'], anchor_sps=anchor_sps, syllables=r['syl'],
+                        user_speed=1.0, deadband=0.12, max_shift=0.06,
+                    )
                 master_voice_wav(
-                    r['raw_wav'], r['out_wav'], speed=ct, gain_db=0.0,
+                    r['raw_wav'], r['out_wav'], speed=use_ct, gain_db=0.0,
                     ff=ff_bin, sr=sr, emotion='neutral',
                     apply_pitch=False,
-                    pitch_override_semitones=hm['pitch_st'],
+                    pitch_override_semitones=0.0,
                     low_eq_db=hm['low_eq_db'],
                     mid_eq_db=hm['mid_eq_db'],
                     tilt_eq_db=hm['tilt_db'],
@@ -3539,7 +3553,7 @@ def doc_vina_batch(
                     'ok': True,
                     'syl': r['syl'],
                     'raw_sps': round(r['raw_sps'], 2),
-                    'tempo': round(r['eff_speed'] * ct, 3),
+                    'tempo': round(r['eff_speed'] * use_ct, 3),
                     'mood': 'normal',
                 }
 
@@ -3574,14 +3588,14 @@ def doc_vina_batch(
                     if len(rms_vals) >= 2:
                         rvs = [v[0] for v in rms_vals.values()]
                         spread_db = 20.0 * math.log10(max(rvs) / min(rvs))
-                        if spread_db > 0.25:
+                        if spread_db > 0.35:
                             tgt_rms = float(np.median(rvs))
                             for p, (rv, arr_m, sr_m) in rms_vals.items():
-                                gain = max(0.50, min(1.80, tgt_rms / rv))
+                                gain = max(0.65, min(1.55, tgt_rms / rv))
                                 scaled = arr_m * gain
                                 pk = float(np.max(np.abs(scaled))) if scaled.size else 0.0
-                                if pk > 0.94:
-                                    scaled = scaled * (0.94 / pk)
+                                if pk > 0.92:
+                                    scaled = scaled * (0.92 / pk)
                                 _write_pcm16_wav(results[p]['out_wav'], scaled.astype(np.float32), sr_m)
             return results
 
@@ -3603,9 +3617,18 @@ def doc_vina_batch(
             grp_sigs = [sigs_u[p] for p in pos_list]
             init_hms = compute_batch_voice_harmonization(
                 grp_sigs,
-                target_f0_deadband_st=0.35,
-                max_pitch_st=2.2,
-                f0_pull=0.80,
+                target_f0_deadband_st=1.2,
+                max_pitch_st=0.0,
+                f0_pull=0.0,
+                low_deadband_db=1.2,
+                max_low_db=1.2,
+                low_pull=0.45,
+                mid_deadband_db=1.2,
+                max_mid_db=1.2,
+                mid_pull=0.45,
+                tilt_deadband_db=1.2,
+                max_tilt_db=1.2,
+                tilt_pull=0.45,
                 ref_signature=clone_ref_sigs.get(sk),
             )
             anchor_u = {
@@ -3619,7 +3642,7 @@ def doc_vina_batch(
                 if r['syl'] < 2.5:
                     continue
                 f0_e, sp_e, sc_e = voice_acoustic_drift(sigs_u[p], anchor_u)
-                if f0_e > 0.60 or sp_e > 1.25:
+                if f0_e > 1.15 or sp_e > 1.75:
                     reroll_u.append((p, anchor_u, sc_e))
 
         def _reroll_unlocked(task):
@@ -3689,12 +3712,18 @@ def doc_vina_batch(
             grp_sigs = [sigs_u[p] for p in pos_list]
             grp_hms = compute_batch_voice_harmonization(
                 grp_sigs,
-                target_f0_deadband_st=0.30,
-                max_pitch_st=2.2,
-                f0_pull=0.84,
-                low_pull=0.72,
-                mid_pull=0.72,
-                tilt_pull=0.76,
+                target_f0_deadband_st=1.2,
+                max_pitch_st=0.0,
+                f0_pull=0.0,
+                low_deadband_db=1.2,
+                max_low_db=1.2,
+                low_pull=0.45,
+                mid_deadband_db=1.2,
+                max_mid_db=1.2,
+                mid_pull=0.45,
+                tilt_deadband_db=1.2,
+                max_tilt_db=1.2,
+                tilt_pull=0.45,
                 ref_signature=clone_ref_sigs.get(sk),
             )
             for p, hm in zip(pos_list, grp_hms):
@@ -3706,19 +3735,11 @@ def doc_vina_batch(
                 master_voice_wav(r['raw_wav'], r['out_wav'], speed=1.0, gain_db=0.0, ff=ff_bin, sr=sr, emotion='neutral', engine_mode='vina')
                 return {'out_wav': r['out_wav'], 'ok': True, 'syl': 0.0, 'raw_sps': 0.0, 'tempo': 1.0, 'mood': 'normal'}
             emo_key = r['emo_key']
-            emo_semi = float(VINA_EMOTION_ACTING.get(emo_key, VINA_EMOTION_ACTING['neutral'])[3])
-            if hm is not None:
-                comb = (emo_semi if not r['is_clone'] else 0.0) + float(hm['pitch_st'])
-                p_ovr = max(-2.2, min(2.2, comb))
-                use_apply_pitch = False
-            else:
-                p_ovr = None
-                use_apply_pitch = (not r['is_clone'])
             master_voice_wav(
                 r['raw_wav'], r['out_wav'], speed=r['cadence_tempo'], gain_db=r['emo_gain'],
                 ff=ff_bin, sr=sr, emotion=emo_key,
-                apply_pitch=use_apply_pitch,
-                pitch_override_semitones=p_ovr,
+                apply_pitch=False,
+                pitch_override_semitones=0.0,
                 low_eq_db=(hm['low_eq_db'] if hm else 0.0),
                 mid_eq_db=(hm['mid_eq_db'] if hm else 0.0),
                 tilt_eq_db=(hm['tilt_db'] if hm else 0.0),
@@ -4336,11 +4357,11 @@ def doc_vina_continuous_essay(
 
         voice_seed = 1000 + (int(hashlib.md5(voice_name.encode('utf-8')).hexdigest()[:6], 16) % 50000)
         eff_speed = round(max(0.75, min(1.45, float(speed or 1.0))), 3)
-        # Lớp 1: Khóa chặt sampling tất định chống nhảy thanh khu & âm sắc giữa các cảnh
-        eff_temp = 0.16 if is_clone else 0.24
-        eff_top_k = 4 if is_clone else 6
-        eff_top_p = 0.60 if is_clone else 0.68
-        eff_rep = 1.20
+        # Sampling tự nhiên chuẩn nghe thử (tránh greedy temp quá thấp gây méo/sụp codec)
+        eff_temp = 0.36 if is_clone else 0.44
+        eff_top_k = 10 if is_clone else 12
+        eff_top_p = 0.78 if is_clone else 0.82
+        eff_rep = 1.16
         pl = {
             'input': full_script,
             'voice': voice_name,
@@ -4422,16 +4443,22 @@ def doc_vina_continuous_essay(
                 if len(init_f0s) >= 2:
                     f0_spread_before_st = round(12.0 * math.log2(max(init_f0s) / min(init_f0s)), 2)
 
-                # Lớp 3: Neo giọng chống nhiễu (ưu tiên trung vị các cảnh khi >= 3 cảnh để khóa đồng nhất cả bài)
+                # Lớp 3: Neo giọng theo trung vị các cảnh (KHÔNG dịch cao độ để bảo toàn thanh điệu tiếng Việt)
                 eff_ref_w = 0.22 if len(cleaned_paras) >= 3 else (0.45 if is_clone else 0.30)
                 sc_hms = compute_batch_voice_harmonization(
                     sc_sigs,
-                    target_f0_deadband_st=0.25,
-                    max_pitch_st=2.8,
-                    f0_pull=0.90,
-                    low_pull=0.78,
-                    mid_pull=0.76,
-                    tilt_pull=0.82,
+                    target_f0_deadband_st=1.2,
+                    max_pitch_st=0.0,
+                    f0_pull=0.0,
+                    low_deadband_db=1.2,
+                    max_low_db=1.2,
+                    low_pull=0.45,
+                    mid_deadband_db=1.2,
+                    max_mid_db=1.2,
+                    mid_pull=0.45,
+                    tilt_deadband_db=1.2,
+                    max_tilt_db=1.2,
+                    tilt_pull=0.45,
                     ref_signature=ref_sig,
                     ref_weight=eff_ref_w,
                 )
@@ -4442,19 +4469,36 @@ def doc_vina_continuous_essay(
                     'anchor_tilt': sc_hms[0]['anchor_tilt'],
                 }
 
-                # Lớp 4: Vá cục bộ Best-of-6 siêu nhạy (dùng sampling khóa chặt hơn)
-                patch_f0_thr = 0.30 if is_clone else 0.38
-                patch_sp_thr = 0.75 if is_clone else 0.90
-                patch_temp = 0.14 if is_clone else 0.22
-                patch_top_k = 4
-                patch_top_p = 0.58
+                # Lớp 4: Vá cục bộ Best-of-5 bằng sampling tự nhiên (CHỈ khi lệch mạnh F0/âm sắc/embedding)
+                patch_f0_thr = 1.25
+                patch_sp_thr = 1.80
+                patch_temp = eff_temp
+                patch_top_k = eff_top_k
+                patch_top_p = eff_top_p
+                _vd_mod = None
+                _sc_embs = None
+                _emb_centroid = None
+                try:
+                    import voice_director as _vd_mod  # noqa: F811
+                    _sc_embs = [_vd_mod.extract_speaker_embedding(sl_e, raw_sr) for sl_e in sc_pcms]
+                    # Compare each scene against the program's own median voice (avoids re-rolling all scenes due to mic/room mismatch with ref_audio)
+                    _emb_centroid = _vd_mod.compute_centroid_embedding(_sc_embs, ref_embedding=None)
+                except Exception:
+                    _vd_mod = None
+
                 for idx_s, p_txt in enumerate(cleaned_paras):
                     f0_e, sp_e, best_sc = voice_acoustic_drift(sc_sigs[idx_s], anchor)
-                    if f0_e <= patch_f0_thr and sp_e <= patch_sp_thr:
+                    emb_sim = (
+                        _vd_mod.cosine_similarity(_sc_embs[idx_s], _emb_centroid)
+                        if (_vd_mod is not None and _sc_embs is not None and _emb_centroid is not None)
+                        else 1.0
+                    )
+                    if f0_e <= patch_f0_thr and sp_e <= patch_sp_thr and emb_sim >= 0.82:
                         continue
                     best_pcm = None
                     best_sig = sc_sigs[idx_s]
-                    for k in (1, 2, 3, 4, 5, 6):
+                    best_sim = emb_sim
+                    for k in (1, 2, 3, 4, 5):
                         cand_seed = voice_seed + 137 * k
                         pl_s = {
                             'input': p_txt,
@@ -4488,11 +4532,17 @@ def doc_vina_continuous_essay(
                             c_comp = compress_long_internal_pauses(c_raw, raw_sr, max_pause_s=0.45, target_pause_s=0.22)
                             c_sig = measure_voice_acoustic_signature(c_comp, sr=raw_sr)
                             cf0_e, csp_e, c_sc = voice_acoustic_drift(c_sig, anchor)
+                            c_sim = best_sim
+                            if _vd_mod is not None and _emb_centroid is not None:
+                                c_emb = _vd_mod.extract_speaker_embedding(c_comp, raw_sr)
+                                c_sim = _vd_mod.cosine_similarity(c_emb, _emb_centroid)
+                                c_sc += max(0.0, 1.0 - c_sim) * 4.0
                             if c_sc < best_sc:
                                 best_sc = c_sc
                                 best_pcm = c_comp
                                 best_sig = c_sig
-                            if cf0_e <= 0.25 and csp_e <= 0.60:
+                                best_sim = c_sim
+                            if cf0_e <= 0.75 and csp_e <= 1.20 and c_sim >= 0.82:
                                 break
                         except Exception:
                             continue
@@ -4501,63 +4551,45 @@ def doc_vina_continuous_essay(
                         sc_sigs[idx_s] = best_sig
                         patched_scenes_count += 1
 
-                # Lớp 5: Harmonizer 2 Vòng Khép Kín (Closed-Loop Residual Lock)
+                # Lớp 5: EQ vi chỉnh siêu nhẹ — KHÔNG dịch cao độ (max_pitch_st=0), KHÔNG atempo, KHÔNG vòng warp thứ 2
                 final_hms = compute_batch_voice_harmonization(
                     sc_sigs,
-                    target_f0_deadband_st=0.20,
-                    max_pitch_st=2.8,
-                    f0_pull=0.94,
-                    low_deadband_db=0.30,
-                    max_low_db=3.2,
-                    low_pull=0.88,
-                    mid_deadband_db=0.30,
-                    max_mid_db=2.8,
-                    mid_pull=0.86,
-                    tilt_deadband_db=0.30,
-                    max_tilt_db=3.5,
-                    tilt_pull=0.90,
+                    target_f0_deadband_st=1.2,
+                    max_pitch_st=0.0,
+                    f0_pull=0.0,
+                    low_deadband_db=1.2,
+                    max_low_db=1.2,
+                    low_pull=0.45,
+                    mid_deadband_db=1.2,
+                    max_mid_db=1.2,
+                    mid_pull=0.45,
+                    tilt_deadband_db=1.2,
+                    max_tilt_db=1.2,
+                    tilt_pull=0.45,
                     ref_signature=ref_sig,
                     ref_weight=eff_ref_w,
                 )
-                lock_anchor = {
-                    'anchor_f0': final_hms[0]['anchor_f0'],
-                    'anchor_low': final_hms[0]['anchor_low'],
-                    'anchor_mid': final_hms[0]['anchor_mid'],
-                    'anchor_tilt': final_hms[0]['anchor_tilt'],
-                }
-                # Lớp 6: Kiểm tra độ lệch âm lượng chủ động (RMS chặt > 0.25 dB) & tốc độ (SPS) giữa các cảnh
+                # Lớp 6: Kiểm tra độ lệch âm lượng chủ động (RMS > 0.35 dB); giữ nguyên nhịp tự nhiên (không kéo atempo)
                 sc_rms_raw = [_active_speech_rms(spcm, raw_sr) for spcm in sc_pcms]
                 valid_rms = [rv for rv in sc_rms_raw if rv > 0.01]
                 rms_spread_db = (20.0 * math.log10(max(valid_rms) / min(valid_rms))) if len(valid_rms) >= 2 else 0.0
-                sc_syls = [max(1.0, _estimate_spoken_syllables(p_txt)) for p_txt in cleaned_paras]
-                sc_sps = [sy / max(_measure_active_speech_sec(spcm, raw_sr), 0.05) for sy, spcm in zip(sc_syls, sc_pcms)]
-                valid_sps = sorted(v for v, sy in zip(sc_sps, sc_syls) if sy >= 4.0 and 2.2 <= v <= 8.5)
-                anchor_sps = float(np.median(valid_sps)) if valid_sps else 0.0
-                sc_cts = [
-                    compute_human_cadence_tempo(sp_v, anchor_sps=anchor_sps, syllables=sy, user_speed=1.0, deadband=0.06, max_shift=0.12)
-                    if anchor_sps > 0 else 1.0
-                    for sp_v, sy in zip(sc_sps, sc_syls)
-                ]
+                sc_cts = [1.0] * len(sc_pcms)
                 needs_dsp = any(
-                    abs(h['pitch_st']) >= 0.05 or abs(h['low_eq_db']) >= 0.25 or abs(h['mid_eq_db']) >= 0.25 or abs(h['tilt_db']) >= 0.25
+                    abs(h['low_eq_db']) >= 0.25 or abs(h['mid_eq_db']) >= 0.25 or abs(h['tilt_db']) >= 0.25
                     for h in final_hms
                 )
-                needs_cadence = any(abs(ct - 1.0) >= 0.02 for ct in sc_cts)
-                needs_rms = rms_spread_db > 0.25
+                needs_rms = rms_spread_db > 0.35
 
-                if patched_scenes_count > 0 or needs_dsp or needs_cadence or needs_rms:
+                if patched_scenes_count > 0 or needs_dsp or needs_rms:
                     adj_pcms = []
                     post_sigs = []
                     for idx_s, (spcm, hm, ct) in enumerate(zip(sc_pcms, final_hms, sc_cts)):
                         # Chỉ cắt viền giữ nguyên hơi thở cuối cảnh và dấu phẩy bên trong câu
                         clean_sl = _trim_scene_edges_soft(spcm, raw_sr, lead_ms=45.0, tail_ms=110.0, fade_in_ms=18.0, fade_out_ms=45.0)
-                        use_ct = ct if abs(ct - 1.0) >= 0.02 else 1.0
                         if (
-                            abs(hm['pitch_st']) >= 0.05
-                            or abs(hm['low_eq_db']) >= 0.25
+                            abs(hm['low_eq_db']) >= 0.25
                             or abs(hm['mid_eq_db']) >= 0.25
                             or abs(hm['tilt_db']) >= 0.25
-                            or abs(use_ct - 1.0) >= 0.02
                         ):
                             fd_i, tmp_si = tempfile.mkstemp(prefix='vina_sc_i_', suffix='.wav')
                             os.close(fd_i)
@@ -4566,8 +4598,8 @@ def doc_vina_continuous_essay(
                             tmp_files.extend([tmp_si, tmp_so])
                             _write_pcm16_wav(tmp_si, clean_sl, raw_sr)
                             _apply_scene_harmonize_dsp(
-                                tmp_si, tmp_so, speed=use_ct,
-                                pitch_semitones=hm['pitch_st'],
+                                tmp_si, tmp_so, speed=1.0,
+                                pitch_semitones=0.0,
                                 low_eq_db=hm['low_eq_db'],
                                 mid_eq_db=hm['mid_eq_db'],
                                 tilt_eq_db=hm['tilt_db'],
@@ -4576,48 +4608,7 @@ def doc_vina_continuous_essay(
                             with open(tmp_so, 'rb') as fh:
                                 clean_sl, _ = _decode_wav_bytes(fh.read())
 
-                        # Vòng kiểm chứng khép kín (1 lượt vi chỉnh tinh nếu sai số dư vẫn vượt ngưỡng)
                         post_sig = measure_voice_acoustic_signature(clean_sl, sr=raw_sr)
-                        pf0_e, psp_e, _ = voice_acoustic_drift(post_sig, lock_anchor)
-                        if pf0_e > 0.35 or psp_e > 0.90:
-                            r_pitch = 0.0
-                            a_f0 = _finite_float(lock_anchor.get('anchor_f0'))
-                            p_f0 = _finite_float(post_sig.get('f0_hz'))
-                            if math.isfinite(a_f0) and a_f0 > 0 and math.isfinite(p_f0) and 75.0 <= p_f0 <= 310.0:
-                                df0 = 12.0 * math.log2(a_f0 / p_f0)
-                                if abs(df0) > 0.20:
-                                    r_pitch = max(-1.2, min(1.2, df0 * 0.90))
-
-                            def _res_eq(s_key: str, a_key: str) -> float:
-                                sv = _finite_float(post_sig.get(s_key))
-                                av = _finite_float(lock_anchor.get(a_key))
-                                if math.isfinite(sv) and math.isfinite(av):
-                                    dd = av - sv
-                                    if abs(dd) > 0.45:
-                                        return round(max(-1.8, min(1.8, dd * 0.85)), 2)
-                                return 0.0
-
-                            r_low = _res_eq('low_db', 'anchor_low')
-                            r_mid = _res_eq('mid_db', 'anchor_mid')
-                            r_tilt = _res_eq('hi_mi_db', 'anchor_tilt')
-                            if abs(r_pitch) >= 0.05 or abs(r_low) >= 0.25 or abs(r_mid) >= 0.25 or abs(r_tilt) >= 0.25:
-                                fd_i2, tmp_si2 = tempfile.mkstemp(prefix='vina_sc_p2i_', suffix='.wav')
-                                os.close(fd_i2)
-                                fd_o2, tmp_so2 = tempfile.mkstemp(prefix='vina_sc_p2o_', suffix='.wav')
-                                os.close(fd_o2)
-                                tmp_files.extend([tmp_si2, tmp_so2])
-                                _write_pcm16_wav(tmp_si2, clean_sl, raw_sr)
-                                _apply_scene_harmonize_dsp(
-                                    tmp_si2, tmp_so2, speed=1.0,
-                                    pitch_semitones=r_pitch,
-                                    low_eq_db=r_low,
-                                    mid_eq_db=r_mid,
-                                    tilt_eq_db=r_tilt,
-                                    ff=ff_bin, sr=raw_sr,
-                                )
-                                with open(tmp_so2, 'rb') as fh:
-                                    clean_sl, _ = _decode_wav_bytes(fh.read())
-                                post_sig = measure_voice_acoustic_signature(clean_sl, sr=raw_sr)
                         post_sigs.append(post_sig)
                         adj_pcms.append(clean_sl)
 
@@ -4628,7 +4619,7 @@ def doc_vina_continuous_essay(
                     if len(fin_his) >= 2:
                         hi_mi_spread_after_db = round(max(fin_his) - min(fin_his), 2)
 
-                    # Điểm khóa #6 (lượt chốt): Cân chuẩn Active-Speech RMS giữa mọi cảnh ngay sau DSP
+                    # Điểm khóa #6 (lượt chốt): Cân chuẩn Active-Speech RMS giữa mọi cảnh
                     adj_rms = [_active_speech_rms(sl_p, raw_sr) for sl_p in adj_pcms]
                     v_adj_rms = [rv for rv in adj_rms if rv > 0.01]
                     if v_adj_rms:
@@ -4636,7 +4627,7 @@ def doc_vina_continuous_essay(
                         normed_pcms = []
                         for sl_p, rv in zip(adj_pcms, adj_rms):
                             if rv > 0.01:
-                                gain = max(0.50, min(1.80, target_rms / rv))
+                                gain = max(0.65, min(1.55, target_rms / rv))
                                 scaled = sl_p * gain
                                 pk = float(np.max(np.abs(scaled))) if scaled.size else 0.0
                                 if pk > 0.92:

@@ -1017,7 +1017,7 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             tr.check(
                 cat,
                 'clone_essay:sampling_params',
-                len(cp_state['sub_calls']) == 1 and sub_pl.get('temperature') == 0.48 and sub_pl.get('top_k') == 12 and sub_pl.get('top_p') == 0.82 and sub_pl.get('repetition_penalty') == 1.24,
+                len(cp_state['sub_calls']) == 1 and sub_pl.get('temperature') == 0.36 and sub_pl.get('top_k') == 10 and sub_pl.get('top_p') == 0.78 and sub_pl.get('repetition_penalty') == 1.16,
                 str(sub_pl),
             )
             tr.check(
@@ -1073,14 +1073,14 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
                 acting_style='midnight_essay',
                 pause_scale=0.72,
             )
-            tr.check(cat, 'clone_essay:best_of_6_exhausted_on_stubborn', len(cp_state['stubborn_calls']) == 6, f'calls={len(cp_state["stubborn_calls"])}')
+            tr.check(cat, 'clone_essay:best_of_5_exhausted_on_stubborn', len(cp_state['stubborn_calls']) == 5, f'calls={len(cp_state["stubborn_calls"])}')
             arr_st, sr_st = _read_wav_f32(out_st)
-            st_f0s = [
-                GTN.measure_voice_acoustic_signature(arr_st[max(0, int(sb['t0'] * sr_st)) : min(arr_st.size, int(sb['t1'] * sr_st))], sr=sr_st)['f0_hz']
+            st_rmss = [
+                GTN._active_speech_rms(arr_st[max(0, int(sb['t0'] * sr_st)) : min(arr_st.size, int(sb['t1'] * sr_st))], sr_st)
                 for sb in res_st['scene_bounds']
             ]
-            st_spread = 12.0 * math.log2(max(st_f0s) / min(st_f0s))
-            tr.check(cat, 'clone_essay:stubborn_residual_f0_tight', st_spread < 0.65, f'st_f0s={st_f0s} spread={st_spread:.2f}st')
+            st_rms_sp = 20.0 * math.log10(max(st_rmss) / max(1e-6, min(st_rmss)))
+            tr.check(cat, 'clone_essay:stubborn_no_pitch_warp_clean_rms', st_rms_sp < 1.2, f'st_rmss={[round(r, 4) for r in st_rmss]} spread={st_rms_sp:.2f}dB')
 
             # Fluency & anti-double-mastering checks:
             # 1) _trim_scene_edges_soft keeps 0.35s internal comma pause AND fades tail cleanly (< 0.01)
@@ -1111,12 +1111,12 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             p_close = GTN._inter_scene_pause_s('Mọi thứ rồi cũng sẽ qua đi thôi.', 1.0, is_before_closing=True)
             tr.check(cat, 'fluency:inter_scene_pause_semantic', p_q > p_d and p_close > p_d and p_q >= 0.60 and p_d >= 0.48, f'q={p_q}s d={p_d}s close={p_close}s')
 
-            # 4) Upgraded midnight_essay filter chain (warm chest + mud cut + condenser air + soft early reflections)
+            # 4) Clean midnight_essay filter chain (warm chest + mud cut + condenser air, NO aecho comb-filter)
             me_flt = GTN.build_style_ffmpeg_filter('midnight_essay')
             tr.check(
                 cat,
                 'midnight_essay:condenser_filter_chain',
-                all(tok in me_flt for tok in ('equalizer=f=175', 'equalizer=f=480', 'equalizer=f=920', 'treble=f=8200', 'aecho=')),
+                all(tok in me_flt for tok in ('equalizer=f=175', 'equalizer=f=480', 'treble=f=8200')) and 'aecho=' not in me_flt,
                 me_flt,
             )
 

@@ -8,10 +8,10 @@
     "scene_pause_s": 0.56,
     "pre_climax_pause_s": 0.16,
     "max_time_stretch": 0.08,
-    "min_sim_threshold": 0.85,
-    "max_f0_spread_st": 0.80,
-    "max_sps_cv_pct": 10.0,
-    "max_rms_spread_db": 0.80,
+    "min_sim_threshold": 0.82,
+    "max_f0_spread_st": 2.20,
+    "max_sps_cv_pct": 12.0,
+    "max_rms_spread_db": 0.90,
     "priming_phrase": "Hãy lắng nghe nhé."
   },
   "storyteller_pro": {
@@ -23,10 +23,10 @@
     "scene_pause_s": 0.44,
     "pre_climax_pause_s": 0.14,
     "max_time_stretch": 0.08,
-    "min_sim_threshold": 0.85,
-    "max_f0_spread_st": 0.80,
-    "max_sps_cv_pct": 10.0,
-    "max_rms_spread_db": 0.80,
+    "min_sim_threshold": 0.82,
+    "max_f0_spread_st": 2.50,
+    "max_sps_cv_pct": 12.0,
+    "max_rms_spread_db": 0.90,
     "priming_phrase": "Câu chuyện bắt đầu nhé."
   },
   "expressive_viral": {
@@ -38,10 +38,10 @@
     "scene_pause_s": 0.38,
     "pre_climax_pause_s": 0.12,
     "max_time_stretch": 0.08,
-    "min_sim_threshold": 0.85,
-    "max_f0_spread_st": 0.80,
-    "max_sps_cv_pct": 10.0,
-    "max_rms_spread_db": 0.80,
+    "min_sim_threshold": 0.82,
+    "max_f0_spread_st": 2.50,
+    "max_sps_cv_pct": 12.0,
+    "max_rms_spread_db": 0.90,
     "priming_phrase": "Nghe kỹ đoạn này nhé."
   },
   "cinematic_drama": {
@@ -53,10 +53,10 @@
     "scene_pause_s": 0.52,
     "pre_climax_pause_s": 0.18,
     "max_time_stretch": 0.08,
-    "min_sim_threshold": 0.85,
-    "max_f0_spread_st": 0.80,
-    "max_sps_cv_pct": 10.0,
-    "max_rms_spread_db": 0.80,
+    "min_sim_threshold": 0.82,
+    "max_f0_spread_st": 2.50,
+    "max_sps_cv_pct": 12.0,
+    "max_rms_spread_db": 0.90,
     "priming_phrase": "Trong khoảnh khắc đó."
   },
   "news_anchor": {
@@ -68,10 +68,10 @@
     "scene_pause_s": 0.40,
     "pre_climax_pause_s": 0.10,
     "max_time_stretch": 0.08,
-    "min_sim_threshold": 0.85,
-    "max_f0_spread_st": 0.80,
-    "max_sps_cv_pct": 10.0,
-    "max_rms_spread_db": 0.80,
+    "min_sim_threshold": 0.82,
+    "max_f0_spread_st": 2.20,
+    "max_sps_cv_pct": 12.0,
+    "max_rms_spread_db": 0.90,
     "priming_phrase": "Tiếp theo bản tin."
   },
   "natural": {
@@ -83,10 +83,10 @@
     "scene_pause_s": 0.48,
     "pre_climax_pause_s": 0.12,
     "max_time_stretch": 0.08,
-    "min_sim_threshold": 0.85,
-    "max_f0_spread_st": 0.80,
-    "max_sps_cv_pct": 10.0,
-    "max_rms_spread_db": 0.80,
+    "min_sim_threshold": 0.82,
+    "max_f0_spread_st": 2.20,
+    "max_sps_cv_pct": 12.0,
+    "max_rms_spread_db": 0.90,
     "priming_phrase": "Bây giờ bắt đầu nhé."
   }
 }

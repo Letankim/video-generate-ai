@@ -14,10 +14,10 @@ on:
         type: boolean
         default: false
       run_vc:
-        description: "Run CPU kNN-VC timbre-lock benchmark strategy"
+        description: "Run CPU kNN-VC timbre-lock benchmark strategy (manual only; English model)"
         required: false
         type: boolean
-        default: true
+        default: false
   push:
     branches: [main]
     paths:
@@ -42,7 +42,7 @@ jobs:
       - env:
           BENCH_VOICE: ${{ inputs.voice || 'clone:triet_ly_dem_khuya.wav' }}
           BENCH_GATE: ${{ inputs.gate && '--gate' || '' }}
-          VOICE_BENCH_VC: ${{ github.event_name == 'push' && '1' || (inputs.run_vc && '1' || '0') }}
+          VOICE_BENCH_VC: ${{ inputs.run_vc && '1' || '0' }}
         run: |
           ~/venv/bin/python -u scripts/voice_bench.py --mode real --voice "$BENCH_VOICE" --out bench_out $BENCH_GATE
           cat bench_out/report.md >> "$GITHUB_STEP_SUMMARY"

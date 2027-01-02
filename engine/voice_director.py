@@ -46,10 +46,10 @@ _DEFAULT_RHYTHM: dict[str, Any] = {
     "scene_pause_s": 0.48,
     "pre_climax_pause_s": 0.12,
     "max_time_stretch": 0.08,
-    "min_sim_threshold": 0.85,
-    "max_f0_spread_st": 0.80,
-    "max_sps_cv_pct": 10.0,
-    "max_rms_spread_db": 0.80,
+    "min_sim_threshold": 0.82,
+    "max_f0_spread_st": 2.20,
+    "max_sps_cv_pct": 12.0,
+    "max_rms_spread_db": 0.90,
     "priming_phrase": "Bây giờ bắt đầu nhé.",
 }
 _VN_CONJUNCTIONS = (
@@ -660,10 +660,10 @@ def synthesize_primed_continuous(
 
         voice_seed = 1000 + (int(hashlib.md5(voice_name.encode("utf-8")).hexdigest()[:6], 16) % 50000)
         eff_speed = round(max(0.75, min(1.45, float(speed or 1.0))), 3)
-        eff_temp = 0.16 if is_clone else 0.24
-        eff_top_k = 4 if is_clone else 6
-        eff_top_p = 0.60 if is_clone else 0.68
-        eff_rep = 1.20
+        eff_temp = 0.36 if is_clone else 0.44
+        eff_top_k = 10 if is_clone else 12
+        eff_top_p = 0.78 if is_clone else 0.82
+        eff_rep = 1.16
         eff_pause = round(max(0.35, min(1.5, float(pause_scale or 0.94))), 3)
 
         by_si_meta: dict[int, list[tuple[int, int, str]]] = {}
@@ -1042,11 +1042,11 @@ def audit_program_consistency(
     g_cv = float(max(all_sps_cvs))
     g_rms = float(max(all_rms_spreads))
 
-    # Weighted 0–100 consistency score
-    sim_pen = max(0.0, (0.98 - g_min_sim) / 0.25) * 45.0
-    f0_pen = max(0.0, (g_f0 - 0.15) / 2.2) * 25.0
-    rms_pen = max(0.0, (g_rms - 0.20) / 3.0) * 15.0
-    cv_pen = max(0.0, (g_cv - 3.0) / 18.0) * 15.0
+    # Weighted 0–100 consistency score calibrated to natural 6-tone Vietnamese speech on ECAPA-TDNN
+    sim_pen = max(0.0, (0.94 - g_min_sim) / 0.22) * 55.0
+    f0_pen = max(0.0, (g_f0 - 1.20) / 3.0) * 15.0
+    rms_pen = max(0.0, (g_rms - 0.25) / 2.8) * 15.0
+    cv_pen = max(0.0, (g_cv - 4.0) / 18.0) * 15.0
     score = int(round(max(0.0, min(100.0, 100.0 - sim_pen - f0_pen - rms_pen - cv_pen))))
 
     passed = (

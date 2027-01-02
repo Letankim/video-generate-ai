@@ -2647,11 +2647,9 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
 
         voice_qa = _measure_tl_qa(continuous_pcm)
         if voice_qa:
-            need_vc = (
-                os.environ.get('FORCE_KNNVC') == '1'
-                or float(voice_qa.get('min_similarity', 1.0)) < 0.86
-                or float(voice_qa.get('f0_spread_st', 0.0)) > 0.75
-            )
+            # bshall/knn-vc (16kHz English LibriSpeech) phá hỏng thanh điệu tiếng Việt nếu tự chạy.
+            # Chỉ kích hoạt thủ công khi đặt FORCE_KNNVC=1.
+            need_vc = os.environ.get('FORCE_KNNVC') == '1'
             if (
                 strict_lock
                 and need_vc
