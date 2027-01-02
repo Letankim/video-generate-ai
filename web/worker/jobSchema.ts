@@ -303,7 +303,7 @@ export function buildPaperCutJob(id: string, d: Record<string, any>, defaultStud
     khung: d.khung === 'ngang' ? 'ngang' : 'doc',
     counter_id: sanitizeSlug(d.counter_id, 'quay_xuong_in', 40),
     grade_id: sanitizeSlug(d.grade_id, 'giay_kraft', 40),
-    transition: ['paper_rip', 'paper_slide', 'snap_cut'].includes(d.transition) ? d.transition : 'paper_rip',
+    transition: ['auto', 'paper_rip', 'paper_rip_diag', 'paper_slide', 'page_curl', 'paper_drop', 'zoom_rip', 'snap_cut'].includes(d.transition) ? d.transition : 'auto',
     nhac: sanitizeSlug(d.nhac, 'hai_huoc', 50),
     nhac_vol: clampNumber(d.nhac_vol ?? 42, 0, 100, 42),
     voice: sanitizeVoiceId(d.voice, 'vina:auto', 96),

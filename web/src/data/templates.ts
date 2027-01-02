@@ -532,8 +532,60 @@ Lưu lại để tối nay thử trước giờ ngủ và gửi cho người hay
   },
 ];
 
-// ================= 14 MẪU KỂ CHUYỆN 2D ĐA CẢNH (MỖI MẪU 4–5 CẢNH KHÁC NHAU) =================
+// ================= 15 MẪU KỂ CHUYỆN 2D ĐA CẢNH (MỖI MẪU 4–6 CẢNH KHÁC NHAU) =================
 export const STORY_TEMPLATES: ScriptTemplate[] = [
+  {
+    id: 'st_che_do_may_bay',
+    name: 'Chế độ máy bay vẫn dùng Wi-Fi? (6 cảnh)',
+    category: 'Khoa học & Giải thích',
+    engine: 'ke_chuyen',
+    music: 'tuoi_sang',
+    description: 'Khoang máy bay → Điện thoại → Nhân hóa → Phát sóng → Mặt cắt vệ tinh → Hỏi đáp',
+    script: `TÊN: Bật chế độ máy bay vẫn xài được Wi-Fi?
+NHẠC: tuoi_sang
+
+CẢNH: khoang máy bay | Host tai nghe, Nữ nơ
+ĐIỆN THOẠI: Cài đặt chuyến bay
++ Chế độ máy bay = BẬT
++ Wi-Fi trên tàu bay = BẬT
++ Mạng di động 5G = TẮT
+Nữ nơ (ngạc nhiên): Ủa, bật chế độ máy bay rồi sao vẫn lướt được Wi-Fi vậy?
+Host tai nghe (cười): Vì hai loại sóng này mạnh khác hẳn nhau đó!
+
+CẢNH: trạm phát sóng | Host tai nghe
+NHÂN HÓA: Hai kiểu phát sóng
++ Cột sóng = Gọi xa bằng loa lớn
++ Wi-Fi = Nói gần rất nhẹ nhàng
+KỂ: Sóng di động phải gào thật to để tìm trạm dưới mặt đất, còn Wi-Fi chỉ thì thầm ngay trong khoang.
+
+CẢNH: buồng lái | Phi công
+PHÁT SÓNG: Vì sao phải tắt 5G?
++ Đích = Trạm 1, Trạm 2, Trạm 3
++ Tiếng = ALÔÔÔ!
+Phi công (nghiêm): Khi bay cao, điện thoại cứ gào tìm sóng liên tục sẽ gây nhiễu rè rè tai nghe!
+
+CẢNH: mặt cắt máy bay | Host tai nghe
+MẶT CẮT: Wi-Fi trên trời hoạt động sao?
++ Lớp trên = Vệ tinh quỹ đạo gửi dữ liệu
++ Giữa = Ăng-ten nóc máy bay thu phát
++ Lớp dưới = Hành khách lướt mạng êm ru
+KỂ: Dữ liệu đi thẳng từ vệ tinh xuống ăng-ten nóc máy bay rồi mới chia Wi-Fi vào khoang.
+
+CẢNH: vũ trụ | Host tai nghe, Nữ nơ
+BÓNG NGHĨ: Tóm lại cần nhớ gì?
++ 5G mặt đất = Tắt để tránh nhiễu sóng
++ Wi-Fi vệ tinh = An toàn trên không
+KỂ: Thế nên ở độ cao mười nghìn mét, bạn vẫn nhắn tin ngon lành mà máy bay vẫn an toàn tuyệt đối.
+
+CẢNH: nền tia sáng | Host tai nghe, Nữ nơ
+HỎI ĐÁP: Chốt nhanh 10 giây
++ Hỏi = Bật máy bay rồi mở Wi-Fi được không?
++ Đáp = Hoàn toàn được và rất an toàn!
++ Chốt = Lần tới bay nhớ thử ngay nhé!
+KỂ: Hỏi đáp ngắn gọn là hiểu bản chất ngay lập tức.
+
+KẾT: Hiểu đúng công nghệ, | bay an toàn & lướt mạng vui, | bạn còn thắc mắc chuyện gì nữa?`,
+  },
   {
     id: 'st_startup',
     name: 'Startup AI từ con số 0 (4 cảnh)',
@@ -1842,6 +1894,13 @@ export const STORY_SCENES_CATALOG: { id: string; label: string; group: string; t
   { id: 'trong_xe_hoi', label: 'Trong xe hơi đêm', group: 'Xe & Đường phố', isNew: true },
   { id: 'hem_nho_dem', label: 'Hẻm nhỏ đêm', group: 'Xe & Đường phố', isNew: true },
   { id: 'phong_tham_van', label: 'Phòng thẩm vấn / Điều tra', group: 'Pháp lý & Khách sạn', isNew: true },
+  { id: 'khoang_may_bay', label: 'Khoang máy bay (Wi-Fi)', group: 'Khoa học & Giải thích', isNew: true },
+  { id: 'buong_lai', label: 'Buồng lái phi công', group: 'Khoa học & Giải thích', isNew: true },
+  { id: 'vu_tru', label: 'Vũ trụ & Vệ tinh', group: 'Khoa học & Giải thích', isNew: true },
+  { id: 'may_bay_cat_lop', label: 'Mặt cắt máy bay trên mây', group: 'Khoa học & Giải thích', isNew: true },
+  { id: 'tram_phat_song', label: 'Trạm phát sóng & Đồi xanh', group: 'Khoa học & Giải thích', isNew: true },
+  { id: 'xom_nha_cua_so', label: 'Khu xóm nhiều cửa sổ', group: 'Khoa học & Giải thích', isNew: true },
+  { id: 'nen_tia_sang', label: 'Nền tia sáng truyện tranh', group: 'Khoa học & Giải thích', isNew: true },
   { id: 'phong_khach', label: 'Phòng khách nhà mình', group: 'Gia đình & Đời sống' },
   { id: 'phong_ngu', label: 'Phòng ngủ đêm', group: 'Gia đình & Đời sống' },
   { id: 'pho_viet', label: 'Phố Việt Nam', group: 'Gia đình & Đời sống' },
@@ -1902,6 +1961,12 @@ export const STORY_BLOCKS = [
   { label: 'KIM TỰ THÁP', snippet: '\nKIM TỰ THÁP: Tháp ưu tiên\n+ Mục tiêu lớn\n+ Thói quen hằng ngày\n+ Sức khỏe nền tảng\nKỂ: Đỉnh tháp chỉ vững khi phần đáy đủ chắc.\n' },
   { label: 'ĐỒNG HỒ', snippet: '\nĐỒNG HỒ: Mức độ tập trung\n+ Giá trị = 82%\n+ Đánh giá = Rất cao\nKỂ: Kim đồng hồ chỉ thẳng vào vùng cần chú ý.\n' },
   { label: 'SƠ ĐỒ', snippet: '\nSƠ ĐỒ: Quy trình 4 bước\n+ Ý tưởng\n+ Kịch bản\n+ Dựng video\n+ Đăng kênh\nKỂ: Làm đúng quy trình thì vừa nhanh vừa đều.\n' },
+  { label: 'ĐIỆN THOẠI', snippet: '\nĐIỆN THOẠI: Cài đặt chuyến bay\n+ Chế độ máy bay = BẬT\n+ Wi-Fi trên tàu bay = BẬT\n+ Mạng di động 5G = TẮT\nKỂ: Nhìn màn hình bật tắt là hiểu ngay nguyên lý.\n' },
+  { label: 'NHÂN HÓA', snippet: '\nNHÂN HÓA: Hai kiểu phát sóng\n+ Cột sóng = Gọi xa bằng loa lớn\n+ Wi-Fi = Nói gần rất nhẹ nhàng\nKỂ: Ví von đồ vật thành nhân vật thì cực dễ nhớ.\n' },
+  { label: 'PHÁT SÓNG', snippet: '\nPHÁT SÓNG: Cơ chế lan truyền\n+ Đích = Trạm 1, Trạm 2, Trạm 3\n+ Tiếng = ALÔÔÔ!\nKỂ: Nguồn phát tỏa vòng sóng xuống nhiều trạm thu cùng lúc.\n' },
+  { label: 'MẶT CẮT', snippet: '\nMẶT CẮT: Wi-Fi hoạt động ra sao?\n+ Lớp trên = Vệ tinh quỹ đạo\n+ Giữa = Ăng-ten nóc máy bay\n+ Lớp dưới = Hành khách lướt mạng\nKỂ: Bóc tách từng lớp giúp người xem hiểu trong 3 giây.\n' },
+  { label: 'BÓNG NGHĨ', snippet: '\nBÓNG NGHĨ: Tóm lại cần nhớ gì?\n+ Ý chính 1 = Nguyên nhân cốt lõi\n+ Ý chính 2 = Giải pháp đơn giản\nKỂ: Một đám mây suy nghĩ gói gọn trọn vẹn câu trả lời.\n' },
+  { label: 'HỎI ĐÁP', snippet: '\nHỎI ĐÁP: Chốt nhanh 10 giây\n+ Hỏi = Có thật sự hiệu quả không?\n+ Đáp = Hoàn toàn hiệu quả và an toàn!\n+ Chốt = Thử áp dụng ngay hôm nay!\nKỂ: Hỏi đáp đối lập giữ nhịp xem đến giây cuối.\n' },
 ];
 
 export const DRAMA_CHARACTERS = [
@@ -2127,7 +2192,7 @@ export const DRAMA_GESTURES = [
 ];
 export const STORY_CHARACTER_PRESETS = [
   'CEO', 'MC / Phóng viên', 'Chuyên gia / Diễn giả', 'Bác sĩ / Nhà khoa học', 'Luật sư / Thẩm phán',
-  'Streamer / Kỹ sư', 'HLV / Cầu thủ', 'Ca sĩ / Nhà thiết kế / Chủ shop', 'Mẹ', 'Bố', 'Bà', 'Ông',
+  'Streamer / Kỹ sư', 'HLV / Cầu thủ', 'Ca sĩ / Nhà thiết kế / Chủ shop', 'Host tai nghe (Dẫn chuyện)', 'Nữ nơ (Hỏi đáp)', 'Phi công', 'Tiếp viên', 'Mẹ', 'Bố', 'Bà', 'Ông',
   'Thầy giáo', 'Cô giáo', 'Nhân viên', 'Tư vấn viên', 'Bạn nam / Tuấn / Hùng / Minh', 'Bạn nữ / Lan / Mai / Linh',
 ];
 

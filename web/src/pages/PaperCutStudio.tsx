@@ -100,7 +100,7 @@ export const PaperCutStudio: React.FC<Props> = ({
   const [script, setScript] = useState(defaultTpl.script);
   const [counterId, setCounterId] = useState(defaultTpl.counter);
   const [gradeId, setGradeId] = useState(defaultTpl.grade);
-  const [transition, setTransition] = useState<'paper_rip' | 'paper_slide' | 'snap_cut'>('paper_rip');
+  const [transition, setTransition] = useState<string>('auto');
   const [khung, setKhung] = useState<'doc' | 'ngang'>('doc');
   const [music, setMusic] = useState(defaultTpl.music || 'hai_huoc');
   const [musicVol, setMusicVol] = useState(42);
@@ -144,6 +144,41 @@ export const PaperCutStudio: React.FC<Props> = ({
     const start = el.selectionStart ?? script.length;
     const end = el.selectionEnd ?? script.length;
     setScript(script.slice(0, start) + snippet + script.slice(end));
+  };
+
+  const randomizeVisualStyle = () => {
+    const bgIds = PAPERCUT_BACKDROPS.map((b) => b.id);
+    const ribIds = PAPERCUT_RIBBON_STYLES.map((r) => r.id);
+    const framings = ['hero_center', 'left_spotlight', 'right_spotlight', 'closeup_dramatic', 'tilted_zine', 'bottom_peek'];
+    const cams = ['ken_in', 'ken_out', 'pan_left', 'pan_right', 'punch_zoom', 'gentle_float'];
+    const desks = ['full_counter', 'low_ledge', 'floating_collage', 'spotlight_no_desk'];
+    const trans = ['paper_rip', 'paper_rip_diag', 'page_curl', 'paper_drop', 'paper_slide', 'zoom_rip'];
+    const pick = <T,>(arr: T[], avoid?: T): T => {
+      const pool = avoid ? arr.filter((x) => x !== avoid) : arr;
+      return pool[Math.floor(Math.random() * pool.length)] ?? arr[0];
+    };
+    let prevBg = '';
+    let prevRib = '';
+    let prevTr = '';
+    const updated = (script || '').split(/\r?\n/).map((line) => {
+      if (!/^\s*CẢNH\s*:/i.test(line)) return line;
+      const body = line.replace(/^\s*CẢNH\s*:\s*/i, '');
+      const segs = body.split('|').map((s) => s.trim()).filter(Boolean);
+      const nextBg = pick(bgIds, prevBg); prevBg = nextBg;
+      const nextRib = pick(ribIds, prevRib); prevRib = nextRib;
+      const nextTr = pick(trans, prevTr); prevTr = nextTr;
+      const nextFr = pick(framings);
+      const nextCam = pick(cams);
+      const nextDesk = pick(desks);
+      const kept = segs.slice(1).filter((s) => !/^(?:mau_nhan|bo_cuc|goc_may|ban|chuyen)\s*:/i.test(s));
+      const hasBigProp = kept.some((s) => /^dao_cu\s*:\s*(?!none)/i.test(s));
+      const finalDesk = hasBigProp && nextDesk === 'full_counter' ? 'low_ledge' : nextDesk;
+      return `CẢNH: ${nextBg} | ${[...kept, `mau_nhan: ${nextRib}`, `bo_cuc: ${nextFr}`, `goc_may: ${nextCam}`, `ban: ${finalDesk}`, `chuyen: ${nextTr}`].join(' | ')}`;
+    }).join('\n');
+    setScript(updated);
+    setGradeId(pick(PAPERCUT_PAPER_GRADES.map((g) => g.id), gradeId));
+    setCounterId(pick(PAPERCUT_COUNTERS.map((c) => c.id), counterId));
+    message.success('Đã biến hóa bối cảnh, màu nhãn, bố cục, góc máy & chuyển cảnh mới cho toàn bộ kịch bản!');
   };
 
   const applyTemplate = (tplId: string) => {
@@ -269,51 +304,51 @@ export const PaperCutStudio: React.FC<Props> = ({
                   <Select
                     style={{ minWidth: 280 }}
                     value={undefined}
-                    placeholder="Chọn 1 trong 4 kịch bản mẫu..."
+                    placeholder={`Chọn 1 trong ${PAPERCUT_TEMPLATES.length} kịch bản mẫu...`}
                     onChange={applyTemplate}
                     options={PAPERCUT_TEMPLATES.map((t) => ({ value: t.id, label: t.title }))}
                   />
                   <Button
                     size="small"
+                    type="dashed"
+                    icon={<ThunderboltOutlined />}
+                    onClick={randomizeVisualStyle}
+                  >
+                    Đổi bố cục sáng tạo
+                  </Button>
+                  <Button
+                    size="small"
                     icon={<PlusOutlined />}
                     onClick={() =>
                       insertAtCursor(
-                        '\n\nCẢNH: do_khung_hoang | nhan: ĐIỂM NHẤN MỚI! | mau_nhan: vang | chuyen: paper_rip | dao_cu: none\nBình (hoang_loan, om_dau): Câu thoại ngắn gọn, cuốn hút!\n'
+                        '\n\nCẢNH: | nhan: ĐIỂM NHẤN MỚI! | chuyen: auto | dao_cu: none\nBình: Câu thoại ngắn gọn, cuốn hút!\n'
                       )
                     }
                   >
                     Thêm cảnh
                   </Button>
-                  <Button
-                    size="small"
-                    onClick={() =>
-                      insertAtCursor(
-                        '\n\nCẢNH: xanh_mang_xa_hoi | nhan: BÀI ĐĂNG GÂY SỐT | mau_nhan: vang | dao_cu: social_post | noi_dung: TÊN KÊNH; CHỦ ĐỀ HOT!; 512; 0->200 NGƯỜI\nKỂ: Nhìn con số nhảy lên mới bất ngờ.\n'
-                      )
-                    }
+                  <Dropdown
+                    menu={{
+                      items: [
+                        { key: 'news', label: 'Báo in & Con dấu đỏ', onClick: () => insertAtCursor('\n\nCẢNH: xam_giay_bao | nhan: HỒ SƠ THỰC TẾ | ban: spotlight_no_desk | dao_cu: newspaper_clip | noi_dung: TIÊU ĐỀ BÁO CHÍ GÂY SỐC; SỰ THẬT\nKỂ: Nhìn kỹ mới thấy sự thật khác hẳn!\n') },
+                        { key: 'sticky', label: 'Bảng ghim giấy nhớ', onClick: () => insertAtCursor('\n\nCẢNH: vang_phat_hien | nhan: 3 ĐIỂM CHÍNH | ban: floating_collage | dao_cu: sticky_board | noi_dung: Ý chính 1; Ý chính 2; Áp dụng ngay\nKỂ: Ghim lại ba ý này để khỏi quên nhé.\n') },
+                        { key: 'ba', label: 'So sánh Trước / Sau', onClick: () => insertAtCursor('\n\nCẢNH: xanh_ngoc_diu | nhan: KHÁC BIỆT RÕ RỆT | ban: floating_collage | dao_cu: before_after | noi_dung: Làm tay 3 tiếng; Tự động 5 phút\nKỂ: Đổi cách làm là nhẹ hơn hẳn.\n') },
+                        { key: 'bar', label: 'Biểu đồ cột vẽ mực', onClick: () => insertAtCursor('\n\nCẢNH: xanh_mang_xa_hoi | nhan: CON SỐ BIẾT NÓI | ban: low_ledge | dao_cu: bar_chart | noi_dung: Cũ: 20; Thử: 45; Mới: 85; Tối ưu: 120\nKỂ: Dữ liệu nói lên tất cả.\n') },
+                        { key: 'tl', label: 'Lộ trình dấu sáp', onClick: () => insertAtCursor('\n\nCẢNH: xanh_giai_phap | nhan: LỘ TRÌNH 4 BƯỚC | ban: low_ledge | dao_cu: timeline_steps | noi_dung: Khởi động; Thử nghiệm; Tối ưu; Bứt phá\nKỂ: Cứ đi từng bước chắc chắn.\n') },
+                        { key: 'bill', label: 'Cuộn hóa đơn giấy xé', onClick: () => insertAtCursor('\n\nCẢNH: quan_ca_phe | nhan: TỜ HÓA ĐƠN | ban: low_ledge | dao_cu: receipt_bill | noi_dung: Trà sữa = 45K; Ăn vặt = 60K; TỔNG = 105K\nKỂ: Nhìn hóa đơn mới thấy bất ngờ.\n') },
+                        { key: 'pol', label: 'Ảnh Polaroid dán keo', onClick: () => insertAtCursor('\n\nCẢNH: tim_bi_an | nhan: KHOẢNH KHẮC ĐÁNG NHỚ | ban: floating_collage | dao_cu: polaroid_collage | noi_dung: Bối cảnh; Bước ngoặt; Thành quả\nKỂ: Ba tấm ảnh tóm gọn cả hành trình.\n') },
+                        { key: 'chk', label: 'Bảng kẹp Checklist', onClick: () => insertAtCursor('\n\nCẢNH: phong_kham | nhan: KIỂM TRA NHANH | ban: low_ledge | dao_cu: checklist_pad | noi_dung: x Bỏ qua dữ liệu; Ghi chép rõ ràng; Làm đều mỗi ngày\nKỂ: Gạch đỏ chỗ sai, tích xanh chỗ đúng.\n') },
+                        { type: 'divider' as const },
+                        { key: 'soc', label: 'Bài đăng MXH', onClick: () => insertAtCursor('\n\nCẢNH: xanh_mang_xa_hoi | nhan: BÀI ĐĂNG GÂY SỐT | ban: low_ledge | dao_cu: social_post | noi_dung: TÊN KÊNH; CHỦ ĐỀ HOT!; 512; 0->200 NGƯỜI\nKỂ: Nhìn con số nhảy lên mới bất ngờ.\n') },
+                        { key: 'card', label: 'Danh thiếp khoanh đỏ', onClick: () => insertAtCursor('\n\nCẢNH: dem_tri_tue | nhan: ĐIỂM CẦN CHÚ Ý | ban: low_ledge | dao_cu: business_card | noi_dung: TÊN; DỊCH VỤ; 0900 123 456; CHI TIẾT QUAN TRỌNG\nChú (giai_thich, cam_but_do): Khoanh đỏ một phát là thấy ngay!\n') },
+                        { key: 'deb', label: 'Tranh luận chia đôi', onClick: () => insertAtCursor('\n\nCẢNH: do_khung_hoang | nhan: BẠN CHỌN BÊN NÀO? | ban: low_ledge | doi: Bình | dao_cu: split_debate | noi_dung: PHƯƠNG ÁN A?; PHƯƠNG ÁN B?\nKỂ: Để lại bình luận của bạn nhé!\n') },
+                      ],
+                    }}
                   >
-                    + Bài đăng MXH
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() =>
-                      insertAtCursor(
-                        '\n\nCẢNH: dem_tri_tue | nhan: LỖI SAI CHÍ MẠNG | mau_nhan: vang | dao_cu: business_card | noi_dung: TÊN; DỊCH VỤ; 0900 123 45; THIẾU 1 SỐ!\nChú (giai_thich, cam_but_do): Khoanh đỏ một phát là thấy ngay!\n'
-                      )
-                    }
-                  >
-                    + Danh thiếp khoanh đỏ
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() =>
-                      insertAtCursor(
-                        '\n\nCẢNH: do_khung_hoang | nhan: BẠN CHỌN BÊN NÀO? | mau_nhan: den | chuyen: paper_rip | doi: Bình | dao_cu: split_debate | noi_dung: LẤY TIỀN?; LÀM GIÚP?\nKỂ: Để lại bình luận của bạn nhé!\n'
-                      )
-                    }
-                  >
-                    + Tranh luận chia đôi
-                  </Button>
+                    <Button size="small" icon={<AppstoreOutlined />}>
+                      + Đạo cụ sáng tạo ({PAPERCUT_INSERTS.length})
+                    </Button>
+                  </Dropdown>
                 </Space>
 
                 <VoiceTagToolbar onInsert={(tag) => insertAtCursor(` ${tag} `)} />

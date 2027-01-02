@@ -387,6 +387,14 @@ INSERTS = [
     {"id": "stat_counter", "label": "Thẻ số liệu bật nhảy", "desc": "Thẻ kraft lớn hiển thị con số nhấn mạnh", "snippet": "dao_cu: stat_counter | noi_dung: 10X; NHANH HƠN MỖI NGÀY"},
     {"id": "ribbon_stack", "label": "Chồng băng rôn xé giấy", "desc": "3 tầng băng rôn nhấn ý chốt liên tiếp", "snippet": "dao_cu: ribbon_stack | noi_dung: BƯỚC 1: HIỂU ĐÚNG; BƯỚC 2: THỬ NGAY; BƯỚC 3: TỐI ƯU"},
     {"id": "cta_outro", "label": "Kết kêu gọi 2 nhân vật", "desc": "2 nhân vật mỉm cười + băng rôn chốt thương hiệu", "snippet": "dao_cu: cta_outro | doi: chu_tho_in | noi_dung: XÉ CÁCH NGHĨ CŨ; VIẾT LẠI CÁCH LÀM MỚI!"},
+    {"id": "newspaper_clip", "label": "Cắt báo in & Dấu đỏ", "desc": "Mảnh báo rách răng cưa, vệt bút dạ quang vàng & con dấu sự thật", "snippet": "dao_cu: newspaper_clip | noi_dung: TIÊU ĐỀ BÁO CHÍ GÂY SỐC; SỰ THẬT"},
+    {"id": "sticky_board", "label": "Bảng ghim giấy nhớ", "desc": "3–4 tờ ghi chú màu nghiêng có băng keo & đinh ghim đỏ", "snippet": "dao_cu: sticky_board | noi_dung: Ý CHÍNH 1; Ý CHÍNH 2; Ý CHÍNH 3"},
+    {"id": "before_after", "label": "So sánh Trước / Sau", "desc": "2 thẻ giấy xé đối lập + mũi tên mực đỏ vẽ dần", "snippet": "dao_cu: before_after | noi_dung: Làm tay 3 tiếng; Tự động 5 phút"},
+    {"id": "bar_chart", "label": "Biểu đồ cột vẽ mực", "desc": "Biểu đồ ô ly mọc cột mượt từ thấp tới cao nổi đỏ son", "snippet": "dao_cu: bar_chart | noi_dung: Cũ: 20; Thử: 45; Mới: 85; Tối ưu: 120"},
+    {"id": "timeline_steps", "label": "Lộ trình dấu sáp", "desc": "3–4 mốc hành động nối đường đứt nét xen kẽ trái phải", "snippet": "dao_cu: timeline_steps | noi_dung: Khởi động; Thử nghiệm; Tối ưu; Bứt phá"},
+    {"id": "receipt_bill", "label": "Cuộn hóa đơn giấy xé", "desc": "Hóa đơn trượt xuống, liệt kê khoản mục & đóng khung tổng đỏ", "snippet": "dao_cu: receipt_bill | noi_dung: Trà sữa = 45K; Ăn vặt = 60K; Phí ship = 25K; TỔNG = 130K"},
+    {"id": "polaroid_collage", "label": "Ảnh Polaroid dán keo", "desc": "2–3 tấm ảnh Polaroid nghiêng nối sợi chỉ đỏ chữ viết tay", "snippet": "dao_cu: polaroid_collage | noi_dung: Khoảnh khắc 1; Bước ngoặt; Thành quả"},
+    {"id": "checklist_pad", "label": "Bảng kẹp Checklist", "desc": "Clipboard tích xanh ✓ / gạch đỏ ✗ từng dòng theo nhịp đọc", "snippet": "dao_cu: checklist_pad | noi_dung: Không thức khuya; Ngủ đủ 7 tiếng; Tắt điện thoại sớm"},
 ]
 
 METAPHOR_ICONS = [
@@ -541,20 +549,76 @@ BẢNG MÀU: tap_chi_hien_dai
 NHẠC: cong_nghe
 VAI: Hùng = streamer; Thảo = nha_thiet_ke
 
-CẢNH: van_phong_dev | nhan: CÀY 12 TIẾNG MỖI NGÀY | mau_nhan: do
+CẢNH: van_phong_dev | nhan: CÀY 12 TIẾNG MỖI NGÀY | mau_nhan: do | bo_cuc: left_spotlight | goc_may: ken_in
 Hùng (do_mo_hoi, om_dau): Sáng mở máy tới tối mịt mà việc vẫn chất thành núi.
 
-CẢNH: cam_ap_luc | nhan: LỊCH KÍN MÍT | mau_nhan: den | dao_cu: calendar | noi_dung: TUẦN NÀY CỦA BẠN; QUÁ TẢI 100%
-KỂ: Càng bận rộn, mình càng tưởng bản thân đang hiệu quả.
+CẢNH: cam_ap_luc | nhan: LỊCH KÍN MÍT | mau_nhan: den | ban: low_ledge | dao_cu: bar_chart | noi_dung: Họp vặt: 4; Lướt web: 3; Tin nhắn: 2; Việc thật: 1.5
+KỂ: Bóc tách một ngày mới giật mình: việc thật chỉ chiếm chưa tới hai tiếng!
 
-CẢNH: xanh_ngoc_diu | nhan: TÌM ĐIỂM NGHẼN | mau_nhan: vang | dao_cu: metaphor_icon | noi_dung: kinh_lup
-Thảo (giai_thich, chi_tay): Đừng cố chạy nhanh hơn khi chưa biết chỗ nào đang ngốn giờ nhất.
+CẢNH: xanh_ngoc_diu | nhan: SO SÁNH 2 KIỂU LÀM | mau_nhan: vang | ban: floating_collage | dao_cu: before_after | noi_dung: Đa nhiệm 12 tiếng; Tập trung 90 phút
+Thảo (giai_thich, chi_tay): Đừng cố chạy nhanh hơn khi chưa cắt bỏ việc ngốn giờ nhất.
 
-CẢNH: xanh_giai_phap | nhan: 3 VIỆC QUAN TRỌNG NHẤT | mau_nhan: den | chuyen: paper_rip | dao_cu: ribbon_stack | noi_dung: TẮT THÔNG BÁO; LÀM VIỆC SÂU 90 PHÚT; GOM VIỆC NHỎ
+CẢNH: xanh_giai_phap | nhan: LỘ TRÌNH 4 BƯỚC | mau_nhan: den | chuyen: page_curl | ban: low_ledge | dao_cu: timeline_steps | noi_dung: Tắt thông báo; Chặn lịch 90p; Gom việc nhỏ; Tổng kết cuối ngày
 KỂ: Chọn đúng ba việc tạo kết quả thật, phần còn lại xử lý sau.
 
-CẢNH: san_thuong_dem | nhan: NHẸ ĐẦU MÀ HIỆU QUẢ | mau_nhan: vang | doi: Hùng | dao_cu: cta_outro
+CẢNH: san_thuong_dem | nhan: NHẸ ĐẦU MÀ HIỆU QUẢ | mau_nhan: vang | chuyen: zoom_rip | doi: Hùng | dao_cu: cta_outro
 Thảo (vui, cam_ly_ca_phe): Bớt bận vô ích để còn thời gian sống vui hơn nhé!""",
+    },
+    {
+        "id": "bi_mat_chim_moi_hoa_don",
+        "title": "Hóa Đơn Cà Phê & Chiêu Chim Mồi",
+        "desc": "Cấu trúc Báo chí điều tra → Hóa đơn xé giấy → Bảng ghim ý tưởng → Ảnh Polaroid kỷ niệm cực cuốn.",
+        "music": "hai_huoc",
+        "counter": "quay_quan_nuoc",
+        "grade": "bao_cu_sai_gon",
+        "script": """TIÊU ĐỀ: Hóa Đơn Cà Phê & Chiêu Chim Mồi
+BÀN QUẦY: quay_quan_nuoc
+BẢNG MÀU: bao_cu_sai_gon
+NHẠC: hai_huoc
+VAI: Minh = ceo_nam; Trang = nu_marketer
+
+CẢNH: xam_giay_bao | nhan: BÁO CÁO GIÁ BÁN | mau_nhan: den | ban: spotlight_no_desk | dao_cu: newspaper_clip | noi_dung: VÌ SAO BẠN LUÔN CHỌN LY LỚN?; MỒI NHỬ
+KỂ: Không ai tự nhiên chọn ly lớn nhất nếu quán không đặt một chiếc bẫy ngay ở giữa!
+
+CẢNH: quan_ca_phe | nhan: TỜ HÓA ĐƠN GÂY LÚ | mau_nhan: vang | chuyen: paper_drop | ban: low_ledge | dao_cu: receipt_bill | noi_dung: Size Nhỏ = 39K; Size Vừa = 49K; Size Lớn = 55K; CHÊNH LỆCH = +6K
+Trang (ngac_nhien, cam_ly_ca_phe): Nhìn size vừa bốn chín nghìn rồi size lớn chỉ năm lăm nghìn, ai mà không nâng cấp?
+
+CẢNH: vang_phat_hien | nhan: 3 CHIÊU TÂM LÝ | mau_nhan: do | chuyen: paper_rip_diag | ban: floating_collage | dao_cu: sticky_board | noi_dung: Mỏ neo giá; Chim mồi ở giữa; Ảo giác lời to
+Minh (giai_thich, chi_tay): Quán không mong bán ly vừa. Ly vừa sinh ra chỉ để làm nền cho ly lớn.
+
+CẢNH: tim_bi_an | nhan: HỒ SƠ THỰC TẾ | mau_nhan: kem | chuyen: page_curl | ban: low_ledge | dao_cu: polaroid_collage | noi_dung: Chụp menu; So giá từng ml; Mua đúng nhu cầu
+KỂ: Lần tới cầm menu, thử che size vừa đi là bạn sẽ thấy giá thật ngay!
+
+CẢNH: xanh_la_tuoi | nhan: TỈNH TÁO CHỐT ĐƠN | mau_nhan: den | bo_cuc: closeup_dramatic
+Trang (vui, nhun_vai): Uống ngon mà ví vẫn dày, chia sẻ ngay cho hội bạn mê cà phê nhé!""",
+    },
+    {
+        "id": "thoi_quen_ngu_ngon_checklist",
+        "title": "Thức Khuya & Checklist Ngủ Sâu",
+        "desc": "Cấu trúc Sức khỏe nhẹ nhàng: Bảng kẹp Checklist → Biểu đồ năng lượng → Bàn khám bác sĩ.",
+        "music": "nhe_nhang",
+        "counter": "ban_bac_si",
+        "grade": "xanh_gach_vintage",
+        "script": """TIÊU ĐỀ: Thức Khuya & Checklist Ngủ Sâu
+BÀN QUẦY: ban_bac_si
+BẢNG MÀU: xanh_gach_vintage
+NHẠC: nhe_nhang
+VAI: BS = bac_si; An = sinh_vien_nu
+
+CẢNH: san_thuong_dem | nhan: 2 GIỜ SÁNG VẪN LƯỚT | mau_nhan: cam | bo_cuc: right_spotlight | goc_may: ken_out
+An (do_mo_hoi, cam_dien_thoai): Nằm nhắm mắt cả tiếng mà đầu cứ tua đủ thứ chuyện chẳng ngủ được.
+
+CẢNH: phong_kham | nhan: KIỂM TRA 4 THÓI QUEN | mau_nhan: do | chuyen: page_curl | ban: low_ledge | dao_cu: checklist_pad | noi_dung: x Lướt điện thoại trên giường; x Uống trà sau 4 giờ chiều; Hạ nhiệt độ phòng mát; Tắt đèn vàng sớm
+BS (giai_thich, chi_tay): Chỉ cần dính hai gạch đỏ thôi là não bạn đã tưởng vẫn đang ban ngày rồi!
+
+CẢNH: xanh_ngoc_diu | nhan: NĂNG LƯỢNG HÔM SAU | mau_nhan: vang | chuyen: paper_rip_diag | ban: floating_collage | dao_cu: bar_chart | noi_dung: Ngủ 4h: 30; Ngủ 5h: 48; Ngủ 7h: 88; Ngủ 8h: 96
+KỂ: Thêm đúng hai tiếng ngủ sâu, sự tập trung sáng hôm sau tăng gấp ba lần.
+
+CẢNH: kem_sang_tao | nhan: BÍ KÍP 10 PHÚT | mau_nhan: xanh_la | chuyen: paper_drop | ban: low_ledge | dao_cu: timeline_steps | noi_dung: Cất máy xa giường; Thở chậm 4 nhịp; Ghi 3 việc mai làm
+BS (vui, chong_cam): Áp dụng tối nay thôi, sáng mai tỉnh dậy bạn sẽ biết ơn chính mình.
+
+CẢNH: nang_am | nhan: NGỦ NGON NHÉ! | mau_nhan: den | chuyen: zoom_rip | bo_cuc: hero_center
+An (vui, nhun_vai): Bạn thường ngủ lúc mấy giờ? Bình luận thú nhận đi nha!""",
     },
 ]
 
@@ -707,7 +771,12 @@ export const PAPERCUT_METAPHOR_ICONS: PaperCutSimpleItem[] = {json.dumps(METAPHO
 export const PAPERCUT_TEMPLATES: PaperCutTemplate[] = {json.dumps(TEMPLATES, ensure_ascii=False, indent=2)};
 
 export const PAPERCUT_TRANSITIONS = [
-  {{ id: 'paper_rip', label: 'Xé giấy dọc (Khuyên dùng)' }},
+  {{ id: 'auto', label: 'Tự động xoay đa dạng (Khuyên dùng)' }},
+  {{ id: 'paper_rip', label: 'Xé giấy dọc' }},
+  {{ id: 'paper_rip_diag', label: 'Xé giấy chéo năng động' }},
+  {{ id: 'page_curl', label: 'Lật trang giấy cổ' }},
+  {{ id: 'paper_drop', label: 'Thả tờ giấy nảy' }},
+  {{ id: 'zoom_rip', label: 'Phóng xuyên lỗ rách' }},
   {{ id: 'paper_slide', label: 'Trượt tờ giấy' }},
   {{ id: 'snap_cut', label: 'Cắt nhanh sắc nét' }},
 ];

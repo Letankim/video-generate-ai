@@ -171,7 +171,7 @@ CẢNH: <tên cảnh khớp nội dung> | <Nhân vật 1>, <Nhân vật 2>
 KỂ: <Lời dẫn ngắn gọn>
 
 CẢNH: <cảnh mới khác cảnh trước> | <Nhân vật>
-<Chèn 1–2 khối trực quan khác nhau: BẢNG / SO SÁNH / HÓA ĐƠN / THẺ / ĐÁ RƠI / NGÃ RẼ / BẬC THANG / CÂN BẰNG / VÒNG TRÒN / PHỄU / TRÍCH DẪN / TIN NHẮN / KIM TỰ THÁP / ĐỒNG HỒ / SƠ ĐỒ>
+<Chèn 1–2 khối trực quan khác nhau: BẢNG / SO SÁNH / HÓA ĐƠN / THẺ / ĐÁ RƠI / NGÃ RẼ / BẬC THANG / CÂN BẰNG / VÒNG TRÒN / PHỄU / TRÍCH DẪN / TIN NHẮN / KIM TỰ THÁP / ĐỒNG HỒ / SƠ ĐỒ / ĐIỆN THOẠI / NHÂN HÓA / PHÁT SÓNG / MẶT CẮT / BÓNG NGHĨ / HỎI ĐÁP>
 KỂ: <Phân tích ngắn>
 
 KẾT: <Dòng chốt 1> | <Dòng chốt 2> | <Câu hỏi kêu gọi bình luận>`;
@@ -290,36 +290,38 @@ CẢNH: <shot_id> | nhãn: <NHÃN NGẮN> | tiêu đề: <Tiêu đề lớn> | s
   }
 
   if (engine === 'cat_giay') {
-    const minSc = Math.max(7, Math.round(durationSec / 8));
+    const minSc = Math.max(6, Math.round(durationSec / 9));
     const maxSc = Math.max(minSc + 2, Math.round(durationSec / 5));
     return `${header}
 ${voiceExpressionSection}
 
-=== ĐỊNH DẠNG ĐẦU RA BẮT BUỘC — CẮT GIẤY STUDIO (1,29 TRIỆU+ TỔ HỢP) ===
-- Phong cách cắt giấy báo in vintage: nhân vật vẽ mực đan nét sau quầy gỗ, băng rôn tiêu đề xé giấy, đạo cụ bật nhảy & chuyển cảnh xé giấy dọc (\`paper_rip\`).
-- Dùng ${minSc}–${maxSc} cảnh ngắn gọn, đổi bối cảnh & cảm xúc liên tục để giữ chân người xem.
+=== ĐỊNH DẠNG ĐẦU RA BẮT BUỘC — CẮT GIẤY STUDIO (2 TRIỆU+ TỔ HỢP, CHỐNG LẶP KHUÔN) ===
+- Phong cách cắt giấy báo in vintage: nhân vật mực đan nét, băng rôn xé giấy, đạo cụ bật nhảy, 4 chế độ bàn quầy (\`full_counter\`, \`low_ledge\`, \`floating_collage\`, \`spotlight_no_desk\`) & 7 kiểu chuyển cảnh giấy thủ công.
+- QUAN TRỌNG — KHÔNG LẶP THỨ TỰ CỐ ĐỊNH: chọn 1 trong 5 cấu trúc kể chuyện hợp chủ đề nhất:
+  (A) Báo chí điều tra: \`newspaper_clip\` → \`receipt_bill\` → \`sticky_board\` → \`polaroid_collage\` → kết ngắn.
+  (B) Đối thoại hài 2 vai: mở tình huống → \`phone_app\`/\`business_card\` → \`buttons_stack\` → \`metaphor_icon\` → \`split_debate\`.
+  (C) Hóa đơn & Số liệu thực tế: \`stat_counter\` → \`receipt_bill\` → \`bar_chart\` → \`before_after\` → \`cta_outro\`.
+  (D) Năng suất & Quy trình: \`calendar\` → \`bar_chart\` → \`timeline_steps\` → \`checklist_pad\` → kết.
+  (E) Sức khỏe / Tâm lý đời thường: \`polaroid_collage\` → \`checklist_pad\` → \`before_after\` → \`book_cover\` → kết.
+- Dùng ${minSc}–${maxSc} cảnh; **KHÔNG dùng trùng \`dao_cu\` quá 1 lần trong cùng video**, KHÔNG lặp 2 \`chuyen\` liền nhau, KHÔNG lặp 2 \`mau_nhan\` liền nhau, tự đổi \`ban:\` (\`low_ledge\`, \`floating_collage\`, \`spotlight_no_desk\`) cho cảnh đạo cụ lớn.
 - 16 bối cảnh nội thất: xuong_in, tiem_may_lanh, quan_nuoc, van_phong_dev, quan_ca_phe, lop_hoc, nha_sach, phong_kham, quay_ngan_hang, studio_podcast, cua_hang_ban_le, nha_bep, phong_toa, phong_gym, cho_viet, san_thuong_dem.
 - 16 nền tia nắng / bảng đen: nang_am, do_khung_hoang, xanh_giai_phap, xanh_mang_xa_hoi, dem_tri_tue, cam_ap_luc, xanh_ngoc_diu, vang_phat_hien, tim_bi_an, xam_giay_bao, hong_tam_su, nau_co_dien, xanh_la_tuoi, do_gach_bao, xanh_bien_sau, kem_sang_tao.
 - 24 nhân vật: dev_tre, chu_tho_in, tho_may_lanh, co_ban_nuoc, nu_marketer, ceo_nam, nu_ceo, bac_si, luat_su, barista, sinh_vien_nam, sinh_vien_nu, co_giao, chu_shop, tai_xe, nong_dan, streamer, chuyen_gia_tai_chinh, dau_bep, ky_su_xay_dung, nha_thiet_ke, co_hang_xom, ong_chu_kho_tinh, be_thong_minh.
 - 12 cảm xúc: binh_thuong, vui, hoang_loan, soc, nghi_ngo, gian, do_mo_hoi, suy_ngam, tu_tin, buon, giai_thich, ngac_nhien.
 - 12 tư thế: mac_dinh, om_dau, nhun_vai, chi_tay, cam_dien_thoai, cam_danh_thiep, cam_vi_tien, cam_but_do, cam_sach, cam_ly_ca_phe, xua_tay, chong_cam.
-- 14 đạo cụ cắt giấy (\`dao_cu:\`): none, speech_bubble, phone_app, social_post, business_card, calendar, book_cover, diagram_callout, buttons_stack, split_debate, metaphor_icon, stat_counter, ribbon_stack, cta_outro.
+- 22 đạo cụ (\`dao_cu:\`): none, speech_bubble, phone_app, social_post, business_card, calendar, book_cover, diagram_callout, buttons_stack, split_debate, metaphor_icon, stat_counter, ribbon_stack, cta_outro, newspaper_clip, sticky_board, before_after, bar_chart, timeline_steps, receipt_bill, polaroid_collage, checklist_pad.
+- Tùy chọn mỗi cảnh: \`bo_cuc:\` (hero_center|left_spotlight|right_spotlight|closeup_dramatic|tilted_zine|bottom_peek), \`goc_may:\` (ken_in|ken_out|pan_left|pan_right|punch_zoom|gentle_float), \`ban:\` (full_counter|low_ledge|floating_collage|spotlight_no_desk), \`chuyen:\` (auto|paper_rip|paper_rip_diag|page_curl|paper_drop|paper_slide|zoom_rip|snap_cut).
 - 8 màu băng rôn (\`mau_nhan:\`): do, den, vang, kem, xanh_la, xanh_duong, cam, tim.
 
-TIÊU ĐỀ: <Tiêu đề hấp dẫn>
-BÀN QUẦY: quay_xuong_in
-BẢNG MÀU: giay_kraft
-NHẠC: hai_huoc
-VAI: Bình = dev_tre; Chú = chu_tho_in
+CHỈ TRẢ VỀ ĐÚNG CÚ PHÁP (thay đổi bối cảnh, vai, bàn quầy, bảng màu & đạo cụ theo chủ đề người dùng — KHÔNG chép y nguyên ví dụ dưới):
+TIÊU ĐỀ: <Tiêu đề sắc nét theo chủ đề>
+BÀN QUẦY: <chọn 1 trong 12 bàn quầy hợp chủ đề>
+BẢNG MÀU: <chọn 1 trong 10 lớp giấy vintage>
+NHẠC: <hai_huoc | cong_nghe | nhe_nhang | kich_tinh>
+VAI: <Tên A> = <id_nhân_vật_1>; <Tên B> = <id_nhân_vật_2>
 
-CẢNH: nang_am | nhan: TIÊU ĐỀ NGẮN! | mau_nhan: do | chuyen: paper_rip | dao_cu: none
-Bình (hoang_loan, om_dau): <Lời thoại tự nhiên, ngắn gọn!>
-
-CẢNH: xanh_mang_xa_hoi | nhan: CON SỐ BẤT NGỜ | mau_nhan: vang | dao_cu: social_post | noi_dung: TÊN; MÔ TẢ NGẮN; 512; 0->200 NGƯỜI
-KỂ: <Lời dẫn nối cảnh>
-
-CẢNH: do_khung_hoang | nhan: BẠN CHỌN BÊN NÀO? | mau_nhan: den | doi: Bình | dao_cu: split_debate | noi_dung: BÊN A?; BÊN B?
-KỂ: <Câu hỏi kêu gọi bình luận>`;
+CẢNH: <bối cảnh hợp nội dung> | nhan: <NHÃN NGẮN> | mau_nhan: <màu> | bo_cuc: <bố cục> | goc_may: <góc máy> | ban: <chế độ bàn> | chuyen: auto | dao_cu: <1 đạo cụ hợp cảnh> | noi_dung: <dữ liệu cách dấu ;>
+<Lời thoại hoặc KỂ ngắn gọn, tự nhiên>`;
   }
 
   if (engine === 'ban_tin') {

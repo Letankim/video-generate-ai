@@ -246,10 +246,20 @@ def phat_am():
             d = json.load(open(os.path.join(HERE, 'phat_am.json'), encoding='utf-8'))
         except Exception:
             d = {}
-        mp = {str(k).strip().lower(): str(v).strip() for k, v in d.items() if str(k).strip() and str(v).strip()}
-        keys = sorted(mp, key=len, reverse=True)
-        rx = re.compile(r'(?<![\w])(' + '|'.join(re.escape(k) for k in keys) + r')(?![\w])', re.I) if keys else None
-        _PA = (rx, mp)
+        try:
+            if HERE not in sys.path:
+                sys.path.insert(0, HERE)
+            import giong_tu_nhien as GTN
+            safe_mp = GTN.filter_vina_words_map(d)
+        except Exception:
+            safe_mp = {
+                str(k).strip(): str(v).strip()
+                for k, v in (d.items() if isinstance(d, dict) else [])
+                if str(k).strip() and str(v).strip() and len(str(k).strip()) > 4
+            }
+        # rx đặt None: clean_say() dùng trực tiếp GTN.chuan_hoa_phat_am (phân biệt HOA/thường chuẩn);
+        # safe_mp đã loại bỏ AI/UI/UX/OT/CV... để vina-tts POST /v1/words không đè từ Việt 'ai'.
+        _PA = (None, safe_mp)
     return _PA
 
 
@@ -257,9 +267,15 @@ def clean_say(text, keep_vina_tags=False):
     """Chuẩn hoá lời đọc cho giọng máy (chữ trên bảng giữ nguyên).
     - Khi keep_vina_tags=True (Vina-TTS): giữ CHỈ thẻ nghỉ `[nghỉ Xs]`, XÓA SẠCH mọi thẻ `[...]` khác (cả ngoặc lẫn chữ bên trong).
     - Khi keep_vina_tags=False (VieNeu / Edge): ánh xạ alias cười/thở dài/hắng giọng -> 3 token gốc VieNeu và XÓA SẠCH mọi thẻ `[...]` khác."""
-    rx, mp = phat_am()
-    if rx:
-        text = rx.sub(lambda m: mp.get(m.group(1).lower(), m.group(1)), text)
+    try:
+        if HERE not in sys.path:
+            sys.path.insert(0, HERE)
+        import giong_tu_nhien as GTN
+        text = GTN.chuan_hoa_phat_am(text)
+    except Exception:
+        rx, mp = phat_am()
+        if rx:
+            text = rx.sub(lambda m: mp.get(m.group(1).lower(), m.group(1)), text)
     t = re.sub(r'\b(\d{1,2})/(\d{1,2})/(\d{4})\b', r'ngày \1 tháng \2 năm \3', text)
     t = re.sub(r'\b(\d{1,2})/(\d{4})\b', r'tháng \1 năm \2', t)
     t = re.sub(r'(\d)\s*[–-]\s*(\d)', r'\1 đến \2', t)

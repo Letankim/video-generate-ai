@@ -38,6 +38,7 @@ VALID_VOICE_STYLES = (
 )
 VALID_LOOKS = ('studio_paint', 'warm_cinema', 'noir_thriller', 'clean_broadcast')
 VALID_TRANSITIONS = ('auto', 'paper_flip', 'whip_pan', 'cinema_fade', 'shutter_wipe', 'iris_focus')
+VALID_PAPERCUT_TRANSITIONS = ('auto', 'paper_rip', 'paper_rip_diag', 'paper_slide', 'page_curl', 'paper_drop', 'zoom_rip', 'snap_cut')
 VALID_SUB_STYLES = ('cinema_pill', 'highlighter', 'clean_stroke')
 VALID_WATERMARK_POSITIONS = (
     'top_left',
@@ -214,7 +215,10 @@ def normalize_job(job: dict | None, engine: str) -> dict[str, Any]:
     look = str(d.get('look') or 'studio_paint').strip().lower()
     d['look'] = look if look in VALID_LOOKS else 'studio_paint'
     trans = str(d.get('transition') or 'auto').strip().lower()
-    d['transition'] = trans if trans in VALID_TRANSITIONS else 'auto'
+    if eng == 'cat_giay':
+        d['transition'] = trans if trans in VALID_PAPERCUT_TRANSITIONS else 'auto'
+    else:
+        d['transition'] = trans if trans in VALID_TRANSITIONS else 'auto'
     sub = str(d.get('sub_style') or 'cinema_pill').strip().lower()
     d['sub_style'] = sub if sub in VALID_SUB_STYLES else 'cinema_pill'
     d['show_brand'] = d.get('show_brand', True) is not False

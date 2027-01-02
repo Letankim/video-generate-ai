@@ -2610,16 +2610,17 @@ Hướng dẫn chọn shot_id khớp nội dung:
 - Hội thoại 2 vai: card-flip-reveal
 - Kết màn / CTA tương tác: logo-shrink-wordmark-lockup (ghi lời kêu gọi vào \`số liệu:\`, VD \`số liệu: BÌNH LUẬN Ý KIẾN\`).`
             : engine === 'cat_giay'
-            ? `Định dạng kịch bản CẮT GIẤY STUDIO (8 đến 14 cảnh ngắn dồn dập, hài hước đời thường, 100% tiếng Việt):
-TIÊU ĐỀ: <Tiêu đề hấp dẫn>
+            ? `Định dạng kịch bản CẮT GIẤY STUDIO (6 đến 12 cảnh ngắn sáng tạo, 100% tiếng Việt, KHÔNG LẶP KHUÔN CỐ ĐỊNH):
+- Chọn 1 cấu trúc kể chuyện hợp chủ đề: Báo chí điều tra (newspaper_clip → receipt_bill → sticky_board → polaroid_collage), Số liệu trực quan (stat_counter → bar_chart → before_after → timeline_steps), Checklist thói quen (checklist_pad → before_after → sticky_board), hoặc Đối thoại hài 2 vai.
+- KHÔNG dùng trùng \`dao_cu\` quá 1 lần trong cùng video; KHÔNG lặp 2 \`mau_nhan\` hoặc 2 \`chuyen\` liên tiếp; dùng \`ban: low_ledge | floating_collage | spotlight_no_desk\` ở cảnh đạo cụ lớn để không cảnh nào cũng bị bàn gỗ che giống nhau!
+TIÊU ĐỀ: <Tiêu đề sắc nét>
 BÀN QUẦY: <quay_xuong_in | quay_tiem_tho | quay_quan_nuoc | ban_dev_tech | ban_van_phong | ban_giao_vien | quay_nha_sach | ban_bac_si | quay_tai_chinh | ban_podcast | quay_thu_ngan | ban_bep_go>
 BẢNG MÀU: <giay_kraft | bao_cu_sai_gon | muc_tau_am | xanh_gach_vintage | phim_nhua_70s | to_roi_in_luoi | giay_so_tay | dem_bang_den | thu_cong_nhat | tap_chi_hien_dai>
-NHẠC: hai_huoc
-VAI: <Tên ngắn 1> = <dev_tre | chu_tho_in | tho_may_lanh | co_ban_nuoc | nu_marketer | ceo_nam | nu_ceo | bac_si | luat_su | barista | sinh_vien_nam | sinh_vien_nu | co_giao | chu_shop | tai_xe | nong_dan | streamer | chuyen_gia_tai_chinh | dau_bep | ky_su_xay_dung | nha_thiet_ke | co_hang_xom | ong_chu_kho_tinh | be_thong_minh>
+NHẠC: <hai_huoc | cong_nghe | nhe_nhang | kich_tinh>
+VAI: <Tên A> = <dev_tre | chu_tho_in | tho_may_lanh | co_ban_nuoc | nu_marketer | ceo_nam | nu_ceo | bac_si | luat_su | barista | sinh_vien_nam | sinh_vien_nu | co_giao | chu_shop | tai_xe | nong_dan | streamer | chuyen_gia_tai_chinh | dau_bep | ky_su_xay_dung | nha_thiet_ke | co_hang_xom | ong_chu_kho_tinh | be_thong_minh>
 
-CẢNH: <bối cảnh: xuong_in, tiem_may_lanh, quan_nuoc, van_phong_dev, quan_ca_phe, lop_hoc, nha_sach, phong_kham, quay_ngan_hang, studio_podcast, cua_hang_ban_le, nha_bep, phong_toa, phong_gym, cho_viet, san_thuong_dem, nang_am, do_khung_hoang, xanh_giai_phap, xanh_mang_xa_hoi, dem_tri_tue, cam_ap_luc, xanh_ngoc_diu, vang_phat_hien> | nhan: <TIÊU ĐỀ XÉ GIẤY> | nhan2: <TÙY CHỌN> | mau_nhan: <do|den|vang|kem|xanh_la|xanh_duong|cam|tim> | chuyen: <paper_rip|paper_slide|snap_cut> | dao_cu: <none|phone_app|social_post|business_card|calendar|book_cover|diagram_callout|buttons_stack|split_debate|metaphor_icon|stat_counter|ribbon_stack|cta_outro> | noi_dung: <ý cách nhau dấu ;>
-<Tên nhân vật> (<cảm xúc: binh_thuong|vui|hoang_loan|soc|nghi_ngo|gian|do_mo_hoi|suy_ngam|tu_tin|buon|giai_thich|ngac_nhien>, <tư thế: mac_dinh|om_dau|nhun_vai|chi_tay|cam_dien_thoai|cam_danh_thiep|cam_vi_tien|cam_but_do|cam_sach|cam_ly_ca_phe|xua_tay|chong_cam>): <Lời thoại ngắn tự nhiên>
-Kết video nên dùng dao_cu: split_debate hoặc cta_outro.`
+CẢNH: <bối cảnh: xuong_in, tiem_may_lanh, quan_nuoc, van_phong_dev, quan_ca_phe, lop_hoc, nha_sach, phong_kham, quay_ngan_hang, studio_podcast, cua_hang_ban_le, nha_bep, phong_toa, phong_gym, cho_viet, san_thuong_dem, nang_am, do_khung_hoang, xanh_giai_phap, xanh_mang_xa_hoi, dem_tri_tue, cam_ap_luc, xanh_ngoc_diu, vang_phat_hien, tim_bi_an, xam_giay_bao, hong_tam_su, nau_co_dien, xanh_la_tuoi, do_gach_bao, xanh_bien_sau, kem_sang_tao> | nhan: <TIÊU ĐỀ XÉ GIẤY> | mau_nhan: <do|den|vang|kem|xanh_la|xanh_duong|cam|tim> | bo_cuc: <hero_center|left_spotlight|right_spotlight|closeup_dramatic|tilted_zine|bottom_peek> | goc_may: <ken_in|ken_out|pan_left|pan_right|punch_zoom|gentle_float> | ban: <full_counter|low_ledge|floating_collage|spotlight_no_desk> | chuyen: <auto|paper_rip|paper_rip_diag|page_curl|paper_drop|paper_slide|zoom_rip|snap_cut> | dao_cu: <none|phone_app|social_post|business_card|calendar|book_cover|diagram_callout|buttons_stack|split_debate|metaphor_icon|stat_counter|ribbon_stack|cta_outro|newspaper_clip|sticky_board|before_after|bar_chart|timeline_steps|receipt_bill|polaroid_collage|checklist_pad> | noi_dung: <ý cách nhau dấu ;>
+<Tên nhân vật hoặc KỂ> (<cảm xúc>, <tư thế>): <Lời thoại ngắn tự nhiên>`
             : engine === 'ban_tin'
             ? `Định dạng kịch bản BẢN TIN TRUYỀN HÌNH / TÀI LIỆU BÁO CHÍ:
 TIÊU ĐỀ: <Tiêu đề ngắn gọn, giật tít báo chí sắc nét>

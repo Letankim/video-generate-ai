@@ -225,14 +225,26 @@ def _concat_crossfade(chunks, sr: int = 44100, fade_ms: float = 18.0) -> np.ndar
 
 
 _PHAT_AM_CACHE = None
+_PHAT_AM_CS_KEYS = None
+
+
+def _is_case_sensitive_acronym(ks: str) -> bool:
+    """True cho từ viết tắt in HOA ngắn (<= 4 ký tự, có chữ cái): AI, UI, UX, OT, CV, API, CEO, VIP, D-2, D-4...
+    Tránh khớp nhầm với từ tiếng Việt thường như 'ai', 'Ai', 'ui', 'Ui'."""
+    s = str(ks or '').strip()
+    if not s:
+        return False
+    has_alpha = any(c.isalpha() for c in s)
+    return has_alpha and len(s) <= 4 and s == s.upper()
 
 
 def _load_phat_am_rules():
     """Tải từ điển phát âm Anh-Việt (phat_am.json) sắp xếp khóa dài trước, biên Unicode an toàn."""
-    global _PHAT_AM_CACHE
+    global _PHAT_AM_CACHE, _PHAT_AM_CS_KEYS
     if _PHAT_AM_CACHE is not None:
         return _PHAT_AM_CACHE
     rules = []
+    cs_keys = set()
     cfg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'phat_am.json')
     if os.path.isfile(cfg_path):
         try:
@@ -245,14 +257,39 @@ def _load_phat_am_rules():
                     vs = str(v or '').strip()
                     if not ks or not vs:
                         continue
-                    # Từ viết tắt ngắn <= 2 ký tự (AI, UI, UX, OT, CV) bắt buộc khớp HOA đúng tránh đè từ Việt ('ai')
-                    flags = 0 if (len(ks) <= 2 and ks.isupper()) else re.I
+                    is_cs = _is_case_sensitive_acronym(ks)
+                    if is_cs:
+                        cs_keys.add(ks.lower())
+                    # Từ viết tắt HOA ngắn (<= 4 ký tự: AI, UI, UX, OT, CV, API, CEO, VIP...) bắt buộc khớp HOA đúng
+                    flags = 0 if is_cs else re.I
                     rx = re.compile(rf'(?<![0-9A-Za-zÀ-ỹ]){re.escape(ks)}(?![0-9A-Za-zÀ-ỹ])', flags)
                     rules.append((rx, vs))
         except Exception:
             pass
+    _PHAT_AM_CS_KEYS = cs_keys
     _PHAT_AM_CACHE = rules
     return rules
+
+
+def filter_vina_words_map(phat_am_map) -> dict:
+    """Lọc từ điển phát âm trước khi gửi sang Rust vina-tts POST /v1/words (vốn khớp KHÔNG phân biệt HOA/thường).
+    Loại bỏ mọi từ viết tắt ngắn <= 4 ký tự hoặc trùng danh sách case-sensitive (ai, ui, ux, ot, cv, api, ceo, vip...)
+    vì Python chuan_hoa_phat_am() đã thay thế đúng HOA/thường trước khi gửi văn bản cho vina-tts."""
+    if not isinstance(phat_am_map, dict):
+        return {}
+    _load_phat_am_rules()
+    cs_keys = _PHAT_AM_CS_KEYS or set()
+    safe = {}
+    for k, v in phat_am_map.items():
+        ks = str(k or '').strip()
+        vs = str(v or '').strip()
+        if not ks or not vs:
+            continue
+        kl = ks.lower()
+        if kl in cs_keys or _is_case_sensitive_acronym(ks) or len(ks) <= 3:
+            continue
+        safe[ks] = vs
+    return safe
 
 
 def chuan_hoa_phat_am(text: str) -> str:
@@ -3015,21 +3052,18 @@ def doc_vina_batch(
             if not healthy:
                 raise RuntimeError('Hết thời gian chờ vina-tts serve khởi động (/health).')
 
-        # Đồng bộ từ điển phát âm (best-effort)
-        if isinstance(phat_am_map, dict):
-            for wk, wv in phat_am_map.items():
-                wk_s, wv_s = str(wk or '').strip(), str(wv or '').strip()
-                if not wk_s or not wv_s:
-                    continue
-                try:
-                    _http_json(
-                        f'{srv_url}/v1/words',
-                        method='POST',
-                        payload={'word': wk_s, 'text': wv_s},
-                        timeout=5.0,
-                    )
-                except Exception:
-                    pass
+        # Đồng bộ từ điển phát âm (best-effort, đã lọc từ viết tắt ngắn/case-sensitive tránh đè từ Việt trên vina-tts)
+        safe_words = filter_vina_words_map(phat_am_map)
+        for wk_s, wv_s in safe_words.items():
+            try:
+                _http_json(
+                    f'{srv_url}/v1/words',
+                    method='POST',
+                    payload={'word': wk_s, 'text': wv_s},
+                    timeout=5.0,
+                )
+            except Exception:
+                pass
 
         # Đăng ký giọng nhân bản (nếu có ref_audio); tự chọn cửa sổ vàng <= 7.8s nếu mẫu dài hơn ngưỡng
         for it in items:
@@ -4402,21 +4436,18 @@ def doc_vina_continuous_essay(
             if not healthy:
                 raise RuntimeError('Hết thời gian chờ vina-tts serve khởi động (/health).')
 
-        # Đồng bộ từ điển phát âm (best-effort)
-        if isinstance(phat_am_map, dict):
-            for wk, wv in phat_am_map.items():
-                wk_s, wv_s = str(wk or '').strip(), str(wv or '').strip()
-                if not wk_s or not wv_s:
-                    continue
-                try:
-                    _http_json(
-                        f'{srv_url}/v1/words',
-                        method='POST',
-                        payload={'word': wk_s, 'text': wv_s},
-                        timeout=5.0,
-                    )
-                except Exception:
-                    pass
+        # Đồng bộ từ điển phát âm (best-effort, đã lọc từ viết tắt ngắn/case-sensitive tránh đè từ Việt trên vina-tts)
+        safe_words = filter_vina_words_map(phat_am_map)
+        for wk_s, wv_s in safe_words.items():
+            try:
+                _http_json(
+                    f'{srv_url}/v1/words',
+                    method='POST',
+                    payload={'word': wk_s, 'text': wv_s},
+                    timeout=5.0,
+                )
+            except Exception:
+                pass
 
         is_clone = False
         ref_sig = None

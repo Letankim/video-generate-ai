@@ -29,15 +29,27 @@ def log(*a): print(*a, flush=True)
 def phat_am():
     try: d = json.load(open(os.path.join(GOC, 'engine', 'phat_am.json'), encoding='utf-8'))
     except Exception: d = {}
-    mp = {k.strip().lower(): v.strip() for k, v in d.items() if k.strip() and v.strip()}
-    rx = re.compile(r'(?<!\w)(' + '|'.join(re.escape(k) for k in sorted(mp, key=len, reverse=True)) + r')(?!\w)', re.I) if mp else None
-    return rx, mp
+    eng_dir = os.path.join(GOC, 'engine')
+    if eng_dir not in sys.path:
+        sys.path.insert(0, eng_dir)
+    try:
+        import giong_tu_nhien as GTN
+        safe_mp = GTN.filter_vina_words_map(d)
+    except Exception:
+        safe_mp = {
+            str(k).strip(): str(v).strip()
+            for k, v in (d.items() if isinstance(d, dict) else [])
+            if str(k).strip() and str(v).strip() and len(str(k).strip()) > 4
+        }
+    return None, safe_mp
 def sach(t, rx, mp, keep_vina_tags=False):
-    if rx: t = rx.sub(lambda m: mp.get(m.group(1).lower(), m.group(1)), t)
+    eng_dir = os.path.join(GOC, 'engine')
+    if eng_dir not in sys.path:
+        sys.path.insert(0, eng_dir)
+    import giong_tu_nhien as GTN
+    t = GTN.chuan_hoa_phat_am(t)
     t = re.sub(r'(\d)\.(\d{3})(?!\d)', r'\1\2', t); t = re.sub(r'(\d)\.(\d{3})(?!\d)', r'\1\2', t)
     t = re.sub(r'(\d)\s*%', r'\1 phần trăm', t); t = re.sub(r'(\d)\s*[–-]\s*(\d)', r'\1 đến \2', t)
-    sys.path.insert(0, os.path.join(GOC, 'engine'))
-    import giong_tu_nhien as GTN
     if keep_vina_tags:
         saved = []
         keep_rx = re.compile(

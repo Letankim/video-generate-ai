@@ -437,7 +437,7 @@ export function validateStoryScript(script: string, musicKey: string): Validatio
       if (!allMatchKeysNorm.some((k) => k && (sc.includes(k) || k.includes(sc)))) {
         warnings.push(`Dòng ${idx + 1}: cảnh "${m[1].trim()}" được máy tự chọn bối cảnh gần nhất — kiểm tra Kho bối cảnh 2D nếu muốn đổi.`);
       }
-    } else if (/^(KỂ|[^:(]{1,25}\s*(?:\([^)]*\))?)\s*:/i.test(l) && !/^(NHẠC|BẢNG|SO SÁNH|HÓA ĐƠN|HOÁ ĐƠN|THẺ|ĐÁ RƠI|LỊCH|NGÃ RẼ|BẬC THANG|DANH SÁCH|BIỂU ĐỒ|MỐC|CÂN BẰNG|VÒNG TRÒN|PHỄU|TRÍCH DẪN|TIN NHẮN|KIM TỰ THÁP|ĐỒNG HỒ|SƠ ĐỒ|CHỮ|KHUNG|HẤT ĐÁ)/i.test(l)) {
+    } else if (/^(KỂ|[^:(]{1,25}\s*(?:\([^)]*\))?)\s*:/i.test(l) && !/^(NHẠC|BẢNG|SO SÁNH|HÓA ĐƠN|HOÁ ĐƠN|THẺ|ĐÁ RƠI|LỊCH|NGÃ RẼ|BẬC THANG|DANH SÁCH|BIỂU ĐỒ|MỐC|CÂN BẰNG|VÒNG TRÒN|PHỄU|TRÍCH DẪN|TIN NHẮN|KIM TỰ THÁP|ĐỒNG HỒ|SƠ ĐỒ|ĐIỆN THOẠI|NHÂN HÓA|NHÂN HOÁ|PHÁT SÓNG|MẶT CẮT|BÓNG NGHĨ|HỎI ĐÁP|CHỮ|KHUNG|HẤT ĐÁ)/i.test(l)) {
       spokenLines++;
     }
   });

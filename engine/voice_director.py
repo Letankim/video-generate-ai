@@ -611,15 +611,12 @@ def synthesize_primed_continuous(
             if not healthy:
                 raise RuntimeError("Hết thời gian chờ vina-tts serve khởi động (/health).")
 
-        if isinstance(phat_am_map, dict):
-            for wk, wv in phat_am_map.items():
-                wk_s, wv_s = str(wk or "").strip(), str(wv or "").strip()
-                if not wk_s or not wv_s:
-                    continue
-                try:
-                    GTN._http_json(f"{srv_url}/v1/words", method="POST", payload={"word": wk_s, "text": wv_s}, timeout=5.0)
-                except Exception:
-                    pass
+        safe_words = GTN.filter_vina_words_map(phat_am_map)
+        for wk_s, wv_s in safe_words.items():
+            try:
+                GTN._http_json(f"{srv_url}/v1/words", method="POST", payload={"word": wk_s, "text": wv_s}, timeout=5.0)
+            except Exception:
+                pass
 
         is_clone = False
         voice_name = str(voice or "").strip() or "Đức Trí"
