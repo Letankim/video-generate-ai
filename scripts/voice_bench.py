@@ -298,6 +298,7 @@ def run_real_bench(out_dir: Path, voice_arg: str) -> list[dict[str, Any]]:
                     scenes, beat_meta, ow,
                     voice=chosen_voice, ref_audio=ref_audio,
                     speed=1.08, base_url=srv_url, acting_style=item["style"],
+                    pause_scale=0.62,
                 )
                 pcm = res["pcm"]
                 osr = res["sr"]
@@ -315,7 +316,7 @@ def run_real_bench(out_dir: Path, voice_arg: str) -> list[dict[str, Any]]:
                         scenes, beat_meta, pw_wav,
                         voice=chosen_voice, ref_audio=ref_audio,
                         speed=1.08, base_url=srv_url, acting_style=item["style"],
-                        sr=osr,
+                        sr=osr, pause_scale=0.62,
                     )
                     pw_pcm = pw_res["pcm"]
                     pw_sr = pw_res["sr"]

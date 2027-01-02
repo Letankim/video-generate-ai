@@ -2546,7 +2546,7 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
                 sr=SR,
                 phat_am_map=pa_map,
                 acting_style=voice_style,
-                pause_scale=0.94,
+                pause_scale=0.62,
             )
             continuous_pcm = essay_res['pcm']
             dur_voice = float(essay_res['duration'])
@@ -2576,7 +2576,8 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
                 scenes[-1]['t1'] = round(total_s, 3)
             log(
                 f"[Triết Lý] tổng hợp liền mạch (Vina-TTS · {voice} · {voice_style}) -> {dur_voice:.1f}s "
-                f"| vá {essay_res.get('patched_scenes', 0)} cảnh "
+                f"| re-roll {essay_res.get('rerolled_essays', 0)} bài "
+                f"| kẹp lặng {essay_res.get('gaps_clamped', 0)} chỗ "
                 f"| F0 spread {essay_res.get('f0_spread_before_st', 0.0):.2f}->{essay_res.get('f0_spread_after_st', 0.0):.2f}st "
                 f"| hi_mi spread {essay_res.get('hi_mi_spread_after_db', 0.0):.2f}dB"
             )

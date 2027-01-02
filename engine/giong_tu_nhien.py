@@ -1913,7 +1913,7 @@ def compress_long_internal_pauses(
         return x
     first_a, last_a = int(active_idx[0]), int(active_idx[-1])
     head_s = max(0, first_a * win - int(round(0.035 * sr)))
-    tail_s = min(x.size, (last_a + 1) * win + int(round(0.055 * sr)))
+    tail_s = min(x.size, (last_a + 1) * win + int(round(0.075 * sr)))
     if tail_s - head_s > int(sr * 0.22):
         x = x[head_s:tail_s]
         win, is_active = _speech_activity_mask_float(x, sr)
@@ -4228,6 +4228,106 @@ def _inter_scene_pause_s(para_text: str, eff_speed: float = 1.0, is_before_closi
     return round(base / spd_div, 3)
 
 
+def _clamp_long_dead_gaps(
+    pcm: np.ndarray,
+    sr: int,
+    segments: list | None = None,
+    max_gap_s: float = 0.72,
+    target_gap_s: float = 0.34,
+) -> tuple[np.ndarray, list, int]:
+    """Rút ngắn riêng các khoảng lặng bất thường (> max_gap_s) giữa bài đọc về target_gap_s bằng crossfade cosine 40ms.
+
+    Đồng thời dịch chuyển chính xác mốc `start`/`end` của `segments` nằm sau mỗi chỗ rút để phụ đề & cảnh giữ 0ms đồng bộ.
+    Trả về `(cleaned_pcm, shifted_segments, gaps_clamped_count)`.
+    """
+    x = np.asarray(pcm, dtype=np.float32).flatten()
+    segs_in = list(segments or [])
+    if x.size < max(128, int(sr * (max_gap_s + 0.2))) or sr <= 0:
+        return x, segs_in, 0
+
+    win, is_active = _speech_activity_mask_float(x, sr)
+    active_idx = np.flatnonzero(is_active)
+    if active_idx.size < 2:
+        return x, segs_in, 0
+
+    first_a, last_a = int(active_idx[0]), int(active_idx[-1])
+    min_run_frames = max(16, int(round(float(max_gap_s) * sr / float(win))))
+    keep_half_frames = max(4, int(round((float(target_gap_s) * 0.5) * sr / float(win))))
+    xfade_n = max(16, int(round(0.040 * sr)))
+
+    cuts: list[tuple[int, int]] = []
+    i = first_a + 1
+    while i < last_a:
+        if not is_active[i]:
+            j = i
+            while j < last_a and not is_active[j]:
+                j += 1
+            if (j - i) > min_run_frames:
+                s_start = (i + keep_half_frames) * win
+                s_end = (j - keep_half_frames) * win
+                if s_end - s_start > xfade_n * 2:
+                    cuts.append((s_start, s_end))
+            i = j
+        else:
+            i += 1
+
+    if not cuts:
+        return x, segs_in, 0
+
+    out_chunks: list[np.ndarray] = []
+    cut_shifts: list[tuple[float, float, float]] = []  # (orig_start_s, orig_end_s, removed_s)
+    cursor = 0
+    for s_start, s_end in cuts:
+        if s_start > cursor:
+            out_chunks.append(x[cursor:s_start])
+        a_end = min(x.size, s_start + xfade_n)
+        b_start = max(0, s_end - xfade_n)
+        n_ov = min(a_end - s_start, s_end - b_start)
+        if n_ov > 4:
+            fade_out = 0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, n_ov, dtype=np.float32)))
+            fade_in = 1.0 - fade_out
+            blend = x[s_start : s_start + n_ov] * fade_out + x[s_end - n_ov : s_end] * fade_in
+            out_chunks.append(blend.astype(np.float32))
+            removed_n = (s_end - s_start) - n_ov
+        else:
+            removed_n = s_end - s_start
+        cut_shifts.append((s_start / float(sr), s_end / float(sr), removed_n / float(sr)))
+        cursor = s_end
+    if cursor < x.size:
+        out_chunks.append(x[cursor:])
+
+    cleaned = np.concatenate(out_chunks).astype(np.float32) if out_chunks else x
+    new_dur = cleaned.size / float(sr)
+
+    def _map_t(t_val: float) -> float:
+        rem = 0.0
+        for cs, ce, rm in cut_shifts:
+            if t_val >= ce:
+                rem += rm
+            elif t_val > cs:
+                return max(0.0, min(new_dur, cs - rem))
+            else:
+                break
+        return max(0.0, min(new_dur, t_val - rem))
+
+    shifted_segs = []
+    for sg in segs_in:
+        if not isinstance(sg, dict):
+            continue
+        try:
+            st = float(sg.get('start', 0.0))
+            en = float(sg.get('end', st))
+        except (TypeError, ValueError):
+            shifted_segs.append(dict(sg))
+            continue
+        ns = _map_t(st)
+        ne = _map_t(en)
+        if ne <= ns:
+            ne = min(new_dur, ns + 0.04)
+        shifted_segs.append({**sg, 'start': round(ns, 4), 'end': round(ne, 4)})
+    return cleaned, shifted_segs, len(cuts)
+
+
 def doc_vina_continuous_essay(
     scene_paragraphs: list,
     scene_beats_meta: list,
@@ -4240,7 +4340,7 @@ def doc_vina_continuous_essay(
     phat_am_map=None,
     base_url: str = None,
     acting_style: str = 'midnight_essay',
-    pause_scale: float = 0.94,
+    pause_scale: float = 0.65,
 ) -> dict:
     """Tổng hợp TOÀN BỘ bài luận Triết Lý trong **1 lượt gọi duy nhất** (`POST /v1/audio/subtitled`):
     - Giữ 100% một giọng, một hơi thở, một mạch cảm xúc liên tục từ đầu đến cuối video.
@@ -4362,36 +4462,41 @@ def doc_vina_continuous_essay(
         eff_top_k = 10 if is_clone else 12
         eff_top_p = 0.78 if is_clone else 0.82
         eff_rep = 1.16
-        pl = {
-            'input': full_script,
-            'voice': voice_name,
-            'speed': eff_speed,
-            'temperature': eff_temp,
-            'top_k': eff_top_k,
-            'top_p': eff_top_p,
-            'repetition_penalty': eff_rep,
-            'pause': round(max(0.35, min(1.5, float(pause_scale or 0.94))), 3),
-            'loudness': -16.0,
-            'seed': voice_seed,
-            'response_format': 'wav',
-            'sample_rate': 48000,
-        }
-        raw_resp, st_code = _http_json(
-            f'{srv_url}/v1/audio/subtitled',
-            method='POST',
-            payload=pl,
-            timeout=180.0,
-        )
-        if st_code != 200 or not raw_resp:
-            raise RuntimeError(f'vina-tts /v1/audio/subtitled lỗi HTTP {st_code}')
-        data = json.loads(raw_resp.decode('utf-8'))
-        audio_b64 = data.get('audio') or ''
-        if not audio_b64:
-            raise RuntimeError('vina-tts /v1/audio/subtitled không trả về dữ liệu audio.')
-        wav_bytes = base64.b64decode(audio_b64)
-        if len(wav_bytes) < 200:
-            raise RuntimeError('vina-tts /v1/audio/subtitled trả về audio quá ngắn.')
-        segs = list(data.get('segments') or [])
+        eff_pause = round(max(0.35, min(1.20, float(pause_scale or 0.65))), 3)
+
+        def _request_full_essay(cand_seed: int) -> tuple[bytes, list]:
+            pl_req = {
+                'input': full_script,
+                'voice': voice_name,
+                'speed': eff_speed,
+                'temperature': eff_temp,
+                'top_k': eff_top_k,
+                'top_p': eff_top_p,
+                'repetition_penalty': eff_rep,
+                'pause': eff_pause,
+                'loudness': -16.0,
+                'seed': int(cand_seed),
+                'response_format': 'wav',
+                'sample_rate': 48000,
+            }
+            raw_r, st_c = _http_json(
+                f'{srv_url}/v1/audio/subtitled',
+                method='POST',
+                payload=pl_req,
+                timeout=180.0,
+            )
+            if st_c != 200 or not raw_r:
+                raise RuntimeError(f'vina-tts /v1/audio/subtitled lỗi HTTP {st_c}')
+            d_obj = json.loads(raw_r.decode('utf-8'))
+            a_b64 = d_obj.get('audio') or ''
+            if not a_b64:
+                raise RuntimeError('vina-tts /v1/audio/subtitled không trả về dữ liệu audio.')
+            wb = base64.b64decode(a_b64)
+            if len(wb) < 200:
+                raise RuntimeError('vina-tts /v1/audio/subtitled trả về audio quá ngắn.')
+            return wb, list(d_obj.get('segments') or [])
+
+        wav_bytes, segs = _request_full_essay(voice_seed)
 
         fd, raw_wav = tempfile.mkstemp(prefix='vina_essay_', suffix='.wav')
         os.close(fd)
@@ -4399,372 +4504,178 @@ def doc_vina_continuous_essay(
         with open(raw_wav, 'wb') as fh:
             fh.write(wav_bytes)
 
-        # Pass 2: Khóa Đồng Nhất Tuyệt Đối 6 Lớp (Closed-Loop) cho MỌI giọng (cả clone lẫn preset)
+        # Pass 2: Kiến trúc 100% liền mạch (KHÔNG cắt ghép từng cảnh) + Best-of-3 toàn bài + Clamp khoảng lặng chết
         patched_scenes_count = 0
-        custom_beats_timed = None
-        custom_scene_bounds = None
+        rerolled_essays = 0
+        gaps_clamped = 0
         f0_spread_before_st = 0.0
         f0_spread_after_st = 0.0
         hi_mi_spread_after_db = 0.0
         if len(cleaned_paras) >= 2:
-            raw_pcm, raw_sr = _decode_wav_bytes(wav_bytes)
-            raw_dur_s = raw_pcm.size / float(raw_sr) if raw_sr > 0 else 0.0
-            init_beats, init_bounds = align_subtitled_segments_to_beats(segs, scene_beats_meta, raw_pcm, sr=raw_sr)
-            # Lớp 2: Fallback cắt biên cảnh theo tỉ lệ âm tiết + thung lũng lặng nếu số init_bounds lệch cleaned_paras
-            if len(init_bounds) != len(cleaned_paras) and raw_dur_s > 0.4:
-                p_weights = [max(1.0, _estimate_spoken_syllables(pt)) for pt in cleaned_paras]
-                p_tot = max(1.0, sum(p_weights))
-                fb_bounds = []
-                acc_w = 0.0
-                prev_t = 0.0
-                for pi, pw in enumerate(p_weights):
-                    acc_w += pw
-                    if pi == len(p_weights) - 1:
-                        end_t = raw_dur_s
-                    else:
-                        guess_t = (acc_w / p_tot) * raw_dur_s
-                        sn = _snap_to_silence_valley(raw_pcm, raw_sr, guess_t, radius_s=0.65)
-                        end_t = max(prev_t + 0.25, min(raw_dur_s - 0.25, sn))
-                    fb_bounds.append({'si': pi, 't0': round(prev_t, 3), 't1': round(end_t, 3)})
-                    prev_t = end_t
-                init_bounds = fb_bounds
+            _vd_mod = None
+            try:
+                import voice_director as _vd_mod  # noqa: F811
+            except Exception:
+                _vd_mod = None
 
-            if len(init_bounds) == len(cleaned_paras):
-                # Neo mọi ranh giới cảnh nội bộ vào thung lũng lặng sâu nhất (không bao giờ cắt ngang âm tiết)
-                if len(init_bounds) >= 2 and raw_pcm.size > raw_sr:
-                    snapped_bounds = [dict(b) for b in init_bounds]
-                    for bi_s in range(1, len(snapped_bounds)):
-                        b_t = float(snapped_bounds[bi_s]['t0'])
-                        min_t = float(snapped_bounds[bi_s - 1]['t0']) + 0.25
-                        max_t = float(snapped_bounds[bi_s]['t1']) - 0.25
+            def _build_snapped_bounds(pcm_x: np.ndarray, sr_x: int, segs_x: list) -> list:
+                dur_x = pcm_x.size / float(sr_x) if sr_x > 0 else 0.0
+                _, b_list = align_subtitled_segments_to_beats(segs_x, scene_beats_meta, pcm_x, sr=sr_x)
+                if len(b_list) != len(cleaned_paras) and dur_x > 0.4:
+                    p_weights = [max(1.0, _estimate_spoken_syllables(pt)) for pt in cleaned_paras]
+                    p_tot = max(1.0, sum(p_weights))
+                    fb_b = []
+                    acc_w = 0.0
+                    prev_t = 0.0
+                    for pi, pw in enumerate(p_weights):
+                        acc_w += pw
+                        if pi == len(p_weights) - 1:
+                            end_t = dur_x
+                        else:
+                            guess_t = (acc_w / p_tot) * dur_x
+                            sn = _snap_to_silence_valley(pcm_x, sr_x, guess_t, radius_s=0.65)
+                            end_t = max(prev_t + 0.25, min(dur_x - 0.25, sn))
+                        fb_b.append({'si': pi, 't0': round(prev_t, 3), 't1': round(end_t, 3)})
+                        prev_t = end_t
+                    b_list = fb_b
+                if len(b_list) >= 2 and pcm_x.size > sr_x:
+                    snapped_b = [dict(b) for b in b_list]
+                    for bi_s in range(1, len(snapped_b)):
+                        b_t = float(snapped_b[bi_s]['t0'])
+                        min_t = float(snapped_b[bi_s - 1]['t0']) + 0.25
+                        max_t = float(snapped_b[bi_s]['t1']) - 0.25
                         if max_t > min_t:
-                            sn_t = float(_snap_to_silence_valley(raw_pcm, raw_sr, b_t, radius_s=0.35))
+                            sn_t = float(_snap_to_silence_valley(pcm_x, sr_x, b_t, radius_s=0.35))
                             sn_t = max(min_t, min(max_t, sn_t))
-                            snapped_bounds[bi_s - 1]['t1'] = round(sn_t, 3)
-                            snapped_bounds[bi_s]['t0'] = round(sn_t, 3)
-                    init_bounds = snapped_bounds
+                            snapped_b[bi_s - 1]['t1'] = round(sn_t, 3)
+                            snapped_b[bi_s]['t0'] = round(sn_t, 3)
+                    b_list = snapped_b
+                return b_list
 
-                sc_pcms = []
-                sc_sigs = []
-                for sb in init_bounds:
-                    i0 = max(0, min(raw_pcm.size, int(round(float(sb['t0']) * raw_sr))))
-                    i1 = max(i0, min(raw_pcm.size, int(round(float(sb['t1']) * raw_sr))))
-                    sl = raw_pcm[i0:i1].copy()
-                    sc_pcms.append(sl)
-                    sc_sigs.append(measure_voice_acoustic_signature(sl, sr=raw_sr))
-
-                init_f0s = [s['f0_hz'] for s in sc_sigs if s and math.isfinite(_finite_float(s.get('f0_hz'))) and 75.0 <= s['f0_hz'] <= 310.0]
-                if len(init_f0s) >= 2:
-                    f0_spread_before_st = round(12.0 * math.log2(max(init_f0s) / min(init_f0s)), 2)
-
-                # Lớp 3: Neo giọng theo trung vị các cảnh (KHÔNG dịch cao độ để bảo toàn thanh điệu tiếng Việt)
-                eff_ref_w = 0.22 if len(cleaned_paras) >= 3 else (0.45 if is_clone else 0.30)
-                sc_hms = compute_batch_voice_harmonization(
-                    sc_sigs,
-                    target_f0_deadband_st=1.2,
-                    max_pitch_st=0.0,
-                    f0_pull=0.0,
-                    low_deadband_db=1.2,
-                    max_low_db=1.2,
-                    low_pull=0.45,
-                    mid_deadband_db=1.2,
-                    max_mid_db=1.2,
-                    mid_pull=0.45,
-                    tilt_deadband_db=1.2,
-                    max_tilt_db=1.2,
-                    tilt_pull=0.45,
-                    ref_signature=ref_sig,
-                    ref_weight=eff_ref_w,
-                )
-                anchor = {
-                    'anchor_f0': sc_hms[0]['anchor_f0'],
-                    'anchor_low': sc_hms[0]['anchor_low'],
-                    'anchor_mid': sc_hms[0]['anchor_mid'],
-                    'anchor_tilt': sc_hms[0]['anchor_tilt'],
+            def _eval_essay_candidate(wb_c: bytes, segs_c: list) -> dict:
+                pcm_c, sr_c = _decode_wav_bytes(wb_c)
+                b_c = _build_snapped_bounds(pcm_c, sr_c, segs_c)
+                sc_pcms_c = []
+                sc_sigs_c = []
+                for sb_c in b_c:
+                    i0 = max(0, min(pcm_c.size, int(round(float(sb_c['t0']) * sr_c))))
+                    i1 = max(i0, min(pcm_c.size, int(round(float(sb_c['t1']) * sr_c))))
+                    sl_c = pcm_c[i0:i1]
+                    sc_pcms_c.append(sl_c)
+                    sc_sigs_c.append(measure_voice_acoustic_signature(sl_c, sr=sr_c))
+                f0s_c = [
+                    float(s['f0_hz']) for s in sc_sigs_c
+                    if s and math.isfinite(_finite_float(s.get('f0_hz'))) and 75.0 <= float(s['f0_hz']) <= 310.0
+                ]
+                f0_sp = round(12.0 * math.log2(max(f0s_c) / min(f0s_c)), 2) if len(f0s_c) >= 2 else 0.0
+                his_c = [_finite_float(s.get('hi_mi_db')) for s in sc_sigs_c if s and math.isfinite(_finite_float(s.get('hi_mi_db')))]
+                spec_sp = round(max(his_c) - min(his_c), 2) if len(his_c) >= 2 else 0.0
+                rms_c = [_active_speech_rms(sl_c, sr_c) for sl_c in sc_pcms_c]
+                v_rms_c = [rv for rv in rms_c if rv > 0.01]
+                rms_sp = (20.0 * math.log10(max(v_rms_c) / min(v_rms_c))) if len(v_rms_c) >= 2 else 0.0
+                min_sim = 1.0
+                if _vd_mod is not None and len(sc_pcms_c) >= 2:
+                    try:
+                        embs_c = [_vd_mod.extract_speaker_embedding(sl_c, sr_c) for sl_c in sc_pcms_c if sl_c.size >= max(320, sr_c // 12)]
+                        if len(embs_c) >= 2:
+                            cent_c = _vd_mod.compute_centroid_embedding(embs_c, ref_embedding=None)
+                            min_sim = min(_vd_mod.cosine_similarity(e_c, cent_c) for e_c in embs_c)
+                    except Exception:
+                        min_sim = 1.0
+                cost = f0_sp * 0.6 + (1.0 - min_sim) * 8.0 + spec_sp * 0.25
+                return {
+                    'wav_bytes': wb_c,
+                    'pcm': pcm_c,
+                    'sr': sr_c,
+                    'segs': segs_c,
+                    'bounds': b_c,
+                    'sc_sigs': sc_sigs_c,
+                    'sc_rms': rms_c,
+                    'valid_rms': v_rms_c,
+                    'f0_spread_st': f0_sp,
+                    'spec_spread_db': spec_sp,
+                    'rms_spread_db': rms_sp,
+                    'min_emb_sim': min_sim,
+                    'cost': cost,
                 }
 
-                # Lớp 4: Vá cục bộ Best-of-5 bằng sampling tự nhiên (CHỈ khi lệch mạnh F0/âm sắc/embedding)
-                patch_f0_thr = 1.25
-                patch_sp_thr = 1.80
-                patch_temp = eff_temp
-                patch_top_k = eff_top_k
-                patch_top_p = eff_top_p
-                _vd_mod = None
-                _sc_embs = None
-                _emb_centroid = None
-                try:
-                    import voice_director as _vd_mod  # noqa: F811
-                    _sc_embs = [_vd_mod.extract_speaker_embedding(sl_e, raw_sr) for sl_e in sc_pcms]
-                    # Compare each scene against the program's own median voice (avoids re-rolling all scenes due to mic/room mismatch with ref_audio)
-                    _emb_centroid = _vd_mod.compute_centroid_embedding(_sc_embs, ref_embedding=None)
-                except Exception:
-                    _vd_mod = None
+            best_ev = _eval_essay_candidate(wav_bytes, segs)
+            f0_spread_before_st = best_ev['f0_spread_st']
 
-                for idx_s, p_txt in enumerate(cleaned_paras):
-                    f0_e, sp_e, best_sc = voice_acoustic_drift(sc_sigs[idx_s], anchor)
-                    emb_sim = (
-                        _vd_mod.cosine_similarity(_sc_embs[idx_s], _emb_centroid)
-                        if (_vd_mod is not None and _sc_embs is not None and _emb_centroid is not None)
-                        else 1.0
-                    )
-                    if f0_e <= patch_f0_thr and sp_e <= patch_sp_thr and emb_sim >= 0.82:
+            if best_ev['f0_spread_st'] > 2.20 or best_ev['min_emb_sim'] < 0.80:
+                for k_r in (1, 2):
+                    try:
+                        wb_k, segs_k = _request_full_essay(voice_seed + 137 * k_r)
+                        ev_k = _eval_essay_candidate(wb_k, segs_k)
+                        rerolled_essays += 1
+                        if ev_k['cost'] < best_ev['cost']:
+                            best_ev = ev_k
+                        if best_ev['f0_spread_st'] <= 2.20 and best_ev['min_emb_sim'] >= 0.80:
+                            break
+                    except Exception:
                         continue
-                    best_pcm = None
-                    best_sig = sc_sigs[idx_s]
-                    best_sim = emb_sim
-                    for k in (1, 2, 3, 4, 5):
-                        cand_seed = voice_seed + 137 * k
-                        pl_s = {
-                            'input': p_txt,
-                            'voice': voice_name,
-                            'speed': eff_speed,
-                            'temperature': patch_temp,
-                            'top_k': patch_top_k,
-                            'top_p': patch_top_p,
-                            'repetition_penalty': eff_rep,
-                            'loudness': -16.0,
-                            'seed': cand_seed,
-                            'response_format': 'wav',
-                            'sample_rate': raw_sr,
-                        }
-                        try:
-                            wb_s, st_s = _http_json(
-                                f'{srv_url}/v1/audio/speech',
-                                method='POST',
-                                payload=pl_s,
-                                timeout=120.0,
-                            )
-                            if st_s != 200 or len(wb_s) < 200:
-                                continue
-                            c_raw, c_sr = _decode_wav_bytes(wb_s)
-                            if c_raw.size < int(c_sr * 0.15):
-                                continue
-                            if c_sr != raw_sr:
-                                from scipy.signal import resample_poly
-                                g_r = math.gcd(int(c_sr), int(raw_sr))
-                                c_raw = resample_poly(c_raw, int(raw_sr) // g_r, int(c_sr) // g_r).astype(np.float32)
-                            c_comp = compress_long_internal_pauses(c_raw, raw_sr, max_pause_s=0.45, target_pause_s=0.22)
-                            c_sig = measure_voice_acoustic_signature(c_comp, sr=raw_sr)
-                            cf0_e, csp_e, c_sc = voice_acoustic_drift(c_sig, anchor)
-                            c_sim = best_sim
-                            if _vd_mod is not None and _emb_centroid is not None:
-                                c_emb = _vd_mod.extract_speaker_embedding(c_comp, raw_sr)
-                                c_sim = _vd_mod.cosine_similarity(c_emb, _emb_centroid)
-                                c_sc += max(0.0, 1.0 - c_sim) * 4.0
-                            if c_sc < best_sc:
-                                best_sc = c_sc
-                                best_pcm = c_comp
-                                best_sig = c_sig
-                                best_sim = c_sim
-                            if cf0_e <= 0.75 and csp_e <= 1.20 and c_sim >= 0.82:
-                                break
-                        except Exception:
-                            continue
-                    if best_pcm is not None:
-                        sc_pcms[idx_s] = best_pcm
-                        sc_sigs[idx_s] = best_sig
-                        patched_scenes_count += 1
 
-                # Lớp 5: EQ vi chỉnh siêu nhẹ — KHÔNG dịch cao độ (max_pitch_st=0), KHÔNG atempo, KHÔNG vòng warp thứ 2
-                final_hms = compute_batch_voice_harmonization(
-                    sc_sigs,
-                    target_f0_deadband_st=1.2,
-                    max_pitch_st=0.0,
-                    f0_pull=0.0,
-                    low_deadband_db=1.2,
-                    max_low_db=1.2,
-                    low_pull=0.45,
-                    mid_deadband_db=1.2,
-                    max_mid_db=1.2,
-                    mid_pull=0.45,
-                    tilt_deadband_db=1.2,
-                    max_tilt_db=1.2,
-                    tilt_pull=0.45,
-                    ref_signature=ref_sig,
-                    ref_weight=eff_ref_w,
-                )
-                # Lớp 6: Kiểm tra độ lệch âm lượng chủ động (RMS > 0.35 dB); giữ nguyên nhịp tự nhiên (không kéo atempo)
-                sc_rms_raw = [_active_speech_rms(spcm, raw_sr) for spcm in sc_pcms]
+            raw_pcm = best_ev['pcm']
+            raw_sr = best_ev['sr']
+            segs = best_ev['segs']
+
+            # Rút ngắn riêng các khoảng lặng chết bất thường (> 0.72s -> 0.34s) bằng crossfade 40ms và dịch chuyển segs chính xác
+            raw_pcm, segs, gaps_clamped = _clamp_long_dead_gaps(raw_pcm, raw_sr, segs, max_gap_s=0.72, target_gap_s=0.34)
+            init_bounds = _build_snapped_bounds(raw_pcm, raw_sr, segs) if gaps_clamped > 0 else best_ev['bounds']
+            if gaps_clamped > 0 and len(init_bounds) == len(cleaned_paras):
+                sc_rms_raw = [
+                    _active_speech_rms(
+                        raw_pcm[max(0, min(raw_pcm.size, int(round(float(sb_g['t0']) * raw_sr)))) : max(0, min(raw_pcm.size, int(round(float(sb_g['t1']) * raw_sr))))],
+                        raw_sr,
+                    )
+                    for sb_g in init_bounds
+                ]
                 valid_rms = [rv for rv in sc_rms_raw if rv > 0.01]
                 rms_spread_db = (20.0 * math.log10(max(valid_rms) / min(valid_rms))) if len(valid_rms) >= 2 else 0.0
-                sc_cts = [1.0] * len(sc_pcms)
-                needs_dsp = any(
-                    abs(h['low_eq_db']) >= 0.25 or abs(h['mid_eq_db']) >= 0.25 or abs(h['tilt_db']) >= 0.25
-                    for h in final_hms
-                )
-                needs_rms = rms_spread_db > 0.35
+            else:
+                sc_rms_raw = best_ev['sc_rms']
+                valid_rms = best_ev['valid_rms']
+                rms_spread_db = best_ev['rms_spread_db']
 
-                if patched_scenes_count == 0:
-                    # Trường hợp A (chuẩn liền mạch 100%): KHÔNG cắt ghép lại raw_pcm — giữ trọn hơi thở liên tục của Vina-TTS
-                    if needs_rms and valid_rms:
-                        target_rms = float(np.clip(float(np.median(valid_rms)), 0.10, 0.22))
-                        sc_gains = [
-                            max(0.70, min(1.45, target_rms / rv)) if rv > 0.01 else 1.0
-                            for rv in sc_rms_raw
-                        ]
-                        gain_env = np.ones(raw_pcm.size, dtype=np.float32)
-                        for idx_g, (sb_g, gv) in enumerate(zip(init_bounds, sc_gains)):
-                            i0 = max(0, min(raw_pcm.size, int(round(float(sb_g['t0']) * raw_sr))))
-                            i1 = max(i0, min(raw_pcm.size, int(round(float(sb_g['t1']) * raw_sr))))
-                            gain_env[i0:i1] = float(gv)
-                        half_ramp = int(round(0.125 * raw_sr))  # 0.25s cosine ramp across each scene boundary
-                        for bi_g in range(1, len(init_bounds)):
-                            center = max(0, min(raw_pcm.size, int(round(float(init_bounds[bi_g]['t0']) * raw_sr))))
-                            g_l = float(sc_gains[bi_g - 1])
-                            g_r = float(sc_gains[bi_g])
-                            if abs(g_r - g_l) < 1e-3:
-                                continue
-                            r0 = max(0, center - half_ramp)
-                            r1 = min(raw_pcm.size, center + half_ramp)
-                            if r1 - r0 >= 4:
-                                w_cos = 0.5 * (1.0 - np.cos(np.linspace(0.0, math.pi, r1 - r0, dtype=np.float32)))
-                                gain_env[r0:r1] = g_l + (g_r - g_l) * w_cos
-                        adj_full = (raw_pcm * gain_env).astype(np.float32)
-                        pk_full = float(np.max(np.abs(adj_full))) if adj_full.size else 0.0
-                        if pk_full > 0.92:
-                            adj_full = adj_full * (0.92 / pk_full)
-                        _write_pcm16_wav(raw_wav, adj_full, raw_sr)
-                    f0_spread_after_st = f0_spread_before_st
-                    init_his = [_finite_float(s.get('hi_mi_db')) for s in sc_sigs if s and math.isfinite(_finite_float(s.get('hi_mi_db')))]
-                    if len(init_his) >= 2:
-                        hi_mi_spread_after_db = round(max(init_his) - min(init_his), 2)
-                else:
-                    # Trường hợp B (hiếm: có cảnh lỗi phải vá lại): cắt viền mềm & khoảng thở ngắn tự nhiên (~0.26–0.32s)
-                    adj_pcms = []
-                    post_sigs = []
-                    for idx_s, (spcm, hm, ct) in enumerate(zip(sc_pcms, final_hms, sc_cts)):
-                        clean_sl = _trim_scene_edges_soft(spcm, raw_sr, lead_ms=55.0, tail_ms=90.0, fade_in_ms=12.0, fade_out_ms=28.0)
-                        if (
-                            abs(hm['low_eq_db']) >= 0.25
-                            or abs(hm['mid_eq_db']) >= 0.25
-                            or abs(hm['tilt_db']) >= 0.25
-                        ):
-                            fd_i, tmp_si = tempfile.mkstemp(prefix='vina_sc_i_', suffix='.wav')
-                            os.close(fd_i)
-                            fd_o, tmp_so = tempfile.mkstemp(prefix='vina_sc_o_', suffix='.wav')
-                            os.close(fd_o)
-                            tmp_files.extend([tmp_si, tmp_so])
-                            _write_pcm16_wav(tmp_si, clean_sl, raw_sr)
-                            _apply_scene_harmonize_dsp(
-                                tmp_si, tmp_so, speed=1.0,
-                                pitch_semitones=0.0,
-                                low_eq_db=hm['low_eq_db'],
-                                mid_eq_db=hm['mid_eq_db'],
-                                tilt_eq_db=hm['tilt_db'],
-                                ff=ff_bin, sr=raw_sr,
-                            )
-                            with open(tmp_so, 'rb') as fh:
-                                clean_sl, _ = _decode_wav_bytes(fh.read())
+            adj_full = raw_pcm.copy()
+            if len(init_bounds) == len(cleaned_paras) and rms_spread_db > 0.35 and valid_rms:
+                target_rms = float(np.clip(float(np.median(valid_rms)), 0.10, 0.22))
+                sc_gains = [
+                    max(0.70, min(1.45, target_rms / rv)) if rv > 0.01 else 1.0
+                    for rv in sc_rms_raw
+                ]
+                gain_env = np.ones(adj_full.size, dtype=np.float32)
+                for sb_g, gv in zip(init_bounds, sc_gains):
+                    i0 = max(0, min(adj_full.size, int(round(float(sb_g['t0']) * raw_sr))))
+                    i1 = max(i0, min(adj_full.size, int(round(float(sb_g['t1']) * raw_sr))))
+                    gain_env[i0:i1] = float(gv)
+                half_ramp = int(round(0.125 * raw_sr))  # 0.25s cosine ramp across each scene boundary
+                for bi_g in range(1, len(init_bounds)):
+                    center = max(0, min(adj_full.size, int(round(float(init_bounds[bi_g]['t0']) * raw_sr))))
+                    g_l = float(sc_gains[bi_g - 1])
+                    g_r = float(sc_gains[bi_g])
+                    if abs(g_r - g_l) < 1e-3:
+                        continue
+                    r0 = max(0, center - half_ramp)
+                    r1 = min(adj_full.size, center + half_ramp)
+                    if r1 - r0 >= 4:
+                        w_cos = 0.5 * (1.0 - np.cos(np.linspace(0.0, math.pi, r1 - r0, dtype=np.float32)))
+                        gain_env[r0:r1] = g_l + (g_r - g_l) * w_cos
+                adj_full = (adj_full * gain_env).astype(np.float32)
 
-                        post_sig = measure_voice_acoustic_signature(clean_sl, sr=raw_sr)
-                        post_sigs.append(post_sig)
-                        adj_pcms.append(clean_sl)
+            # Phủ nền phòng siêu êm liên tục (-62 dBFS) để khoảng nghỉ không bao giờ rớt về im lặng số 0.0000
+            if adj_full.size > 16:
+                rt_rng = np.random.default_rng(4242)
+                rt_bed = rt_rng.standard_normal(adj_full.size).astype(np.float32) * 0.00075
+                rt_bed = np.convolve(rt_bed, np.ones(5, dtype=np.float32) / 5.0, mode='same').astype(np.float32)
+                adj_full = (adj_full + rt_bed).astype(np.float32)
 
-                    fin_f0s = [s['f0_hz'] for s in post_sigs if s and math.isfinite(_finite_float(s.get('f0_hz'))) and 75.0 <= s['f0_hz'] <= 310.0]
-                    if len(fin_f0s) >= 2:
-                        f0_spread_after_st = round(12.0 * math.log2(max(fin_f0s) / min(fin_f0s)), 2)
-                    fin_his = [_finite_float(s.get('hi_mi_db')) for s in post_sigs if s and math.isfinite(_finite_float(s.get('hi_mi_db')))]
-                    if len(fin_his) >= 2:
-                        hi_mi_spread_after_db = round(max(fin_his) - min(fin_his), 2)
-
-                    # Điểm khóa #6 (lượt chốt): Cân chuẩn Active-Speech RMS giữa mọi cảnh
-                    adj_rms = [_active_speech_rms(sl_p, raw_sr) for sl_p in adj_pcms]
-                    v_adj_rms = [rv for rv in adj_rms if rv > 0.01]
-                    if v_adj_rms:
-                        target_rms = float(np.clip(float(np.median(v_adj_rms)), 0.10, 0.22))
-                        normed_pcms = []
-                        for sl_p, rv in zip(adj_pcms, adj_rms):
-                            if rv > 0.01:
-                                gain = max(0.65, min(1.55, target_rms / rv))
-                                scaled = sl_p * gain
-                                pk = float(np.max(np.abs(scaled))) if scaled.size else 0.0
-                                if pk > 0.92:
-                                    scaled = scaled * (0.92 / pk)
-                                normed_pcms.append(scaled.astype(np.float32))
-                            else:
-                                normed_pcms.append(sl_p)
-                        adj_pcms = normed_pcms
-
-                    # Ghép chính xác từng mẫu (0ms trôi đồng bộ — fade-in 12ms & fade-out 28ms mềm)
-                    stitched_chunks = []
-                    rebuilt_beats = []
-                    rebuilt_bounds = []
-                    cursor_samples = 0
-                    by_si_meta = {}
-                    for bt in (scene_beats_meta or []):
-                        by_si_meta.setdefault(int(bt[0]), []).append(bt)
-
-                    scene_gaps = [
-                        round(
-                            _inter_scene_pause_s(
-                                cleaned_paras[idx_g],
-                                eff_speed,
-                                is_before_closing=(idx_g == len(adj_pcms) - 2 and len(adj_pcms) >= 3),
-                            ) * 0.52,
-                            3,
-                        ) if idx_g < len(adj_pcms) - 1 else 0.0
-                        for idx_g in range(len(adj_pcms))
-                    ]
-                    gap_samples_list = [int(round(g_s * raw_sr)) if g_s > 0 else 0 for g_s in scene_gaps]
-                    for idx_s, (sb_orig, sl_pcm) in enumerate(zip(init_bounds, adj_pcms)):
-                        sc_si = int(sb_orig['si'])
-                        cursor_s = cursor_samples / float(raw_sr)
-                        sc_dur = sl_pcm.size / float(raw_sr)
-                        prev_g = (gap_samples_list[idx_s - 1] / float(raw_sr)) if idx_s > 0 else 0.0
-                        next_gs = gap_samples_list[idx_s]
-                        next_g = next_gs / float(raw_sr)
-                        sc_t0 = 0.0 if idx_s == 0 else max(0.0, cursor_s - 0.5 * prev_g)
-                        sc_t1 = cursor_s + sc_dur + (0.0 if idx_s == len(adj_pcms) - 1 else 0.5 * next_g)
-                        rebuilt_bounds.append({'si': sc_si, 't0': round(sc_t0, 3), 't1': round(max(sc_t0 + 0.2, sc_t1), 3)})
-
-                        s_metas = by_si_meta.get(sc_si, [])
-                        if s_metas:
-                            ws = [max(1.0, _estimate_spoken_syllables(strip_vina_tags(str(m[2] or '')))) for m in s_metas]
-                            tw = max(1.0, sum(ws))
-                            c_acc = 0.0
-                            local_prev = cursor_s
-                            for bi, (m_item, wb) in enumerate(zip(s_metas, ws)):
-                                bt0 = cursor_s if bi == 0 else (cursor_s + (c_acc / tw) * sc_dur)
-                                c_acc += wb
-                                bt1 = (cursor_s + sc_dur) if bi == len(s_metas) - 1 else (cursor_s + (c_acc / tw) * sc_dur)
-                                if bi > 0 and bi < len(s_metas):
-                                    sn = _snap_to_silence_valley(sl_pcm, raw_sr, bt0 - cursor_s, radius_s=0.18) + cursor_s
-                                    if sn >= rebuilt_beats[-1]['t0'] + 0.12 and sn <= cursor_s + sc_dur - 0.12:
-                                        rebuilt_beats[-1]['t1'] = round(sn, 3)
-                                        bt0 = sn
-                                        local_prev = sn
-                                bt0 = max(local_prev, bt0)
-                                bt1 = max(bt0 + 0.10, min(cursor_s + sc_dur, bt1))
-                                rebuilt_beats.append({
-                                    'si': sc_si,
-                                    't0': round(bt0, 3),
-                                    't1': round(bt1, 3),
-                                    'clean_text': strip_vina_tags(str(m_item[2] or '')),
-                                })
-                                local_prev = bt1
-
-                        stitched_chunks.append(np.asarray(sl_pcm, dtype=np.float32).flatten())
-                        cursor_samples += int(sl_pcm.size)
-                        if idx_s < len(adj_pcms) - 1 and next_gs > 0:
-                            # Chèn nền phòng siêu êm (-58 dBFS) thay vì 0 tuyệt đối để không bị cảm giác "đứt âm" chuyển cảnh
-                            rt_rng = np.random.default_rng(1337 + idx_s)
-                            rt_bed = rt_rng.standard_normal(next_gs).astype(np.float32) * 0.0012
-                            if next_gs > 8:
-                                rt_bed = np.convolve(rt_bed, np.ones(5, dtype=np.float32) / 5.0, mode='same').astype(np.float32)
-                                rt_env = np.sin(np.linspace(0.0, math.pi, next_gs, dtype=np.float32))
-                                rt_bed *= np.clip(rt_env * 2.5, 0.0, 1.0)
-                            stitched_chunks.append(rt_bed)
-                            cursor_samples += next_gs
-
-                    for k_b in range(1, len(rebuilt_bounds)):
-                        rebuilt_bounds[k_b]['t0'] = rebuilt_bounds[k_b - 1]['t1']
-
-                    merged_pcm = np.concatenate(stitched_chunks).astype(np.float32) if stitched_chunks else np.zeros(0, dtype=np.float32)
-                    if rebuilt_bounds:
-                        rebuilt_bounds[-1]['t1'] = round(max(rebuilt_bounds[-1]['t0'] + 0.2, merged_pcm.size / float(raw_sr)), 3)
-                    _write_pcm16_wav(raw_wav, merged_pcm, raw_sr)
-                    custom_beats_timed = rebuilt_beats
-                    custom_scene_bounds = rebuilt_bounds
+            pk_full = float(np.max(np.abs(adj_full))) if adj_full.size else 0.0
+            if pk_full > 0.92:
+                adj_full = adj_full * (0.92 / pk_full)
+            _write_pcm16_wav(raw_wav, adj_full, raw_sr)
+            f0_spread_after_st = best_ev['f0_spread_st']
+            hi_mi_spread_after_db = best_ev['spec_spread_db']
 
         # Pass 3: Master 1 lần duy nhất (giữ nguyên chất giọng tự nhiên, ấm áp kiểu radio đêm khuya)
         master_voice_wav(
@@ -4777,12 +4688,7 @@ def doc_vina_continuous_essay(
         with open(out_wav, 'rb') as fh:
             pcm_arr, out_sr = _decode_wav_bytes(fh.read())
         dur_s = pcm_arr.size / float(out_sr) if out_sr > 0 else 0.0
-        if custom_beats_timed is not None and custom_scene_bounds is not None:
-            beats_timed, scene_bounds = custom_beats_timed, custom_scene_bounds
-            if scene_bounds:
-                scene_bounds[-1]['t1'] = round(max(scene_bounds[-1]['t0'] + 0.2, dur_s), 3)
-        else:
-            beats_timed, scene_bounds = align_subtitled_segments_to_beats(segs, scene_beats_meta, pcm_arr, sr=out_sr)
+        beats_timed, scene_bounds = align_subtitled_segments_to_beats(segs, scene_beats_meta, pcm_arr, sr=out_sr)
         return {
             'ok': True,
             'out_wav': out_wav,
@@ -4794,6 +4700,8 @@ def doc_vina_continuous_essay(
             'segments': segs,
             'voice': voice_name,
             'patched_scenes': patched_scenes_count,
+            'rerolled_essays': rerolled_essays,
+            'gaps_clamped': gaps_clamped,
             'f0_spread_before_st': f0_spread_before_st,
             'f0_spread_after_st': f0_spread_after_st,
             'hi_mi_spread_after_db': hi_mi_spread_after_db,

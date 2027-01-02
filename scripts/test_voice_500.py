@@ -1022,8 +1022,8 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
             )
             tr.check(
                 cat,
-                'clone_essay:only_scene3_patched',
-                len(cp_state['patch_calls']) == 1 and 'Cảnh ba' in cp_state['patch_calls'][0].get('input', '') and res_cp.get('patched_scenes') == 1,
+                'clone_essay:unbroken_zero_scene_splice',
+                len(cp_state['patch_calls']) == 0 and res_cp.get('patched_scenes') == 0,
                 f'patches={len(cp_state["patch_calls"])} patched_scenes={res_cp.get("patched_scenes")}',
             )
             arr_cp, sr_cp = _read_wav_f32(out_cp)
@@ -1036,20 +1036,16 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
                 and all(sbs_cp[i]['t0'] == sbs_cp[i - 1]['t1'] for i in range(1, len(sbs_cp)))
             )
             tr.check(cat, 'clone_essay:monotonic_rebuilt_bounds', mono_cp, f'bts={bts_cp} sbs={sbs_cp}')
-            sc_f0s = []
             sc_rmss = []
             for sb in sbs_cp:
                 a0 = max(0, int(sb['t0'] * sr_cp))
                 a1 = min(arr_cp.size, int(sb['t1'] * sr_cp))
                 sl_o = arr_cp[a0:a1]
-                sc_f0s.append(GTN.measure_voice_acoustic_signature(sl_o, sr=sr_cp)['f0_hz'])
                 sc_rmss.append(GTN._active_speech_rms(sl_o, sr_cp))
-            cp_spread = 12.0 * math.log2(max(sc_f0s) / min(sc_f0s))
             rms_sp_db = 20.0 * math.log10(max(sc_rmss) / max(1e-6, min(sc_rmss)))
-            tr.check(cat, 'clone_essay:patched_f0_spread_tight', cp_spread < 0.7, f'sc_f0s={sc_f0s} spread={cp_spread:.2f}st')
             tr.check(cat, 'clone_essay:active_rms_locked', rms_sp_db < 1.2, f'sc_rmss={[round(r, 4) for r in sc_rmss]} spread={rms_sp_db:.2f}dB')
 
-            # Stubborn 1.6 st outlier: Best-of-5 tries all 5 seeds, then residual rubberband harmonizer pulls spread < 0.65 st
+            # Stubborn outlier: Best-of-3 whole-essay re-roll (zero single-scene splicing!)
             st_paras = [
                 'Cảnh một giữ nguyên giọng ấm chuẩn mẫu.',
                 'Cảnh hai tiếp tục đều giọng rất tự nhiên.',
@@ -1071,9 +1067,9 @@ def test_10_vina_mock_batch(tr: TestRunner) -> None:
                 sr=SR,
                 base_url=f'http://127.0.0.1:{cp_port}',
                 acting_style='midnight_essay',
-                pause_scale=0.72,
+                pause_scale=0.62,
             )
-            tr.check(cat, 'clone_essay:best_of_5_exhausted_on_stubborn', len(cp_state['stubborn_calls']) == 5, f'calls={len(cp_state["stubborn_calls"])}')
+            tr.check(cat, 'clone_essay:zero_single_scene_splice_on_stubborn', res_st.get('patched_scenes') == 0 and len(cp_state['stubborn_calls']) == 0, f'rerolled={res_st.get("rerolled_essays")} calls={len(cp_state["stubborn_calls"])}')
             arr_st, sr_st = _read_wav_f32(out_st)
             st_rmss = [
                 GTN._active_speech_rms(arr_st[max(0, int(sb['t0'] * sr_st)) : min(arr_st.size, int(sb['t1'] * sr_st))], sr_st)

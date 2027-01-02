@@ -216,6 +216,7 @@ export function buildVoiceSelectOptions(
             label: '🌙 Giọng Triết Lý Đêm Khuya (Đồng nhất · Truyền cảm)',
             options: [
               { value: 'vina:clone:triet_ly_dem_khuya.wav', label: '★ Giọng Triết Lý Đêm Khuya (Giọng mẫu tối ưu)' },
+              { value: 'vina:clone:nu_truyen_cam.wav', label: '★ Giọng Nữ Truyền Cảm · Chữa Lành (Tâm sự dịu dàng)' },
               { value: 'vina:Đức Trí', label: 'Đức Trí — Nam Miền Nam Trầm Ấm Radio Đêm Khuya' },
               { value: 'vina:Thái Sơn', label: 'Thái Sơn — Nam Miền Nam Kể Chuyện Sâu Lắng' },
               { value: 'vina:Thiền Tâm Đức', label: 'Thiền Tâm Đức — Nam Miền Bắc Thiền Tĩnh Triết Lý' },
@@ -226,7 +227,14 @@ export function buildVoiceSelectOptions(
           },
         ]
       : []),
-    { label: '🔥 Giọng cảm xúc tự nhiên (Khuyên dùng)', options: [{ value: 'clone:cam_xuc_tu_nhien.wav', label: '★ Giọng Biểu Cảm Mẫu · 0đ (Từ sound_train_cam_xuc)' }, ...vinaOpts] },
+    {
+      label: '🔥 Giọng cảm xúc tự nhiên (Khuyên dùng)',
+      options: [
+        { value: 'clone:cam_xuc_tu_nhien.wav', label: '★ Giọng Biểu Cảm Mẫu · 0đ (Từ sound_train_cam_xuc)' },
+        { value: 'vina:clone:nu_truyen_cam.wav', label: '★ Giọng Nữ Truyền Cảm · Chữa Lành (Vina-TTS Clone)' },
+        ...vinaOpts,
+      ],
+    },
     { label: '🎙 Giọng miền Bắc tự nhiên', options: northOpts },
     { label: '🎙 Giọng miền Nam & Trung', options: southOpts },
     { label: '⚡ Giọng đọc nhanh', options: neuralOpts },
@@ -239,6 +247,16 @@ export function buildVoiceSelectOptions(
         cloneOpts.push({
           value: `vina:clone:${c}`,
           label: '★ Giọng Triết Lý Đêm Khuya (Giọng mẫu tối ưu)',
+        });
+      } else if (c === 'nu_truyen_cam.wav') {
+        cloneOpts.push({
+          value: `vina:clone:${c}`,
+          label: '★ Giọng Nữ Truyền Cảm · Chữa Lành (Tâm sự dịu dàng)',
+        });
+      } else if (c === 'cam_xuc_tu_nhien.wav') {
+        cloneOpts.push({
+          value: `vina:clone:${c}`,
+          label: '★ Giọng Biểu Cảm Mẫu (Từ sound_train_cam_xuc)',
         });
       } else {
         cloneOpts.push({ value: `vina:clone:${c}`, label: `Giọng nhân bản: ${c}` });

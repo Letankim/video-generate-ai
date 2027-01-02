@@ -135,6 +135,13 @@ def _encode_m4a(wav_path: str, m4a_path: str, af: str = None) -> None:
     os.remove(wav_path)
 
 
+CLONE_FRIENDLY_LABELS = {
+    'triet_ly_dem_khuya.wav': ('Giọng Triết Lý Đêm Khuya', 'Nam trầm ấm · Triết lý / Đêm khuya · Vina-TTS'),
+    'nu_truyen_cam.wav': ('Giọng Nữ Truyền Cảm · Chữa Lành', 'Nữ dịu dàng tâm sự · Chữa lành / Kể chuyện · Vina-TTS'),
+    'cam_xuc_tu_nhien.wav': ('Giọng Biểu Cảm Mẫu', 'Biểu cảm tự nhiên · Kể chuyện / Creator · Vina-TTS'),
+}
+
+
 def _gen_vieneu_fallback_or_compare(out: str, GTN, voices_only=None):
     tts = GTN._load_vieneu_engine(threads=max(2, min(4, os.cpu_count() or 2)))
     src_sr = int(getattr(tts, 'sample_rate', 48000) or 48000)
@@ -266,14 +273,15 @@ def main(out):
                 'emotion': 'excited',
                 'speed': 1.0,
             })
+            cl_lbl, cl_note = CLONE_FRIENDLY_LABELS.get(f, ('clone:' + f, 'Giọng nhân bản · Vina-TTS'))
             meta_specs.append({
-                'label': 'clone:' + f,
+                'label': cl_lbl,
                 'wav': wav,
                 'm4a': m4a,
                 'engine': 'vina',
                 'group': 'clone',
                 'mood': '',
-                'note': 'Giọng nhân bản · Vina-TTS',
+                'note': cl_note,
             })
             c_idx += 1
 
