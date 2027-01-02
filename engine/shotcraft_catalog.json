@@ -87,27 +87,27 @@
     {
       "id": "ink_press_cream",
       "label": "Giấy Kem Báo Chí (Ink Press)",
-      "bg": "#F4EFE6",
-      "bg2": "#EAE2D3",
-      "surface": "#FFFDF9",
-      "fg": "#171717",
-      "muted": "#5C5852",
-      "accent": "#D9480F",
-      "accent2": "#0F766E",
-      "border": "#DDD2C0",
+      "bg": "#F2EEE6",
+      "bg2": "#E9E3D7",
+      "surface": "#FAF8F3",
+      "fg": "#141311",
+      "muted": "#625E56",
+      "accent": "#C87D20",
+      "accent2": "#1F6F5B",
+      "border": "#D8D0C1",
       "light": true
     },
     {
       "id": "midnight_saas",
-      "label": "Đêm Công Nghệ (Midnight SaaS)",
-      "bg": "#090D16",
-      "bg2": "#111827",
-      "surface": "#131C2E",
-      "fg": "#F8FAFC",
-      "muted": "#94A3B8",
-      "accent": "#3B82F6",
-      "accent2": "#F59E0B",
-      "border": "#24324A",
+      "label": "Đêm Studio (Ink Amber Dark)",
+      "bg": "#121210",
+      "bg2": "#191815",
+      "surface": "#1E1D19",
+      "fg": "#F4F1EA",
+      "muted": "#A39E93",
+      "accent": "#D3923C",
+      "accent2": "#38BDF8",
+      "border": "#34322C",
       "light": false
     },
     {
@@ -1581,10 +1581,10 @@
     {
       "id": "saas_launch",
       "label": "Ra Mắt App / Công Cụ AI (6 Shot)",
-      "theme": "midnight_saas",
+      "theme": "ink_press_cream",
       "music": "cong_nghe",
       "khung": "doc",
-      "script": "TIÊU ĐỀ: Ra Mắt Trợ Lý Dựng Video ShotCraft\nTHƯƠNG HIỆU: STUDIO PRO\nPHONG CÁCH: midnight_saas\nNHẠC: cong_nghe\nKHUNG: doc\nCHUYỂN CẢNH: auto\n\nCẢNH: spotlight-hero-card | nhãn: MỚI RA MẮT | tiêu đề: Tạo Video Chuẩn Studio Trong 60 Giây | số liệu: 150K CẢNH | thẻ: 3D Motion; Auto Voice; 0đ Chi Phí\n[cười nhẹ] Đừng ngồi kéo từng keyframe cả buổi nữa! Giờ bạn chỉ cần gõ vài dòng là có ngay video chuyển động sắc nét như studio lớn.\n\nCẢNH: basic-3d-scene | nhãn: GÓC MÁY 3D | tiêu đề: Phối Cảnh 3D Mượt Từng Khung Hình | số liệu: 30 FPS | thẻ: Spring Curve; Parallax; Depth Layer\nMỗi cảnh đều có góc nghiêng 3D, ánh sáng đổ bóng và chuyển động đàn hồi tự nhiên chứ không đứng im nhàm chán.\n\nCẢNH: deck-deal-flyin | nhãn: THƯ VIỆN KHỔNG LỒ | tiêu đề: 150.000+ Tổ Hợp Cảnh Chuyên Nghiệp | số liệu: 125 SHOT | thẻ: 12 Bảng Màu; 10 Nền; 10 Chuyển Động\nTừ mở màn ánh sáng, chia bài thẻ tính năng, cho tới đồ thị số liệu đều đóng gói sẵn trong một cú bấm.\n\nCẢNH: voice-waveform-live | nhãn: GIỌNG CẢM XÚC | tiêu đề: Tự Động Chèn Cười, Thở Dài, Hội Thoại | số liệu: 100% 0Đ | thẻ: Biểu cảm thật; Chuẩn phát âm; Đa vai\n[hít thở] Giọng đọc giờ biết ngắt nghỉ, biết cười khẩy và chuẩn hóa luôn cả từ tiếng Anh như review, deadline hay AI.\n\nCẢNH: chart-live-moves | nhãn: TỐC ĐỘ VƯỢT TRỘI | tiêu đề: Tiết Kiệm 90% Thời Gian Sản Xuất | số liệu: 10X | thẻ: Tự ghép nhạc; Phụ đề sạch; Ảnh bìa Pro\nTốc độ dựng nhanh gấp mười lần, đồng bộ nhạc nền và xuất ảnh bìa nét căng sẵn sàng đăng TikTok, Shorts, Reels.\n\nCẢNH: logo-shrink-wordmark-lockup | nhãn: BẮT ĐẦU NGAY | tiêu đề: Trải Nghiệm Studio Pro Hôm Nay | số liệu: MIỄN PHÍ | thẻ: Không lộ mặt; Đa lĩnh vực; Xuất 1080p\nLưu lại ngay và thử dựng video đầu tiên của bạn trong hôm nay nhé!"
+      "script": "TIÊU ĐỀ: Ra Mắt Trợ Lý Dựng Video ShotCraft\nTHƯƠNG HIỆU: STUDIO PRO\nPHONG CÁCH: ink_press_cream\nNHẠC: cong_nghe\nKHUNG: doc\nCHUYỂN CẢNH: auto\n\nCẢNH: spotlight-hero-card | nhãn: MỚI RA MẮT | tiêu đề: Tạo Video Chuẩn Studio Trong 60 Giây | số liệu: 150K CẢNH | thẻ: 3D Motion; Auto Voice; 0đ Chi Phí\n[cười nhẹ] Đừng ngồi kéo từng keyframe cả buổi nữa! Giờ bạn chỉ cần gõ vài dòng là có ngay video chuyển động sắc nét như studio lớn.\n\nCẢNH: basic-3d-scene | nhãn: GÓC MÁY 3D | tiêu đề: Phối Cảnh 3D Mượt Từng Khung Hình | số liệu: 30 FPS | thẻ: Spring Curve; Parallax; Depth Layer\nMỗi cảnh đều có góc nghiêng 3D, ánh sáng đổ bóng và chuyển động đàn hồi tự nhiên chứ không đứng im nhàm chán.\n\nCẢNH: deck-deal-flyin | nhãn: THƯ VIỆN KHỔNG LỒ | tiêu đề: 150.000+ Tổ Hợp Cảnh Chuyên Nghiệp | số liệu: 125 SHOT | thẻ: 12 Bảng Màu; 10 Nền; 10 Chuyển Động\nTừ mở màn ánh sáng, chia bài thẻ tính năng, cho tới đồ thị số liệu đều đóng gói sẵn trong một cú bấm.\n\nCẢNH: voice-waveform-live | nhãn: GIỌNG CẢM XÚC | tiêu đề: Tự Động Chèn Cười, Thở Dài, Hội Thoại | số liệu: 100% 0Đ | thẻ: Biểu cảm thật; Chuẩn phát âm; Đa vai\n[hít thở] Giọng đọc giờ biết ngắt nghỉ, biết cười khẩy và chuẩn hóa luôn cả từ tiếng Anh như review, deadline hay AI.\n\nCẢNH: chart-live-moves | nhãn: TỐC ĐỘ VƯỢT TRỘI | tiêu đề: Tiết Kiệm 90% Thời Gian Sản Xuất | số liệu: 10X | thẻ: Tự ghép nhạc; Phụ đề sạch; Ảnh bìa Pro\nTốc độ dựng nhanh gấp mười lần, đồng bộ nhạc nền và xuất ảnh bìa nét căng sẵn sàng đăng TikTok, Shorts, Reels.\n\nCẢNH: logo-shrink-wordmark-lockup | nhãn: BẮT ĐẦU NGAY | tiêu đề: Trải Nghiệm Studio Pro Hôm Nay | số liệu: MIỄN PHÍ | thẻ: Không lộ mặt; Đa lĩnh vực; Xuất 1080p\nLưu lại ngay và thử dựng video đầu tiên của bạn trong hôm nay nhé!"
     },
     {
       "id": "tech_review_compare",

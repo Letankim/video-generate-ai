@@ -272,27 +272,27 @@ THEME_PRESETS = [
     {
         "id": "ink_press_cream",
         "label": "Giấy Kem Báo Chí (Ink Press)",
-        "bg": "#F4EFE6",
-        "bg2": "#EAE2D3",
-        "surface": "#FFFDF9",
-        "fg": "#171717",
-        "muted": "#5C5852",
-        "accent": "#D9480F",
-        "accent2": "#0F766E",
-        "border": "#DDD2C0",
+        "bg": "#F2EEE6",
+        "bg2": "#E9E3D7",
+        "surface": "#FAF8F3",
+        "fg": "#141311",
+        "muted": "#625E56",
+        "accent": "#C87D20",
+        "accent2": "#1F6F5B",
+        "border": "#D8D0C1",
         "light": True,
     },
     {
         "id": "midnight_saas",
-        "label": "Đêm Công Nghệ (Midnight SaaS)",
-        "bg": "#090D16",
-        "bg2": "#111827",
-        "surface": "#131C2E",
-        "fg": "#F8FAFC",
-        "muted": "#94A3B8",
-        "accent": "#3B82F6",
-        "accent2": "#F59E0B",
-        "border": "#24324A",
+        "label": "Đêm Studio (Ink Amber Dark)",
+        "bg": "#121210",
+        "bg2": "#191815",
+        "surface": "#1E1D19",
+        "fg": "#F4F1EA",
+        "muted": "#A39E93",
+        "accent": "#D3923C",
+        "accent2": "#38BDF8",
+        "border": "#34322C",
         "light": False,
     },
     {
@@ -431,12 +431,12 @@ TEMPLATES = [
     {
         "id": "saas_launch",
         "label": "Ra Mắt App / Công Cụ AI (6 Shot)",
-        "theme": "midnight_saas",
+        "theme": "ink_press_cream",
         "music": "cong_nghe",
         "khung": "doc",
         "script": """TIÊU ĐỀ: Ra Mắt Trợ Lý Dựng Video ShotCraft
 THƯƠNG HIỆU: STUDIO PRO
-PHONG CÁCH: midnight_saas
+PHONG CÁCH: ink_press_cream
 NHẠC: cong_nghe
 KHUNG: doc
 CHUYỂN CẢNH: auto
