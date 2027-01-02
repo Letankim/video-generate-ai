@@ -257,33 +257,35 @@ Bạn không chậm trễ. Bạn vẫn đang trở thành phiên bản bình an 
   }
 
   if (engine === 'shotcraft') {
-    const minSc = Math.max(4, Math.round(durationSec / 12));
-    const maxSc = Math.max(minSc + 1, Math.round(durationSec / 8));
+    const targetSc = Math.max(5, Math.min(12, Math.round(durationSec / 9)));
+    const minSc = Math.max(5, targetSc - 1);
+    const maxSc = Math.max(minSc + 1, Math.min(12, targetSc + 1));
     return `${header}
 ${voiceExpressionSection}
 
 === ĐỊNH DẠNG ĐẦU RA BẮT BUỘC — SHOTCRAFT MOTION (125 SHOT RECIPES) ===
-- Dùng ${minSc}–${maxSc} cảnh, mỗi cảnh chọn 1 shot_id phù hợp từ 10 nhóm:
-  opening (spotlight-hero-card, crane-rise-reveal, dataviz-landscape-open, orbit-ring-title-open, magician-card-flourish)
-  camera (basic-3d-scene, crash-zoom-punch, cursor-flyover, depth-layer-moves, terminal-3d)
-  ui_entrance (deck-deal-flyin, card-stack, carousel-3d, list-reveal, product-card-progressive-assemble)
-  interaction (voice-waveform-live, glass-pill-dictation-typing, theme-switch-moves, chip-grid-single-select-blackout)
-  data (before-after-slider-scrub, chart-live-moves, gauge-readout-moves, timeline-travel, scroll-brake-moves)
-  typography (marker-underline-title, glitch-cycle, outline-word-fill, paper-title-card, word-relay-filmstrip)
-  rhythm (quad-split-parallel-scenes, beat-cut-moves, speed-ramp-freeze, trailer-grammar-moves)
-  effects (fui-hud-moves, aurora-bloom-bg-flip, impact-feedback, scanline-annotate-focus)
-  transition (card-flip-reveal, circle-match-iris, white-flash-logo-simplify-cut)
-  outro (logo-shrink-wordmark-lockup, neon-triple-marquee, ui-strip-away-outro, outro-group-photo-launch)
-- Có thể dùng hội thoại 2 vai (\`Tên A: ...\` / \`Tên B: ...\`) và thẻ biểu cảm \`[cười nhẹ]\`, \`[cười lớn]\`, \`[cười khẩy]\`, \`[thở dài]\`, \`[hắt xì]\`, \`[hét]\`, \`[lắp bắp]\`, \`[nức nở]\`, \`[há hốc]\`, \`[nghỉ 0.5s]\`.
+- Dùng ${minSc}–${maxSc} cảnh, KHÔNG lặp 2 shot liên tiếp, và MỌI nhãn / tiêu đề / số liệu / thẻ PHẢI bám sát 100% chủ đề nội dung (tuyệt đối KHÔNG ghi chữ kỹ thuật dựng video như "30 FPS", "1080p", "150K cảnh", "WORKSPACE" trừ khi video nói về phần mềm dựng phim).
+- Chọn đúng \`shot_id\` theo ý nghĩa từng đoạn lời thoại:
+  • Mở màn / Hook gây tò mò → \`spotlight-hero-card\`, \`marker-underline-title\` hoặc \`paper-title-card\`
+  • Phân tích cấu trúc / bảng chọn / so sánh 2 mức giá → \`basic-3d-scene\` (hỗ trợ \`số liệu: 49K vs 55K\` và 3 ý chính trong \`thẻ:\`)
+  • So sánh trực diện Trước ↔ Sau hoặc 2 lựa chọn → \`before-after-slider-scrub\` (\`thẻ: <Vế trái>; <Vế phải>\`)
+  • Biểu đồ số liệu / tăng trưởng / so sánh các mốc giá → \`chart-live-moves\` (\`thẻ: <Mốc 1: Số>; <Mốc 2: Số>; <Mốc 3: Số>\`, VD \`Size S 35K; Size M 49K; Size L 55K\`)
+  • Tỉ lệ % / mức độ tập trung → \`gauge-readout-moves\`
+  • Liệt kê thẻ ý chính / lý do → \`deck-deal-flyin\` hoặc \`quad-split-parallel-scenes\`
+  • Quy trình từng bước / dòng thời gian → \`timeline-travel\` hoặc \`terminal-3d\`
+  • Nhấn mạnh câu nói / cảm xúc giọng đọc → \`voice-waveform-live\` hoặc \`fui-hud-moves\`
+  • Hội thoại 2 vai (\`Tên A:\` / \`Tên B:\`) → \`card-flip-reveal\`
+  • Kết màn / CTA kêu gọi tương tác → \`logo-shrink-wordmark-lockup\` (ghi đúng lời kêu gọi vào \`số liệu:\`, VD \`số liệu: BÌNH LUẬN Ý KIẾN\`)
+- Có thể chèn biểu cảm tiết chế: \`[cười nhẹ]\`, \`[cười lớn]\`, \`[cười khẩy]\`, \`[thở dài]\`, \`[há hốc]\`, \`[nghỉ 0.5s]\`.
 
 TIÊU ĐỀ: <Tiêu đề ngắn gọn>
-THƯƠNG HIỆU: STUDIO PRO
+THƯƠNG HIỆU: <Tên kênh của bạn hoặc để trống>
 PHONG CÁCH: <midnight_saas | ink_press_cream | cyber_hud | porcelain_apple | emerald_finance | editorial_paper>
-NHẠC: cong_nghe
+NHẠC: <mã nhạc phù hợp chủ đề>
 KHUNG: doc
 CHUYỂN CẢNH: auto
 
-CẢNH: <shot_id> | nhãn: <NHÃN NGẮN> | tiêu đề: <Tiêu đề lớn> | số liệu: <con số nổi bật> | thẻ: <ý 1; ý 2; ý 3>
+CẢNH: <shot_id> | nhãn: <NHÃN NGẮN> | tiêu đề: <Tiêu đề lớn> | số liệu: <con số/so sánh nổi bật> | thẻ: <ý 1; ý 2; ý 3>
 <Lời dẫn hoặc hội thoại tự nhiên 1–2 câu>.`;
   }
 

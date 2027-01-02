@@ -660,9 +660,9 @@ def prepare_watermark_overlay(
         resized = Image.merge('RGBA', (r, g, b, Image.fromarray(a_np, mode='L')))
 
         is_portrait = h_vid > w_vid
-        pad_x = int(round(w_vid * (0.045 if is_portrait else 0.035)))
-        pad_top = int(round(h_vid * (0.055 if is_portrait else 0.045)))
-        pad_bot = int(round(h_vid * (0.14 if is_portrait else 0.045)))
+        pad_x = int(round(w_vid * (0.032 if is_portrait else 0.028)))
+        pad_top = int(round(h_vid * (0.032 if is_portrait else 0.035)))
+        pad_bot = int(round(h_vid * (0.026 if is_portrait else 0.032)))
 
         if pos == 'top_left':
             ox, oy = pad_x, pad_top

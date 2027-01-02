@@ -150,7 +150,7 @@ def parse_shotcraft_script(script: str, job: dict[str, Any] | None = None) -> tu
 
     meta: dict[str, Any] = {
         "title": str(job.get("title") or "Video ShotCraft Studio Pro").strip(),
-        "brand": str(job.get("brand") or "STUDIO PRO").strip(),
+        "brand": str(job.get("brand") or "").strip(),
         "theme_id": str(job.get("theme_id") or "midnight_saas").strip(),
         "bg_id": str(job.get("bg_id") or "auto").strip(),
         "motion_id": str(job.get("motion_id") or "auto").strip(),
@@ -292,7 +292,7 @@ def parse_shotcraft_script(script: str, job: dict[str, Any] | None = None) -> tu
                 "motion_id": motions_list[0],
                 "theme_id": meta["theme_id"],
                 "theme": themes_map.get(meta["theme_id"], cat["themes"][0]),
-                "badge": "STUDIO PRO",
+                "badge": "",
                 "headline": meta["title"],
                 "metric": "",
                 "chips": [],
@@ -303,10 +303,10 @@ def parse_shotcraft_script(script: str, job: dict[str, Any] | None = None) -> tu
 
     _flush()
     meta["theme"] = themes_map.get(meta["theme_id"], cat["themes"][0])
-    # Fallback default chips if omitted
+    # Keep chips strictly content-driven (never inject generic tech/video boilerplate)
     for s in scenes:
-        if not s["chips"]:
-            s["chips"] = ["30 FPS", s["category"].upper().replace("_", " "), "STUDIO PRO"]
+        if not isinstance(s.get("chips"), list):
+            s["chips"] = []
         if not s["subtext"]:
             s["subtext"] = s["clean_say"][:92] + ("…" if len(s["clean_say"]) > 92 else "")
     return meta, scenes

@@ -3,9 +3,9 @@
 
 Crafted with authentic editorial motion-design principles:
 - 70/20/10 Ink Press & Studio Dark color discipline (no muddy AI neon glows or toy macOS dots).
-- Minimal Frame-Chisel masthead, corner registration ticks, 3px timeline progress bar & subtle SVG film grain.
-- 14 distinct multi-zone archetype renderers with continuous 3-phase choreography (enter -> interact/draw -> hold).
-- Word-chunked active-word subtitles (6-8 words/chunk, clean readable scrim, safe TikTok bottom clearance).
+- Minimal Frame-Chisel masthead, corner registration ticks, 5px timeline progress bar & subtle SVG film grain.
+- 14 distinct multi-zone archetype renderers driven 100% by scene content (zero hardcoded tech/editor boilerplate).
+- High-contrast word-chunked active-word subtitles (7 words vertical / 10 horizontal, safe TikTok bottom clearance).
 """
 from __future__ import annotations
 
@@ -147,20 +147,129 @@ const wrapEl = document.getElementById('scene-wrap');
 const capBox = document.getElementById('caption-box');
 const flashEl = document.getElementById('flash');
 
-brandTxt.textContent = D.meta.brand || 'STUDIO PRO';
-mastBrand.style.visibility = D.meta.show_brand ? 'visible' : 'hidden';
+const BRAND_NAME = String(D.meta.brand || '').trim();
+const SHOW_BRAND = Boolean(D.meta.show_brand && BRAND_NAME);
+brandTxt.textContent = BRAND_NAME;
+mastBrand.style.visibility = SHOW_BRAND ? 'visible' : 'hidden';
+
+function parseHexRgb(hex) {
+  const h = String(hex || '#141311').replace('#','').trim();
+  if (h.length !== 6) return null;
+  const r = parseInt(h.slice(0,2), 16), g = parseInt(h.slice(2,4), 16), b = parseInt(h.slice(4,6), 16);
+  if ([r,g,b].some(Number.isNaN)) return null;
+  return [r, g, b];
+}
 
 function hexA(hex, alpha) {
-  const h = String(hex || '#141311').replace('#','');
-  if (h.length !== 6) return hex;
-  const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
-  return `rgba(${r},${g},${b},${alpha})`;
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return hex;
+  return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`;
+}
+
+// Guarantee bright, readable active-word highlight on the dark caption pill for ALL themes
+function capAccent(hex) {
+  const rgb = parseHexRgb(hex);
+  if (!rgb) return '#FBBF24';
+  const [r, g, b] = rgb;
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  if (lum >= 0.48) return hex;
+  const t = 0.52;
+  const nr = Math.round(r + (255 - r) * t);
+  const ng = Math.round(g + (255 - g) * t);
+  const nb = Math.round(b + (255 - b) * t);
+  return `rgb(${nr},${ng},${nb})`;
 }
 
 function shadowOf(th) {
   return th.light
     ? '0 24px 60px rgba(20,19,17,0.09), 0 4px 12px rgba(20,19,17,0.05)'
     : '0 28px 72px rgba(0,0,0,0.48), 0 4px 16px rgba(0,0,0,0.28)';
+}
+
+function getChips(sc) {
+  if (!Array.isArray(sc.chips)) return [];
+  return sc.chips.map(x => String(x || '').trim()).filter(Boolean).slice(0, 4);
+}
+
+function shortExcerpt(text, maxLen = 110) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (s.length <= maxLen) return s;
+  const cut = s.slice(0, maxLen).replace(/\s+\S*$/, '');
+  return (cut || s.slice(0, maxLen)) + '…';
+}
+
+function splitClauses(text, maxN = 4) {
+  const s = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!s) return [];
+  const parts = s.split(/(?:[.!?;]+|\s+[—–-]\s+|,\s+)/).map(p => p.trim()).filter(p => p.length >= 6);
+  return parts.slice(0, maxN).map(p => shortExcerpt(p, 56));
+}
+
+function parseComparison(metric) {
+  const s = String(metric || '').trim();
+  if (!s) return null;
+  const m = s.match(/^(.+?)\s+(vs\.?|→|->|\/)\s+(.+)$/i);
+  if (!m) {
+    const m2 = s.match(/^(.+?)\s*(→|->)\s*(.+)$/);
+    if (!m2) return null;
+    const l2 = m2[1].trim(), r2 = m2[3].trim();
+    if (!l2 || !r2 || l2.length > 18 || r2.length > 18) return null;
+    return { left: l2, right: r2, sep: '→' };
+  }
+  const left = m[1].trim(), right = m[3].trim();
+  if (!left || !right || left.length > 18 || right.length > 18) return null;
+  return { left, right, sep: m[2].replace('.', '').toUpperCase() };
+}
+
+function extractNumberSeries(chips, metric) {
+  const items = [];
+  for (const raw of chips || []) {
+    const s = String(raw || '').trim();
+    const m = s.match(/([+-]?\d+(?:[.,]\d+)?)\s*(k|tr|m|b|%|đ|d|x|h|p|giờ|phút)?\s*$/i)
+      || s.match(/([+-]?\d+(?:[.,]\d+)?)\s*(k|tr|m|b|%|đ|d|x)/i);
+    if (!m) continue;
+    const rawNum = parseFloat(m[1].replace(',', '.'));
+    if (!Number.isFinite(rawNum)) continue;
+    const unit = (m[2] || '').toUpperCase();
+    let mult = 1;
+    if (unit === 'K') mult = 1e3;
+    else if (unit === 'TR' || unit === 'M') mult = 1e6;
+    else if (unit === 'B') mult = 1e9;
+    let label = s.replace(m[0], '').replace(/[:·\-–—]+$/, '').trim();
+    if (!label) label = s;
+    items.push({ label: shortExcerpt(label, 20), valText: (m[1] + (m[2] || '')).trim(), num: Math.abs(rawNum * mult) });
+  }
+  return items.length >= 2 ? items : [];
+}
+
+function topicIconSvg(text, color, size = 26) {
+  const low = String(text || '').toLowerCase();
+  const st = `stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+  if (/(giá|tiền|k\b|vnd|chênh|lời|lãi|doanh thu|chi phí|tài chính|đầu tư|lương|vốn)/.test(low)) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path ${st} d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`;
+  }
+  if (/(ly|cà phê|cafe|trà|quán|món|ẩm thực|uống|bán hàng|size)/.test(low)) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path ${st} d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path ${st} d="M6 2v3M10 2v3M14 2v3"/></svg>`;
+  }
+  if (/(biểu đồ|tăng|giảm|số liệu|tỉ lệ|%|kpi|thống kê|thị trường)/.test(low)) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path ${st} d="M3 3v18h18"/><path ${st} d="m19 9-5 5-4-4-3 3"/></svg>`;
+  }
+  if (/(tâm lý|não|bẫy|ảo giác|hiệu ứng|chim mồi|cảm xúc|tư duy|thói quen|quyết định)/.test(low)) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><circle ${st} cx="12" cy="12" r="9"/><path ${st} d="M9 10h.01M15 10h.01M8.5 15a4 4 0 0 0 7 0"/></svg>`;
+  }
+  if (/(thời gian|giờ|phút|ngày|năm|nhanh|chậm|lịch|bước|tiến độ)/.test(low)) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><circle ${st} cx="12" cy="12" r="9"/><path ${st} d="M12 7v5l3 2"/></svg>`;
+  }
+  if (/(mục tiêu|chiến lược|tập trung|chính xác|trọng tâm|điểm nhấn)/.test(low)) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><circle ${st} cx="12" cy="12" r="9"/><circle ${st} cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.8" fill="${color}"/></svg>`;
+  }
+  if (/(cảnh báo|sai lầm|lỗi|rủi ro|cấm|bẫy|đừng|nguy)/.test(low)) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path ${st} d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>`;
+  }
+  if (/(nói|hội thoại|bình luận|chia sẻ|góp ý|câu chuyện|khách)/.test(low)) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path ${st} d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path ${st} d="m12 3 2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4Z"/></svg>`;
 }
 
 function splitHeadline(raw, accentColor, u) {
@@ -180,6 +289,7 @@ function splitHeadline(raw, accentColor, u) {
 function rollMetric(raw, p) {
   const s = String(raw || '').trim();
   if (!s) return '';
+  if (parseComparison(s)) return esc(s);
   const m = s.match(/^([^0-9]*)([0-9]+(?:\.[0-9]+)?)(.*)$/);
   if (!m) return esc(s);
   const pre = m[1], numStr = m[2], suf = m[3];
@@ -245,87 +355,124 @@ function applyBackground(th, bgId, t, u) {
   }
 }
 
-function renderArch(sc, th, u, sp, pulse, t) {
-  const chips = (sc.chips && sc.chips.length ? sc.chips : ['Quy trình tự động', 'Chất lượng 1080p', 'Sẵn sàng đăng']).slice(0, 4);
+function renderArch(sc, si, totalScenes, th, u, sp, pulse, t) {
+  const chips = getChips(sc);
   const sh = shadowOf(th);
   const arch = sc.archetype || 'opening_hero';
-  const eyebrow = `
+  const badgeText = String(sc.badge || '').trim();
+  const metricText = String(sc.metric || '').trim();
+  const topicCtx = `${badgeText} ${sc.headline || ''} ${chips.join(' ')} ${sc.clean_say || ''}`;
+
+  const eyebrow = badgeText ? `
     <div style="display:inline-flex;align-items:center;gap:12px;font-size:${V?23:19}px;font-weight:800;letter-spacing:2.2px;color:${th.accent};text-transform:uppercase;">
       <span style="display:inline-block;width:28px;height:3.5px;background:${th.accent};"></span>
-      <span>${esc(sc.badge || 'STUDIO PRO')}</span>
-    </div>`;
+      <span>${esc(badgeText)}</span>
+    </div>` : '';
 
-  const chipStrip = (align = 'flex-start') => `
-    <div style="display:flex;flex-wrap:wrap;justify-content:${align};gap:12px;">
-      ${chips.map((c, idx) => {
-        const cu = eOut(u * 2.5 - idx * 0.12);
-        return `<div style="display:inline-flex;align-items:center;gap:9px;padding:${V?'11px 22px':'9px 18px'};border-radius:8px;
-          background:${idx===0 ? th.accent : th.surface};color:${idx===0 ? '#fff' : th.fg};
-          border:1.5px solid ${idx===0 ? th.accent : th.border};font-size:${V?24:20}px;font-weight:700;
-          transform:translateY(${((1-cu)*18).toFixed(1)}px);opacity:${c01(cu*1.4).toFixed(2)};">
-          <span style="font-size:${V?18:15}px;opacity:0.7;">0${idx+1}</span><span>${esc(c)}</span>
-        </div>`;
+  const chipStrip = (items, align = 'flex-start') => {
+    const list = (items || []).filter(Boolean);
+    if (!list.length) return '';
+    return `
+      <div style="display:flex;flex-wrap:wrap;justify-content:${align};gap:12px;">
+        ${list.map((c, idx) => {
+          const cu = eOut(u * 2.5 - idx * 0.12);
+          return `<div style="display:inline-flex;align-items:center;gap:9px;padding:${V?'11px 22px':'9px 18px'};border-radius:8px;
+            background:${idx===0 ? th.accent : th.surface};color:${idx===0 ? '#fff' : th.fg};
+            border:1.5px solid ${idx===0 ? th.accent : th.border};font-size:${V?24:20}px;font-weight:700;
+            transform:translateY(${((1-cu)*18).toFixed(1)}px);opacity:${c01(cu*1.4).toFixed(2)};">
+            <span style="font-size:${V?18:15}px;opacity:0.75;">0${idx+1}</span><span>${esc(c)}</span>
+          </div>`;
+        }).join('')}
+      </div>`;
+  };
+
+  // Scene progress dots strip (uses real totalScenes, zero tech jargon)
+  const sceneDots = () => `
+    <div style="display:flex;gap:8px;align-items:center;">
+      ${Array.from({length: Math.max(1, totalScenes)}, (_, idx) => {
+        const active = idx <= si;
+        const isCur = idx === si;
+        return `<div style="flex:${isCur ? 1.8 : 1};height:10px;border-radius:99px;background:${isCur ? th.accent : (active ? th.accent2 : th.border)};opacity:${active?'0.92':'0.42'};"></div>`;
       }).join('')}
     </div>`;
 
-  // 1. OPENING HERO — Editorial Magazine Cover + Architectural Preview Panel
+  // 1. OPENING HERO — Editorial Magazine Cover + Content Spotlight Card
   if (arch === 'opening_hero') {
     const barW = Math.round(eOut(u * 1.9) * 100);
+    const hasMetric = Boolean(metricText);
+    const hasChips = chips.length > 0;
+    const excerpt = shortExcerpt(sc.clean_say, 118);
     return `
       <div style="width:100%;display:flex;flex-direction:column;gap:${V?34:24}px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          ${eyebrow}
-          ${sc.metric ? `<div class="tabular" style="font-size:${V?30:26}px;font-weight:900;color:${th.fg};border-bottom:3.5px solid ${th.accent};padding-bottom:4px;">${rollMetric(sc.metric, u*1.9)}</div>` : ''}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;">
+          ${eyebrow || '<span></span>'}
+          ${hasMetric ? `<div class="tabular" style="font-size:${V?30:26}px;font-weight:900;color:${th.fg};border-bottom:3.5px solid ${th.accent};padding-bottom:4px;white-space:nowrap;">${rollMetric(metricText, u*1.9)}</div>` : ''}
         </div>
         <div style="font-size:${V?78:74}px;font-weight:900;line-height:1.08;letter-spacing:-2px;color:${th.fg};">
           ${splitHeadline(sc.headline, th.accent, u)}
         </div>
         <div style="width:${barW}%;height:5px;background:linear-gradient(90deg,${th.accent},${hexA(th.accent,0.15)});"></div>
-        <!-- Architectural mini studio frame fills 9:16 composition cleanly -->
         <div class="paper-card" style="width:100%;padding:${V?34:28}px;background:${th.surface};border-color:${th.border};box-shadow:${sh};
           display:flex;flex-direction:column;gap:${V?24:18}px;transform:translateY(${((1-sp)*28).toFixed(1)}px);">
           <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid ${th.border};padding-bottom:14px;">
-            <span style="font-size:${V?22:18}px;font-weight:800;letter-spacing:1.2px;color:${th.muted};">BẢN DỰNG CHUYỂN ĐỘNG · 30 FPS</span>
-            <span style="font-size:${V?22:18}px;font-weight:800;color:${th.accent2};">● SẴN SÀNG</span>
+            <span style="display:inline-flex;align-items:center;gap:10px;font-size:${V?22:18}px;font-weight:800;letter-spacing:1.2px;color:${th.muted};text-transform:uppercase;">
+              ${topicIconSvg(topicCtx, th.accent, V?26:22)}
+              <span>${esc(badgeText || 'TỔNG QUAN')}</span>
+            </span>
+            <span class="tabular" style="font-size:${V?21:17}px;font-weight:800;color:${th.accent};">${String(si+1).padStart(2,'0')} / ${String(totalScenes).padStart(2,'0')}</span>
           </div>
-          <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:stretch;">
-            <div style="border-radius:14px;padding:24px;background:${th.bg};border:1.5px solid ${th.border};display:flex;flex-direction:column;justify-content:space-between;min-height:${V?230:170}px;">
-              <div style="font-size:${V?20:17}px;font-weight:700;color:${th.muted};letter-spacing:1px;">HIỆU NĂNG XUẤT</div>
-              <div class="tabular" style="font-size:${V?68:56}px;font-weight:900;color:${th.accent};line-height:1;">${rollMetric(sc.metric || '150K', u*1.7)}</div>
-              <div style="height:8px;border-radius:99px;background:${th.border};overflow:hidden;">
-                <div style="height:100%;width:${Math.round(eOut(u*1.6)*88)}%;background:${th.accent};"></div>
+          ${hasMetric ? `
+            <div style="display:grid;grid-template-columns:${hasChips ? '1.15fr 1fr' : '1fr'};gap:18px;align-items:stretch;">
+              <div style="border-radius:14px;padding:26px;background:${th.bg};border:1.5px solid ${th.border};display:flex;flex-direction:column;justify-content:space-between;min-height:${V?220:160}px;">
+                <div style="font-size:${V?20:17}px;font-weight:700;color:${th.muted};letter-spacing:1px;text-transform:uppercase;">${esc(badgeText || 'ĐIỂM NHẤN')}</div>
+                <div class="tabular" style="font-size:${V?64:54}px;font-weight:900;color:${th.accent};line-height:1.08;">${rollMetric(metricText, u*1.7)}</div>
+                <div style="height:8px;border-radius:99px;background:${th.border};overflow:hidden;">
+                  <div style="height:100%;width:${Math.round(eOut(u*1.6)*88)}%;background:${th.accent};"></div>
+                </div>
               </div>
+              ${hasChips ? `<div style="display:flex;flex-direction:column;gap:12px;">
+                ${chips.slice(0,3).map((c, idx) => {
+                  const cu = eOut(u*2.4 - idx*0.18);
+                  return `<div style="flex:1;border-radius:12px;padding:14px 18px;background:${th.bg};border:1.5px solid ${idx===0?th.accent:th.border};
+                    display:flex;align-items:center;gap:12px;opacity:${c01(cu*1.4).toFixed(2)};transform:translateX(${((1-cu)*20).toFixed(1)}px);">
+                    <span style="width:10px;height:10px;border-radius:2px;background:${idx===0?th.accent:th.accent2};flex-shrink:0;"></span>
+                    <span style="font-size:${V?23:19}px;font-weight:700;color:${th.fg};">${esc(c)}</span>
+                  </div>`;
+                }).join('')}
+              </div>` : ''}
             </div>
+          ` : hasChips ? `
             <div style="display:flex;flex-direction:column;gap:12px;">
               ${chips.slice(0,3).map((c, idx) => {
-                const cu = eOut(u*2.4 - idx*0.18);
-                return `<div style="flex:1;border-radius:12px;padding:14px 18px;background:${th.bg};border:1.5px solid ${idx===0?th.accent:th.border};
-                  display:flex;align-items:center;gap:12px;opacity:${c01(cu*1.4).toFixed(2)};transform:translateX(${((1-cu)*20).toFixed(1)}px);">
-                  <span style="width:10px;height:10px;border-radius:2px;background:${idx===0?th.accent:th.accent2};flex-shrink:0;"></span>
-                  <span style="font-size:${V?23:19}px;font-weight:700;color:${th.fg};">${esc(c)}</span>
+                const cu = eOut(u*2.4 - idx*0.16);
+                return `<div style="border-radius:12px;padding:18px 22px;background:${th.bg};border:1.5px solid ${idx===0?th.accent:th.border};
+                  display:flex;align-items:center;gap:14px;opacity:${c01(cu*1.4).toFixed(2)};transform:translateX(${((1-cu)*22).toFixed(1)}px);">
+                  <span class="tabular" style="font-size:${V?24:20}px;font-weight:900;color:${th.accent};">0${idx+1}</span>
+                  <span style="font-size:${V?28:22}px;font-weight:800;color:${th.fg};">${esc(c)}</span>
                 </div>`;
               }).join('')}
             </div>
-          </div>
-          <!-- Mini timeline track -->
-          <div style="display:flex;gap:8px;align-items:center;">
-            ${[0.24,0.18,0.28,0.16,0.14].map((w, idx) => {
-              const active = u * 5 > idx;
-              return `<div style="flex:${w};height:16px;border-radius:4px;background:${active ? (idx===0||idx===2?th.accent:th.accent2) : th.border};opacity:${active?'0.9':'0.45'};"></div>`;
-            }).join('')}
-          </div>
+          ` : `
+            <div style="padding:18px 22px;border-left:4px solid ${th.accent};background:${th.bg};border-radius:0 12px 12px 0;
+              font-size:${V?29:24}px;font-weight:600;line-height:1.45;color:${th.fg};">
+              ${esc(excerpt)}
+            </div>
+          `}
+          ${sceneDots()}
         </div>
       </div>`;
   }
 
-  // 2. CAMERA 3D STAGE — 2.5D Product Dashboard + Animated Vector Cursor & Click Ripple
+  // 2. CAMERA 3D STAGE — 2.5D Content Breakdown & Comparison Card (100% topic-driven)
   if (arch === 'camera_3d_stage') {
-    const rotY = (-9 + eOut(u) * 14).toFixed(2);
-    const rotX = (9 - eOut(u) * 7).toFixed(2);
-    const curX = (22 + eIO(c01((u - 0.12) / 0.52)) * 52).toFixed(1);
-    const curY = (68 - eIO(c01((u - 0.12) / 0.52)) * 28).toFixed(1);
-    const clickP = c01((u - 0.64) / 0.24);
-    const activeCard = u > 0.62 ? 1 : 0;
+    const rotY = (-8 + eOut(u) * 12).toFixed(2);
+    const rotX = (8 - eOut(u) * 6).toFixed(2);
+    const cmp = parseComparison(metricText);
+    const rows = chips.length ? chips.slice(0, 4) : splitClauses(sc.clean_say, 3);
+    const activeRow = rows.length ? Math.min(rows.length - 1, Math.floor(eIO(c01((u - 0.1) / 0.72)) * rows.length)) : 0;
+    const curX = (26 + eIO(c01((u - 0.12) / 0.50)) * 48).toFixed(1);
+    const curY = (cmp ? 54 : 44) + Math.min(2, activeRow) * 12 - 12;
+    const clickP = c01((u - 0.62) / 0.24);
     return `
       <div style="width:100%;display:flex;flex-direction:column;gap:${V?26:20}px;">
         <div style="display:flex;flex-direction:column;gap:14px;">
@@ -335,42 +482,59 @@ function renderArch(sc, th, u, sp, pulse, t) {
           </div>
         </div>
         <div style="transform:rotateY(${rotY}deg) rotateX(${rotX}deg);transform-style:preserve-3d;">
-          <div class="paper-card" style="position:relative;overflow:hidden;background:${th.surface};border-color:${th.border};box-shadow:${sh};padding:${V?26:22}px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;margin-bottom:18px;border-bottom:1.5px solid ${th.border};">
+          <div class="paper-card" style="position:relative;overflow:hidden;background:${th.surface};border-color:${th.border};box-shadow:${sh};padding:${V?30:24}px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;margin-bottom:20px;border-bottom:1.5px solid ${th.border};">
               <div style="display:flex;align-items:center;gap:10px;">
-                <span style="width:12px;height:12px;border-radius:2px;background:${th.accent};"></span>
-                <span style="font-size:${V?21:18}px;font-weight:800;color:${th.fg};letter-spacing:0.6px;">${esc(D.meta.brand || 'STUDIO PRO')} WORKSPACE</span>
+                ${topicIconSvg(topicCtx, th.accent, V?26:22)}
+                <span style="font-size:${V?22:18}px;font-weight:800;color:${th.fg};letter-spacing:1px;text-transform:uppercase;">${esc(badgeText || 'PHÂN TÍCH')}</span>
               </div>
-              <span class="tabular" style="font-size:${V?22:18}px;font-weight:800;color:${th.accent};">${rollMetric(sc.metric || '30 FPS', u*1.8)}</span>
+              ${metricText ? `<span class="tabular" style="font-size:${V?24:19}px;font-weight:900;color:${th.accent};">${esc(metricText)}</span>` : ''}
             </div>
-            <div style="display:grid;grid-template-columns:${V?'1fr':'170px 1fr'};gap:18px;">
-              ${V ? '' : `<div style="display:flex;flex-direction:column;gap:10px;border-right:1.5px solid ${th.border};padding-right:14px;">
-                ${['Tổng quan','Phân cảnh','Giọng đọc','Xuất 1080p'].map((nm,i)=>`<div style="padding:10px 12px;border-radius:8px;font-size:16px;font-weight:700;background:${i===1?hexA(th.accent,0.16):'transparent'};color:${i===1?th.accent:th.muted};">${nm}</div>`).join('')}
-              </div>`}
-              <div style="display:flex;flex-direction:column;gap:16px;">
-                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
-                  ${[['CẢNH','150K'],['TỐC ĐỘ','10×'],['XUẤT','1080p']].map(([lbl,val],idx)=>`
-                    <div style="padding:${V?'16px 14px':'12px 14px'};border-radius:12px;background:${th.bg};border:1.5px solid ${idx===activeCard?th.accent:th.border};">
-                      <div style="font-size:${V?17:14}px;font-weight:700;color:${th.muted};">${lbl}</div>
-                      <div class="tabular" style="font-size:${V?34:28}px;font-weight:900;color:${idx===activeCard?th.accent:th.fg};margin-top:4px;">${val}</div>
-                    </div>`).join('')}
+            ${cmp ? `
+              <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-bottom:20px;">
+                <div style="padding:${V?'20px 18px':'14px 16px'};border-radius:14px;background:${th.bg};border:1.5px solid ${th.border};text-align:center;">
+                  <div style="font-size:${V?17:14}px;font-weight:700;color:${th.muted};letter-spacing:1px;">MỐC A</div>
+                  <div class="tabular" style="font-size:${V?42:34}px;font-weight:900;color:${th.fg};margin-top:4px;">${esc(cmp.left)}</div>
                 </div>
-                <div style="display:flex;flex-direction:column;gap:10px;">
-                  ${chips.slice(0,3).map((c,idx)=>`
-                    <div style="padding:${V?'16px 20px':'13px 18px'};border-radius:12px;background:${idx===activeCard?hexA(th.accent,0.12):th.bg};
-                      border:1.5px solid ${idx===activeCard?th.accent:th.border};display:flex;justify-content:space-between;align-items:center;">
-                      <span style="font-size:${V?25:20}px;font-weight:700;color:${th.fg};">${esc(c)}</span>
-                      <span style="width:92px;height:8px;border-radius:99px;background:${th.border};overflow:hidden;">
-                        <span style="display:block;height:100%;width:${Math.round(eOut(u*1.8-idx*0.1)*95)}%;background:${idx===activeCard?th.accent:th.accent2};"></span>
-                      </span>
-                    </div>`).join('')}
+                <div style="font-size:${V?22:18}px;font-weight:900;color:${th.muted};padding:0 4px;">${esc(cmp.sep)}</div>
+                <div style="padding:${V?'20px 18px':'14px 16px'};border-radius:14px;background:${hexA(th.accent,0.14)};border:2px solid ${th.accent};text-align:center;">
+                  <div style="font-size:${V?17:14}px;font-weight:800;color:${th.accent};letter-spacing:1px;">MỐC B</div>
+                  <div class="tabular" style="font-size:${V?42:34}px;font-weight:900;color:${th.accent};margin-top:4px;">${esc(cmp.right)}</div>
                 </div>
               </div>
-            </div>
-            <!-- Vector animated cursor & click ring -->
-            <div style="position:absolute;left:${curX}%;top:${curY}%;pointer-events:none;z-index:5;">
+            ` : (metricText ? `
+              <div style="margin-bottom:20px;padding:${V?'18px 22px':'14px 18px'};border-radius:14px;background:${hexA(th.accent,0.12)};border:1.5px solid ${th.accent};display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:${V?21:18}px;font-weight:800;color:${th.muted};text-transform:uppercase;">${esc(badgeText || 'TRỌNG TÂM')}</span>
+                <span class="tabular" style="font-size:${V?44:36}px;font-weight:900;color:${th.accent};">${rollMetric(metricText, u*1.7)}</span>
+              </div>
+            ` : '')}
+            ${rows.length ? `
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                ${rows.map((rTxt, idx) => {
+                  const isAct = idx === activeRow;
+                  const ru = eOut(u * 2.2 - idx * 0.14);
+                  return `<div style="padding:${V?'18px 22px':'14px 18px'};border-radius:12px;background:${isAct?hexA(th.accent,0.12):th.bg};
+                    border:1.5px solid ${isAct?th.accent:th.border};display:flex;justify-content:space-between;align-items:center;gap:16px;
+                    opacity:${c01(ru*1.5).toFixed(2)};transform:translateX(${((1-ru)*18).toFixed(1)}px);">
+                    <div style="display:flex;align-items:center;gap:14px;min-width:0;">
+                      <span class="tabular" style="font-size:${V?22:18}px;font-weight:900;color:${isAct?th.accent:th.muted};flex-shrink:0;">0${idx+1}</span>
+                      <span style="font-size:${V?26:21}px;font-weight:800;color:${th.fg};line-height:1.25;">${esc(rTxt)}</span>
+                    </div>
+                    <span style="width:${V?84:76}px;height:8px;border-radius:99px;background:${th.border};overflow:hidden;flex-shrink:0;">
+                      <span style="display:block;height:100%;width:${Math.round(eOut(u*1.8-idx*0.1)*(isAct?100:64))}%;background:${isAct?th.accent:th.accent2};"></span>
+                    </span>
+                  </div>`;
+                }).join('')}
+              </div>
+            ` : `
+              <div style="padding:20px 22px;border-left:4px solid ${th.accent};background:${th.bg};border-radius:0 12px 12px 0;
+                font-size:${V?28:23}px;font-weight:600;line-height:1.45;color:${th.fg};">
+                ${esc(shortExcerpt(sc.clean_say, 130))}
+              </div>
+            `}
+            <div style="position:absolute;left:${curX}%;top:${Math.min(82, Math.max(24, curY)).toFixed(1)}%;pointer-events:none;z-index:5;">
               ${clickP > 0 ? `<div style="position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:999px;border:3px solid ${th.accent};transform:scale(${(0.3+clickP*1.4).toFixed(2)});opacity:${(1-clickP).toFixed(2)};"></div>` : ''}
-              <svg width="38" height="44" viewBox="0 0 28 34" fill="none" style="filter:drop-shadow(0 6px 10px rgba(0,0,0,0.35));">
+              <svg width="36" height="42" viewBox="0 0 28 34" fill="none" style="filter:drop-shadow(0 6px 10px rgba(0,0,0,0.35));">
                 <path d="M3 2L24 17L14 19L10 31L3 2Z" fill="${th.fg}" stroke="${th.surface}" stroke-width="2.2"/>
               </svg>
             </div>
@@ -379,9 +543,9 @@ function renderArch(sc, th, u, sp, pulse, t) {
       </div>`;
   }
 
-  // 3. UI CARD DECK — Deck-Deal Accelerating Stacked Feature Cards
+  // 3. UI CARD DECK — Deck-Deal Stacked Content Cards
   if (arch === 'ui_card_deck') {
-    const cards = chips.slice(0, 4);
+    const cards = chips.length ? chips : splitClauses(sc.clean_say, 3);
     const listHtml = cards.map((c, idx) => {
       const start = idx * 0.11;
       const du = spring((u - start) / 0.44);
@@ -397,8 +561,8 @@ function renderArch(sc, th, u, sp, pulse, t) {
             background:${idx===0?th.accent:hexA(th.accent2,0.16)};color:${idx===0?'#fff':th.accent2};
             display:flex;align-items:center;justify-content:center;font-size:${V?30:24}px;font-weight:900;">0${idx+1}</div>
           <div style="flex:1;">
-            <div style="font-size:${V?32:26}px;font-weight:800;color:${th.fg};">${esc(c)}</div>
-            <div style="margin-top:8px;height:6px;width:100%;border-radius:99px;background:${th.border};overflow:hidden;">
+            <div style="font-size:${V?32:26}px;font-weight:800;color:${th.fg};line-height:1.25;">${esc(c)}</div>
+            <div style="margin-top:10px;height:6px;width:100%;border-radius:99px;background:${th.border};overflow:hidden;">
               <div style="height:100%;width:${Math.round(eOut(u*1.8-idx*0.14)*(92-idx*10))}%;background:${idx===0?th.accent:th.accent2};"></div>
             </div>
           </div>
@@ -414,25 +578,74 @@ function renderArch(sc, th, u, sp, pulse, t) {
               ${splitHeadline(sc.headline, th.accent, u)}
             </div>
           </div>
-          ${sc.metric ? `<div class="tabular" style="font-size:${V?48:42}px;font-weight:900;color:${th.accent};white-space:nowrap;">${rollMetric(sc.metric, u*1.8)}</div>` : ''}
+          ${metricText ? `<div class="tabular" style="font-size:${V?48:42}px;font-weight:900;color:${th.accent};white-space:nowrap;">${rollMetric(metricText, u*1.8)}</div>` : ''}
         </div>
         <div style="display:flex;flex-direction:column;gap:${V?18:14}px;">${listHtml}</div>
       </div>`;
   }
 
-  // 4. DATA METRICS — Publication-Grade Animated SVG Area + Line Chart
+  // 4. DATA METRICS — Real Labeled SVG Bar+Trend Chart OR Clean Area Curve
   if (arch === 'data_metrics') {
+    const series = extractNumberSeries(chips, metricText);
     const cw = 820, ch = V ? 390 : 300;
-    const pts = [[0,0.82],[0.16,0.74],[0.34,0.58],[0.52,0.44],[0.70,0.28],[0.86,0.22],[1.0,0.10]];
-    const toXY = ([px,py]) => [36 + px*(cw-72), 26 + py*(ch-66)];
-    const coords = pts.map(toXY);
-    const lineD = coords.map((c,i) => (i===0?'M':'L') + c[0].toFixed(1) + ' ' + c[1].toFixed(1)).join(' ');
-    const areaD = lineD + ` L${coords[coords.length-1][0].toFixed(1)} ${ch-36} L${coords[0][0].toFixed(1)} ${ch-36} Z`;
     const drawP = eOut(u * 1.45);
-    const segLen = 1250;
-    const dashOff = (segLen * (1 - drawP)).toFixed(1);
-    const focusIdx = Math.min(coords.length - 1, Math.floor(drawP * (coords.length - 0.01)));
-    const fx = coords[focusIdx][0].toFixed(1), fy = coords[focusIdx][1].toFixed(1);
+    let chartSvg = '';
+    if (series.length >= 2) {
+      const maxVal = Math.max(1e-6, ...series.map(s => s.num));
+      const padX = 54, usableW = cw - padX * 2;
+      const slotW = usableW / series.length;
+      const barW = Math.min(130, slotW * 0.56);
+      const baseY = ch - 56;
+      const maxBarH = ch - 118;
+      const peaks = series.map((s, idx) => {
+        const cx = padX + slotW * idx + slotW / 2;
+        const h = Math.max(22, (s.num / maxVal) * maxBarH) * eOut(u * 1.7 - idx * 0.14);
+        return { cx, y: baseY - h, h, ...s, isMax: s.num === maxVal };
+      });
+      const trendD = peaks.map((p, i) => (i === 0 ? 'M' : 'L') + p.cx.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ');
+      chartSvg = `
+        <svg viewBox="0 0 ${cw} ${ch}" width="100%" style="display:block;overflow:visible;">
+          ${[0.25,0.5,0.75,1].map(r=>`<line x1="28" y1="${(baseY-r*maxBarH).toFixed(1)}" x2="${cw-28}" y2="${(baseY-r*maxBarH).toFixed(1)}" stroke="${th.border}" stroke-dasharray="6 8" stroke-width="1.5"/>`).join('')}
+          <path d="${trendD}" fill="none" stroke="${th.fg}" stroke-width="3" stroke-dasharray="8 8" opacity="${(drawP*0.32).toFixed(2)}"/>
+          ${peaks.map((p, idx) => `
+            <rect x="${(p.cx - barW/2).toFixed(1)}" y="${p.y.toFixed(1)}" width="${barW.toFixed(1)}" height="${p.h.toFixed(1)}" rx="12"
+              fill="${p.isMax ? th.accent : hexA(th.accent2, 0.72)}" opacity="${(0.90 + (p.isMax?0.10:0)).toFixed(2)}"/>
+            <text x="${p.cx.toFixed(1)}" y="${(p.y - 16).toFixed(1)}" text-anchor="middle" fill="${p.isMax ? th.accent : th.fg}" font-size="28" font-weight="900">${esc(p.valText)}</text>
+            <text x="${p.cx.toFixed(1)}" y="${ch - 18}" text-anchor="middle" fill="${th.muted}" font-size="22" font-weight="800">${esc(p.label)}</text>
+          `).join('')}
+          <line x1="28" y1="${baseY}" x2="${cw-28}" y2="${baseY}" stroke="${th.border}" stroke-width="2.5"/>
+        </svg>`;
+    } else {
+      const pts = [[0,0.82],[0.2,0.70],[0.4,0.54],[0.6,0.40],[0.8,0.25],[1.0,0.12]];
+      const toXY = ([px,py]) => [36 + px*(cw-72), 26 + py*(ch-72)];
+      const coords = pts.map(toXY);
+      const lineD = coords.map((c,i) => (i===0?'M':'L') + c[0].toFixed(1) + ' ' + c[1].toFixed(1)).join(' ');
+      const areaD = lineD + ` L${coords[coords.length-1][0].toFixed(1)} ${ch-44} L${coords[0][0].toFixed(1)} ${ch-44} Z`;
+      const segLen = 1250;
+      const dashOff = (segLen * (1 - drawP)).toFixed(1);
+      const focusIdx = Math.min(coords.length - 1, Math.floor(drawP * (coords.length - 0.01)));
+      const fx = coords[focusIdx][0].toFixed(1), fy = coords[focusIdx][1].toFixed(1);
+      const labels = chips.length ? chips.slice(0, coords.length) : [];
+      chartSvg = `
+        <svg viewBox="0 0 ${cw} ${ch}" width="100%" style="display:block;overflow:visible;">
+          <defs>
+            <linearGradient id="ag" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${th.accent}" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="${th.accent}" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          ${[0.2,0.4,0.6,0.8].map(r=>`<line x1="36" y1="${(26+r*(ch-72)).toFixed(1)}" x2="${cw-36}" y2="${(26+r*(ch-72)).toFixed(1)}" stroke="${th.border}" stroke-dasharray="6 8" stroke-width="1.5"/>`).join('')}
+          <path d="${areaD}" fill="url(#ag)" opacity="${drawP.toFixed(2)}"/>
+          <path d="${lineD}" fill="none" stroke="${th.accent}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"
+            stroke-dasharray="${segLen}" stroke-dashoffset="${dashOff}"/>
+          <line x1="${fx}" y1="${fy}" x2="${fx}" y2="${ch-44}" stroke="${th.accent2}" stroke-dasharray="5 5" stroke-width="2"/>
+          <circle cx="${fx}" cy="${fy}" r="12" fill="${th.surface}" stroke="${th.accent}" stroke-width="5"/>
+          ${labels.map((lb,i)=>{
+            const xi = labels.length === 1 ? cw/2 : 36 + (i/(labels.length-1))*(cw-72);
+            return `<text x="${xi.toFixed(1)}" y="${ch-12}" text-anchor="middle" fill="${th.muted}" font-size="20" font-weight="700">${esc(shortExcerpt(lb,16))}</text>`;
+          }).join('')}
+        </svg>`;
+    }
     return `
       <div class="paper-card" style="width:100%;padding:${V?44:38}px;background:${th.surface};border-color:${th.border};box-shadow:${sh};
         display:flex;flex-direction:column;gap:${V?26:20}px;">
@@ -441,58 +654,47 @@ function renderArch(sc, th, u, sp, pulse, t) {
             ${eyebrow}
             <div style="font-size:${V?54:48}px;font-weight:900;line-height:1.12;letter-spacing:-1.2px;color:${th.fg};">${esc(sc.headline)}</div>
           </div>
-          <div style="text-align:right;flex-shrink:0;">
-            <div class="tabular" style="font-size:${V?68:60}px;font-weight:900;color:${th.accent};line-height:1;">${rollMetric(sc.metric || '+184%', u*1.5)}</div>
-            <div style="font-size:${V?20:17}px;font-weight:800;color:${th.accent2};margin-top:6px;">▲ TĂNG TRƯỞNG</div>
-          </div>
+          ${metricText ? `<div style="text-align:right;flex-shrink:0;">
+            <div class="tabular" style="font-size:${V?60:52}px;font-weight:900;color:${th.accent};line-height:1;">${rollMetric(metricText, u*1.5)}</div>
+            <div style="font-size:${V?19:16}px;font-weight:800;color:${th.accent2};margin-top:6px;text-transform:uppercase;">${esc(badgeText || 'SỐ LIỆU')}</div>
+          </div>` : ''}
         </div>
-        <div style="width:100%;border-radius:16px;background:${th.bg};border:1.5px solid ${th.border};padding:18px 14px 8px;">
-          <svg viewBox="0 0 ${cw} ${ch}" width="100%" style="display:block;overflow:visible;">
-            <defs>
-              <linearGradient id="ag" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="${th.accent}" stop-opacity="0.34"/>
-                <stop offset="100%" stop-color="${th.accent}" stop-opacity="0.02"/>
-              </linearGradient>
-            </defs>
-            ${[0.2,0.4,0.6,0.8].map(r=>`<line x1="36" y1="${(26+r*(ch-66)).toFixed(1)}" x2="${cw-36}" y2="${(26+r*(ch-66)).toFixed(1)}" stroke="${th.border}" stroke-dasharray="6 8" stroke-width="1.5"/>`).join('')}
-            <path d="${areaD}" fill="url(#ag)" opacity="${drawP.toFixed(2)}"/>
-            <path d="${lineD}" fill="none" stroke="${th.accent}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"
-              stroke-dasharray="${segLen}" stroke-dashoffset="${dashOff}"/>
-            <line x1="${fx}" y1="${fy}" x2="${fx}" y2="${ch-36}" stroke="${th.accent2}" stroke-dasharray="5 5" stroke-width="2"/>
-            <circle cx="${fx}" cy="${fy}" r="12" fill="${th.surface}" stroke="${th.accent}" stroke-width="5"/>
-            ${['T1','T2','T3','T4','T5','T6','T7'].map((lb,i)=>`<text x="${coords[i][0].toFixed(1)}" y="${ch-10}" text-anchor="middle" fill="${th.muted}" font-size="20" font-weight="700">${lb}</text>`).join('')}
-          </svg>
+        <div style="width:100%;border-radius:16px;background:${th.bg};border:1.5px solid ${th.border};padding:20px 14px 10px;">
+          ${chartSvg}
         </div>
-        ${chipStrip('flex-start')}
+        ${series.length >= 2 ? '' : chipStrip(chips, 'flex-start')}
       </div>`;
   }
 
-  // 5. BEFORE / AFTER — Architectural Split Curtain Comparison (sweeps cleanly & settles at 50/50)
+  // 5. BEFORE / AFTER — 50/50 Split Curtain Comparison (100% neutral/content-driven)
   if (arch === 'before_after') {
     const splitPct = Math.round(eIO(c01((u - 0.05) / 0.50)) * 28 + 22);
-    const leftLabel = chips[0] || 'Cắt ghép thủ công · 4 giờ';
-    const rightLabel = chips[1] || 'ShotCraft tự động · 5 phút';
+    const cmp = parseComparison(metricText);
+    const leftTag = cmp ? cmp.left : 'TRƯỚC';
+    const rightTag = cmp ? cmp.right : 'SAU';
+    const leftLabel = chips[0] || 'Góc nhìn cũ';
+    const rightLabel = chips[1] || 'Góc nhìn mới';
     return `
       <div style="width:100%;display:flex;flex-direction:column;gap:${V?28:22}px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          ${eyebrow}
-          ${sc.metric ? `<div class="tabular" style="font-size:${V?42:36}px;font-weight:900;color:${th.accent};">${esc(sc.metric)}</div>` : ''}
+          ${eyebrow || '<span></span>'}
+          ${metricText ? `<div class="tabular" style="font-size:${V?42:36}px;font-weight:900;color:${th.accent};">${esc(metricText)}</div>` : ''}
         </div>
         <div style="font-size:${V?60:54}px;font-weight:900;line-height:1.1;letter-spacing:-1.4px;color:${th.fg};">${splitHeadline(sc.headline, th.accent, u)}</div>
         <div class="paper-card" style="position:relative;height:${V?500:360}px;overflow:hidden;background:${th.surface};border-color:${th.border};box-shadow:${sh};">
-          <!-- RIGHT (AFTER) -->
+          <!-- RIGHT -->
           <div style="position:absolute;inset:0;padding:38px 36px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;text-align:right;
             background:linear-gradient(135deg, ${th.surface} 0%, ${hexA(th.accent2, 0.14)} 100%);">
-            <div style="padding:8px 16px;border-radius:6px;background:${th.accent2};color:#fff;font-size:${V?20:17}px;font-weight:800;letter-spacing:1.1px;">SAU KHI TỐI ƯU</div>
+            <div style="padding:8px 16px;border-radius:6px;background:${th.accent2};color:#fff;font-size:${V?20:17}px;font-weight:800;letter-spacing:1.1px;">${esc(rightTag)}</div>
             <div style="font-size:${V?34:30}px;font-weight:900;color:${th.fg};max-width:41%;line-height:1.22;">${esc(rightLabel)}</div>
             <div style="height:98px;display:grid;grid-template-columns:repeat(3,76px);align-content:end;gap:10px;">
               ${[1,2,3,4,5,6].map(()=>`<div style="height:44px;border-radius:8px;background:${hexA(th.accent2,0.28)};border:1.5px solid ${th.accent2};"></div>`).join('')}
             </div>
           </div>
-          <!-- LEFT (BEFORE) -->
+          <!-- LEFT -->
           <div style="position:absolute;inset:0;clip-path:inset(0 ${100-splitPct}% 0 0);padding:38px 36px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;
             background:${th.bg2};">
-            <div style="padding:8px 16px;border-radius:6px;background:${th.border};color:${th.muted};font-size:${V?20:17}px;font-weight:800;letter-spacing:1.1px;">TRƯỚC ĐÂY</div>
+            <div style="padding:8px 16px;border-radius:6px;background:${th.border};color:${th.muted};font-size:${V?20:17}px;font-weight:800;letter-spacing:1.1px;">${esc(leftTag)}</div>
             <div style="font-size:${V?34:30}px;font-weight:900;color:${th.muted};max-width:41%;line-height:1.22;">${esc(leftLabel)}</div>
             <div style="height:98px;display:flex;gap:12px;align-items:flex-end;">
               <div style="width:82px;height:66px;border-radius:8px;background:${hexA(th.fg,0.12)};transform:rotate(-8deg);"></div>
@@ -506,17 +708,19 @@ function renderArch(sc, th, u, sp, pulse, t) {
               background:${th.accent};color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;box-shadow:0 10px 28px rgba(0,0,0,0.3);">↔</div>
           </div>
         </div>
-        ${chips.length > 2 ? `<div style="display:flex;flex-wrap:wrap;gap:12px;">${chips.slice(2).map((c, idx) => `<div style="display:inline-flex;align-items:center;gap:9px;padding:${V?'11px 22px':'9px 18px'};border-radius:8px;background:${th.surface};color:${th.fg};border:1.5px solid ${th.border};font-size:${V?24:20}px;font-weight:700;"><span style="font-size:${V?18:15}px;opacity:0.7;">0${idx+3}</span><span>${esc(c)}</span></div>`).join('')}</div>` : ''}
+        ${chipStrip(chips.slice(2), 'flex-start')}
       </div>`;
   }
 
-  // 6. GAUGE RING — Precision SVG Radial Dial + Graduation Ticks
+  // 6. GAUGE RING — Precision SVG Radial Dial
   if (arch === 'gauge_ring') {
-    const mMatch = String(sc.metric || '84').match(/(\d+(?:\.\d+)?)/);
-    const pctTarget = mMatch ? Math.min(100, Math.max(8, parseFloat(mMatch[1]))) : 84;
+    const mMatch = metricText.match(/(\d+(?:\.\d+)?)/);
+    const pctTarget = mMatch ? Math.min(100, Math.max(8, parseFloat(mMatch[1]))) : 80;
     const curPct = pctTarget * eOut(u * 1.5);
     const circ = 2 * Math.PI * 134;
     const off = circ * (1 - curPct / 100);
+    const showVerbatim = metricText && metricText.length <= 8;
+    const centerReadout = showVerbatim ? rollMetric(metricText, u * 1.5) : `${Math.round(curPct)}%`;
     const ticks = Array.from({length: 24}, (_, i) => {
       const ang = (i * 15) * Math.PI / 180;
       const x1 = 170 + Math.cos(ang)*156, y1 = 170 + Math.sin(ang)*156;
@@ -536,21 +740,21 @@ function renderArch(sc, th, u, sp, pulse, t) {
               stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 170 170)"/>
           </svg>
           <div style="position:absolute;text-align:center;">
-            <div class="tabular" style="font-size:80px;font-weight:900;color:${th.fg};line-height:1;">${Math.round(curPct)}%</div>
-            <div style="font-size:19px;font-weight:800;letter-spacing:1.4px;color:${th.accent};margin-top:8px;">CHỈ SỐ ĐO</div>
+            <div class="tabular" style="font-size:74px;font-weight:900;color:${th.fg};line-height:1;">${centerReadout}</div>
+            <div style="font-size:19px;font-weight:800;letter-spacing:1.4px;color:${th.accent};margin-top:8px;text-transform:uppercase;">${esc(badgeText || 'MỨC ĐỘ')}</div>
           </div>
         </div>
-        ${chipStrip('center')}
+        ${chipStrip(chips, 'center')}
       </div>`;
   }
 
   // 7. TIMELINE TRACK — Continuous Animated Spine + Milestone Cards
   if (arch === 'timeline_track') {
-    const items = chips.slice(0, 4);
+    const items = chips.length ? chips.slice(0, 4) : splitClauses(sc.clean_say, 3);
     const spineP = eOut(u * 1.45);
     return `
       <div style="width:100%;display:flex;flex-direction:column;gap:${V?26:20}px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">${eyebrow}${sc.metric?`<span class="tabular" style="font-size:${V?34:28}px;font-weight:900;color:${th.accent};">${esc(sc.metric)}</span>`:''}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">${eyebrow || '<span></span>'}${metricText?`<span class="tabular" style="font-size:${V?34:28}px;font-weight:900;color:${th.accent};">${esc(metricText)}</span>`:''}</div>
         <div style="font-size:${V?58:52}px;font-weight:900;line-height:1.1;color:${th.fg};">${splitHeadline(sc.headline, th.accent, u)}</div>
         <div style="position:relative;display:flex;flex-direction:column;gap:${V?22:16}px;padding-left:66px;">
           <div style="position:absolute;left:22px;top:14px;bottom:14px;width:4px;background:${th.border};border-radius:99px;"></div>
@@ -562,9 +766,9 @@ function renderArch(sc, th, u, sp, pulse, t) {
               <div style="position:absolute;left:-58px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:999px;
                 background:${on?th.accent:th.surface};border:3px solid ${on?th.accent:th.border};"></div>
               <div class="paper-card" style="padding:${V?'24px 28px':'18px 24px'};background:${th.surface};border-color:${on?th.accent:th.border};box-shadow:${sh};
-                display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:${V?30:25}px;font-weight:800;color:${th.fg};">${esc(txt)}</span>
-                <span class="tabular" style="font-size:${V?22:18}px;font-weight:800;color:${on?th.accent:th.muted};">BƯỚC 0${idx+1}</span>
+                display:flex;justify-content:space-between;align-items:center;gap:14px;">
+                <span style="font-size:${V?30:25}px;font-weight:800;color:${th.fg};line-height:1.25;">${esc(txt)}</span>
+                <span class="tabular" style="font-size:${V?22:18}px;font-weight:800;color:${on?th.accent:th.muted};white-space:nowrap;">BƯỚC 0${idx+1}</span>
               </div>
             </div>`;
           }).join('')}
@@ -572,7 +776,7 @@ function renderArch(sc, th, u, sp, pulse, t) {
       </div>`;
   }
 
-  // 8. INTERACTION LIVE — 36-Bar Symmetric Audio Waveform + Live Dictation Bar
+  // 8. INTERACTION LIVE — 36-Bar Symmetric Audio Waveform + Topic Highlight Pill
   if (arch === 'interaction_live') {
     const bars = Array.from({length: 36}, (_, idx) => {
       const center = 1 - Math.abs(idx - 17.5) / 18;
@@ -580,6 +784,7 @@ function renderArch(sc, th, u, sp, pulse, t) {
       const h = Math.round(18 + (pulse * 130 + w * 70) * (0.35 + center * 0.65));
       return `<div style="flex:1;height:${Math.min(200, h)}px;border-radius:99px;background:${idx%2===0?th.accent:th.fg};opacity:${(0.45 + center*0.55).toFixed(2)};"></div>`;
     }).join('');
+    const pillLeft = chips[0] || shortExcerpt(sc.headline, 44);
     return `
       <div class="paper-card" style="width:100%;padding:${V?52:44}px;background:${th.surface};border-color:${th.border};box-shadow:${sh};
         display:flex;flex-direction:column;align-items:center;text-align:center;gap:${V?28:22}px;">
@@ -587,11 +792,13 @@ function renderArch(sc, th, u, sp, pulse, t) {
         <div style="font-size:${V?58:52}px;font-weight:900;line-height:1.12;color:${th.fg};">${splitHeadline(sc.headline, th.accent, u)}</div>
         <div style="width:100%;height:${V?240:190}px;display:flex;align-items:center;gap:6px;padding:0 26px;border-radius:16px;background:${th.bg};border:1.5px solid ${th.border};">${bars}</div>
         <div style="width:100%;padding:16px 24px;border-radius:999px;background:${th.bg};border:1.5px solid ${th.accent};
-          display:flex;justify-content:space-between;align-items:center;">
-          <span style="font-size:${V?24:20}px;font-weight:700;color:${th.fg};">● Đang đồng bộ ngữ điệu & cảm xúc...</span>
-          <span class="tabular" style="font-size:${V?22:18}px;font-weight:800;color:${th.accent};">${esc(sc.metric || '100% 0Đ')}</span>
+          display:flex;justify-content:space-between;align-items:center;gap:14px;">
+          <span style="display:inline-flex;align-items:center;gap:10px;font-size:${V?24:20}px;font-weight:700;color:${th.fg};text-align:left;">
+            <span style="color:${th.accent};">●</span><span>${esc(pillLeft)}</span>
+          </span>
+          ${metricText ? `<span class="tabular" style="font-size:${V?22:18}px;font-weight:900;color:${th.accent};white-space:nowrap;">${esc(metricText)}</span>` : ''}
         </div>
-        ${chipStrip('center')}
+        ${chipStrip(chips.slice(1), 'center')}
       </div>`;
   }
 
@@ -609,69 +816,78 @@ function renderArch(sc, th, u, sp, pulse, t) {
           <path d="M4 16 Q220 4 440 16 T796 12" fill="none" stroke="${th.accent}" stroke-width="10" stroke-linecap="round"
             stroke-dasharray="840" stroke-dashoffset="${Math.round(840*(1-brushW/100))}"/>
         </svg>
-        <div style="display:flex;align-items:center;gap:24px;">
-          ${sc.metric ? `<div class="tabular" style="font-size:${V?56:48}px;font-weight:900;color:${th.accent};">${rollMetric(sc.metric, u*1.7)}</div>` : ''}
-          <div style="flex:1;">${chipStrip('flex-start')}</div>
-        </div>
+        ${(metricText || chips.length) ? `<div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+          ${metricText ? `<div class="tabular" style="font-size:${V?56:48}px;font-weight:900;color:${th.accent};">${rollMetric(metricText, u*1.7)}</div>` : ''}
+          <div style="flex:1;min-width:240px;">${chipStrip(chips, 'flex-start')}</div>
+        </div>` : ''}
         <div style="width:100%;height:2px;background:${th.border};"></div>
       </div>`;
   }
 
-  // 10. RHYTHM GRID — Swiss 2x2 Bento Showcase
+  // 10. RHYTHM GRID — Swiss Bento Built Strictly From Real Metric & Chips
   if (arch === 'rhythm_grid') {
-    const tiles = [
-      { k: 'CHỈ SỐ', v: sc.metric || '4×', bg: th.accent, fg: '#fff', sub: 'Hiệu suất vượt trội' },
-      { k: 'BỐ CỤC 01', v: chips[0] || 'Nhịp nhanh', bg: th.surface, fg: th.fg, sub: 'Chuyển cảnh dứt khoát' },
-      { k: 'BỐ CỤC 02', v: chips[1] || 'Chữ rõ nét', bg: th.surface, fg: th.fg, sub: 'Tối ưu màn hình nhỏ' },
-      { k: 'BỐ CỤC 03', v: chips[2] || 'Đồng bộ nhạc', bg: th.bg2, fg: th.accent2, sub: 'Khớp từng điểm rơi' },
-    ];
+    const tiles = [];
+    if (metricText) {
+      tiles.push({ k: badgeText || 'TRỌNG TÂM', v: metricText, bg: th.accent, fg: '#fff' });
+    }
+    const srcChips = chips.length ? chips : splitClauses(sc.clean_say, metricText ? 3 : 4);
+    srcChips.slice(0, metricText ? 3 : 4).forEach((c, idx) => {
+      tiles.push({
+        k: `Ý 0${idx + 1}`,
+        v: c,
+        bg: (!metricText && idx === 0) ? th.accent : (idx === srcChips.length - 1 ? th.bg2 : th.surface),
+        fg: (!metricText && idx === 0) ? '#fff' : th.fg,
+      });
+    });
+    const cols = tiles.length === 1 ? '1fr' : '1fr 1fr';
     return `
       <div style="width:100%;display:flex;flex-direction:column;gap:${V?26:20}px;">
         ${eyebrow}
         <div style="font-size:${V?58:52}px;font-weight:900;line-height:1.1;color:${th.fg};">${splitHeadline(sc.headline, th.accent, u)}</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:${V?20:16}px;">
+        <div style="display:grid;grid-template-columns:${cols};gap:${V?20:16}px;">
           ${tiles.map((tl, idx) => {
             const gu = spring((u - idx * 0.08) / 0.42);
-            return `<div class="paper-card" style="background:${tl.bg};border-color:${idx===0?th.accent:th.border};box-shadow:${sh};
-              padding:${V?'36px 28px':'28px 24px'};min-height:${V?240:185}px;display:flex;flex-direction:column;justify-content:space-between;
+            const isHeroTile = tl.bg === th.accent;
+            return `<div class="paper-card" style="background:${tl.bg};border-color:${isHeroTile?th.accent:th.border};box-shadow:${sh};
+              padding:${V?'36px 28px':'28px 24px'};min-height:${V?220:175}px;display:flex;flex-direction:column;justify-content:space-between;
               transform:scale(${(0.88+0.12*gu).toFixed(3)});opacity:${c01(gu*1.5).toFixed(2)};">
-              <div style="font-size:${V?19:16}px;font-weight:800;letter-spacing:1.4px;color:${idx===0?'rgba(255,255,255,0.8)':th.muted};">${tl.k}</div>
-              <div class="tabular" style="font-size:${V?(idx===0?64:36):(idx===0?56:32)}px;font-weight:900;color:${tl.fg};line-height:1.12;">${esc(tl.v)}</div>
-              <div style="font-size:${V?21:18}px;font-weight:600;color:${idx===0?'rgba(255,255,255,0.86)':th.muted};">${tl.sub}</div>
+              <div style="font-size:${V?19:16}px;font-weight:800;letter-spacing:1.4px;color:${isHeroTile?'rgba(255,255,255,0.82)':th.muted};text-transform:uppercase;">${esc(tl.k)}</div>
+              <div class="tabular" style="font-size:${V?(isHeroTile?54:34):(isHeroTile?46:30)}px;font-weight:900;color:${tl.fg};line-height:1.18;">${esc(tl.v)}</div>
             </div>`;
           }).join('')}
         </div>
       </div>`;
   }
 
-  // 11. TERMINAL CODE — Authentic Multi-Line Render Pipeline Console
+  // 11. TERMINAL CODE — Editorial Dark-Slate Structured Key-Points Card
   if (arch === 'terminal_code') {
-    const lines = [
-      `$ studio render --shot ${sc.shot_id} --fps 30`,
-      `✓ Đang nạp bảng màu: ${sc.theme_id}`,
-      `✓ Tách nhịp giọng đọc & chuẩn hóa phát âm`,
-      `✓ Xuất video 1080p H.264 yuv420p (bt709)`,
-    ];
+    const lines = chips.length ? chips : splitClauses(sc.clean_say, 4);
     const vis = Math.max(1, Math.min(lines.length, Math.ceil(eOut(u * 1.6) * lines.length)));
     return `
       <div style="width:100%;display:flex;flex-direction:column;gap:${V?24:18}px;">
         ${eyebrow}
         <div style="font-size:${V?56:50}px;font-weight:900;line-height:1.12;color:${th.fg};">${splitHeadline(sc.headline, th.accent, u)}</div>
-        <div class="paper-card" style="background:#141413;border:2px solid #3A3832;box-shadow:${sh};padding:${V?36:30}px;font-family:Consolas,monospace;">
-          <div style="font-size:18px;color:#A39E93;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid #2E2C27;display:flex;justify-content:space-between;">
-            <span>STUDIO CLI · BUILD</span><span style="color:${th.accent};">RUNNING</span>
+        <div class="paper-card" style="background:#141413;border:2px solid #3A3832;box-shadow:${sh};padding:${V?36:30}px;">
+          <div style="font-size:${V?20:17}px;color:#A39E93;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid #2E2C27;display:flex;justify-content:space-between;align-items:center;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;">
+            <span>${esc(badgeText || 'TÓM TẮT NHANH')}</span>
+            <span class="tabular" style="color:${th.accent};">${String(si+1).padStart(2,'0')} / ${String(totalScenes).padStart(2,'0')}</span>
           </div>
-          <div style="display:flex;flex-direction:column;gap:14px;">
-            ${lines.slice(0, vis).map((ln, idx) => `<div style="font-size:${V?24:21}px;color:${idx===0?'#F4F1EA':'#4ADE80'};line-height:1.45;">${esc(ln)}</div>`).join('')}
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            ${lines.slice(0, vis).map((ln, idx) => `
+              <div style="display:flex;align-items:flex-start;gap:14px;font-size:${V?28:23}px;color:#F4F1EA;line-height:1.38;font-weight:700;">
+                <span style="color:${th.accent};flex-shrink:0;">▸</span>
+                <span>${esc(ln)}</span>
+              </div>`).join('')}
           </div>
-          <div style="margin-top:24px;height:10px;border-radius:99px;background:#262420;overflow:hidden;">
-            <div style="height:100%;width:${Math.round(eOut(u*1.4)*100)}%;background:${th.accent};"></div>
-          </div>
+          ${metricText ? `<div style="margin-top:24px;padding-top:16px;border-top:1px solid #2E2C27;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:${V?19:16}px;color:#A39E93;font-weight:700;">ĐIỂM CHỐT</span>
+            <span class="tabular" style="font-size:${V?34:28}px;font-weight:900;color:${th.accent};">${esc(metricText)}</span>
+          </div>` : ''}
         </div>
       </div>`;
   }
 
-  // 12. FX HUD STAGE — Architectural Viewfinder Spec Sheet
+  // 12. FX HUD STAGE — Architectural Focus Card (no fake REC / 30 FPS)
   if (arch === 'fx_hud_stage') {
     const scanY = Math.round(eIO(u) * 92);
     return `
@@ -679,36 +895,37 @@ function renderArch(sc, th, u, sp, pulse, t) {
         display:flex;flex-direction:column;gap:${V?28:22}px;">
         <div style="position:absolute;left:0;right:0;top:${scanY}%;height:3px;background:${th.accent};opacity:0.75;"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          ${eyebrow}
-          <span class="tabular" style="font-size:${V?20:17}px;font-weight:700;color:${th.muted};">REC · 30.00 FPS</span>
+          ${eyebrow || '<span></span>'}
+          <span class="tabular" style="font-size:${V?21:18}px;font-weight:800;color:${th.muted};">${esc(metricText || `${String(si+1).padStart(2,'0')} / ${String(totalScenes).padStart(2,'0')}`)}</span>
         </div>
         <div style="font-size:${V?62:56}px;font-weight:900;line-height:1.1;color:${th.fg};">${splitHeadline(sc.headline, th.accent, u)}</div>
-        ${sc.metric ? `<div class="tabular" style="font-size:${V?72:64}px;font-weight:900;color:${th.accent};">${rollMetric(sc.metric, u*1.6)}</div>` : ''}
-        ${chipStrip('flex-start')}
+        ${metricText ? `<div class="tabular" style="font-size:${V?72:64}px;font-weight:900;color:${th.accent};">${rollMetric(metricText, u*1.6)}</div>` : ''}
+        ${chipStrip(chips, 'flex-start')}
       </div>`;
   }
 
   // 13. DIALOGUE CHAT — Editorial 2-Speaker Stage with Monogram Avatars & Live Bars
   if (arch === 'dialogue_chat') {
-    const turns = (sc.turns && sc.turns.length ? sc.turns : [{speaker:'A',clean:sc.clean_say}]).slice(0, 3);
+    const turns = (sc.turns && sc.turns.length ? sc.turns : [{speaker:'',clean:sc.clean_say}]).slice(0, 3);
     const activeTurnIdx = turns.length >= 2 ? Math.min(turns.length - 1, Math.floor(u * turns.length)) : 0;
     return `
       <div style="width:100%;display:flex;flex-direction:column;gap:${V?24:18}px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;">${eyebrow}${sc.metric?`<span class="tabular" style="font-size:${V?30:26}px;font-weight:900;color:${th.accent};">${esc(sc.metric)}</span>`:''}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">${eyebrow || '<span></span>'}${metricText?`<span class="tabular" style="font-size:${V?30:26}px;font-weight:900;color:${th.accent};">${esc(metricText)}</span>`:''}</div>
         <div style="font-size:${V?54:48}px;font-weight:900;line-height:1.12;color:${th.fg};">${splitHeadline(sc.headline, th.accent, u)}</div>
         <div style="display:flex;flex-direction:column;gap:16px;">
           ${turns.map((tr, idx) => {
             const isR = idx % 2 === 1;
             const act = idx === activeTurnIdx;
             const bu = spring((u * 2.4) - idx * 0.22);
-            const init = (tr.speaker || 'S').slice(0, 1).toUpperCase();
+            const spName = String(tr.speaker || '').trim() || 'Người dẫn';
+            const init = spName.slice(0, 1).toUpperCase();
             return `<div style="display:flex;flex-direction:${isR?'row-reverse':'row'};align-items:flex-start;gap:14px;
               transform:translateY(${((1-bu)*28).toFixed(1)}px);opacity:${c01(bu*1.5).toFixed(2)};">
               <div style="width:58px;height:58px;border-radius:999px;flex-shrink:0;background:${isR?th.accent2:th.accent};color:#fff;
                 display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;">${esc(init)}</div>
               <div class="paper-card" style="flex:1;padding:20px 26px;background:${th.surface};border-color:${act?(isR?th.accent2:th.accent):th.border};box-shadow:${sh};">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                  <span style="font-size:21px;font-weight:800;color:${isR?th.accent2:th.accent};">${esc(tr.speaker || 'Người dẫn')}</span>
+                  <span style="font-size:21px;font-weight:800;color:${isR?th.accent2:th.accent};">${esc(spName)}</span>
                   ${act ? `<span style="display:inline-flex;gap:3px;align-items:flex-end;height:18px;">
                     ${[0.5,0.9,0.6,1.0].map((m,k)=>`<span style="width:4px;height:${Math.round(5+pulse*13*m+Math.abs(Math.sin(t*12+k))*6)}px;background:${isR?th.accent2:th.accent};border-radius:2px;"></span>`).join('')}
                   </span>` : ''}
@@ -721,24 +938,28 @@ function renderArch(sc, th, u, sp, pulse, t) {
       </div>`;
   }
 
-  // 14. OUTRO LOCKUP — Frame-Chisel SVG Mark Stroke Draw + Wordmark Hold
+  // 14. OUTRO LOCKUP — Optional Brand Mark + Content Headline + Optional Real CTA
   const logoDraw = Math.round(110 * (1 - eOut(u * 2.2)));
+  const ctaText = metricText || (chips.length ? chips[0] : '');
+  const remChips = metricText ? chips : chips.slice(1);
   return `
     <div style="width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:${V?32:24}px;">
-      <svg width="118" height="118" viewBox="0 0 36 36" fill="none">
-        <path d="M6 14V6H24M30 22V30H12" stroke="${th.fg}" stroke-width="2.6" stroke-linecap="square"
-          stroke-dasharray="110" stroke-dashoffset="${logoDraw}"/>
-        <path d="M24 6L30 12V19L19 30H12L24 6Z" fill="${th.accent}" opacity="${eOut(u*2.4).toFixed(2)}"/>
-      </svg>
-      <div style="font-size:${V?28:24}px;font-weight:800;letter-spacing:4px;color:${th.muted};text-transform:uppercase;">${esc(D.meta.brand || 'STUDIO PRO')}</div>
+      ${SHOW_BRAND ? `
+        <svg width="110" height="110" viewBox="0 0 36 36" fill="none">
+          <path d="M6 14V6H24M30 22V30H12" stroke="${th.fg}" stroke-width="2.6" stroke-linecap="square"
+            stroke-dasharray="110" stroke-dashoffset="${logoDraw}"/>
+          <path d="M24 6L30 12V19L19 30H12L24 6Z" fill="${th.accent}" opacity="${eOut(u*2.4).toFixed(2)}"/>
+        </svg>
+        <div style="font-size:${V?26:22}px;font-weight:800;letter-spacing:4px;color:${th.muted};text-transform:uppercase;">${esc(BRAND_NAME)}</div>
+      ` : eyebrow}
       <div style="font-size:${V?72:66}px;font-weight:900;line-height:1.1;letter-spacing:-1.8px;color:${th.fg};max-width:94%;">
         ${splitHeadline(sc.headline, th.accent, u)}
       </div>
-      <div style="padding:${V?'20px 44px':'16px 38px'};border-radius:10px;background:${th.accent};color:#fff;
+      ${ctaText ? `<div style="padding:${V?'20px 44px':'16px 38px'};border-radius:10px;background:${th.accent};color:#fff;
         font-size:${V?30:26}px;font-weight:800;letter-spacing:0.6px;transform:scale(${(0.92+0.08*sp).toFixed(3)});">
-        ${esc(sc.metric || 'TRẢI NGHIỆM NGAY')} →
-      </div>
-      ${chipStrip('center')}
+        ${esc(ctaText)} →
+      </div>` : ''}
+      ${chipStrip(remChips, 'center')}
     </div>`;
 }
 
@@ -751,11 +972,12 @@ function buildChunkedCaption(turn, localU, th) {
   const cIdx = Math.floor(curWordIdx / chunkSize);
   const start = cIdx * chunkSize;
   const slice = words.slice(start, start + chunkSize);
+  const hiColor = capAccent(th.accent);
   const prefix = turn.speaker ? `<span class="cap-speaker" style="background:${th.accent};">${esc(turn.speaker)}</span>` : '';
   return prefix + slice.map((w, j) => {
     const abs = start + j;
     const isAct = abs === curWordIdx;
-    return `<span style="color:${isAct ? th.accent : '#FAF8F3'};">${esc(w)}</span>`;
+    return `<span style="color:${isAct ? hiColor : '#FAF8F3'};">${esc(w)}</span>`;
   }).join(' ');
 }
 
@@ -825,9 +1047,9 @@ window.renderAt = function(t) {
   wrapEl.style.transform = wrapTx.trim() || 'none';
   wrapEl.style.clipPath = clip;
   wrapEl.style.opacity = op.toFixed(3);
-  wrapEl.innerHTML = renderArch(sc, th, u, sp, pulse, t);
+  wrapEl.innerHTML = renderArch(sc, si, scenes.length, th, u, sp, pulse, t);
 
-  // Word-chunked active-word caption (clean soft scrim, zero harsh borders)
+  // Word-chunked active-word caption (clean soft scrim, high contrast)
   const turns = sc.turns || [];
   let activeTurn = turns[0] || { speaker: '', clean: sc.clean_say };
   let turnU = u;
@@ -839,7 +1061,7 @@ window.renderAt = function(t) {
   const htmlCap = buildChunkedCaption(activeTurn, turnU, th);
   if (htmlCap) {
     capBox.style.display = 'inline-block';
-    capBox.style.background = th.light ? 'rgba(20,19,17,0.88)' : 'rgba(12,12,10,0.82)';
+    capBox.style.background = th.light ? 'rgba(20,19,17,0.90)' : 'rgba(12,12,10,0.84)';
     capBox.innerHTML = htmlCap;
   } else {
     capBox.style.display = 'none';

@@ -2525,18 +2525,28 @@ Kho 14.400+ bối cảnh = 100 kiến trúc × 18 biến thể khí quyển/ánh
 - 16 pose: dung, suy_ngam, chi_tay, mo_cua, quay_lung, hai_nguoi, ngoi_tram_tu, buoc_di, nhin_len, khoanh_tay, om_nguc, cam_dien_thoai, cam_ly_ca_phe, gio_tay_don_gio, cui_dau, quay_nghieng.
 - 12 vị trí dàn dựng: tu_dong, trai, phai, giua_duoi, goc_trai_sau, goc_phai_sau, can_trai, can_phai, doi_dien, cung_huong, xa_trung_tam, an_nhan_vat.`
             : engine === 'shotcraft'
-            ? `Định dạng kịch bản SHOTCRAFT MOTION (5 đến 6 cảnh, kết hợp nhịp cắt & thẻ chuyển động):
+            ? `Định dạng kịch bản SHOTCRAFT MOTION (6 đến 8 cảnh, KHÔNG lặp 2 shot liên tiếp, mọi nhãn/tiêu đề/số liệu/thẻ PHẢI bám sát 100% chủ đề nội dung — tuyệt đối KHÔNG ghi chữ kỹ thuật dựng video như "30 FPS", "1080p", "150K cảnh", "WORKSPACE"):
 TIÊU ĐỀ: <Tiêu đề ngắn gọn, bắt mắt>
-THƯƠNG HIỆU: STUDIO PRO
+THƯƠNG HIỆU: <Tên kênh của bạn hoặc để trống>
 PHONG CÁCH: <midnight_saas | ink_press_cream | cyber_hud | porcelain_apple | emerald_finance | editorial_paper>
-NHẠC: cong_nghe
+NHẠC: <mã nhạc phù hợp chủ đề>
 KHUNG: doc
 CHUYỂN CẢNH: auto
 
-CẢNH: <shot_id> | nhãn: <NHÃN NGẮN> | tiêu đề: <Tiêu đề lớn> | số liệu: <con số nổi bật> | thẻ: <ý 1; ý 2; ý 3>
-<Lời dẫn tiếng Việt tự nhiên hoặc hội thoại 2 vai Tên A: / Tên B:, có thể chèn [cười nhẹ], [cười lớn], [cười khẩy], [thở dài], [hắt xì], [hét], [lắp bắp], [há hốc], [nghỉ 0.5s]>.
+CẢNH: <shot_id> | nhãn: <NHÃN NGẮN> | tiêu đề: <Tiêu đề lớn> | số liệu: <con số/so sánh nổi bật> | thẻ: <ý 1; ý 2; ý 3>
+<Lời dẫn tiếng Việt tự nhiên hoặc hội thoại 2 vai Tên A: / Tên B:, có thể chèn [cười nhẹ], [cười lớn], [cười khẩy], [thở dài], [há hốc], [nghỉ 0.5s]>.
 
-Shot ID gợi ý: spotlight-hero-card, basic-3d-scene, deck-deal-flyin, voice-waveform-live, chart-live-moves, before-after-slider-scrub, gauge-readout-moves, timeline-travel, marker-underline-title, quad-split-parallel-scenes, card-flip-reveal, crash-zoom-punch, impact-feedback, paper-title-card, logo-shrink-wordmark-lockup, outro-group-photo-launch.`
+Hướng dẫn chọn shot_id khớp nội dung:
+- Mở màn / Hook: spotlight-hero-card, marker-underline-title, paper-title-card
+- Phân tích cấu trúc / bảng chọn / so sánh 2 mức giá: basic-3d-scene (hỗ trợ \`số liệu: 49K vs 55K\` + 3 ý trong \`thẻ:\`)
+- So sánh trực diện Trước ↔ Sau hoặc 2 lựa chọn: before-after-slider-scrub (\`thẻ: <Vế trái>; <Vế phải>\`)
+- Biểu đồ số liệu / tăng trưởng / mức giá: chart-live-moves (\`thẻ: <Mốc 1: Số>; <Mốc 2: Số>; <Mốc 3: Số>\`)
+- Tỉ lệ % / mức độ tập trung: gauge-readout-moves
+- Liệt kê thẻ ý chính: deck-deal-flyin, quad-split-parallel-scenes
+- Quy trình từng bước / mốc thời gian: timeline-travel, terminal-3d
+- Nhấn mạnh lời thoại / sóng âm cảm xúc: voice-waveform-live, fui-hud-moves
+- Hội thoại 2 vai: card-flip-reveal
+- Kết màn / CTA tương tác: logo-shrink-wordmark-lockup (ghi lời kêu gọi vào \`số liệu:\`, VD \`số liệu: BÌNH LUẬN Ý KIẾN\`).`
             : engine === 'ban_tin'
             ? `Định dạng kịch bản BẢN TIN TRUYỀN HÌNH / TÀI LIỆU BÁO CHÍ:
 TIÊU ĐỀ: <Tiêu đề ngắn gọn, giật tít báo chí sắc nét>
