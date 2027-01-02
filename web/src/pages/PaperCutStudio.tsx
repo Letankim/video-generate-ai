@@ -107,6 +107,7 @@ export const PaperCutStudio: React.FC<Props> = ({
   const [voice, setVoice] = useState('vina:auto');
   const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>('storyteller_pro');
   const [speed, setSpeed] = useState(1.08);
+  const [strictVoiceLock, setStrictVoiceLock] = useState(true);
   const [showBrand, setShowBrand] = useState(true);
   const [brand, setBrand] = useState(me?.studioName || 'STUDIO PRO');
   const [watermark, setWatermark] = useState<WatermarkSelection>(() => getWatermarkPrefs());
@@ -195,6 +196,7 @@ export const PaperCutStudio: React.FC<Props> = ({
           voice,
           voice_style: voiceStyle,
           toc_do: speed,
+          strict_voice_lock: strictVoiceLock,
           show_brand: showBrand,
           brand,
           watermark,
@@ -433,6 +435,13 @@ export const PaperCutStudio: React.FC<Props> = ({
 
               <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
                 <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
+              </Form.Item>
+
+              <Form.Item style={{ marginBottom: 10 }}>
+                <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                  <Typography.Text strong>Khóa đồng nhất giọng tuyệt đối</Typography.Text>
+                  <Switch checked={strictVoiceLock} onChange={setStrictVoiceLock} checkedChildren="Bật" unCheckedChildren="Tắt" />
+                </Space>
               </Form.Item>
 
               <Divider style={{ margin: '10px 0 14px' }} />

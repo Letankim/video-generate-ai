@@ -1184,6 +1184,19 @@ def voice_acoustic_drift(sig: dict, anchor: dict) -> tuple:
             diffs.append(abs(av - sv))
     spec_err_db = float(sum(diffs) / len(diffs)) if diffs else 0.0
     total_score = f0_err_st + 0.45 * spec_err_db
+    emb = sig.get('emb')
+    a_emb = anchor.get('anchor_emb', anchor.get('emb'))
+    if emb is not None and a_emb is not None:
+        try:
+            a_v = np.asarray(emb, dtype=np.float32).flatten()
+            b_v = np.asarray(a_emb, dtype=np.float32).flatten()
+            if a_v.size > 0 and a_v.shape == b_v.shape:
+                na, nb = float(np.linalg.norm(a_v)), float(np.linalg.norm(b_v))
+                if na > 1e-8 and nb > 1e-8:
+                    sim = float(np.clip(np.dot(a_v, b_v) / (na * nb), -1.0, 1.0))
+                    total_score += (1.0 - sim) * 4.0
+        except Exception:
+            pass
     return float(f0_err_st), float(spec_err_db), float(total_score)
 
 

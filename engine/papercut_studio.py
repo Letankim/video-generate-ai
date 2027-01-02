@@ -381,6 +381,7 @@ def render_papercut(job_path: str, out_dir: str, preview_frames_dir: str | None 
         speed = float(job.get("toc_do") or 1.08)
         style = str(job.get("voice_style") or "storyteller_pro")
         unique_roles = {str(x.get("ai") or "ke").strip().lower() for x in loi_items}
+        strict_lock = job.get("strict_voice_lock", True) is not False
         giong_chunks, _ = DP.doc_giong(
             loi_items,
             work,
@@ -388,7 +389,7 @@ def render_papercut(job_path: str, out_dir: str, preview_frames_dir: str | None 
             speed=speed,
             voice=voice,
             acting_style=style,
-            lock_tone=(len(unique_roles) <= 1),
+            lock_tone=(strict_lock and len(unique_roles) <= 1),
         )
 
     # Assemble timeline (sample-exact timing)
@@ -569,6 +570,20 @@ def render_papercut(job_path: str, out_dir: str, preview_frames_dir: str | None 
             shutil.copyfile(bia_raw, bia_out)
 
     qa = IO.verify_media_output(video_out)
+    voice_qa = None
+    if giong_chunks:
+        try:
+            import voice_director as VD
+            _by_sc, _by_tx = {}, {}
+            for _it, _pcm in zip(loi_items, giong_chunks):
+                _sk = str(_it.get("ai") or "ke").strip().lower()
+                _by_sc.setdefault(_sk, []).append(_pcm)
+                _by_tx.setdefault(_sk, []).append(str(_it.get("loi") or ""))
+            voice_qa = VD.audit_program_consistency(_by_sc, _by_tx, sr=SR, style=str(job.get("voice_style") or "storyteller_pro"))
+            voice_qa["strict_lock"] = bool(job.get("strict_voice_lock", True) is not False)
+            log(f"[Cắt Giấy QA] score={voice_qa['score']}/100 sim_min={voice_qa['min_similarity']:.3f} f0={voice_qa['f0_spread_st']:.2f}st rms={voice_qa['rms_spread_db']:.2f}dB")
+        except Exception as _qa_err:
+            log("[Cắt Giấy QA] bỏ qua:", _qa_err)
     info = {
         "ok": True,
         "schema_version": 2,
@@ -581,6 +596,7 @@ def render_papercut(job_path: str, out_dir: str, preview_frames_dir: str | None 
         "toc_do": float(job.get("toc_do") or 1.08),
         "render_s": round(time.time() - t0, 1),
         "media_qa": qa,
+        **({"voice_qa": voice_qa} if voice_qa else {}),
     }
     with open(os.path.join(out_dir, "info.json"), "w", encoding="utf-8") as fh:
         json.dump(info, fh, ensure_ascii=False, indent=2)

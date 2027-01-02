@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Dropdown, Space, Steps, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Dropdown, Space, Steps, Tag, Tooltip, Typography, message } from 'antd';
 import {
   CheckCircleOutlined,
   CloudUploadOutlined,
@@ -116,6 +116,15 @@ export const JobProgressCard: React.FC<Props> = ({ engine, jobId, onDone, onRese
             {status.state === 'xong' && 'Hoàn tất'}
             {status.state === 'loi' && 'Lỗi'}
           </Tag>
+          {status.state === 'xong' && status.info?.voice_qa?.score != null && (
+            <Tooltip
+              title={`Sim: ${(Number(status.info.voice_qa.min_similarity || 0) * 100).toFixed(1)}% · F0 lệch: ${Number(status.info.voice_qa.f0_spread_st || 0).toFixed(2)} st · RMS lệch: ${Number(status.info.voice_qa.rms_spread_db || 0).toFixed(2)} dB`}
+            >
+              <Tag color={status.info.voice_qa.score >= 85 ? 'success' : status.info.voice_qa.score >= 70 ? 'gold' : 'orange'}>
+                Đồng nhất giọng: {status.info.voice_qa.score}/100
+              </Tag>
+            </Tooltip>
+          )}
         </Space>
       }
       extra={

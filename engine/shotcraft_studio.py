@@ -384,7 +384,8 @@ def _synth_scene_wavs(scenes: list[dict[str, Any]], job: dict[str, Any], work: s
             indices.append(len(items) - 1)
         turn_map.append(indices)
 
-    is_single_narrator = not any(sc["is_dialogue"] for sc in scenes)
+    strict_lock = job.get("strict_voice_lock", True) is not False
+    is_single_narrator = strict_lock and (not any(sc["is_dialogue"] for sc in scenes))
     used_vina = False
     if voice_raw.startswith(("vina:", "clone:")) and hasattr(GTN, "doc_vina_batch"):
         try:
@@ -699,6 +700,18 @@ def render_shotcraft(job: dict[str, Any], outdir: str) -> dict[str, Any]:
         ],
         check=True,
     )
+    voice_qa = None
+    try:
+        import voice_director as VD
+        _sc_clips = [wp for wp in wavs if os.path.isfile(wp)]
+        _sc_texts = [" ".join(t["text"] for t in sc.get("turns", [])) for sc in scenes]
+        if _sc_clips:
+            voice_qa = VD.audit_program_consistency({"narrator": _sc_clips}, {"narrator": _sc_texts}, sr=SR, style=str(job.get("voice_style") or "expressive_viral"))
+            voice_qa["strict_lock"] = bool(job.get("strict_voice_lock", True) is not False)
+            log(f"[ShotCraft QA] score={voice_qa['score']}/100 sim_min={voice_qa['min_similarity']:.3f} f0={voice_qa['f0_spread_st']:.2f}st rms={voice_qa['rms_spread_db']:.2f}dB")
+    except Exception as _qa_err:
+        log("[ShotCraft QA] bỏ qua:", _qa_err)
+
     info = {
         "ok": True,
         "loai": "shotcraft",
@@ -709,6 +722,7 @@ def render_shotcraft(job: dict[str, Any], outdir: str) -> dict[str, Any]:
         "scenes": len(scenes),
         "seconds": round(total, 1),
         "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        **({"voice_qa": voice_qa} if voice_qa else {}),
     }
     with open(os.path.join(outdir, "info.json"), "w", encoding="utf-8") as fh:
         json.dump(info, fh, ensure_ascii=False, indent=2)

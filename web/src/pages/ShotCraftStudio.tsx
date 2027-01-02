@@ -152,6 +152,7 @@ export const ShotCraftStudio: React.FC<Props> = ({
   const [music, setMusic] = useState(defaultTpl.music);
   const [musicVol, setMusicVol] = useState(45);
   const [showBrand, setShowBrand] = useState(true);
+  const [strictVoiceLock, setStrictVoiceLock] = useState(true);
   const [brand, setBrand] = useState('STUDIO PRO');
   const [voice, setVoice] = useState<string>('edge:vi-VN-NamMinhNeural');
   const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>('expressive_viral');
@@ -250,6 +251,7 @@ export const ShotCraftStudio: React.FC<Props> = ({
           voice,
           voice_style: voiceStyle,
           toc_do: speed,
+          strict_voice_lock: strictVoiceLock,
           show_brand: showBrand,
           brand,
           watermark,
@@ -476,6 +478,13 @@ export const ShotCraftStudio: React.FC<Props> = ({
 
               <Form.Item label={`Âm lượng nhạc nền: ${musicVol}%`}>
                 <Slider min={0} max={100} value={musicVol} onChange={setMusicVol} />
+              </Form.Item>
+
+              <Form.Item style={{ marginBottom: 10 }}>
+                <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                  <Typography.Text strong>Khóa đồng nhất giọng tuyệt đối</Typography.Text>
+                  <Switch checked={strictVoiceLock} onChange={setStrictVoiceLock} checkedChildren="Bật" unCheckedChildren="Tắt" />
+                </Space>
               </Form.Item>
 
               <Form.Item label="Nhãn thương hiệu đầu khung">

@@ -288,6 +288,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
   const [voice, setVoice] = useState(`vina:clone:${DEFAULT_CLONE_FILE}`);
   const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>('midnight_essay');
   const [speed, setSpeed] = useState(1.08);
+  const [strictVoiceLock, setStrictVoiceLock] = useState(true);
   const [showBrand, setShowBrand] = useState(true);
   const [brandText, setBrandText] = useState('GÓC SUY NGẪM');
   const [submitting, setSubmitting] = useState(false);
@@ -416,6 +417,7 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
           voice_style: voiceStyle,
           elevenlabs_voice_id: getVoiceSettings().elevenlabsVoiceId || undefined,
           toc_do: speed,
+          strict_voice_lock: strictVoiceLock,
           accent_theme: accentTheme,
           host_style: hostStyle,
           host_accessory: hostAccessory,
@@ -737,6 +739,13 @@ export const NeonPhilosophyStudio: React.FC<Props> = ({
 
             <Form.Item label={`Âm lượng nhạc: ${musicVol}%`}>
               <Slider value={musicVol} onChange={setMusicVol} min={0} max={100} />
+            </Form.Item>
+
+            <Form.Item style={{ marginBottom: 10 }}>
+              <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                <Typography.Text strong>Khóa đồng nhất giọng tuyệt đối</Typography.Text>
+                <Switch checked={strictVoiceLock} onChange={setStrictVoiceLock} checkedChildren="Bật" unCheckedChildren="Tắt" />
+              </Space>
             </Form.Item>
 
             <Form.Item style={{ marginBottom: showBrand ? 10 : 14 }}>

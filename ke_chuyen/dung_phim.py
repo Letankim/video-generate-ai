@@ -745,7 +745,21 @@ def dung(job, out):
             IO.apply_video_watermark(_out_p, job.get('watermark'), ff=FF, width=1920 if is_wide else 1080, height=1080 if is_wide else 1920)
     ten = re.sub(r'[^a-z0-9]+', '_', unicodedata.normalize('NFD', kb['ten'].lower().replace('đ', 'd')).encode('ascii', 'ignore').decode()).strip('_')[:50] or 'video'
     _main_w, _main_h = (1920, 1080) if khung == 'ngang' else (1080, 1920)
-    info = IO.build_standard_info({'ok': True, 'loai': 'ke_chuyen', 'title': kb['ten'], 'seconds': round(tl['T'], 1), 'file': ten + '.mp4', 'file_ngang': ten + '_ngang_16x9.mp4' if len(ban) > 1 else '', 'khung': khung, 'chuong': tl.get('phan') or [], 'che': job.get('che') or 'duhoc', 'script': job['script'], 'canh_bao': kb['bao'], 'doc_chua_ro': [k for k in kt if k['diem'] < .8], 'cau_mat_tieng': [k['cau'] for k in kt if k.get('mat_tieng')], 'chua_kiem_giong': any(k.get('chua_kiem') for k in kt), 'phut_dung': round((time.time() - t0) / 60, 1)}, engine='ke_chuyen', job=job, out_mp4_path=os.path.join(out, ban[0][0]), expected_w=_main_w, expected_h=_main_h)
+    voice_qa = None
+    try:
+        import voice_director as VD
+        _by_sc, _by_tx = {}, {}
+        for _li, _pcm in zip(kb['loi'], giong):
+            _sk = str(_li.get('ai') or _li.get('giong') or 'ke').strip().lower()
+            _by_sc.setdefault(_sk, []).append(_pcm)
+            _by_tx.setdefault(_sk, []).append(str(_li.get('loi') or ''))
+        if _by_sc:
+            voice_qa = VD.audit_program_consistency(_by_sc, _by_tx, sr=SR, style=acting_style)
+            voice_qa['strict_lock'] = bool(job.get('strict_voice_lock', True) is not False)
+            log(f"[Kể Chuyện QA] score={voice_qa['score']}/100 sim_min={voice_qa['min_similarity']:.3f} f0={voice_qa['f0_spread_st']:.2f}st rms={voice_qa['rms_spread_db']:.2f}dB")
+    except Exception as _qa_err:
+        log('[Kể Chuyện QA] bỏ qua:', _qa_err)
+    info = IO.build_standard_info({'ok': True, 'loai': 'ke_chuyen', 'title': kb['ten'], 'seconds': round(tl['T'], 1), 'file': ten + '.mp4', 'file_ngang': ten + '_ngang_16x9.mp4' if len(ban) > 1 else '', 'khung': khung, 'chuong': tl.get('phan') or [], 'che': job.get('che') or 'duhoc', 'script': job['script'], 'canh_bao': kb['bao'], 'doc_chua_ro': [k for k in kt if k['diem'] < .8], 'cau_mat_tieng': [k['cau'] for k in kt if k.get('mat_tieng')], 'chua_kiem_giong': any(k.get('chua_kiem') for k in kt), 'phut_dung': round((time.time() - t0) / 60, 1), **({'voice_qa': voice_qa} if voice_qa else {})}, engine='ke_chuyen', job=job, out_mp4_path=os.path.join(out, ban[0][0]), expected_w=_main_w, expected_h=_main_h)
     json.dump(kt, open(os.path.join(out, 'kiem_tra_giong.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); return info
 
 if __name__ == '__main__':

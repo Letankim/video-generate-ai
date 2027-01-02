@@ -1,0 +1,54 @@
+name: Voice Consistency Benchmark (Real Vina-TTS)
+run-name: "voice-bench ${{ inputs.voice || 'clone:triet_ly_dem_khuya.wav' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      voice:
+        description: "Voice to benchmark (e.g. clone:triet_ly_dem_khuya.wav or Đức Trí)"
+        required: false
+        default: "clone:triet_ly_dem_khuya.wav"
+      gate:
+        description: "Fail CI if consistency metrics are below threshold"
+        required: false
+        type: boolean
+        default: false
+      run_vc:
+        description: "Run CPU kNN-VC timbre-lock benchmark strategy"
+        required: false
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths:
+      - 'engine/voice_director.py'
+      - 'engine/voice_rhythm.json'
+      - 'scripts/voice_bench.py'
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-render-env
+        with:
+          requirements: "requirements.txt"
+          install_playwright: "false"
+          install_ffmpeg: "true"
+      - env:
+          BENCH_VOICE: ${{ inputs.voice || 'clone:triet_ly_dem_khuya.wav' }}
+          BENCH_GATE: ${{ inputs.gate && '--gate' || '' }}
+          VOICE_BENCH_VC: ${{ github.event_name == 'push' && '1' || (inputs.run_vc && '1' || '0') }}
+        run: |
+          ~/venv/bin/python -u scripts/voice_bench.py --mode real --voice "$BENCH_VOICE" --out bench_out $BENCH_GATE
+          cat bench_out/report.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-bench-report
+          path: bench_out/
+          retention-days: 14

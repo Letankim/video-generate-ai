@@ -2501,6 +2501,8 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
     log(f"Triết Lý: {meta['title']} | {len(scenes)} cảnh/{TOTAL_EXPANDED_SCENES} kho | {len(loi_items)} câu | {voice} ({voice_style})")
 
     continuous_pcm: np.ndarray | None = None
+    ref_audio_path: str | None = None
+    essay_wav: str | None = None
     beats: List[Dict[str, Any]] = []
     giong: List[np.ndarray] = []
     pad_start = 0.20
@@ -2618,6 +2620,74 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
             scenes[si]['t1'] = round(t_cur, 3)
         total_s = max(3.0, t_cur + 0.85)
         scenes[-1]['t1'] = round(total_s, 3)
+
+    voice_qa = None
+    strict_lock = bool(job.get('strict_voice_lock', True) is not False)
+    try:
+        import voice_director as VD
+
+        def _measure_tl_qa(pcm_opt: np.ndarray | None) -> dict | None:
+            sc_clips, sc_texts = [], []
+            if pcm_opt is not None and scenes:
+                for sc in scenes:
+                    s0 = max(0, min(pcm_opt.size, int(round(max(0.0, float(sc.get('t0', 0.0)) - pad_start) * SR))))
+                    s1 = max(s0, min(pcm_opt.size, int(round(max(0.0, float(sc.get('t1', 0.0)) - pad_start) * SR))))
+                    if s1 - s0 >= SR // 4:
+                        sc_clips.append(pcm_opt[s0:s1])
+                        sc_texts.append(' '.join(sc.get('lines') or []))
+            elif giong:
+                sc_clips = list(giong)
+                sc_texts = [str(it.get('loi') or '') for it in loi_items]
+            if not sc_clips:
+                return None
+            res_qa = VD.audit_program_consistency({'ke': sc_clips}, {'ke': sc_texts}, sr=SR, style=voice_style)
+            res_qa['strict_lock'] = strict_lock
+            res_qa['vc_applied'] = False
+            return res_qa
+
+        voice_qa = _measure_tl_qa(continuous_pcm)
+        if voice_qa:
+            need_vc = (
+                os.environ.get('FORCE_KNNVC') == '1'
+                or float(voice_qa.get('min_similarity', 1.0)) < 0.86
+                or float(voice_qa.get('f0_spread_st', 0.0)) > 0.75
+            )
+            if (
+                strict_lock
+                and need_vc
+                and continuous_pcm is not None
+                and ref_audio_path
+                and os.path.isfile(ref_audio_path)
+                and VD.knnvc_available()
+            ):
+                try:
+                    b_score = int(voice_qa.get('score', 0))
+                    b_sim = float(voice_qa.get('min_similarity', 0.0))
+                    log(f"[Triết Lý VC] phát hiện lệch giọng (score={b_score}/100, sim_min={b_sim:.3f}, f0={voice_qa.get('f0_spread_st', 0.0):.2f}st) -> chạy khóa kNN-VC...")
+                    vc_pcm = VD.convert_voice_knnvc(continuous_pcm, SR, ref_audio_path, topk=4, max_chunk_s=28.0)
+                    vc_qa = _measure_tl_qa(vc_pcm)
+                    if vc_qa is not None:
+                        vc_qa['vc_applied'] = True
+                        vc_qa['vc_before_score'] = b_score
+                        vc_qa['vc_before_sim'] = round(b_sim, 4)
+                        continuous_pcm = vc_pcm
+                        if essay_wav:
+                            GTN._write_pcm16_wav(essay_wav, continuous_pcm, SR)
+                        voice_qa = vc_qa
+                        log(
+                            f"[Triết Lý VC] xong: score {b_score}->{voice_qa['score']}/100 | "
+                            f"sim_min {b_sim:.3f}->{voice_qa['min_similarity']:.3f} | "
+                            f"f0={voice_qa['f0_spread_st']:.2f}st"
+                        )
+                except Exception as _vc_err:
+                    log(f"[Triết Lý VC] fallback giữ giọng gốc ({_vc_err})")
+            log(
+                f"[Triết Lý QA] score={voice_qa['score']}/100 sim_min={voice_qa['min_similarity']:.3f} "
+                f"f0={voice_qa['f0_spread_st']:.2f}st cv={voice_qa['sps_cv_pct']:.1f}% "
+                f"rms={voice_qa['rms_spread_db']:.2f}dB vc={voice_qa.get('vc_applied', False)}"
+            )
+    except Exception as _qa_err:
+        log(f"[Triết Lý QA] bỏ qua đo đồng nhất: {_qa_err}")
 
     mix_wav, voice_env = _mix_audio(
         beats, giong, scenes, total_s, music_key, music_vol, work,
@@ -2774,6 +2844,7 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
         'host_accessory': host_accessory,
         'phut_dung': round((time.time() - t0) / 60.0, 2),
         'script': job['script'],
+        **({'voice_qa': voice_qa} if voice_qa else {}),
     }, engine='triet_ly', job=job, out_mp4_path=out_mp4_path, expected_w=W, expected_h=H)
 
 

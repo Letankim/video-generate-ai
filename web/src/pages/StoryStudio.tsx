@@ -97,6 +97,7 @@ export const StoryStudio: React.FC<Props> = ({
   const voiceDefaults = getVoiceSettings();
   const [voiceStyle, setVoiceStyle] = useState<VoiceStyleId>(voiceDefaults.defaultVoiceStyle || 'storyteller_pro');
   const [speed, setSpeed] = useState(1.08);
+  const [strictVoiceLock, setStrictVoiceLock] = useState(true);
   const [aiModal, setAiModal] = useState(false);
   const [promptModal, setPromptModal] = useState(false);
   const [showBrand, setShowBrand] = useState(true);
@@ -151,6 +152,7 @@ export const StoryStudio: React.FC<Props> = ({
           voice_style: voiceStyle,
           elevenlabs_voice_id: getVoiceSettings().elevenlabsVoiceId || undefined,
           toc_do: speed,
+          strict_voice_lock: strictVoiceLock,
           show_brand: showBrand,
           kenh: showBrand ? channel : '',
           ghichu: showBrand ? brand.disclaimer : '',
@@ -374,6 +376,12 @@ export const StoryStudio: React.FC<Props> = ({
                 </Row>
                 <Form.Item label="Phong cách đọc">
                   <Select value={voiceStyle} onChange={setVoiceStyle} options={VOICE_STYLE_OPTIONS} popupMatchSelectWidth={false} />
+                </Form.Item>
+                <Form.Item style={{ marginBottom: 10 }}>
+                  <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                    <Typography.Text strong>Khóa đồng nhất giọng tuyệt đối</Typography.Text>
+                    <Switch checked={strictVoiceLock} onChange={setStrictVoiceLock} checkedChildren="Bật" unCheckedChildren="Tắt" />
+                  </Space>
                 </Form.Item>
                 <Form.Item
                   style={{ marginBottom: showBrand ? 10 : 12 }}
