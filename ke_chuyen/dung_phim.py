@@ -637,7 +637,7 @@ def dung(job, out):
         giong, kt = doc_giong(
             kb['loi'], work,
             engine=job.get('voice_engine', 'vieneu'),
-            speed=float(job.get('toc_do') or 1.0),
+            speed=float(job.get('toc_do') or 1.08),
             voice=job.get('voice', ''),
             acting_style=acting_style,
             custom_elevenlabs_id=custom_el,

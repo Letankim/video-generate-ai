@@ -1894,6 +1894,14 @@ export const STORY_BLOCKS = [
   { label: 'ĐÁ RƠI', snippet: '\nĐÁ RƠI:\n+ Áp lực 1\nKỂ: Việc đầu tiên ập đến.\n+ Áp lực 2\nKỂ: Chưa xong đã tới việc thứ hai.\nHẤT ĐÁ\nKỂ: Nhưng khi bình tĩnh lại, mọi thứ đều có cách.\n' },
   { label: 'NGÃ RẼ', snippet: '\nNGÃ RẼ: Bỏ cuộc | Kiên trì\nKỂ: Đứng trước hai lựa chọn khó khăn.\n' },
   { label: 'BẬC THANG', snippet: '\nBẬC THANG: Lộ trình 3 bước\n+ Bước 1: Học nền tảng\n+ Bước 2: Thực hành\n+ Bước 3: Bứt phá\nKỂ: Cứ đi từng bước chắc chắn.\n' },
+  { label: 'CÂN BẰNG', snippet: '\nCÂN BẰNG: Đánh đổi thực tế\n+ Ngắn hạn = 30\n+ Dài hạn = 70\nKỂ: Nhìn hai đĩa cân là thấy bên nào nặng hơn.\n' },
+  { label: 'VÒNG TRÒN', snippet: '\nVÒNG TRÒN: Phân bổ thời gian\n+ Học & làm = 50%\n+ Nghỉ ngơi = 30%\n+ Giải trí = 20%\nKỂ: Tỷ lệ này quyết định năng lượng cả ngày.\n' },
+  { label: 'PHỄU', snippet: '\nPHỄU: Hành trình chuyển đổi\n+ 10.000 lượt xem\n+ 1.200 lượt lưu\n+ 150 khách hỏi\n+ 35 đơn chốt\nKỂ: Đi qua từng tầng, chỉ người thật sự cần mới ở lại.\n' },
+  { label: 'TRÍCH DẪN', snippet: '\nTRÍCH DẪN: Đừng đợi hoàn hảo mới bắt đầu, hãy bắt đầu để hoàn thiện.\n+ Khuyết danh\nKỂ: Một câu ngắn gọn nhưng đáng nhớ.\n' },
+  { label: 'TIN NHẮN', snippet: '\nTIN NHẮN: Nhóm bạn thân\n+ Minh: Tối nay đi cà phê không?\n+ Lan: Chốt luôn, mình qua đón nhé!\n+ Minh: Ok, đúng 7 giờ gặp.\nKỂ: Chỉ vài dòng tin nhắn là hiểu câu chuyện.\n' },
+  { label: 'KIM TỰ THÁP', snippet: '\nKIM TỰ THÁP: Tháp ưu tiên\n+ Mục tiêu lớn\n+ Thói quen hằng ngày\n+ Sức khỏe nền tảng\nKỂ: Đỉnh tháp chỉ vững khi phần đáy đủ chắc.\n' },
+  { label: 'ĐỒNG HỒ', snippet: '\nĐỒNG HỒ: Mức độ tập trung\n+ Giá trị = 82%\n+ Đánh giá = Rất cao\nKỂ: Kim đồng hồ chỉ thẳng vào vùng cần chú ý.\n' },
+  { label: 'SƠ ĐỒ', snippet: '\nSƠ ĐỒ: Quy trình 4 bước\n+ Ý tưởng\n+ Kịch bản\n+ Dựng video\n+ Đăng kênh\nKỂ: Làm đúng quy trình thì vừa nhanh vừa đều.\n' },
 ];
 
 export const DRAMA_CHARACTERS = [

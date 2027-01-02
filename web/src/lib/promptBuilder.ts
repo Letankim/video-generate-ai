@@ -171,7 +171,7 @@ CẢNH: <tên cảnh khớp nội dung> | <Nhân vật 1>, <Nhân vật 2>
 KỂ: <Lời dẫn ngắn gọn>
 
 CẢNH: <cảnh mới khác cảnh trước> | <Nhân vật>
-<Chèn 1 khối BẢNG / SO SÁNH / HÓA ĐƠN / THẺ / ĐÁ RƠI / NGÃ RẼ / BẬC THANG>
+<Chèn 1–2 khối trực quan khác nhau: BẢNG / SO SÁNH / HÓA ĐƠN / THẺ / ĐÁ RƠI / NGÃ RẼ / BẬC THANG / CÂN BẰNG / VÒNG TRÒN / PHỄU / TRÍCH DẪN / TIN NHẮN / KIM TỰ THÁP / ĐỒNG HỒ / SƠ ĐỒ>
 KỂ: <Phân tích ngắn>
 
 KẾT: <Dòng chốt 1> | <Dòng chốt 2> | <Câu hỏi kêu gọi bình luận>`;

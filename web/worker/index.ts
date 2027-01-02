@@ -2564,7 +2564,7 @@ NHẠC: <chọn 1 mã nhạc hợp chủ đề trong 14 bài>
 CẢNH: <tên cảnh> | Nhân vật 1, Nhân vật 2
 (Chọn từ kho ${SCENE_CATALOG.length}+ bối cảnh / ${LIFE_NICHES.length} ngách đời sống — 100% Việt Nam, không lặp lại):
 ${getPromptScenesForNiche(niche)}
-Có thể chèn các khối trực quan: BẢNG:, SO SÁNH:, HÓA ĐƠN:, THẺ:, ĐÁ RƠI:, NGÃ RẼ:, BẬC THANG:, DANH SÁCH:.
+Có thể chèn đa dạng các khối trực quan (không lặp kiểu giữa các cảnh): BẢNG:, SO SÁNH:, HÓA ĐƠN:, THẺ:, ĐÁ RƠI:, NGÃ RẼ:, BẬC THANG:, DANH SÁCH:, BIỂU ĐỒ:, MỐC:, CÂN BẰNG:, VÒNG TRÒN:, PHỄU:, TRÍCH DẪN:, TIN NHẮN:, KIM TỰ THÁP:, ĐỒNG HỒ:, SƠ ĐỒ:.
 Cuối kịch bản phải có dòng KẾT: Dòng 1 | Dòng 2 | Câu hỏi tương tác`;
 
         const systemPrompt = `Bạn là Đạo diễn AI chuyên sản xuất video ngắn cuốn hút, giữ chân người xem bằng tiếng Việt tự nhiên (tránh văn mẫu máy móc, viết câu ngắn có nhịp thở như người thật nói).

@@ -1,11 +1,11 @@
 {
   "storyteller_pro": {
     "label": "Kể chuyện biểu cảm Pro",
-    "target_max_pause_s": 0.336,
-    "target_pause_s": 0.16,
-    "inter_line_gap_s": 0.176,
-    "speed_bias": 1.004,
-    "pause_scale": 0.88,
+    "target_max_pause_s": 0.24,
+    "target_pause_s": 0.1,
+    "inter_line_gap_s": 0.11,
+    "speed_bias": 1.06,
+    "pause_scale": 0.72,
     "clause_split": true,
     "cue_mix_ratio": 0.0,
     "eq_low_db": 2.8,

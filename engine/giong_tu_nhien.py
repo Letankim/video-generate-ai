@@ -60,11 +60,11 @@ _DEFAULT_STYLE_PROFILES = {
     },
     'storyteller_pro': {
         'label': 'Kể chuyện biểu cảm Pro',
-        'target_max_pause_s': 0.28,
-        'target_pause_s': 0.12,
-        'inter_line_gap_s': 0.13,
-        'speed_bias': 1.03,
-        'pause_scale': 0.78,
+        'target_max_pause_s': 0.24,
+        'target_pause_s': 0.10,
+        'inter_line_gap_s': 0.11,
+        'speed_bias': 1.06,
+        'pause_scale': 0.72,
         'clause_split': True,
         'cue_mix_ratio': 0.0,
         'eq_low_db': 2.2,
@@ -423,8 +423,8 @@ FEMALE_HINTS = (
     'thư', 'thu', 'nương', 'nuong', 'mẫu', 'mau', 'y tá', 'y ta', 'cung nữ', 'ca sĩ',
 )
 
-# Tốc độ nền kể chuyện tiếng Việt tự nhiên cho Edge Neural (+12%, liền mạch như người nói chuyện)
-BASE_VI_EDGE_RATE = 12
+# Tốc độ nền kể chuyện tiếng Việt tự nhiên cho Edge Neural (+14%, liền mạch như người nói chuyện)
+BASE_VI_EDGE_RATE = 14
 
 # Bảng cảm xúc hội thoại tự nhiên (16 trạng thái drama): (rate_delta_%, pitch_delta_Hz, gain_dB)
 EMOTIONS = {
