@@ -258,7 +258,7 @@ export function buildPhilosophyJob(id: string, d: Record<string, any>, watermark
     voice: sanitizeVoiceId(d.voice, 'vina:clone:triet_ly_dem_khuya.wav', 96),
     voice_style: normalizeVoiceStyle(d.voice_style, 'midnight_essay'),
     elevenlabs_voice_id: sanitizeElevenLabsId(d.elevenlabs_voice_id),
-    toc_do: clampNumber(d.toc_do ?? 1.08, 0.75, 1.45, 1.08),
+    toc_do: clampNumber(d.toc_do ?? 1.0, 0.75, 1.45, 1.0),
     strict_voice_lock: d.strict_voice_lock !== false,
     accent_theme: ['amber_cyan', 'violet_ice', 'crimson_gold', 'emerald_mint', 'monochrome_gold', 'cobalt_rose', 'sunset_copper', 'jade_ivory'].includes(d.accent_theme) ? d.accent_theme : 'amber_cyan',
     host_style: /^[a-z0-9_]{2,40}$/.test(String(d.host_style || '')) ? String(d.host_style) : 'nam_hoodie',

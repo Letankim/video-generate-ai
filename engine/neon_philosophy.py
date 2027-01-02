@@ -2481,7 +2481,7 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
     voice = str(job.get('voice') or DEFAULT_PHILOSOPHY_VOICE).strip()
     voice_style = str(job.get('voice_style') or 'midnight_essay').strip()
     custom_el = str(job.get('elevenlabs_voice_id') or '').strip()
-    speed = float(job.get('toc_do') or 1.08)
+    speed = float(job.get('toc_do') or 1.0)
 
     loi_items = []
     beat_meta = []
