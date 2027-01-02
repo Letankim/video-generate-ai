@@ -405,9 +405,6 @@
   "video": "vi đê ô",
   "viral": "vai rồ",
   "channel": "chen nồ",
-  "TikTok": "tích tốc",
-  "YouTube": "diu túp",
-  "Facebook": "phây búc",
   "Instagram": "in sta gram",
   "cloud": "cờ lao",
   "server": "sơ vơ",
@@ -420,7 +417,6 @@
   "order": "o đơ",
   "ship": "síp",
   "shipper": "síp pơ",
-  "inbox": "in bốc",
   "comment": "com men",
   "follow": "pho lâu",
   "like": "lai",
@@ -480,5 +476,6 @@
   "transition": "tran di sần",
   "outro": "ao trô",
   "intro": "in trô",
-  "hook": "húc"
+  "hook": "húc",
+  "Size": "sai"
 }
