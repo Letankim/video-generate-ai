@@ -506,46 +506,55 @@ def render_papercut(job_path: str, out_dir: str, preview_frames_dir: str | None 
 
     n_frames = max(1, int(math.ceil(total_dur * FPS)))
     video_out = os.path.join(out_dir, "video.mp4")
-    wm_info = IO.prepare_watermark_overlay(job.get("watermark"), W, H, work)
+    wm_info = IO.prepare_watermark_overlay(job.get("watermark"), W, H, os.path.join(work, "wm_overlay.png"))
+    extra_in, filter_args = IO.ffmpeg_wm_filter(wm_info, video_idx=0, wm_idx=2, audio_idx=1)
 
-    ff_cmd = [ff, "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(FPS), "-i", "pipe:0", "-i", master_m4a]
-    if wm_info:
-        ff_cmd += ["-i", wm_info["path"], "-filter_complex", f"[0:v][2:v]overlay={wm_info['x']}:{wm_info['y']}[v]", "-map", "[v]", "-map", "1:a"]
+    ff_cmd = [ff, "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(FPS), "-i", "pipe:0", "-i", master_m4a, *extra_in]
+    if wm_info and extra_in:
+        ff_cmd += [*filter_args]
     else:
-        ff_cmd += ["-map", "0:v", "-map", "1:a"]
+        ff_cmd += [*filter_args, "-map", "0:v", "-map", "1:a"]
     ff_cmd += [
+        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
         "-c:a", "copy", "-movflags", "+faststart", "-shortest", video_out,
     ]
-    proc = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    ff_err_path = os.path.join(work, "ffmpeg_err.log")
     bia_raw = os.path.join(work, "bia_raw.png")
     hero_frame = min(n_frames - 1, max(4, int(FPS * 0.9)))
 
-    with sync_playwright() as p:
-        b = p.chromium.launch()
-        pg = b.new_page(viewport={"width": W, "height": H})
-        pg.goto(Path(html_path).resolve().as_uri(), wait_until="load")
-        pg.wait_for_timeout(120)
-        for fi in range(n_frames):
-            ts = fi / FPS
-            uri = pg.evaluate(
-                "t => { window.renderAt(t); return document.getElementById('stage').toDataURL('image/jpeg', 0.92); }",
-                ts,
-            )
-            jpg = base64.b64decode(uri.split(",", 1)[1])
-            if proc.stdin:
-                proc.stdin.write(jpg)
-            if fi == hero_frame:
-                Path(bia_raw).write_bytes(jpg)
-            if fi % (FPS * 5) == 0:
-                log(f"Cắt Giấy frame {fi}/{n_frames} ({ts:.1f}s)")
-        b.close()
+    with open(ff_err_path, "wb") as ff_err_fh:
+        proc = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE, stderr=ff_err_fh)
+        try:
+            with sync_playwright() as p:
+                b = p.chromium.launch()
+                pg = b.new_page(viewport={"width": W, "height": H})
+                pg.goto(Path(html_path).resolve().as_uri(), wait_until="load")
+                pg.wait_for_timeout(120)
+                for fi in range(n_frames):
+                    ts = fi / FPS
+                    uri = pg.evaluate(
+                        "t => { window.renderAt(t); return document.getElementById('stage').toDataURL('image/jpeg', 0.92); }",
+                        ts,
+                    )
+                    jpg = base64.b64decode(uri.split(",", 1)[1])
+                    if proc.stdin and not proc.stdin.closed:
+                        proc.stdin.write(jpg)
+                    if fi == hero_frame:
+                        Path(bia_raw).write_bytes(jpg)
+                    if fi % (FPS * 5) == 0:
+                        log(f"Cắt Giấy frame {fi}/{n_frames} ({ts:.1f}s)")
+                b.close()
+        finally:
+            if proc.stdin and not proc.stdin.closed:
+                proc.stdin.close()
+        rc = proc.wait()
 
-    if proc.stdin:
-        proc.stdin.close()
-    _, err_b = proc.communicate()
-    if proc.returncode != 0:
-        raise RuntimeError(f"FFmpeg failed: {err_b.decode('utf-8', 'ignore')[-500:]}")
+    if rc != 0:
+        err_tail = ""
+        if os.path.isfile(ff_err_path):
+            err_tail = Path(ff_err_path).read_text(encoding="utf-8", errors="ignore")[-800:]
+        raise RuntimeError(f"FFmpeg failed (rc={rc}): {err_tail}")
 
     # Pro Cover Poster
     bia_out = os.path.join(out_dir, "bia.jpg")
@@ -569,7 +578,6 @@ def render_papercut(job_path: str, out_dir: str, preview_frames_dir: str | None 
         if os.path.isfile(bia_raw):
             shutil.copyfile(bia_raw, bia_out)
 
-    qa = IO.verify_media_output(video_out)
     voice_qa = None
     if giong_chunks:
         try:
@@ -584,20 +592,33 @@ def render_papercut(job_path: str, out_dir: str, preview_frames_dir: str | None 
             log(f"[Cắt Giấy QA] score={voice_qa['score']}/100 sim_min={voice_qa['min_similarity']:.3f} f0={voice_qa['f0_spread_st']:.2f}st rms={voice_qa['rms_spread_db']:.2f}dB")
         except Exception as _qa_err:
             log("[Cắt Giấy QA] bỏ qua:", _qa_err)
-    info = {
-        "ok": True,
-        "schema_version": 2,
-        "loai": "cat_giay",
-        "id": job.get("id", ""),
-        "ten": meta["title"],
-        "giay": total_dur,
-        "khung": khung,
-        "canh": len(scenes),
-        "toc_do": float(job.get("toc_do") or 1.08),
-        "render_s": round(time.time() - t0, 1),
-        "media_qa": qa,
-        **({"voice_qa": voice_qa} if voice_qa else {}),
-    }
+
+    render_s = round(time.time() - t0, 1)
+    info = IO.build_standard_info(
+        {
+            "ok": True,
+            "loai": "cat_giay",
+            "id": str(job.get("id", "")),
+            "title": meta["title"],
+            "ten": meta["title"],
+            "file": "video.mp4",
+            "seconds": total_dur,
+            "giay": total_dur,
+            "khung": khung,
+            "scenes": len(scenes),
+            "canh": len(scenes),
+            "toc_do": float(job.get("toc_do") or 1.08),
+            "render_s": render_s,
+            "phut_dung": round(render_s / 60.0, 2),
+            "script": job.get("script", ""),
+            **({"voice_qa": voice_qa} if voice_qa else {}),
+        },
+        engine="cat_giay",
+        job=job,
+        out_mp4_path=video_out,
+        expected_w=W,
+        expected_h=H,
+    )
     with open(os.path.join(out_dir, "info.json"), "w", encoding="utf-8") as fh:
         json.dump(info, fh, ensure_ascii=False, indent=2)
     log(f"DONE cat_giay {meta['title']} ({total_dur:.1f}s) in {time.time() - t0:.1f}s")

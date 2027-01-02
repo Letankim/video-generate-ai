@@ -4430,6 +4430,20 @@ def doc_vina_continuous_essay(
                 init_bounds = fb_bounds
 
             if len(init_bounds) == len(cleaned_paras):
+                # Neo mọi ranh giới cảnh nội bộ vào thung lũng lặng sâu nhất (không bao giờ cắt ngang âm tiết)
+                if len(init_bounds) >= 2 and raw_pcm.size > raw_sr:
+                    snapped_bounds = [dict(b) for b in init_bounds]
+                    for bi_s in range(1, len(snapped_bounds)):
+                        b_t = float(snapped_bounds[bi_s]['t0'])
+                        min_t = float(snapped_bounds[bi_s - 1]['t0']) + 0.25
+                        max_t = float(snapped_bounds[bi_s]['t1']) - 0.25
+                        if max_t > min_t:
+                            sn_t = float(_snap_to_silence_valley(raw_pcm, raw_sr, b_t, radius_s=0.35))
+                            sn_t = max(min_t, min(max_t, sn_t))
+                            snapped_bounds[bi_s - 1]['t1'] = round(sn_t, 3)
+                            snapped_bounds[bi_s]['t0'] = round(sn_t, 3)
+                    init_bounds = snapped_bounds
+
                 sc_pcms = []
                 sc_sigs = []
                 for sb in init_bounds:
@@ -4580,12 +4594,46 @@ def doc_vina_continuous_essay(
                 )
                 needs_rms = rms_spread_db > 0.35
 
-                if patched_scenes_count > 0 or needs_dsp or needs_rms:
+                if patched_scenes_count == 0:
+                    # Trường hợp A (chuẩn liền mạch 100%): KHÔNG cắt ghép lại raw_pcm — giữ trọn hơi thở liên tục của Vina-TTS
+                    if needs_rms and valid_rms:
+                        target_rms = float(np.clip(float(np.median(valid_rms)), 0.10, 0.22))
+                        sc_gains = [
+                            max(0.70, min(1.45, target_rms / rv)) if rv > 0.01 else 1.0
+                            for rv in sc_rms_raw
+                        ]
+                        gain_env = np.ones(raw_pcm.size, dtype=np.float32)
+                        for idx_g, (sb_g, gv) in enumerate(zip(init_bounds, sc_gains)):
+                            i0 = max(0, min(raw_pcm.size, int(round(float(sb_g['t0']) * raw_sr))))
+                            i1 = max(i0, min(raw_pcm.size, int(round(float(sb_g['t1']) * raw_sr))))
+                            gain_env[i0:i1] = float(gv)
+                        half_ramp = int(round(0.125 * raw_sr))  # 0.25s cosine ramp across each scene boundary
+                        for bi_g in range(1, len(init_bounds)):
+                            center = max(0, min(raw_pcm.size, int(round(float(init_bounds[bi_g]['t0']) * raw_sr))))
+                            g_l = float(sc_gains[bi_g - 1])
+                            g_r = float(sc_gains[bi_g])
+                            if abs(g_r - g_l) < 1e-3:
+                                continue
+                            r0 = max(0, center - half_ramp)
+                            r1 = min(raw_pcm.size, center + half_ramp)
+                            if r1 - r0 >= 4:
+                                w_cos = 0.5 * (1.0 - np.cos(np.linspace(0.0, math.pi, r1 - r0, dtype=np.float32)))
+                                gain_env[r0:r1] = g_l + (g_r - g_l) * w_cos
+                        adj_full = (raw_pcm * gain_env).astype(np.float32)
+                        pk_full = float(np.max(np.abs(adj_full))) if adj_full.size else 0.0
+                        if pk_full > 0.92:
+                            adj_full = adj_full * (0.92 / pk_full)
+                        _write_pcm16_wav(raw_wav, adj_full, raw_sr)
+                    f0_spread_after_st = f0_spread_before_st
+                    init_his = [_finite_float(s.get('hi_mi_db')) for s in sc_sigs if s and math.isfinite(_finite_float(s.get('hi_mi_db')))]
+                    if len(init_his) >= 2:
+                        hi_mi_spread_after_db = round(max(init_his) - min(init_his), 2)
+                else:
+                    # Trường hợp B (hiếm: có cảnh lỗi phải vá lại): cắt viền mềm & khoảng thở ngắn tự nhiên (~0.26–0.32s)
                     adj_pcms = []
                     post_sigs = []
                     for idx_s, (spcm, hm, ct) in enumerate(zip(sc_pcms, final_hms, sc_cts)):
-                        # Chỉ cắt viền giữ nguyên hơi thở cuối cảnh và dấu phẩy bên trong câu
-                        clean_sl = _trim_scene_edges_soft(spcm, raw_sr, lead_ms=45.0, tail_ms=110.0, fade_in_ms=18.0, fade_out_ms=45.0)
+                        clean_sl = _trim_scene_edges_soft(spcm, raw_sr, lead_ms=55.0, tail_ms=90.0, fade_in_ms=12.0, fade_out_ms=28.0)
                         if (
                             abs(hm['low_eq_db']) >= 0.25
                             or abs(hm['mid_eq_db']) >= 0.25
@@ -4637,7 +4685,7 @@ def doc_vina_continuous_essay(
                                 normed_pcms.append(sl_p)
                         adj_pcms = normed_pcms
 
-                    # Ghép chính xác từng mẫu (0ms trôi đồng bộ — mỗi cảnh đã có fade-in 18ms & fade-out 45ms mềm)
+                    # Ghép chính xác từng mẫu (0ms trôi đồng bộ — fade-in 12ms & fade-out 28ms mềm)
                     stitched_chunks = []
                     rebuilt_beats = []
                     rebuilt_bounds = []
@@ -4647,10 +4695,13 @@ def doc_vina_continuous_essay(
                         by_si_meta.setdefault(int(bt[0]), []).append(bt)
 
                     scene_gaps = [
-                        _inter_scene_pause_s(
-                            cleaned_paras[idx_g],
-                            eff_speed,
-                            is_before_closing=(idx_g == len(adj_pcms) - 2 and len(adj_pcms) >= 3),
+                        round(
+                            _inter_scene_pause_s(
+                                cleaned_paras[idx_g],
+                                eff_speed,
+                                is_before_closing=(idx_g == len(adj_pcms) - 2 and len(adj_pcms) >= 3),
+                            ) * 0.52,
+                            3,
                         ) if idx_g < len(adj_pcms) - 1 else 0.0
                         for idx_g in range(len(adj_pcms))
                     ]
@@ -4714,11 +4765,6 @@ def doc_vina_continuous_essay(
                     _write_pcm16_wav(raw_wav, merged_pcm, raw_sr)
                     custom_beats_timed = rebuilt_beats
                     custom_scene_bounds = rebuilt_bounds
-                else:
-                    f0_spread_after_st = f0_spread_before_st
-                    init_his = [_finite_float(s.get('hi_mi_db')) for s in sc_sigs if s and math.isfinite(_finite_float(s.get('hi_mi_db')))]
-                    if len(init_his) >= 2:
-                        hi_mi_spread_after_db = round(max(init_his) - min(init_his), 2)
 
         # Pass 3: Master 1 lần duy nhất (giữ nguyên chất giọng tự nhiên, ấm áp kiểu radio đêm khuya)
         master_voice_wav(
