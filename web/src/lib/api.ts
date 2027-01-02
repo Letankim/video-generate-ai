@@ -14,7 +14,7 @@ export const VIDEO_ENGINE_OPTIONS: { value: VideoEngineKey; label: string; short
   { value: 'kich_tinh', label: 'Phim Kịch Tính', short: 'Kịch Tính', color: 'magenta' },
   { value: 'ban_tin', label: 'Bản Tin & Tài Liệu', short: 'Bản Tin', color: 'red' },
   { value: 'triet_ly', label: 'Triết Lý', short: 'Triết Lý', color: 'geekblue' },
-  { value: 'shotcraft', label: 'ShotCraft Motion (125 Shot)', short: 'ShotCraft', color: 'cyan' },
+  { value: 'shotcraft', label: 'ShotCraft Motion (150.000+ cảnh)', short: 'ShotCraft', color: 'cyan' },
   { value: 'anime', label: 'Anime 3D', short: 'Anime 3D', color: 'purple' },
 ];
 

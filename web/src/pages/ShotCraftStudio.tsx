@@ -40,10 +40,13 @@ import {
 } from '../lib/api';
 import { MUSIC_OPTIONS_FALLBACK } from '../data/templates';
 import {
+  SHOTCRAFT_BACKGROUNDS,
   SHOTCRAFT_CATEGORIES,
+  SHOTCRAFT_MOTIONS,
   SHOTCRAFT_RECIPES,
   SHOTCRAFT_TEMPLATES,
   SHOTCRAFT_THEMES,
+  SHOTCRAFT_TOTAL_COMBINATIONS,
   SHOTCRAFT_TOTAL_SHOTS,
   SHOTCRAFT_TRANSITIONS,
   ShotCraftRecipe,
@@ -69,6 +72,8 @@ interface Props {
 
 interface ParsedShotScene {
   shotId: string;
+  bgId?: string;
+  motionId?: string;
   badge: string;
   headline: string;
   metric: string;
@@ -78,12 +83,21 @@ interface ParsedShotScene {
 
 function parsePreviewScenes(script: string): ParsedShotScene[] {
   const out: ParsedShotScene[] = [];
-  let cur: { shotId: string; badge: string; headline: string; metric: string; lines: string[] } | null = null;
+  let cur: { shotId: string; bgId?: string; motionId?: string; badge: string; headline: string; metric: string; lines: string[] } | null = null;
   const flush = () => {
     if (!cur) return;
     const text = cur.lines.join('\n').trim();
     const isDialogue = cur.lines.length >= 2 && cur.lines.every((l) => /^[^:]{1,20}:\s*.+/.test(l));
-    out.push({ shotId: cur.shotId, badge: cur.badge, headline: cur.headline, metric: cur.metric, text, isDialogue });
+    out.push({
+      shotId: cur.shotId,
+      bgId: cur.bgId,
+      motionId: cur.motionId,
+      badge: cur.badge,
+      headline: cur.headline,
+      metric: cur.metric,
+      text,
+      isDialogue,
+    });
     cur = null;
   };
   for (const raw of String(script || '').split(/\r?\n/)) {
@@ -92,7 +106,10 @@ function parsePreviewScenes(script: string): ParsedShotScene[] {
     if (/^(?:CẢNH|CANH)\s*:/i.test(ln)) {
       flush();
       const parts = ln.split(':').slice(1).join(':').split('|').map((s: string) => s.trim()).filter(Boolean);
-      const shotId = (parts[0] || 'spotlight-hero-card').toLowerCase();
+      const composite = (parts[0] || 'spotlight-hero-card').toLowerCase().split('__');
+      const shotId = composite[0] || 'spotlight-hero-card';
+      const bgId = composite[1] || undefined;
+      const motionId = composite[2] || undefined;
       let badge = '';
       let headline = '';
       let metric = '';
@@ -105,7 +122,7 @@ function parsePreviewScenes(script: string): ParsedShotScene[] {
         else if (k === 'tiêu đề' || k === 'tieu de' || k === 'headline') headline = v;
         else if (k === 'số liệu' || k === 'so lieu' || k === 'metric') metric = v;
       }
-      cur = { shotId, badge, headline: headline || shotId, metric, lines: [] };
+      cur = { shotId, bgId, motionId, badge, headline: headline || shotId, metric, lines: [] };
       continue;
     }
     if (cur) cur.lines.push(ln);
@@ -128,6 +145,8 @@ export const ShotCraftStudio: React.FC<Props> = ({
   const defaultTpl = SHOTCRAFT_TEMPLATES[0];
   const [script, setScript] = useState(defaultTpl.script);
   const [themeId, setThemeId] = useState(defaultTpl.theme);
+  const [bgId, setBgId] = useState('auto');
+  const [motionId, setMotionId] = useState('auto');
   const [khung, setKhung] = useState<'doc' | 'ngang'>(defaultTpl.khung);
   const [transition, setTransition] = useState('auto');
   const [music, setMusic] = useState(defaultTpl.music);
@@ -143,6 +162,9 @@ export const ShotCraftStudio: React.FC<Props> = ({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerCat, setDrawerCat] = useState('all');
   const [drawerQuery, setDrawerQuery] = useState('');
+  const [pickBg, setPickBg] = useState('aurora_mesh');
+  const [pickMotion, setPickMotion] = useState('tilt_3d_left');
+  const [pickTheme, setPickTheme] = useState(defaultTpl.theme);
   const [aiOpen, setAiOpen] = useState(false);
   const [extOpen, setExtOpen] = useState(false);
   const textAreaRef = useRef<any>(null);
@@ -177,15 +199,17 @@ export const ShotCraftStudio: React.FC<Props> = ({
     if (!tpl) return;
     setScript(tpl.script);
     setThemeId(tpl.theme);
+    setPickTheme(tpl.theme);
     setMusic(tpl.music);
     setKhung(tpl.khung);
     message.success(`Đã nạp mẫu: ${tpl.label}`);
   };
 
   const insertShotRecipe = (recipe: ShotCraftRecipe) => {
-    const snippet = `\n\nCẢNH: ${recipe.id} | nhãn: ${recipe.category.toUpperCase()} | tiêu đề: ${recipe.title} | số liệu: 100% | thẻ: Nhanh; Sắc nét; Chuyên nghiệp\nLời dẫn ngắn gọn cho cảnh này.`;
+    const compositeId = `${recipe.id}__${pickBg}__${pickMotion}__${pickTheme}`;
+    const snippet = `\n\nCẢNH: ${compositeId} | nhãn: ${recipe.category.toUpperCase()} | tiêu đề: ${recipe.title} | số liệu: 100% | thẻ: Nhanh; Sắc nét; Chuyên nghiệp\nLời dẫn ngắn gọn cho cảnh này.`;
     setScript((prev) => prev.trimEnd() + snippet);
-    message.success(`Đã chèn shot "${recipe.id}" vào cuối kịch bản.`);
+    message.success(`Đã chèn "${compositeId}" vào cuối kịch bản.`);
   };
 
   const insertVoiceTag = (token: string) => {
@@ -217,6 +241,8 @@ export const ShotCraftStudio: React.FC<Props> = ({
         body: JSON.stringify({
           script,
           theme_id: themeId,
+          bg_id: bgId,
+          motion_id: motionId,
           khung,
           transition,
           nhac: music,
@@ -257,48 +283,46 @@ export const ShotCraftStudio: React.FC<Props> = ({
 
           <Card
             title={
-              <Space>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
                 <ThunderboltOutlined style={{ color: '#06b6d4' }} />
-                <span>Biên kịch ShotCraft Motion</span>
-                <Tag color="cyan">{SHOTCRAFT_TOTAL_SHOTS} Shot Recipes</Tag>
-                <Tag color="blue">{parsedScenes.length} cảnh</Tag>
-              </Space>
+                <span>Biên kịch ShotCraft</span>
+              </span>
             }
             extra={
-              <Space wrap>
-                <Button icon={<AppstoreOutlined />} onClick={() => setDrawerOpen(true)}>
-                  Kho {SHOTCRAFT_TOTAL_SHOTS} Shot
-                </Button>
-                <Button icon={<CopyOutlined />} onClick={() => setExtOpen(true)}>
-                  Chép Prompt AI ngoài
-                </Button>
-                <Dropdown
-                  menu={{
-                    items: [
-                      {
-                        key: 'ai',
-                        icon: <BulbOutlined />,
-                        label: 'Đạo diễn AI (tự viết)',
-                        onClick: () => setAiOpen(true),
-                      },
-                    ],
-                  }}
-                >
-                  <Button icon={<MoreOutlined />} />
-                </Dropdown>
-              </Space>
+              <Tag color="cyan" style={{ margin: 0, whiteSpace: 'nowrap' }}>
+                {SHOTCRAFT_TOTAL_COMBINATIONS.toLocaleString('vi-VN')}+ cảnh · {parsedScenes.length} cảnh
+              </Tag>
             }
           >
-            <Space wrap style={{ marginBottom: 10 }}>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                Kịch bản mẫu:
-              </Typography.Text>
-              {SHOTCRAFT_TEMPLATES.map((tpl) => (
-                <Button key={tpl.id} size="small" onClick={() => applyTemplate(tpl.id)}>
-                  {tpl.label}
-                </Button>
-              ))}
-            </Space>
+            {/* Clean wrapped toolbar inside card body so header never wraps/breaks */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 12 }}>
+              <Select
+                placeholder="Chọn 1 trong 4 kịch bản mẫu..."
+                style={{ minWidth: 220, flex: 1 }}
+                onChange={applyTemplate}
+                options={SHOTCRAFT_TEMPLATES.map((t) => ({ value: t.id, label: t.label }))}
+              />
+              <Button icon={<AppstoreOutlined />} onClick={() => setDrawerOpen(true)}>
+                Kho {SHOTCRAFT_TOTAL_COMBINATIONS.toLocaleString('vi-VN')}+ Cảnh
+              </Button>
+              <Button icon={<CopyOutlined />} onClick={() => setExtOpen(true)}>
+                Chép Prompt AI ngoài
+              </Button>
+              <Dropdown
+                menu={{
+                  items: [
+                    {
+                      key: 'ai',
+                      icon: <BulbOutlined />,
+                      label: 'Đạo diễn AI (tự viết)',
+                      onClick: () => setAiOpen(true),
+                    },
+                  ],
+                }}
+              >
+                <Button icon={<MoreOutlined />} />
+              </Dropdown>
+            </div>
 
             <div style={{ marginBottom: 10 }}>
               <VoiceTagToolbar onInsert={insertVoiceTag} />
@@ -310,12 +334,12 @@ export const ShotCraftStudio: React.FC<Props> = ({
               onChange={(e) => setScript(e.target.value)}
               rows={16}
               style={{ fontFamily: 'Consolas, ui-monospace, monospace', fontSize: 13 }}
-              placeholder="CẢNH: spotlight-hero-card | nhãn: MỚI RA MẮT | tiêu đề: Tiêu đề lớn | số liệu: 125 SHOT | thẻ: Nhanh; Đẹp; 0đ"
+              placeholder="CẢNH: spotlight-hero-card__aurora_mesh__tilt_3d_left | nhãn: MỚI | tiêu đề: Tiêu đề | số liệu: 150K | thẻ: Nhanh; Đẹp; 0đ"
             />
 
             <Divider style={{ margin: '14px 0 10px' }} />
             <Typography.Text strong style={{ fontSize: 12.5, display: 'block', marginBottom: 8 }}>
-              Xem trước cấu trúc các cảnh ({parsedScenes.length} cảnh)
+              Cấu trúc phân cảnh ({parsedScenes.length} cảnh)
             </Typography.Text>
             {parsedScenes.length === 0 ? (
               <Empty description="Chưa nhận diện được dòng CẢNH:" image={Empty.PRESENTED_IMAGE_SIMPLE} />
@@ -331,18 +355,20 @@ export const ShotCraftStudio: React.FC<Props> = ({
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      gap: 12,
+                      gap: 10,
                       flexWrap: 'wrap',
                     }}
                   >
                     <Space wrap size={6}>
-                      <Tag color="cyan">#{i + 1}</Tag>
-                      <Tag color="geekblue">{sc.shotId}</Tag>
+                      <Tag color="cyan" style={{ margin: 0 }}>#{i + 1}</Tag>
+                      <Tag color="geekblue" style={{ margin: 0 }}>{sc.shotId}</Tag>
+                      {sc.bgId && <Tag color="blue" style={{ margin: 0 }}>{sc.bgId}</Tag>}
+                      {sc.motionId && <Tag color="purple" style={{ margin: 0 }}>{sc.motionId}</Tag>}
                       <Typography.Text strong>{sc.headline}</Typography.Text>
-                      {sc.metric && <Tag color="gold">{sc.metric}</Tag>}
-                      {sc.isDialogue && <Tag color="magenta">Hội thoại đa vai</Tag>}
+                      {sc.metric && <Tag color="gold" style={{ margin: 0 }}>{sc.metric}</Tag>}
+                      {sc.isDialogue && <Tag color="magenta" style={{ margin: 0 }}>Hội thoại 2 vai</Tag>}
                     </Space>
-                    <Typography.Text type="secondary" ellipsis style={{ maxWidth: 280, fontSize: 12 }}>
+                    <Typography.Text type="secondary" ellipsis style={{ maxWidth: 260, fontSize: 12 }}>
                       {sc.text.replace(/\[[^\]]+\]/g, '').trim()}
                     </Typography.Text>
                   </div>
@@ -353,7 +379,7 @@ export const ShotCraftStudio: React.FC<Props> = ({
         </Col>
 
         <Col xs={24} xl={9}>
-          <Card title="Thiết lập ShotCraft Studio">
+          <Card title="Thiết lập ShotCraft">
             <Button
               type="primary"
               size="large"
@@ -374,7 +400,7 @@ export const ShotCraftStudio: React.FC<Props> = ({
                       value={khung}
                       onChange={setKhung}
                       options={[
-                        { value: 'doc', label: 'Dọc 9:16 (TikTok / Shorts)' },
+                        { value: 'doc', label: 'Dọc 9:16 (TikTok)' },
                         { value: 'ngang', label: 'Ngang 16:9 (YouTube)' },
                       ]}
                     />
@@ -382,12 +408,18 @@ export const ShotCraftStudio: React.FC<Props> = ({
                 </Col>
                 <Col span={12}>
                   <Form.Item label="Chuyển cảnh">
-                    <Select value={transition} onChange={setTransition} options={SHOTCRAFT_TRANSITIONS} />
+                    <Select
+                      value={transition}
+                      onChange={setTransition}
+                      options={SHOTCRAFT_TRANSITIONS.map((tr) =>
+                        tr.value === 'auto' ? { ...tr, label: 'Tự động theo shot' } : tr
+                      )}
+                    />
                   </Form.Item>
                 </Col>
               </Row>
 
-              <Form.Item label="Bảng màu thiết kế (6 Theme)">
+              <Form.Item label={`Bảng màu (${SHOTCRAFT_THEMES.length} Theme)`}>
                 <Select
                   value={themeId}
                   onChange={setThemeId}
@@ -395,7 +427,34 @@ export const ShotCraftStudio: React.FC<Props> = ({
                 />
               </Form.Item>
 
-              <Form.Item label="Giọng đọc (100% 0đ)">
+              <Row gutter={10}>
+                <Col span={12}>
+                  <Form.Item label="Hiệu ứng nền (10 kiểu)">
+                    <Select
+                      value={bgId}
+                      onChange={setBgId}
+                      options={[
+                        { value: 'auto', label: 'Tự luân phiên' },
+                        ...SHOTCRAFT_BACKGROUNDS.map((b) => ({ value: b.id, label: b.label.split(' (')[0] })),
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col span={12}>
+                  <Form.Item label="Chuyển động máy (10 kiểu)">
+                    <Select
+                      value={motionId}
+                      onChange={setMotionId}
+                      options={[
+                        { value: 'auto', label: 'Tự luân phiên' },
+                        ...SHOTCRAFT_MOTIONS.map((m) => ({ value: m.id, label: m.label.split(' (')[0] })),
+                      ]}
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+
+              <Form.Item label="Giọng đọc (0đ)">
                 <Select value={voice} onChange={setVoice} options={voiceGroups} showSearch />
               </Form.Item>
 
@@ -419,7 +478,7 @@ export const ShotCraftStudio: React.FC<Props> = ({
                 <Slider min={0} max={100} value={musicVol} onChange={setMusicVol} />
               </Form.Item>
 
-              <Form.Item label="Hiện nhãn thương hiệu đầu khung">
+              <Form.Item label="Nhãn thương hiệu đầu khung">
                 <Space>
                   <Switch checked={showBrand} onChange={setShowBrand} />
                   {showBrand && (
@@ -449,15 +508,48 @@ export const ShotCraftStudio: React.FC<Props> = ({
       </Row>
 
       <Drawer
-        title={`Kho ${SHOTCRAFT_TOTAL_SHOTS} Công Thức ShotCraft (10 Nhóm)`}
+        title={`Kho ${SHOTCRAFT_TOTAL_COMBINATIONS.toLocaleString('vi-VN')}+ Cảnh (${SHOTCRAFT_TOTAL_SHOTS} Shot × ${SHOTCRAFT_THEMES.length} Màu × ${SHOTCRAFT_BACKGROUNDS.length} Nền × ${SHOTCRAFT_MOTIONS.length} Chuyển Động)`}
         placement="right"
-        width={620}
+        width={680}
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
       >
+        <Row gutter={8} style={{ marginBottom: 12 }}>
+          <Col span={8}>
+            <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Nền khi chèn:</Typography.Text>
+            <Select
+              size="small"
+              style={{ width: '100%', marginTop: 4 }}
+              value={pickBg}
+              onChange={setPickBg}
+              options={SHOTCRAFT_BACKGROUNDS.map((b) => ({ value: b.id, label: b.label.split(' (')[0] }))}
+            />
+          </Col>
+          <Col span={8}>
+            <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Chuyển động:</Typography.Text>
+            <Select
+              size="small"
+              style={{ width: '100%', marginTop: 4 }}
+              value={pickMotion}
+              onChange={setPickMotion}
+              options={SHOTCRAFT_MOTIONS.map((m) => ({ value: m.id, label: m.label.split(' (')[0] }))}
+            />
+          </Col>
+          <Col span={8}>
+            <Typography.Text type="secondary" style={{ fontSize: 11.5 }}>Bảng màu:</Typography.Text>
+            <Select
+              size="small"
+              style={{ width: '100%', marginTop: 4 }}
+              value={pickTheme}
+              onChange={setPickTheme}
+              options={SHOTCRAFT_THEMES.map((t) => ({ value: t.id, label: t.label.split(' (')[0] }))}
+            />
+          </Col>
+        </Row>
+
         <Input
           prefix={<SearchOutlined />}
-          placeholder="Tìm công thức (vd: 3d, chart, flip, waveform, zoom...)"
+          placeholder="Tìm công thức (vd: 3d, chart, flip, before, gauge, terminal...)"
           value={drawerQuery}
           onChange={(e) => setDrawerQuery(e.target.value)}
           allowClear
@@ -493,7 +585,7 @@ export const ShotCraftStudio: React.FC<Props> = ({
                 title={
                   <Space wrap size={6}>
                     <Typography.Text strong>{item.title}</Typography.Text>
-                    <Tag color={item.color}>{item.id}</Tag>
+                    <Tag color={item.color} style={{ margin: 0 }}>{item.id}</Tag>
                   </Space>
                 }
                 description={item.desc}

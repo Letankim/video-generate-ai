@@ -80,11 +80,11 @@ const ENGINES = [
   {
     key: 'shotcraft',
     title: 'ShotCraft Motion',
-    tag: '125 Shot',
+    tag: '150.000+ cảnh',
     color: '#06b6d4',
     icon: <PlayCircleOutlined style={{ fontSize: 22 }} />,
-    desc: '125 công thức chuyển động 3D, biểu đồ, so sánh, chữ động & hội thoại đa vai biểu cảm (100% 0đ giọng thật).',
-    features: ['125 công thức shot', '6 theme Sáng/Tối', 'Giọng cảm xúc 0đ'],
+    desc: '125 công thức × 12 bảng màu × 10 nền × 10 chuyển động = 150.000 tổ hợp cảnh, kèm giọng cảm xúc 0đ đa vai.',
+    features: ['150.000+ tổ hợp cảnh', '12 theme Sáng/Tối', 'Giọng cảm xúc 0đ'],
   },
   {
     key: 'anime',

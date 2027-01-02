@@ -1,5 +1,6 @@
 {
   "total_shots": 125,
+  "total_combinations": 150000,
   "categories": [
     {
       "id": "opening",
@@ -160,6 +161,168 @@
       "accent2": "#FACC15",
       "border": "#32323A",
       "light": false
+    },
+    {
+      "id": "sunset_amber",
+      "label": "Hoàng Hôn Hổ Phách (Sunset)",
+      "bg": "#180E0A",
+      "bg2": "#28150D",
+      "surface": "#261611",
+      "fg": "#FFF7ED",
+      "muted": "#FDBA74",
+      "accent": "#F97316",
+      "accent2": "#FACC15",
+      "border": "#4C2516",
+      "light": false
+    },
+    {
+      "id": "royal_violet",
+      "label": "Tím Hoàng Gia (Royal Violet)",
+      "bg": "#0F0A1C",
+      "bg2": "#1A1130",
+      "surface": "#1B1232",
+      "fg": "#F5F3FF",
+      "muted": "#C4B5FD",
+      "accent": "#8B5CF6",
+      "accent2": "#38BDF8",
+      "border": "#31205B",
+      "light": false
+    },
+    {
+      "id": "obsidian_gold",
+      "label": "Đen Vàng Sang Trọng (Luxury)",
+      "bg": "#0B0B0D",
+      "bg2": "#141418",
+      "surface": "#17171B",
+      "fg": "#FAF8F2",
+      "muted": "#C9B98B",
+      "accent": "#EAB308",
+      "accent2": "#FDE68A",
+      "border": "#3A311C",
+      "light": false
+    },
+    {
+      "id": "nordic_slate",
+      "label": "Xám Bắc Âu (Nordic Light)",
+      "bg": "#F1F5F9",
+      "bg2": "#E2E8F0",
+      "surface": "#FFFFFF",
+      "fg": "#0F172A",
+      "muted": "#475569",
+      "accent": "#0284C7",
+      "accent2": "#4F46E5",
+      "border": "#CBD5E1",
+      "light": true
+    },
+    {
+      "id": "crimson_studio",
+      "label": "Đỏ Điện Ảnh (Crimson Pro)",
+      "bg": "#15070B",
+      "bg2": "#250B13",
+      "surface": "#240D15",
+      "fg": "#FFF1F2",
+      "muted": "#FDA4AF",
+      "accent": "#F43F5E",
+      "accent2": "#FBBF24",
+      "border": "#4C1727",
+      "light": false
+    },
+    {
+      "id": "mint_startup",
+      "label": "Bạc Hà Tươi Mới (Mint Light)",
+      "bg": "#ECFDF5",
+      "bg2": "#D1FAE5",
+      "surface": "#FFFFFF",
+      "fg": "#064E3B",
+      "muted": "#047857",
+      "accent": "#059669",
+      "accent2": "#0284C7",
+      "border": "#A7F3D0",
+      "light": true
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "grid_drift",
+      "label": "Lưới chuyển động (Grid Drift)"
+    },
+    {
+      "id": "aurora_mesh",
+      "label": "Cực quang loang (Aurora Mesh)"
+    },
+    {
+      "id": "dot_matrix",
+      "label": "Ma trận chấm (Dot Matrix)"
+    },
+    {
+      "id": "radial_spotlight",
+      "label": "Đèn rọi tâm (Spotlight)"
+    },
+    {
+      "id": "diagonal_stripes",
+      "label": "Sọc chéo mảnh (Diagonal)"
+    },
+    {
+      "id": "floating_orbs",
+      "label": "Quả cầu ánh sáng (Orbs)"
+    },
+    {
+      "id": "blueprint_cad",
+      "label": "Bản vẽ kỹ thuật (Blueprint)"
+    },
+    {
+      "id": "halftone_riso",
+      "label": "Chấm in báo chí (Halftone)"
+    },
+    {
+      "id": "cinema_vignette",
+      "label": "Viền tối điện ảnh (Vignette)"
+    },
+    {
+      "id": "clean_studio",
+      "label": "Nền phẳng tối giản (Clean)"
+    }
+  ],
+  "motions": [
+    {
+      "id": "spring_punch",
+      "label": "Bật lò xo dứt khoát (Spring)"
+    },
+    {
+      "id": "smooth_glide",
+      "label": "Trượt mượt (Smooth Glide)"
+    },
+    {
+      "id": "tilt_3d_left",
+      "label": "Nghiêng 3D trái (Tilt Left)"
+    },
+    {
+      "id": "tilt_3d_right",
+      "label": "Nghiêng 3D phải (Tilt Right)"
+    },
+    {
+      "id": "zoom_push",
+      "label": "Đẩy máy tiến (Zoom Push)"
+    },
+    {
+      "id": "zoom_pull",
+      "label": "Kéo máy lùi (Zoom Pull)"
+    },
+    {
+      "id": "orbit_float",
+      "label": "Lơ lửng quỹ đạo (Orbit Float)"
+    },
+    {
+      "id": "snap_elastic",
+      "label": "Khóa nhịp đàn hồi (Snap)"
+    },
+    {
+      "id": "ken_burns",
+      "label": "Phóng chậm điện ảnh (Ken Burns)"
+    },
+    {
+      "id": "steady_editorial",
+      "label": "Vững chắc tạp chí (Editorial)"
     }
   ],
   "shots": [
@@ -359,7 +522,7 @@
       "category_label": "Góc Máy 3D (Camera)",
       "title": "Cửa sổ lệnh 3D",
       "desc": "Khung terminal gõ lệnh nổi trong không gian",
-      "archetype": "camera_3d_stage",
+      "archetype": "terminal_code",
       "transition": "whip_pan",
       "color": "blue"
     },
@@ -709,7 +872,7 @@
       "category_label": "Số Liệu & Biểu Đồ",
       "title": "So sánh Trước ↔ Sau",
       "desc": "Thanh gạt quét đối chiếu hai trạng thái trực quan",
-      "archetype": "data_metrics",
+      "archetype": "before_after",
       "transition": "mask_wipe",
       "color": "green"
     },
@@ -729,7 +892,7 @@
       "category_label": "Số Liệu & Biểu Đồ",
       "title": "Đồng hồ đo chỉ số",
       "desc": "Vòng cung tiến độ chạy mượt kèm đếm số",
-      "archetype": "data_metrics",
+      "archetype": "gauge_ring",
       "transition": "mask_wipe",
       "color": "green"
     },
@@ -749,7 +912,7 @@
       "category_label": "Số Liệu & Biểu Đồ",
       "title": "Du hành mốc thời gian",
       "desc": "Trục thời gian cuộn qua từng cột mốc chính",
-      "archetype": "data_metrics",
+      "archetype": "timeline_track",
       "transition": "mask_wipe",
       "color": "green"
     },
@@ -1421,7 +1584,7 @@
       "theme": "midnight_saas",
       "music": "cong_nghe",
       "khung": "doc",
-      "script": "TIÊU ĐỀ: Ra Mắt Trợ Lý Dựng Video ShotCraft\nTHƯƠNG HIỆU: STUDIO PRO\nPHONG CÁCH: midnight_saas\nNHẠC: cong_nghe\nKHUNG: doc\nCHUYỂN CẢNH: auto\n\nCẢNH: spotlight-hero-card | nhãn: MỚI RA MẮT | tiêu đề: Tạo Video Chuẩn Studio Trong 60 Giây | số liệu: 124 SHOT | thẻ: 3D Motion; Auto Voice; 0đ Chi Phí\n[cười nhẹ] Đừng ngồi kéo từng keyframe cả buổi nữa! Giờ bạn chỉ cần gõ vài dòng là có ngay video chuyển động sắc nét như studio lớn.\n\nCẢNH: basic-3d-scene | nhãn: GÓC MÁY 3D | tiêu đề: Phối Cảnh 3D Mượt Từng Khung Hình | số liệu: 30 FPS | thẻ: Spring Curve; Parallax; Depth Layer\nMỗi cảnh đều có góc nghiêng 3D, ánh sáng đổ bóng và chuyển động đàn hồi tự nhiên chứ không đứng im nhàm chán.\n\nCẢNH: deck-deal-flyin | nhãn: THƯ VIỆN KHỔNG LỒ | tiêu đề: 124 Công Thức Dựng Chuyên Nghiệp | số liệu: 10 NHÓM | thẻ: Opening; Camera; UI Deck; Data\nTừ mở màn ánh sáng, chia bài thẻ tính năng, cho tới đồ thị số liệu đều đóng gói sẵn trong một cú bấm.\n\nCẢNH: voice-waveform-live | nhãn: GIỌNG CẢM XÚC | tiêu đề: Tự Động Chèn Cười, Thở Dài, Hội Thoại | số liệu: 100% 0Đ | thẻ: Biểu cảm thật; Chuẩn phát âm; Đa vai\n[hít thở] Giọng đọc giờ biết ngắt nghỉ, biết cười khẩy và chuẩn hóa luôn cả từ tiếng Anh như review, deadline hay AI.\n\nCẢNH: chart-live-moves | nhãn: TỐC ĐỘ VƯỢT TRỘI | tiêu đề: Tiết Kiệm 90% Thời Gian Sản Xuất | số liệu: 10X | thẻ: Tự ghép nhạc; Phụ đề sạch; Ảnh bìa Pro\nTốc độ dựng nhanh gấp mười lần, đồng bộ nhạc nền và xuất ảnh bìa nét căng sẵn sàng đăng TikTok, Shorts, Reels.\n\nCẢNH: logo-shrink-wordmark-lockup | nhãn: BẮT ĐẦU NGAY | tiêu đề: Trải Nghiệm Studio Pro Hôm Nay | số liệu: MIỄN PHÍ | thẻ: Không lộ mặt; Đa lĩnh vực; Xuất 1080p\nLưu lại ngay và thử dựng video đầu tiên của bạn trong hôm nay nhé!"
+      "script": "TIÊU ĐỀ: Ra Mắt Trợ Lý Dựng Video ShotCraft\nTHƯƠNG HIỆU: STUDIO PRO\nPHONG CÁCH: midnight_saas\nNHẠC: cong_nghe\nKHUNG: doc\nCHUYỂN CẢNH: auto\n\nCẢNH: spotlight-hero-card | nhãn: MỚI RA MẮT | tiêu đề: Tạo Video Chuẩn Studio Trong 60 Giây | số liệu: 150K CẢNH | thẻ: 3D Motion; Auto Voice; 0đ Chi Phí\n[cười nhẹ] Đừng ngồi kéo từng keyframe cả buổi nữa! Giờ bạn chỉ cần gõ vài dòng là có ngay video chuyển động sắc nét như studio lớn.\n\nCẢNH: basic-3d-scene | nhãn: GÓC MÁY 3D | tiêu đề: Phối Cảnh 3D Mượt Từng Khung Hình | số liệu: 30 FPS | thẻ: Spring Curve; Parallax; Depth Layer\nMỗi cảnh đều có góc nghiêng 3D, ánh sáng đổ bóng và chuyển động đàn hồi tự nhiên chứ không đứng im nhàm chán.\n\nCẢNH: deck-deal-flyin | nhãn: THƯ VIỆN KHỔNG LỒ | tiêu đề: 150.000+ Tổ Hợp Cảnh Chuyên Nghiệp | số liệu: 125 SHOT | thẻ: 12 Bảng Màu; 10 Nền; 10 Chuyển Động\nTừ mở màn ánh sáng, chia bài thẻ tính năng, cho tới đồ thị số liệu đều đóng gói sẵn trong một cú bấm.\n\nCẢNH: voice-waveform-live | nhãn: GIỌNG CẢM XÚC | tiêu đề: Tự Động Chèn Cười, Thở Dài, Hội Thoại | số liệu: 100% 0Đ | thẻ: Biểu cảm thật; Chuẩn phát âm; Đa vai\n[hít thở] Giọng đọc giờ biết ngắt nghỉ, biết cười khẩy và chuẩn hóa luôn cả từ tiếng Anh như review, deadline hay AI.\n\nCẢNH: chart-live-moves | nhãn: TỐC ĐỘ VƯỢT TRỘI | tiêu đề: Tiết Kiệm 90% Thời Gian Sản Xuất | số liệu: 10X | thẻ: Tự ghép nhạc; Phụ đề sạch; Ảnh bìa Pro\nTốc độ dựng nhanh gấp mười lần, đồng bộ nhạc nền và xuất ảnh bìa nét căng sẵn sàng đăng TikTok, Shorts, Reels.\n\nCẢNH: logo-shrink-wordmark-lockup | nhãn: BẮT ĐẦU NGAY | tiêu đề: Trải Nghiệm Studio Pro Hôm Nay | số liệu: MIỄN PHÍ | thẻ: Không lộ mặt; Đa lĩnh vực; Xuất 1080p\nLưu lại ngay và thử dựng video đầu tiên của bạn trong hôm nay nhé!"
     },
     {
       "id": "tech_review_compare",

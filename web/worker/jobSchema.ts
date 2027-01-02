@@ -276,6 +276,8 @@ export function buildShotCraftJob(id: string, d: Record<string, any>, defaultStu
     title: cleanLabelText(d.title, 90, 'Video ShotCraft Studio Pro'),
     khung: d.khung === 'ngang' ? 'ngang' : 'doc',
     theme_id: sanitizeSlug(d.theme_id, 'midnight_saas', 40),
+    bg_id: sanitizeSlug(d.bg_id, 'auto', 40),
+    motion_id: sanitizeSlug(d.motion_id, 'auto', 40),
     transition: sanitizeSlug(d.transition, 'auto', 30),
     nhac: sanitizeSlug(d.nhac, 'cong_nghe', 50),
     nhac_vol: clampNumber(d.nhac_vol ?? 45, 0, 100, 45),

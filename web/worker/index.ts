@@ -960,6 +960,7 @@ export default {
       p.startsWith('/kt/') ||
       p.startsWith('/bt/') ||
       p.startsWith('/tl/') ||
+      p.startsWith('/sc/') ||
       p.startsWith('/anime/') ||
       p.startsWith('/img/') ||
       p.startsWith('/a/');

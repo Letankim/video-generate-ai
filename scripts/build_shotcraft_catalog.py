@@ -235,6 +235,39 @@ VI_TITLES: dict[str, tuple[str, str]] = {
     "outro-group-photo-launch": ("Hội tụ thẻ ảnh kết màn", "Các thẻ cảnh quay gom về khung hình chốt hạ"),
 }
 
+SPECIAL_ARCHETYPES: dict[str, str] = {
+    "before-after-slider-scrub": "before_after",
+    "gauge-readout-moves": "gauge_ring",
+    "timeline-travel": "timeline_track",
+    "terminal-3d": "terminal_code",
+}
+
+BACKGROUNDS = [
+    {"id": "grid_drift", "label": "Lưới chuyển động (Grid Drift)"},
+    {"id": "aurora_mesh", "label": "Cực quang loang (Aurora Mesh)"},
+    {"id": "dot_matrix", "label": "Ma trận chấm (Dot Matrix)"},
+    {"id": "radial_spotlight", "label": "Đèn rọi tâm (Spotlight)"},
+    {"id": "diagonal_stripes", "label": "Sọc chéo mảnh (Diagonal)"},
+    {"id": "floating_orbs", "label": "Quả cầu ánh sáng (Orbs)"},
+    {"id": "blueprint_cad", "label": "Bản vẽ kỹ thuật (Blueprint)"},
+    {"id": "halftone_riso", "label": "Chấm in báo chí (Halftone)"},
+    {"id": "cinema_vignette", "label": "Viền tối điện ảnh (Vignette)"},
+    {"id": "clean_studio", "label": "Nền phẳng tối giản (Clean)"},
+]
+
+MOTIONS = [
+    {"id": "spring_punch", "label": "Bật lò xo dứt khoát (Spring)"},
+    {"id": "smooth_glide", "label": "Trượt mượt (Smooth Glide)"},
+    {"id": "tilt_3d_left", "label": "Nghiêng 3D trái (Tilt Left)"},
+    {"id": "tilt_3d_right", "label": "Nghiêng 3D phải (Tilt Right)"},
+    {"id": "zoom_push", "label": "Đẩy máy tiến (Zoom Push)"},
+    {"id": "zoom_pull", "label": "Kéo máy lùi (Zoom Pull)"},
+    {"id": "orbit_float", "label": "Lơ lửng quỹ đạo (Orbit Float)"},
+    {"id": "snap_elastic", "label": "Khóa nhịp đàn hồi (Snap)"},
+    {"id": "ken_burns", "label": "Phóng chậm điện ảnh (Ken Burns)"},
+    {"id": "steady_editorial", "label": "Vững chắc tạp chí (Editorial)"},
+]
+
 THEME_PRESETS = [
     {
         "id": "ink_press_cream",
@@ -314,6 +347,84 @@ THEME_PRESETS = [
         "border": "#32323A",
         "light": False,
     },
+    {
+        "id": "sunset_amber",
+        "label": "Hoàng Hôn Hổ Phách (Sunset)",
+        "bg": "#180E0A",
+        "bg2": "#28150D",
+        "surface": "#261611",
+        "fg": "#FFF7ED",
+        "muted": "#FDBA74",
+        "accent": "#F97316",
+        "accent2": "#FACC15",
+        "border": "#4C2516",
+        "light": False,
+    },
+    {
+        "id": "royal_violet",
+        "label": "Tím Hoàng Gia (Royal Violet)",
+        "bg": "#0F0A1C",
+        "bg2": "#1A1130",
+        "surface": "#1B1232",
+        "fg": "#F5F3FF",
+        "muted": "#C4B5FD",
+        "accent": "#8B5CF6",
+        "accent2": "#38BDF8",
+        "border": "#31205B",
+        "light": False,
+    },
+    {
+        "id": "obsidian_gold",
+        "label": "Đen Vàng Sang Trọng (Luxury)",
+        "bg": "#0B0B0D",
+        "bg2": "#141418",
+        "surface": "#17171B",
+        "fg": "#FAF8F2",
+        "muted": "#C9B98B",
+        "accent": "#EAB308",
+        "accent2": "#FDE68A",
+        "border": "#3A311C",
+        "light": False,
+    },
+    {
+        "id": "nordic_slate",
+        "label": "Xám Bắc Âu (Nordic Light)",
+        "bg": "#F1F5F9",
+        "bg2": "#E2E8F0",
+        "surface": "#FFFFFF",
+        "fg": "#0F172A",
+        "muted": "#475569",
+        "accent": "#0284C7",
+        "accent2": "#4F46E5",
+        "border": "#CBD5E1",
+        "light": True,
+    },
+    {
+        "id": "crimson_studio",
+        "label": "Đỏ Điện Ảnh (Crimson Pro)",
+        "bg": "#15070B",
+        "bg2": "#250B13",
+        "surface": "#240D15",
+        "fg": "#FFF1F2",
+        "muted": "#FDA4AF",
+        "accent": "#F43F5E",
+        "accent2": "#FBBF24",
+        "border": "#4C1727",
+        "light": False,
+    },
+    {
+        "id": "mint_startup",
+        "label": "Bạc Hà Tươi Mới (Mint Light)",
+        "bg": "#ECFDF5",
+        "bg2": "#D1FAE5",
+        "surface": "#FFFFFF",
+        "fg": "#064E3B",
+        "muted": "#047857",
+        "accent": "#059669",
+        "accent2": "#0284C7",
+        "border": "#A7F3D0",
+        "light": True,
+    },
 ]
 
 TEMPLATES = [
@@ -330,13 +441,13 @@ NHẠC: cong_nghe
 KHUNG: doc
 CHUYỂN CẢNH: auto
 
-CẢNH: spotlight-hero-card | nhãn: MỚI RA MẮT | tiêu đề: Tạo Video Chuẩn Studio Trong 60 Giây | số liệu: 124 SHOT | thẻ: 3D Motion; Auto Voice; 0đ Chi Phí
+CẢNH: spotlight-hero-card | nhãn: MỚI RA MẮT | tiêu đề: Tạo Video Chuẩn Studio Trong 60 Giây | số liệu: 150K CẢNH | thẻ: 3D Motion; Auto Voice; 0đ Chi Phí
 [cười nhẹ] Đừng ngồi kéo từng keyframe cả buổi nữa! Giờ bạn chỉ cần gõ vài dòng là có ngay video chuyển động sắc nét như studio lớn.
 
 CẢNH: basic-3d-scene | nhãn: GÓC MÁY 3D | tiêu đề: Phối Cảnh 3D Mượt Từng Khung Hình | số liệu: 30 FPS | thẻ: Spring Curve; Parallax; Depth Layer
 Mỗi cảnh đều có góc nghiêng 3D, ánh sáng đổ bóng và chuyển động đàn hồi tự nhiên chứ không đứng im nhàm chán.
 
-CẢNH: deck-deal-flyin | nhãn: THƯ VIỆN KHỔNG LỒ | tiêu đề: 124 Công Thức Dựng Chuyên Nghiệp | số liệu: 10 NHÓM | thẻ: Opening; Camera; UI Deck; Data
+CẢNH: deck-deal-flyin | nhãn: THƯ VIỆN KHỔNG LỒ | tiêu đề: 150.000+ Tổ Hợp Cảnh Chuyên Nghiệp | số liệu: 125 SHOT | thẻ: 12 Bảng Màu; 10 Nền; 10 Chuyển Động
 Từ mở màn ánh sáng, chia bài thẻ tính năng, cho tới đồ thị số liệu đều đóng gói sẵn trong một cú bấm.
 
 CẢNH: voice-waveform-live | nhãn: GIỌNG CẢM XÚC | tiêu đề: Tự Động Chèn Cười, Thở Dài, Hội Thoại | số liệu: 100% 0Đ | thẻ: Biểu cảm thật; Chuẩn phát âm; Đa vai
@@ -460,7 +571,7 @@ def _build_all_shots() -> list[dict]:
                 "category_label": cm["label"],
                 "title": title_vi,
                 "desc": desc_vi,
-                "archetype": cm["archetype"],
+                "archetype": SPECIAL_ARCHETYPES.get(slug, cm["archetype"]),
                 "transition": cm["transition"],
                 "color": cm["color"],
             })
@@ -470,15 +581,19 @@ def _build_all_shots() -> list[dict]:
 def main() -> int:
     shots = _build_all_shots()
     total = len(shots)
+    total_combos = total * len(THEME_PRESETS) * len(BACKGROUNDS) * len(MOTIONS)
     # Verify exact uniqueness
     ids = [s["id"] for s in shots]
     assert len(ids) == len(set(ids)), "Duplicate shot ID!"
-    print(f"TOTAL_SHOTS={total} | CATEGORIES={len(CATEGORIES)}")
+    print(f"TOTAL_SHOTS={total} | THEMES={len(THEME_PRESETS)} | BGS={len(BACKGROUNDS)} | MOTIONS={len(MOTIONS)} | COMBOS={total_combos}")
 
     payload = {
         "total_shots": total,
+        "total_combinations": total_combos,
         "categories": CATEGORIES,
         "themes": THEME_PRESETS,
+        "backgrounds": BACKGROUNDS,
+        "motions": MOTIONS,
         "shots": shots,
         "templates": TEMPLATES,
     }
@@ -486,7 +601,7 @@ def main() -> int:
     OUT_JSON.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # Write matching TypeScript catalog
-    ts = f"""// Auto-generated by scripts/build_shotcraft_catalog.py — {total} shot recipes across 10 categories.
+    ts = f"""// Auto-generated by scripts/build_shotcraft_catalog.py — {total} shot recipes × {len(THEME_PRESETS)} themes × {len(BACKGROUNDS)} backgrounds × {len(MOTIONS)} motions = {total_combos:,} scenes.
 
 export interface ShotCraftCategory {{
   id: string;
@@ -495,6 +610,11 @@ export interface ShotCraftCategory {{
   archetype: string;
   transition: string;
   color: string;
+}}
+
+export interface ShotCraftOption {{
+  id: string;
+  label: string;
 }}
 
 export interface ShotCraftTheme {{
@@ -532,10 +652,15 @@ export interface ShotCraftTemplate {{
 }}
 
 export const SHOTCRAFT_TOTAL_SHOTS = {total};
+export const SHOTCRAFT_TOTAL_COMBINATIONS = {total_combos};
 
 export const SHOTCRAFT_CATEGORIES: ShotCraftCategory[] = {json.dumps(CATEGORIES, ensure_ascii=False, indent=2)};
 
 export const SHOTCRAFT_THEMES: ShotCraftTheme[] = {json.dumps(THEME_PRESETS, ensure_ascii=False, indent=2)};
+
+export const SHOTCRAFT_BACKGROUNDS: ShotCraftOption[] = {json.dumps(BACKGROUNDS, ensure_ascii=False, indent=2)};
+
+export const SHOTCRAFT_MOTIONS: ShotCraftOption[] = {json.dumps(MOTIONS, ensure_ascii=False, indent=2)};
 
 export const SHOTCRAFT_RECIPES: ShotCraftRecipe[] = {json.dumps(shots, ensure_ascii=False, indent=2)};
 

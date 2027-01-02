@@ -143,11 +143,17 @@ def parse_shotcraft_script(script: str, job: dict[str, Any] | None = None) -> tu
     cat = load_catalog()
     shots_map = {s["id"]: s for s in cat["shots"]}
     themes_map = {t["id"]: t for t in cat["themes"]}
+    bgs_list = [b["id"] for b in cat.get("backgrounds", [])] or ["grid_drift"]
+    bgs_set = set(bgs_list)
+    motions_list = [m["id"] for m in cat.get("motions", [])] or ["spring_punch"]
+    motions_set = set(motions_list)
 
     meta: dict[str, Any] = {
         "title": str(job.get("title") or "Video ShotCraft Studio Pro").strip(),
         "brand": str(job.get("brand") or "STUDIO PRO").strip(),
         "theme_id": str(job.get("theme_id") or "midnight_saas").strip(),
+        "bg_id": str(job.get("bg_id") or "auto").strip(),
+        "motion_id": str(job.get("motion_id") or "auto").strip(),
         "music": str(job.get("nhac") or "cong_nghe").strip(),
         "khung": "ngang" if str(job.get("khung") or "doc").strip() == "ngang" else "doc",
         "transition": str(job.get("transition") or "auto").strip(),
@@ -211,8 +217,12 @@ def parse_shotcraft_script(script: str, job: dict[str, Any] | None = None) -> tu
             _flush()
             spec_str = ln.split(":", 1)[1].strip()
             parts = [p.strip() for p in spec_str.split("|") if p.strip()]
-            raw_shot_id = parts[0].lower() if parts else "spotlight-hero-card"
-            # Allow matching either exact ID or closest fallback
+            composite_raw = parts[0].lower() if parts else "spotlight-hero-card"
+            segs = [x.strip() for x in composite_raw.split("__") if x.strip()]
+            raw_shot_id = segs[0] if segs else "spotlight-hero-card"
+            sc_bg_override = segs[1] if len(segs) >= 2 and segs[1] in bgs_set else ""
+            sc_motion_override = segs[2] if len(segs) >= 3 and segs[2] in motions_set else ""
+            sc_theme_override = segs[3] if len(segs) >= 4 and segs[3] in themes_map else ""
             shot_meta = shots_map.get(raw_shot_id) or next(
                 (s for s in cat["shots"] if raw_shot_id in s["id"]),
                 shots_map.get("spotlight-hero-card", cat["shots"][0]),
@@ -240,12 +250,26 @@ def parse_shotcraft_script(script: str, job: dict[str, Any] | None = None) -> tu
                     fields["tags"] = vv
                 elif kl in ("phụ đề phụ", "subtext", "mô tả", "mo ta", "desc"):
                     fields["subtext"] = vv
+                elif kl in ("nền", "nen", "bg") and vv.lower() in bgs_set:
+                    sc_bg_override = vv.lower()
+                elif kl in ("chuyển động", "chuyen dong", "motion") and vv.lower() in motions_set:
+                    sc_motion_override = vv.lower()
+                elif kl in ("màu", "mau", "theme") and vv.lower() in themes_map:
+                    sc_theme_override = vv.lower()
+            sc_idx_est = len(scenes)
+            eff_bg = sc_bg_override or (meta["bg_id"] if meta["bg_id"] in bgs_set else bgs_list[sc_idx_est % len(bgs_list)])
+            eff_motion = sc_motion_override or (meta["motion_id"] if meta["motion_id"] in motions_set else motions_list[sc_idx_est % len(motions_list)])
+            eff_theme_id = sc_theme_override or meta["theme_id"]
             cur = {
                 "shot_id": shot_meta["id"],
                 "shot_title": shot_meta["title"],
                 "category": shot_meta["category"],
                 "archetype": shot_meta["archetype"],
                 "transition": shot_meta["transition"] if meta["transition"] == "auto" else meta["transition"],
+                "bg_id": eff_bg,
+                "motion_id": eff_motion,
+                "theme_id": eff_theme_id,
+                "theme": themes_map.get(eff_theme_id, themes_map.get(meta["theme_id"], cat["themes"][0])),
                 "badge": fields["badge"],
                 "headline": fields["headline"],
                 "metric": fields["metric"],
@@ -264,6 +288,10 @@ def parse_shotcraft_script(script: str, job: dict[str, Any] | None = None) -> tu
                 "category": shot_meta["category"],
                 "archetype": shot_meta["archetype"],
                 "transition": shot_meta["transition"],
+                "bg_id": bgs_list[0],
+                "motion_id": motions_list[0],
+                "theme_id": meta["theme_id"],
+                "theme": themes_map.get(meta["theme_id"], cat["themes"][0]),
                 "badge": "STUDIO PRO",
                 "headline": meta["title"],
                 "metric": "",
@@ -356,14 +384,20 @@ def _synth_scene_wavs(scenes: list[dict[str, Any]], job: dict[str, Any], work: s
             indices.append(len(items) - 1)
         turn_map.append(indices)
 
-    try:
-        GTN.doc_edge_tts_batch(items, ff=FF, sr=SR, voice_style=voice_style, workers=4)
-    except Exception as exc:
-        log("Edge-TTS batch warning, falling back per-item:", exc)
-        for it in items:
-            if not os.path.isfile(it["out_wav"]):
-                n = int(2.2 * SR)
-                _write_wav_stereo(it["out_wav"], np.zeros(n, np.float32), np.zeros(n, np.float32), SR)
+    used_vina = False
+    if voice_raw.startswith(("vina:", "clone:")) and hasattr(GTN, "doc_vina_batch"):
+        try:
+            GTN.doc_vina_batch(items, ff=FF, sr=SR, acting_style=voice_style, lock_tone=False)
+            used_vina = any(os.path.isfile(it["out_wav"]) and os.path.getsize(it["out_wav"]) > 256 for it in items)
+        except Exception as v_exc:
+            log("Vina-TTS không khả dụng, tự động chuyển sang Edge Neural 0đ:", v_exc)
+
+    if not used_vina:
+        try:
+            GTN.doc_edge_tts_batch(items, ff=FF, sr=SR, concurrency=6, acting_style=voice_style, lock_tone=False)
+        except Exception as exc:
+            log("ERROR: Edge-TTS batch thất bại:", exc)
+            raise
 
     scene_wavs: list[str] = []
     scene_durs: list[float] = []
@@ -598,6 +632,7 @@ const flashEl = document.getElementById('flash');
 const gridEl = document.getElementById('grid');
 
 function buildArchetypeHtml(sc, u, sp, pulse) {{
+  const T = sc.theme || D.meta.theme;
   const padW = V ? 920 : 1480;
   const chips = (sc.chips || []).slice(0, 4);
   const chipHtml = chips.map((c, idx) => {{
@@ -757,6 +792,96 @@ function buildArchetypeHtml(sc, u, sp, pulse) {{
       </div>`;
   }}
 
+  if (arch === 'before_after') {{
+    const splitPct = Math.round(18 + easeOut(u * 1.45) * 64);
+    const leftTxt = chips[0] || 'CÁCH CŨ · 4 GIỜ';
+    const rightTxt = chips[1] || 'SHOTCRAFT · 5 PHÚT';
+    return `
+      <div style="width:${{padW}}px;display:flex;flex-direction:column;gap:24px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">${{badge}}${{metricBlock}}</div>
+        ${{head}}
+        <div class="card-surface" style="position:relative;height:${{V?420:340}}px;overflow:hidden;background:${{T.surface}};border-color:${{T.accent}};">
+          <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;
+            background:linear-gradient(135deg,${{T.accent}}28,${{T.accent2}}22);padding:40px 56px;text-align:right;">
+            <div style="font-size:${{V?24:20}}px;font-weight:800;color:${{T.accent2}};margin-bottom:10px;">SAU KHI TỐI ƯU</div>
+            <div style="font-size:${{V?42:38}}px;font-weight:900;color:${{T.fg}};">${{esc(rightTxt)}}</div>
+          </div>
+          <div style="position:absolute;inset:0;clip-path:inset(0 ${{100 - splitPct}}% 0 0);
+            display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+            background:${{T.bg2}};padding:40px 56px;text-align:left;">
+            <div style="font-size:${{V?24:20}}px;font-weight:800;color:${{T.muted}};margin-bottom:10px;">TRƯỚC ĐÂY</div>
+            <div style="font-size:${{V?42:38}}px;font-weight:900;color:${{T.muted}};">${{esc(leftTxt)}}</div>
+          </div>
+          <div style="position:absolute;top:0;bottom:0;left:${{splitPct}}%;width:5px;background:${{T.accent}};
+            box-shadow:0 0 24px ${{T.accent}};transform:translateX(-2.5px);">
+            <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+              width:52px;height:52px;border-radius:999px;background:${{T.accent}};color:#fff;
+              display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;">↔</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;">${{chipHtml}}</div>
+      </div>`;
+  }}
+
+  if (arch === 'gauge_ring') {{
+    const mMatch = String(sc.metric || '78').match(/(\\d+(?:\\.\\d+)?)/);
+    const pctTarget = mMatch ? Math.min(100, Math.max(8, parseFloat(mMatch[1]))) : 78;
+    const curPct = pctTarget * easeOut(u * 1.5);
+    const circ = 2 * Math.PI * 116;
+    const offset = circ * (1 - curPct / 100);
+    return `
+      <div class="card-surface" style="width:${{padW}}px;padding:${{V?56:48}}px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px;background:${{T.surface}};border-color:${{T.border}};">
+        ${{badge}}${{head}}
+        <div style="position:relative;width:280px;height:280px;display:flex;align-items:center;justify-content:center;">
+          <svg width="280" height="280" style="transform:rotate(-90deg);">
+            <circle cx="140" cy="140" r="116" fill="none" stroke="${{T.border}}" stroke-width="22" />
+            <circle cx="140" cy="140" r="116" fill="none" stroke="${{T.accent}}" stroke-width="22"
+              stroke-linecap="round" stroke-dasharray="${{circ.toFixed(1)}}" stroke-dashoffset="${{offset.toFixed(1)}}" />
+          </svg>
+          <div style="position:absolute;font-size:66px;font-weight:900;color:${{T.accent}};">${{Math.round(curPct)}}%</div>
+        </div>
+        ${{sub}}
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;">${{chipHtml}}</div>
+      </div>`;
+  }}
+
+  if (arch === 'timeline_track') {{
+    const items = (chips.length ? chips : ['Giai đoạn 1', 'Giai đoạn 2', 'Giai đoạn 3']).slice(0, 4);
+    const nodes = items.map((txt, idx) => {{
+      const nu = spring(u * 2.2 - idx * 0.22);
+      return `<div style="display:flex;align-items:center;gap:20px;transform:translateX(${{((1-nu)*-40).toFixed(1)}}px);opacity:${{clamp01(nu*1.5).toFixed(2)}};">
+        <div style="width:48px;height:48px;border-radius:999px;background:${{idx===items.length-1?T.accent2:T.accent}};
+          color:#fff;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">0${{idx+1}}</div>
+        <div class="card-surface" style="flex:1;padding:22px 28px;font-size:${{V?32:26}}px;font-weight:700;color:${{T.fg}};">${{esc(txt)}}</div>
+      </div>`;
+    }}).join('');
+    return `
+      <div style="width:${{padW}}px;display:flex;flex-direction:column;gap:22px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">${{badge}}${{metricBlock}}</div>
+        ${{head}}
+        <div style="display:flex;flex-direction:column;gap:16px;margin-top:8px;">${{nodes}}</div>
+      </div>`;
+  }}
+
+  if (arch === 'terminal_code') {{
+    const rawCmd = `$ studio render --shot ${{sc.shot_id}} --theme ${{sc.theme_id}} --fps 30`;
+    const showLen = Math.max(4, Math.round(easeOut(u * 1.6) * rawCmd.length));
+    return `
+      <div style="width:${{padW}}px;transform:rotateY(-8deg) rotateX(6deg) scale(${{(0.92 + 0.08*sp).toFixed(3)}});">
+        <div class="card-surface" style="padding:36px 40px;background:#090D16;border-color:${{T.accent}};color:#E2E8F0;">
+          <div style="display:flex;gap:10px;margin-bottom:22px;align-items:center;">
+            <span style="width:14px;height:14px;border-radius:999px;background:#EF4444;"></span>
+            <span style="width:14px;height:14px;border-radius:999px;background:#F59E0B;"></span>
+            <span style="width:14px;height:14px;border-radius:999px;background:#10B981;"></span>
+            <span style="margin-left:14px;font-size:18px;color:#94A3B8;font-family:monospace;">shotcraft-cli</span>
+          </div>
+          <div style="font-family:Consolas,monospace;font-size:${{V?28:24}}px;color:#38BDF8;margin-bottom:20px;">${{esc(rawCmd.slice(0, showLen))}}▋</div>
+          <div style="font-size:${{V?44:40}}px;font-weight:900;color:#F8FAFC;margin-bottom:14px;">${{esc(sc.headline)}}</div>
+          <div style="font-size:${{V?26:22}}px;color:#94A3B8;">${{esc(sc.subtext)}}</div>
+        </div>
+      </div>`;
+  }}
+
   if (arch === 'fx_hud_stage') {{
     const scanY = Math.round(u * 100);
     return `
@@ -800,40 +925,85 @@ window.renderAt = function(t) {{
     if (t < scenes[i].t1) {{ si = i; break; }}
   }}
   const sc = scenes[si];
+  const th = sc.theme || D.meta.theme;
   const local = Math.max(0, t - sc.t0);
   const u = clamp01(local / Math.max(0.2, sc.dur));
   const sp = spring(local / 0.72);
   const fIdx = Math.min(D.env.length - 1, Math.max(0, Math.floor(t * D.fps)));
   const pulse = D.env[fIdx] || 0;
 
-  // Drift grid subtly
-  gridEl.style.backgroundPosition = `${{(t * 14).toFixed(1)}}px ${{(t * 9).toFixed(1)}}px`;
+  // Apply 1 of 10 backgrounds + per-scene theme colors
+  const stageEl = document.getElementById('stage');
+  const bg = sc.bg_id || 'grid_drift';
+  stageEl.style.background = `radial-gradient(1200px 900px at 18% 12%, ${{th.accent}}24, transparent 58%), radial-gradient(1000px 800px at 85% 88%, ${{th.accent2}}22, transparent 56%), linear-gradient(155deg, ${{th.bg}}, ${{th.bg2}})`;
+  gridEl.style.opacity = th.light ? '0.20' : '0.18';
+  if (bg === 'dot_matrix') {{
+    gridEl.style.backgroundImage = `radial-gradient(${{th.accent}}88 2px, transparent 2px)`;
+    gridEl.style.backgroundSize = '42px 42px';
+    gridEl.style.backgroundPosition = `${{(t * 10).toFixed(1)}}px ${{(t * 10).toFixed(1)}}px`;
+  }} else if (bg === 'diagonal_stripes') {{
+    gridEl.style.backgroundImage = `repeating-linear-gradient(-45deg, ${{th.border}} 0px, ${{th.border}} 2px, transparent 2px, transparent 36px)`;
+    gridEl.style.backgroundSize = '100% 100%';
+    gridEl.style.backgroundPosition = `${{(t * 18).toFixed(1)}}px 0px`;
+  }} else if (bg === 'aurora_mesh') {{
+    const ax = (20 + Math.sin(t * 0.7) * 18).toFixed(1);
+    const ay = (25 + Math.cos(t * 0.5) * 14).toFixed(1);
+    gridEl.style.opacity = '0.55';
+    gridEl.style.backgroundImage = `radial-gradient(700px 520px at ${{ax}}% ${{ay}}%, ${{th.accent}}44, transparent 65%), radial-gradient(620px 520px at ${{100-parseFloat(ax)}}% ${{100-parseFloat(ay)}}%, ${{th.accent2}}40, transparent 65%)`;
+    gridEl.style.backgroundSize = '100% 100%';
+  }} else if (bg === 'radial_spotlight') {{
+    gridEl.style.opacity = '0.45';
+    gridEl.style.backgroundImage = `radial-gradient(circle at 50% 42%, ${{th.accent}}33 0%, transparent 55%)`;
+    gridEl.style.backgroundSize = '100% 100%';
+  }} else if (bg === 'floating_orbs') {{
+    const ox = (18 + u * 64).toFixed(1);
+    gridEl.style.opacity = '0.42';
+    gridEl.style.backgroundImage = `radial-gradient(280px 280px at ${{ox}}% 28%, ${{th.accent}}55, transparent 70%), radial-gradient(240px 240px at ${{100-parseFloat(ox)}}% 72%, ${{th.accent2}}44, transparent 70%)`;
+    gridEl.style.backgroundSize = '100% 100%';
+  }} else if (bg === 'blueprint_cad') {{
+    gridEl.style.backgroundImage = `linear-gradient(to right, ${{th.accent}}44 1px, transparent 1px), linear-gradient(to bottom, ${{th.accent}}44 1px, transparent 1px)`;
+    gridEl.style.backgroundSize = '48px 48px';
+    gridEl.style.backgroundPosition = `${{(t * 12).toFixed(1)}}px ${{(t * 6).toFixed(1)}}px`;
+  }} else if (bg === 'halftone_riso') {{
+    gridEl.style.backgroundImage = `radial-gradient(${{th.accent2}}66 3.5px, transparent 3.5px)`;
+    gridEl.style.backgroundSize = '28px 28px';
+  }} else if (bg === 'cinema_vignette') {{
+    gridEl.style.opacity = '0.65';
+    gridEl.style.backgroundImage = `radial-gradient(circle at 50% 50%, transparent 45%, rgba(0,0,0,0.55) 100%)`;
+    gridEl.style.backgroundSize = '100% 100%';
+  }} else if (bg === 'clean_studio') {{
+    gridEl.style.opacity = '0';
+  }} else {{
+    gridEl.style.backgroundImage = `linear-gradient(to right, ${{th.border}} 1px, transparent 1px), linear-gradient(to bottom, ${{th.border}} 1px, transparent 1px)`;
+    gridEl.style.backgroundSize = '64px 64px';
+    gridEl.style.backgroundPosition = `${{(t * 14).toFixed(1)}}px ${{(t * 9).toFixed(1)}}px`;
+  }}
 
   // Update progress dots
   scenes.forEach((_, i) => {{
     const el = document.getElementById('pd-' + i);
     if (!el) return;
     el.style.width = i === si ? '38px' : '12px';
-    el.style.background = i <= si ? T.accent : T.border;
+    el.style.background = i <= si ? th.accent : th.border;
   }});
 
   // Inter-scene ShotCraft transition effect (first 0.34s)
   const trU = clamp01(local / 0.34);
   const trType = sc.transition || 'whip_pan';
-  let wrapTx = 'none';
+  let wrapTx = '';
   let clip = 'none';
   let op = 1;
   flashEl.style.opacity = '0';
 
   if (si > 0 && trU < 1) {{
     if (trType === 'whip_pan') {{
-      wrapTx = `translateX(${{((1 - easeOut(trU)) * (V ? 260 : 420)).toFixed(1)}}px)`;
+      wrapTx = `translateX(${{((1 - easeOut(trU)) * (V ? 260 : 420)).toFixed(1)}}px) `;
       op = 0.25 + 0.75 * easeOut(trU);
     }} else if (trType === 'iris_circle') {{
       const pct = (18 + easeOut(trU) * 110).toFixed(1);
       clip = `circle(${{pct}}% at 50% 50%)`;
     }} else if (trType === 'card_flip') {{
-      wrapTx = `perspective(1200px) rotateY(${{((1 - easeOut(trU)) * 75).toFixed(1)}}deg)`;
+      wrapTx = `perspective(1200px) rotateY(${{((1 - easeOut(trU)) * 75).toFixed(1)}}deg) `;
       op = 0.3 + 0.7 * easeOut(trU);
     }} else if (trType === 'mask_wipe') {{
       const rightPct = ((1 - easeOut(trU)) * 100).toFixed(1);
@@ -843,10 +1013,26 @@ window.renderAt = function(t) {{
     }}
   }}
 
-  wrapEl.style.transform = wrapTx;
+  // Apply 1 of 10 camera/motion styles
+  const mot = sc.motion_id || 'spring_punch';
+  if (mot === 'smooth_glide') wrapTx += `translateY(${{((1-easeOut(u*1.8))*34).toFixed(1)}}px)`;
+  else if (mot === 'tilt_3d_left') wrapTx += `perspective(1200px) rotateY(${{(-10 + u*14).toFixed(2)}}deg)`;
+  else if (mot === 'tilt_3d_right') wrapTx += `perspective(1200px) rotateY(${{(10 - u*14).toFixed(2)}}deg)`;
+  else if (mot === 'zoom_push') wrapTx += `scale(${{(0.94 + easeOut(u)*0.09).toFixed(3)}})`;
+  else if (mot === 'zoom_pull') wrapTx += `scale(${{(1.06 - easeOut(u)*0.06).toFixed(3)}})`;
+  else if (mot === 'orbit_float') wrapTx += `translateY(${{(Math.sin(t*1.8)*12).toFixed(1)}}px) rotate(${{(Math.sin(t*0.9)*1.2).toFixed(2)}}deg)`;
+  else if (mot === 'snap_elastic') wrapTx += `scale(${{(0.92 + 0.08*sp + pulse*0.02).toFixed(3)}})`;
+  else if (mot === 'ken_burns') wrapTx += `scale(${{(1.0 + u*0.07).toFixed(3)}}) translate(${{(u*-14).toFixed(1)}}px, ${{(u*-8).toFixed(1)}}px)`;
+  else if (mot === 'spring_punch') wrapTx += `scale(${{(0.95 + 0.05*sp).toFixed(3)}})`;
+
+  wrapEl.style.transform = wrapTx.trim() || 'none';
   wrapEl.style.clipPath = clip;
   wrapEl.style.opacity = String(op.toFixed(3));
   wrapEl.innerHTML = buildArchetypeHtml(sc, u, sp, pulse);
+  wrapEl.querySelectorAll('.card-surface').forEach((el) => {{
+    if (!el.style.background) el.style.background = th.surface;
+    if (!el.style.borderColor) el.style.borderColor = th.border;
+  }});
 
   // Clean subtitle synced to turn progress (zero [...] tags!)
   const turns = sc.turns || [];
@@ -858,7 +1044,8 @@ window.renderAt = function(t) {{
   const subText = String(activeTurn.clean || '').trim();
   if (subText) {{
     subEl.style.display = 'inline-block';
-    const prefix = activeTurn.speaker ? `<span class="sp-tag">${{esc(activeTurn.speaker)}}</span>` : '';
+    subEl.style.borderColor = th.accent + '66';
+    const prefix = activeTurn.speaker ? `<span class="sp-tag" style="background:${{th.accent}};">${{esc(activeTurn.speaker)}}</span>` : '';
     subEl.innerHTML = prefix + esc(subText);
   }} else {{
     subEl.style.display = 'none';
@@ -890,7 +1077,7 @@ def _render_chunk(work: str, a_i: int, b_i: int) -> None:
                 FF, "-v", "error", "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(cm["FPS"]),
                 "-i", "-", *extra_in, *filter_args,
                 "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-                "-c:v", "libx264", "-profile:v", "high", "-level", "4.1", "-preset", "ultrafast", "-crf", "21",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.1", "-preset", "ultrafast", "-crf", "21",
                 tmp_c,
             ],
             stdin=subprocess.PIPE,
@@ -999,7 +1186,7 @@ def render_shotcraft(job: dict[str, Any], outdir: str) -> dict[str, Any]:
                     FF, "-v", "error", "-y", "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(FPS),
                     "-i", "-", *extra_in, *filter_args,
                     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-                    "-c:v", "libx264", "-profile:v", "high", "-level", "4.1", "-preset", "ultrafast", "-crf", "21",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.1", "-preset", "ultrafast", "-crf", "21",
                     vid_tmp,
                 ],
                 stdin=subprocess.PIPE,
