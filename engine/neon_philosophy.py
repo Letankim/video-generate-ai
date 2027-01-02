@@ -328,7 +328,7 @@ def parse_philosophy_script(
             continue
         m_title = re.match(r'^(?:TIÊU\s*ĐỀ|TIEU\s*DE|TÊN|TEN)\s*:\s*(.+)$', line, re.I)
         if m_title:
-            meta['title'] = m_title.group(1).strip()
+            meta['title'] = GTN.strip_vina_tags(m_title.group(1))
             continue
         m_mus = re.match(r'^(?:NHẠC|NHAC)\s*:\s*([a-z0-9_]+)', line, re.I)
         if m_mus:
@@ -387,11 +387,11 @@ def parse_philosophy_script(
                 k_norm = _norm_key(kv.group(1))
                 val = kv.group(2).strip()
                 if k_norm in ('trai', 'left'):
-                    opts['left'] = val
+                    opts['left'] = GTN.strip_vina_tags(val)
                 elif k_norm in ('phai', 'right'):
-                    opts['right'] = val
+                    opts['right'] = GTN.strip_vina_tags(val)
                 elif k_norm in ('nhan', 'labels', 'label'):
-                    opts['labels'] = [x.strip() for x in re.split(r'[;,]', val) if x.strip()]
+                    opts['labels'] = [GTN.strip_vina_tags(x) for x in re.split(r'[;,]', val) if GTN.strip_vina_tags(x)]
                 elif k_norm in ('gio', 'time', 'dong ho'):
                     opts['time'] = val
                 elif k_norm in ('pose', 'tu the', 'dang'):
@@ -619,6 +619,8 @@ function drawRoundRect(x, y, rw, rh, r) {
 }
 
 function drawPill(text, cx, cy, col, bg, size, maxW) {
+  text = String(text || '').replace(/\[[^\]\n]{1,48}\]/g, ' ').replace(/\s+([,.;:!?…])/g, '$1').replace(/\s+/g, ' ').trim();
+  if (!text) return;
   const limitW = maxW || W * 0.86;
   let sz = Math.max(15, size || 22);
   G.save();
@@ -649,6 +651,8 @@ function drawPill(text, cx, cy, col, bg, size, maxW) {
 }
 
 function drawGlowText(text, x, y, size, col, align='center', italic=false, weight=700, maxW=null) {
+  text = String(text || '').replace(/\[[^\]\n]{1,48}\]/g, ' ').replace(/\s+([,.;:!?…])/g, '$1').replace(/\s+/g, ' ').trim();
+  if (!text) return;
   const safeLimit = maxW || (align === 'center' ? W * 0.88 : (align === 'right' ? Math.max(80, x - 28) : Math.max(80, W - x - 28)));
   let sz = Math.max(15, size || 24);
   G.save();
@@ -2359,6 +2363,7 @@ function wrapLines(text, font, maxW) {
 }
 
 function drawSubtitle(beatText, alpha=1.0) {
+  beatText = String(beatText || '').replace(/\[[^\]\n]{1,48}\]/g, ' ').replace(/\s+([,.;:!?…])/g, '$1').replace(/\s+/g, ' ').trim();
   if (!beatText) return;
   G.save(); G.globalAlpha = alpha;
   const maxLines = IS_VERT ? 4 : 3;
@@ -2472,7 +2477,7 @@ def _render_video(job: Dict[str, Any], out: str) -> Dict[str, Any]:
     host_style = resolve_outfit_id(str(job.get('host_style') or meta['host_style']), 'nam_hoodie')
     host_accessory = resolve_accessory_id(str(job.get('host_accessory') or meta.get('host_accessory') or 'khong'), 'khong')
     show_brand = job.get('show_brand', True) is not False
-    brand_text = str(job.get('brand') or 'GÓC SUY NGẪM').strip()[:42] if show_brand else ''
+    brand_text = GTN.strip_vina_tags(str(job.get('brand') or 'GÓC SUY NGẪM'))[:42] if show_brand else ''
 
     has_custom_mus = os.path.isfile(os.path.join(HERE, 'assets', 'nhac', f'{DEFAULT_MUSIC_KEY}.m4a'))
     music_key = str(job.get('nhac') or meta['music'] or (DEFAULT_MUSIC_KEY if has_custom_mus else 'tram_lang')).strip()

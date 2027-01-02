@@ -149,8 +149,8 @@ def parse_shotcraft_script(script: str, job: dict[str, Any] | None = None) -> tu
     motions_set = set(motions_list)
 
     meta: dict[str, Any] = {
-        "title": str(job.get("title") or "Video ShotCraft Studio Pro").strip(),
-        "brand": str(job.get("brand") or "").strip(),
+        "title": GTN.strip_vina_tags(str(job.get("title") or "Video ShotCraft Studio Pro")),
+        "brand": GTN.strip_vina_tags(str(job.get("brand") or "")),
         "theme_id": str(job.get("theme_id") or "midnight_saas").strip(),
         "bg_id": str(job.get("bg_id") or "auto").strip(),
         "motion_id": str(job.get("motion_id") or "auto").strip(),
@@ -192,10 +192,10 @@ def parse_shotcraft_script(script: str, job: dict[str, Any] | None = None) -> tu
         up = ln.upper()
         if cur is None:
             if up.startswith(("TIÊU ĐỀ:", "TIEU DE:")):
-                meta["title"] = ln.split(":", 1)[1].strip() or meta["title"]
+                meta["title"] = GTN.strip_vina_tags(ln.split(":", 1)[1]) or meta["title"]
                 continue
             if up.startswith(("THƯƠNG HIỆU:", "THUONG HIEU:", "KÊNH:", "KENH:")):
-                meta["brand"] = ln.split(":", 1)[1].strip() or meta["brand"]
+                meta["brand"] = GTN.strip_vina_tags(ln.split(":", 1)[1]) or meta["brand"]
                 continue
             if up.startswith(("PHONG CÁCH:", "PHONG CACH:", "MÀU:", "MAU:", "THEME:")):
                 tid = ln.split(":", 1)[1].strip().lower()
@@ -241,15 +241,15 @@ def parse_shotcraft_script(script: str, job: dict[str, Any] | None = None) -> tu
                 kl = k.strip().lower()
                 vv = v.strip()
                 if kl in ("nhãn", "nhan", "badge", "tag"):
-                    fields["badge"] = vv
+                    fields["badge"] = GTN.strip_vina_tags(vv)
                 elif kl in ("tiêu đề", "tieu de", "headline", "title"):
-                    fields["headline"] = vv
+                    fields["headline"] = GTN.strip_vina_tags(vv)
                 elif kl in ("số liệu", "so lieu", "metric", "stat", "số", "so"):
-                    fields["metric"] = vv
+                    fields["metric"] = GTN.strip_vina_tags(vv)
                 elif kl in ("thẻ", "the", "tags", "chips", "điểm", "diem"):
-                    fields["tags"] = vv
+                    fields["tags"] = "; ".join(GTN.strip_vina_tags(x) for x in vv.split(";") if GTN.strip_vina_tags(x))
                 elif kl in ("phụ đề phụ", "subtext", "mô tả", "mo ta", "desc"):
-                    fields["subtext"] = vv
+                    fields["subtext"] = GTN.strip_vina_tags(vv)
                 elif kl in ("nền", "nen", "bg") and vv.lower() in bgs_set:
                     sc_bg_override = vv.lower()
                 elif kl in ("chuyển động", "chuyen dong", "motion") and vv.lower() in motions_set:

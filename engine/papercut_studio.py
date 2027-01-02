@@ -54,7 +54,9 @@ def _strip_accents(s: str) -> str:
 
 
 def _clean_subtitle(text: str) -> str:
-    return re.sub(r"\s+", " ", _TAG_RE.sub("", str(text or ""))).strip()
+    s = _TAG_RE.sub(" ", str(text or ""))
+    s = re.sub(r"\s+([,.;:!?…])", r"\1", s)
+    return re.sub(r"\s+", " ", s).strip()
 
 
 def _split_subtitle_chunks(text: str, max_words: int = 9) -> list[str]:
@@ -510,7 +512,7 @@ def parse_papercut_script(
             continue
         m_title = re.match(r"^(?:TIÊU\s*ĐỀ|TÊN)\s*:\s*(.+)$", line, re.I)
         if m_title:
-            meta["title"] = m_title.group(1).strip()
+            meta["title"] = _clean_subtitle(m_title.group(1))
             continue
         m_ctr = re.match(r"^BÀN\s*QUẦY\s*:\s*(.+)$", line, re.I)
         if m_ctr:
@@ -574,9 +576,9 @@ def parse_papercut_script(
                     vv = v.strip()
                     vvl = _strip_accents(vv).replace(" ", "_")
                     if kn in ("nhan", "tieu de", "header"):
-                        sc["nhan"] = vv
+                        sc["nhan"] = _clean_subtitle(vv)
                     elif kn in ("nhan2", "nhan 2", "sub"):
-                        sc["nhan2"] = vv
+                        sc["nhan2"] = _clean_subtitle(vv)
                     elif kn in ("mau_nhan", "mau"):
                         cid = _match_item(vv, ribbons, "do")
                         sc["mau_nhan"] = cid if cid in valid_ribbon_ids else "do"
@@ -592,9 +594,9 @@ def parse_papercut_script(
                             sc["dao_cu"] = vv
                             explicit.add("dao_cu")
                     elif kn in ("noi_dung", "data"):
-                        sc["noi_dung"] = vv
+                        sc["noi_dung"] = "; ".join(p for p in (_clean_subtitle(x) for x in vv.split(";")) if p)
                     elif kn in ("bong_bong", "thoai_noi"):
-                        sc["bong_bong"] = vv
+                        sc["bong_bong"] = _clean_subtitle(vv)
                     elif kn in ("doi", "char2", "vai2"):
                         sc["char2_id"] = roles.get(vv) or _match_item(vv, chars, "")
                     elif kn in ("ban_quay", "counter"):

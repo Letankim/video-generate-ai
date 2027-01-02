@@ -91,6 +91,7 @@ def build_papercut_html(
   const WHITE_PAPER = '#fffaf0';
   const FONT = "'PCDisplay', 'Segoe UI', sans-serif";
   const HAND = "{hand_stack}";
+  const cleanDisp = s => String(s || '').replace(/\\[[^\\]\\n]{{1,48}}\\]/g, ' ').replace(/\\s+([,.;:!?…])/g, '$1').replace(/\\s+/g, ' ').trim();
 
   const stage = document.getElementById('stage');
   const ctx = stage.getContext('2d', {{ alpha: false }});
@@ -290,6 +291,7 @@ def build_papercut_html(
   }}
 
   function drawTornRibbon(c, text, cx, cy, maxW, styleId, tiltDeg, pop, seed = 101, fontSizeBase = 0) {{
+    text = cleanDisp(text);
     if (!text || pop <= 0.01) return;
     const sty = RIBBON_MAP[styleId] || RIBBON_MAP.do || {{ bg: '#c6392c', fg: '#fff8e8' }};
     const up = String(text).trim().toUpperCase();
@@ -1409,6 +1411,7 @@ def build_papercut_html(
 
   // ---------------- Speech Bubble ----------------
   function drawSpeechBubble(c, text, cx, cy, maxW, tipX, tipY, pop) {{
+    text = cleanDisp(text);
     if (!text || pop <= 0.01) return;
     const fsz = IS_WIDE ? 38 : 44;
     const lines = wrapLines(c, text.toUpperCase(), fsz, maxW - 76, 900, FONT).slice(0, 3);
@@ -1599,7 +1602,7 @@ def build_papercut_html(
     const dur = Math.max(1.2, sc.t1 - sc.t0);
     const prog = cl(localT / dur);
     const insert = sc.dao_cu || 'none';
-    const parts = (sc.noi_dung || '').split(';').map(x => x.trim()).filter(Boolean);
+    const parts = (sc.noi_dung || '').split(';').map(x => cleanDisp(x)).filter(Boolean);
     const gradeId = sc.grade_id || DEFAULT_GRADE;
     const counterId = sc.counter_id || DEFAULT_COUNTER;
     const deskMode = sc.ban || 'full_counter';
@@ -2333,9 +2336,10 @@ def build_papercut_html(
     // 6. Active Subtitle perched cleanly on ledge / floating bar
     const absT = sc.t0 + localT;
     const sub = (sc.subs || []).find(b => absT >= b.t0 && absT < b.t1) || (sc.subs && sc.subs.length && localT >= 0 && absT >= sc.subs[0].t0 && absT <= sc.t1 ? sc.subs[sc.subs.length - 1] : null);
-    if (sub && sub.text) {{
+    const subText = sub ? cleanDisp(sub.text) : '';
+    if (subText) {{
       const fsz = IS_WIDE ? 38 : 44;
-      const lines = wrapLines(c, sub.text.toUpperCase(), fsz, W * 0.86, 900, FONT).slice(0, 2);
+      const lines = wrapLines(c, subText.toUpperCase(), fsz, W * 0.86, 900, FONT).slice(0, 2);
       const baseY = (deskMode === 'full_counter' ? COUNTER_Y_FULL : COUNTER_Y_LOW) + (IS_WIDE ? 52 : 66);
       c.save();
       c.textAlign = 'center'; c.textBaseline = 'middle';

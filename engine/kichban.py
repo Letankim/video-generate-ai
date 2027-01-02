@@ -31,6 +31,15 @@ def khong_dau(s):
     return ''.join(c for c in s if unicodedata.category(c) != 'Mn')
 
 
+_BRACKET_TAG_RX = re.compile(r'\[[^\]\n]{1,48}\]')
+
+
+def _strip_tags(s):
+    t = _BRACKET_TAG_RX.sub(' ', str(s or ''))
+    t = re.sub(r'\s+([,.;:!?…])', r'\1', t)
+    return re.sub(r'\s+', ' ', t).strip()
+
+
 def don_dep(text):
     """ChatGPT hay đổi "- " thành "* ", chèn dòng trống sau dòng @sosanh, bọc ``` và **đậm**: đưa về dạng chuẩn. (giống donDep trong page.html)"""
     text = re.sub(r'(?m)^[ \t]*```.*$', '', text).replace('**', '')
@@ -84,13 +93,13 @@ def parse(text):
         if m:
             num, head = m.group(1), m.group(2)
         parts = [p.strip() for p in head.split('|')]
-        big = parts[0] if parts else ''
-        small = ' '.join(p for p in parts[1:] if p)
+        big = _strip_tags(parts[0]) if parts else ''
+        small = _strip_tags(' '.join(p for p in parts[1:] if p))
         if not big:                                            # "@logo | chữ" -> lấy chữ nhỏ làm chữ to
             big, small = small, ''
         if not big and imgs and imgs[0].lower() == 'logo':
             big = 'Inbox ngay nhé!'
-        items = [ITEM_RX.sub('', l).strip() for l in g[1:] if ITEM_RX.match(l)]
+        items = [_strip_tags(ITEM_RX.sub('', l)) for l in g[1:] if ITEM_RX.match(l)]
         says = [l for l in g[1:] if not ITEM_RX.match(l)]
         kind = KIND.get((imgs[0] if imgs else '').lower())
         say = ' '.join(says).strip() or ' '.join(p for p in parts if p)
@@ -111,6 +120,8 @@ def parse(text):
         out['blocks'].append(b)
     if not out['source']:
         out['warnings'].append('Chưa có dòng NGUỒN: nên ghi nguồn chính thức để nội dung đáng tin.')
+    out['title'] = _strip_tags(out['title'])
+    out['source'] = _strip_tags(out['source'])
     if not out['blocks']:
         out['warnings'].append('Kịch bản trống.')
     return out

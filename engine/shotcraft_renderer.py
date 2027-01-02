@@ -153,7 +153,8 @@ const V = D.isVert;
 const TOTAL_DUR = D.scenes.length ? D.scenes[D.scenes.length - 1].t1 : 1;
 const TRANS_DUR = 0.42;
 
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const stripTags = (s) => String(s ?? '').replace(/\[[^\]\n]{1,48}\]/g, ' ').replace(/\s+([,.;:!?…])/g, '$1').replace(/\s+/g, ' ').trim();
+const esc = (s) => stripTags(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 const c01 = (x) => Math.max(0, Math.min(1, x));
 const eOut = (x) => 1 - Math.pow(1 - c01(x), 3);
 const eOut5 = (x) => 1 - Math.pow(1 - c01(x), 5);
@@ -185,7 +186,7 @@ const wipeEdge = document.getElementById('wipe-edge');
 const capBox = document.getElementById('caption-box');
 const flashEl = document.getElementById('flash');
 
-const BRAND_NAME = String(D.meta.brand || '').trim();
+const BRAND_NAME = stripTags(D.meta.brand || '');
 const SHOW_BRAND = Boolean(D.meta.show_brand && BRAND_NAME);
 brandTxt.textContent = BRAND_NAME;
 mastBrand.style.visibility = SHOW_BRAND ? 'visible' : 'hidden';

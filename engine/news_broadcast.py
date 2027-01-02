@@ -180,13 +180,13 @@ def parse_news_script(script: str, default_template: str = 'news/broadcast-moder
             k = m_meta.group(1).upper()
             v = m_meta.group(2).strip()
             if k in ('TÊN', 'TEN', 'TIÊU ĐỀ', 'TIEU DE', 'TITLE'):
-                meta['title'] = v
+                meta['title'] = GTN.strip_vina_tags(v)
             elif k in ('NGUỒN', 'NGUON', 'SOURCE'):
-                meta['source'] = v
+                meta['source'] = GTN.strip_vina_tags(v)
             elif k in ('DATELINE', 'ĐỊA ĐIỂM'):
-                meta['dateline'] = v
+                meta['dateline'] = GTN.strip_vina_tags(v)
             elif k == 'TICKER':
-                meta['ticker_items'] = [p.strip() for p in v.split('|') if p.strip()]
+                meta['ticker_items'] = [GTN.strip_vina_tags(p) for p in v.split('|') if GTN.strip_vina_tags(p)]
             elif k in ('MẪU', 'MAU', 'TEMPLATE'):
                 meta['template_id'] = 'news/editorial-press-doc' if 'editorial' in v.lower() or 'bao_chi' in v.lower() or 'press' in v.lower() else 'news/broadcast-modern'
             elif k in ('CHỦ ĐỀ MÀU', 'MÀU', 'THEME'):
@@ -213,8 +213,8 @@ def parse_news_script(script: str, default_template: str = 'news/broadcast-moder
                 elif p:
                     parts.append(p)
             cur = {
-                'kicker': parts[0] if parts else 'TIN NÓNG',
-                'heading': parts[1] if len(parts) > 1 else (parts[0] if parts else meta['title']),
+                'kicker': GTN.strip_vina_tags(parts[0]) if parts else 'TIN NÓNG',
+                'heading': GTN.strip_vina_tags(parts[1]) if len(parts) > 1 else (GTN.strip_vina_tags(parts[0]) if parts else meta['title']),
                 'dateline': meta.get('dateline', ''),
                 'points': [],
                 'image_query': kw,
@@ -241,16 +241,16 @@ def parse_news_script(script: str, default_template: str = 'news/broadcast-moder
             k = m_kv.group(1).upper()
             v = m_kv.group(2).strip()
             if k in ('ĐIỂM', 'DIEM', 'Ý', 'Y', 'BULLET'):
-                ps = [p.strip() for p in v.split('|')]
+                ps = [GTN.strip_vina_tags(p) for p in v.split('|')]
                 cur['points'].append({'num': ps[0] if len(ps) > 1 else f'{len(cur["points"]) + 1:02d}', 'title': ps[1] if len(ps) > 1 else ps[0], 'sub': ps[2] if len(ps) > 2 else ''})
             elif k in ('ẢNH', 'ANH', 'MEDIA'):
                 cur['image_query'] = v
             elif k in ('SỐ LIỆU', 'SO LIEU', 'STAT'):
-                ps = [p.strip() for p in v.split('|')]
+                ps = [GTN.strip_vina_tags(p) for p in v.split('|')]
                 cur['stat'] = ps[0]
                 cur['stat_label'] = ps[1] if len(ps) > 1 else ''
             elif k in ('TRÍCH DẪN', 'TRICH DAN', 'QUOTE'):
-                ps = [p.strip() for p in v.split('|')]
+                ps = [GTN.strip_vina_tags(p) for p in v.split('|')]
                 cur['quote'] = ps[0]
                 cur['quote_by'] = ps[1] if len(ps) > 1 else ''
             elif k in ('NGÀY', 'NGAY', 'ĐỊA ĐIỂM', 'DIA DIEM', 'DATELINE'):

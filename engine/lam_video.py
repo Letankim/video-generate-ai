@@ -96,7 +96,9 @@ def _wrap_balanced(text, font, max_w, max_lines=2):
 
 def _fit_hud_title(text, max_w, max_h, color, max_size=82, min_size=40):
     """Vẽ tiêu đề HUD căn trái tự co & chia 1–2 dòng cân bằng — KHÔNG bao giờ cắt đứt chữ hay dấu."""
-    clean = re.sub(r'\s+', ' ', str(text or '')).strip()
+    clean = re.sub(r'\[[^\]\n]{1,48}\]', ' ', str(text or ''))
+    clean = re.sub(r'\s+([,.;:!?…])', r'\1', clean)
+    clean = re.sub(r'\s+', ' ', clean).strip()
     clean = clean.replace('→', '»').replace('⇒', '»').replace('➜', '»').replace('✓', '•').replace('✔', '•')
     # Ưu tiên 1 dòng nếu còn đủ to & rõ (>= 56px)
     for sz in range(max_size, 55, -2):
@@ -1041,6 +1043,7 @@ SUBF = None
 
 def sub_chunks(text, maxw=7):
     text = re.sub(r'\[[^\]\n]{1,48}\]', ' ', str(text or ''))
+    text = re.sub(r'\s+([,.;:!?…])', r'\1', text)
     words = text.split()
     out, cur = [], []
     for w in words:

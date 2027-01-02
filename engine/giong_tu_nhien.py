@@ -2577,6 +2577,7 @@ def extract_bracket_emotion(text: str) -> str:
 def strip_vina_tags(text: str) -> str:
     """Xóa SẠCH mọi thẻ [...] khỏi lời phụ đề và văn bản hiển thị."""
     s = _ANY_BRACKET_TAG_RE.sub(' ', str(text or ''))
+    s = re.sub(r'\s+([,.;:!?…])', r'\1', s)
     return re.sub(r'\s+', ' ', s).strip()
 
 
